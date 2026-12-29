@@ -21,7 +21,10 @@ pub enum ScopeNote<'n> {
 #[derive(Clone)]
 pub enum BlockForm {
     Joined,
-    Lent(FxHashSet<BindingId>),
+    Lent {
+        lent: FxHashSet<BindingId>,
+        owners: Option<usize>,
+    },
 }
 
 #[derive(Clone, Copy)]
@@ -42,16 +45,16 @@ impl ScopeNotes {
     pub fn add(&mut self, note: ScopeNote<'_>, scope: &OpenScope<'_>) {
         match note {
             ScopeNote::Bound(_) if scope.kind == ScopeKind::Joined => {}
-            ScopeNote::Bound(temporaries) | ScopeNote::Lasting(temporaries) => {
-                if let Some(owners) = scope.homes.owners {
-                    self.keep(temporaries, owners);
-                }
-            }
+            ScopeNote::Bound(temporaries) => self.keep_lifted(temporaries, scope.owners_of_a_let()),
+            ScopeNote::Lasting(temporaries) => self.keep_lifted(temporaries, scope.homes.owners),
             ScopeNote::Extended(temporaries) => self.keep(temporaries, scope.homes.locals),
             ScopeNote::Repeated(body) => self.repeat(body),
             ScopeNote::Discarded(value) => self.discard(value),
             ScopeNote::Joined(block) => self.form(block, BlockForm::Joined),
-            ScopeNote::Lent(block, lent) => self.form(block, BlockForm::Lent(lent)),
+            ScopeNote::Lent(block, lent) => {
+                let owners = scope.owners_of_a_let();
+                self.form(block, BlockForm::Lent { lent, owners });
+            }
         }
     }
 
@@ -75,10 +78,18 @@ impl ScopeNotes {
         self.repeated.contains(&ptr::from_ref(tail))
     }
 
+    fn keep_lifted(&mut self, temporaries: Vec<LastingTemporary<'_>>, owners: Option<usize>) {
+        if let Some(scope) = owners {
+            self.keep(temporaries, scope);
+        }
+    }
+
     fn keep(&mut self, temporaries: Vec<LastingTemporary<'_>>, scope: usize) {
         for LastingTemporary { value, storage } in temporaries {
             let home = LastingHome { scope, storage };
-            self.lasting.entry(value).or_insert(home);
+            (self.lasting.entry(value))
+                .and_modify(|known| known.scope = known.scope.min(scope))
+                .or_insert(home);
         }
     }
 
@@ -98,7 +109,7 @@ impl ScopeNotes {
     }
 
     fn form(&mut self, block: &TypedBlock, form: BlockForm) {
-        self.forms.insert(ptr::from_ref(block), form);
+        self.forms.entry(ptr::from_ref(block)).or_insert(form);
     }
 
     fn discard(&mut self, value: &TypedExpr) {

@@ -14,6 +14,7 @@ impl DeferredArguments {
     pub fn of(template: &RustTemplate) -> Self {
         let parsed: Vec<ParsedTemplate> = template
             .texts()
+            .filter(|text| DeferredPlaceholders::may_be_in(text))
             .filter_map(|text| ParsedTemplate::parse(text).ok())
             .collect();
         Self::of_pieces(parsed.iter().map(ParsedTemplate::pieces))

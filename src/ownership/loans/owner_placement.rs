@@ -3,7 +3,7 @@ use super::expression_walk::ExpressionWalk;
 use super::point_id::PointId;
 use super::scope_form::ScopeForm;
 use super::walked::Walked;
-use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind};
+use crate::types::{PassedCall, TypedArgument, TypedControl, TypedExpr, TypedExprKind};
 
 pub struct OwnerPlacement<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -15,25 +15,29 @@ impl<'c, 'w> OwnerPlacement<'c, 'w> {
     }
 
     pub fn walk(mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let Some(form) = self.scope_of_a_call(expr) else {
+        let set_aside = self.arguments_set_aside_by(expr);
+        if set_aside.is_empty() {
             return self.noted(expr, at);
-        };
-        self.scopes().enter(form);
+        }
+        self.scopes().enter(ScopeForm::BlockOfArguments);
+        self.note_owners_of(set_aside);
         let walked = self.noted(expr, at);
         self.scopes().leave(&walked, LeftValue::Of(expr));
         walked
     }
 
-    fn scope_of_a_call(&self, expr: &TypedExpr) -> Option<ScopeForm<'static>> {
+    fn arguments_set_aside_by(&self, expr: &'w TypedExpr) -> Vec<&'w TypedArgument> {
         let TypedExprKind::Call(callee, arguments) = &expr.kind else {
-            return None;
+            return Vec::new();
         };
-        let call = PassedCall { callee, arguments };
         let calls = self.walk.rules().drops().calls();
-        if self.holds_a_borrow(expr) && calls.are_bound_by(call) {
-            Some(ScopeForm::BoundArguments)
-        } else {
-            (calls.are_moved_before(call)).then_some(ScopeForm::MovedArguments)
+        calls.set_aside_before(PassedCall { callee, arguments })
+    }
+
+    fn note_owners_of(&mut self, arguments: Vec<&'w TypedArgument>) {
+        let notes = self.walk.rules().drops().notes();
+        for note in (arguments.into_iter()).flat_map(|argument| notes.of_a_let(&argument.value)) {
+            self.walk.builder().scopes().note(note);
         }
     }
 

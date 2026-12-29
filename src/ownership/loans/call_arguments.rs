@@ -1,9 +1,9 @@
 use super::argument_binding::ArgumentBinding;
 use super::template_arguments::TemplateArguments;
-use crate::core::DeferredArguments;
+use crate::core::RustTemplate;
 use crate::ownership::block_calls::{ConflictingArguments, TraitMethodCallee};
 use crate::types::{
-    DefinitionTable, PassedCall, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    DefinitionTable, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct CallArguments<'r> {
@@ -32,21 +32,44 @@ impl<'r> CallArguments<'r> {
         self.binding_of(callee) != ArgumentBinding::Never
     }
 
-    pub fn are_bound_by(&self, call: PassedCall<'_>) -> bool {
-        ArgumentBinding::is_possible_with(call.arguments)
-            && self.binding_of(call.callee) == ArgumentBinding::Always
+    pub fn set_aside_before<'e>(&self, call: PassedCall<'e>) -> Vec<&'e TypedArgument> {
+        if (call.arguments.iter())
+            .all(|argument| matches!(argument.value.kind, TypedExprKind::Leaf(_)))
+        {
+            return Vec::new();
+        }
+        match self.definitions.called_template(call.callee) {
+            Some(template) if self.are_bound_by(template, call.arguments) => {
+                call.arguments.iter().collect()
+            }
+            Some(_) => Vec::new(),
+            None => self.moved_before(call),
+        }
     }
 
-    pub fn are_moved_before(&self, call: PassedCall<'_>) -> bool {
+    fn are_bound_by(&self, template: &RustTemplate, arguments: &[TypedArgument]) -> bool {
+        self.templates.bound_by(template) == ArgumentBinding::Always
+            && !ArgumentBinding::is_avoided_by(template, arguments)
+    }
+
+    fn moved_before<'e>(&self, call: PassedCall<'e>) -> Vec<&'e TypedArgument> {
         let mutable = &self.program.ownership.lambdas.mutable_bindings;
-        ConflictingArguments::of(call).last(mutable).is_some()
-            && self.definitions.called_template(call.callee).is_none()
-            && TraitMethodCallee::method(self.program, call.callee).is_none()
+        let conflicts = ConflictingArguments::of(call);
+        let Some(last) = conflicts.last(mutable) else {
+            return Vec::new();
+        };
+        if TraitMethodCallee::method(self.program, call.callee).is_some() {
+            return Vec::new();
+        }
+        (call.arguments[..=last].iter().enumerate())
+            .filter(|(position, _)| !conflicts.takes_mutably(*position))
+            .map(|(_, argument)| argument)
+            .collect()
     }
 
-    pub fn deferred_by(&self, callee: &TypedExpr) -> Option<DeferredArguments> {
-        let template = self.definitions.called_template(callee)?;
-        Some(self.templates.deferred_by(template))
+    pub fn defers(&self, callee: &TypedExpr, position: usize) -> bool {
+        (self.definitions.called_template(callee))
+            .is_some_and(|template| self.templates.deferred_by(template).defers(position))
     }
 
     pub fn may_fix_the_result_type_of(&self, callee: &TypedExpr) -> bool {

@@ -78,7 +78,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
     }
 
     fn bound(&mut self, binder: &'w TypedBinder, value: &'w TypedExpr, at: PointId) -> Walked {
-        for note in self.walk.rules().drops().notes().of_a_local(value) {
+        for note in self.walk.rules().drops().notes().of_a_let(value) {
             self.scopes().note(note);
         }
         self.scopes().enter(ScopeForm::Binding);

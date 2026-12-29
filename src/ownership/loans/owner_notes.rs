@@ -15,14 +15,13 @@ impl<'r> OwnerNotes<'r> {
         Self { program, calls }
     }
 
-    pub fn of_a_local<'e>(&self, value: &'e TypedExpr) -> Vec<ScopeNote<'e>> {
-        if !self.program.type_holds_borrow(&value.ty) {
-            return self.of_its_block(value);
-        }
+    pub fn of_a_let<'e>(&self, value: &'e TypedExpr) -> Vec<ScopeNote<'e>> {
         let mut notes = self.of_its_block(value);
-        notes.push(ScopeNote::Bound(
-            self.lent_by(value.let_block_value().unwrap_or(value)),
-        ));
+        if self.program.type_holds_borrow(&value.ty) {
+            notes.push(ScopeNote::Bound(
+                self.lent_by(value.let_block_value().unwrap_or(value)),
+            ));
+        }
         notes
     }
 
@@ -52,15 +51,15 @@ impl<'r> OwnerNotes<'r> {
             return Vec::new();
         };
         match value.let_block_value() {
-            Some(inner) => {
+            Some(inner) if !value.holds_written_type() || self.may_be_written_alone(value) => {
                 let mut notes = self.of_its_block(inner);
                 notes.push(ScopeNote::Joined(block));
                 notes
             }
-            None if self.program.type_holds_borrow(&value.ty) => {
+            _ if self.program.type_holds_borrow(&value.ty) => {
                 vec![ScopeNote::Lent(block, LentLocals::of(self.program, block))]
             }
-            None => Vec::new(),
+            _ => Vec::new(),
         }
     }
 }

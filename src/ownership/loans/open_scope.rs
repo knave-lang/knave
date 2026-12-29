@@ -25,11 +25,19 @@ pub enum ScopeKind {
     Plain,
     Joined,
     Turns,
+    Arguments,
 }
 
 impl<'w> OpenScope<'w> {
-    pub fn innermost<'s>(open: &'s [Self]) -> &'s Self {
+    pub fn innermost(open: &[Self]) -> &Self {
         open.last().expect("the root scope stays open")
+    }
+
+    pub fn owners_of_a_let(&self) -> Option<usize> {
+        match self.kind {
+            ScopeKind::Arguments => Some(self.homes.temporaries),
+            ScopeKind::Plain | ScopeKind::Joined | ScopeKind::Turns => self.homes.owners,
+        }
     }
 }
 

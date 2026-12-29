@@ -11,8 +11,7 @@ pub enum ScopeForm<'f> {
     },
     Turns,
     Unlifted,
-    BoundArguments,
-    MovedArguments,
+    BlockOfArguments,
 }
 
 impl<'f> ScopeForm<'f> {

@@ -254,7 +254,12 @@ impl<'w> BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        OwnerPlacement::new(self).walk(expr, at)
+        match &expr.kind {
+            TypedExprKind::Call(..) | TypedExprKind::Control(_) => {
+                OwnerPlacement::new(self).walk(expr, at)
+            }
+            _ => self.unscoped(expr, at),
+        }
     }
 
     fn unscoped(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {

@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/template_result_outlives_an_owner_that_no_statement_declares.knv
 ---
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:26:33
+  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:44:33
    |
-26 |   (match (longer (shown (as-str (str "Zoe")))
+44 |   (match (longer (shown (as-str (str "Zoe")))
    |                         --------^^^^^^^^^^^-
    |                         |       |
    |                         |       this temporary value is dropped before its borrow ends
@@ -16,9 +16,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:37:39
+  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:55:39
    |
-37 |   (match (some (longer (shown (as-str (str "Zoe")))
+55 |   (match (some (longer (shown (as-str (str "Zoe")))
    |                               --------^^^^^^^^^^^-
    |                               |       |
    |                               |       this temporary value is dropped before its borrow ends
@@ -28,9 +28,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:43:38
+  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:61:38
    |
-43 |   (match (len (longer (shown (as-str (str "Zoe")))
+61 |   (match (len (longer (shown (as-str (str "Zoe")))
    |                              --------^^^^^^^^^^^-
    |                              |       |
    |                              |       this temporary value is dropped before its borrow ends
@@ -40,9 +40,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:50:42
+  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:68:42
    |
-50 |   (println (match (longer (shown (as-str (str "Zoe")))
+68 |   (println (match (longer (shown (as-str (str "Zoe")))
    |                                  --------^^^^^^^^^^^-
    |                                  |       |
    |                                  |       this temporary value is dropped before its borrow ends
@@ -52,9 +52,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:59:41
+  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:77:41
    |
-59 |             name (longer (shown (as-str (str "Zoe")))
+77 |             name (longer (shown (as-str (str "Zoe")))
    |                                 --------^^^^^^^^^^^-
    |                                 |       |
    |                                 |       this temporary value is dropped before its borrow ends
@@ -64,9 +64,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:70:44
+  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:88:44
    |
-70 |       (println (len (longer (shown (as-str (str "Zoe")))
+88 |       (println (len (longer (shown (as-str (str "Zoe")))
    |                                    --------^^^^^^^^^^^-
    |                                    |       |
    |                                    |       this temporary value is dropped before its borrow ends
@@ -76,9 +76,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:79:46
+  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:97:46
    |
-79 |         (println (len (longer (shown (as-str (str "Zoe")))
+97 |         (println (len (longer (shown (as-str (str "Zoe")))
    |                                      --------^^^^^^^^^^^-
    |                                      |       |
    |                                      |       this temporary value is dropped before its borrow ends
@@ -88,33 +88,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:86:45
-   |
-86 |        (println (len (longer (shown (as-str (str "Zoe")))
-   |                                     --------^^^^^^^^^^^-
-   |                                     |       |
-   |                                     |       this temporary value is dropped before its borrow ends
-   |                                     the result of `shown` borrows from its parameter `name`
-   |
-   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
-   = note: run `knave doc L0525` for an explanation
-
-error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:93:40
-   |
-93 |            (len (longer (shown (as-str (str "Zoe")))
-   |                                --------^^^^^^^^^^^-
-   |                                |       |
-   |                                |       this temporary value is dropped before its borrow ends
-   |                                the result of `shown` borrows from its parameter `name`
-   |
-   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
-   = note: run `knave doc L0525` for an explanation
-
-error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:102:45
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:104:45
     |
-102 |                 (len (longer (shown (as-str (str "Zoe")))
+104 |        (println (len (longer (shown (as-str (str "Zoe")))
     |                                     --------^^^^^^^^^^^-
     |                                     |       |
     |                                     |       this temporary value is dropped before its borrow ends
@@ -124,9 +100,33 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
     = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:109:33
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:111:40
     |
-109 |     (len (longer (shown (as-str (str "Zoe")))
+111 |            (len (longer (shown (as-str (str "Zoe")))
+    |                                --------^^^^^^^^^^^-
+    |                                |       |
+    |                                |       this temporary value is dropped before its borrow ends
+    |                                the result of `shown` borrows from its parameter `name`
+    |
+    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:120:45
+    |
+120 |                 (len (longer (shown (as-str (str "Zoe")))
+    |                                     --------^^^^^^^^^^^-
+    |                                     |       |
+    |                                     |       this temporary value is dropped before its borrow ends
+    |                                     the result of `shown` borrows from its parameter `name`
+    |
+    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:127:33
+    |
+127 |     (len (longer (shown (as-str (str "Zoe")))
     |                         --------^^^^^^^^^^^-
     |                         |       |
     |                         |       this temporary value is dropped before its borrow ends
@@ -136,9 +136,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
     = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:117:37
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:135:37
     |
-117 |         (len (longer (shown (as-str (str "Zoe")))
+135 |         (len (longer (shown (as-str (str "Zoe")))
     |                             --------^^^^^^^^^^^-
     |                             |       |
     |                             |       this temporary value is dropped before its borrow ends
@@ -148,9 +148,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
     = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:124:39
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:142:39
     |
-124 |                        (shown (as-str (str "Zoe")))
+142 |                        (shown (as-str (str "Zoe")))
     |                               --------^^^^^^^^^^^-
     |                               |       |
     |                               |       this temporary value is dropped before its borrow ends
@@ -160,9 +160,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
     = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:130:44
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:148:44
     |
-130 |                     (longer (shown (as-str (str "Zoe")))
+148 |                     (longer (shown (as-str (str "Zoe")))
     |                                    --------^^^^^^^^^^^-
     |                                    |       |
     |                                    |       this temporary value is dropped before its borrow ends
@@ -172,9 +172,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
     = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:138:46
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:156:46
     |
-138 |                       (longer (shown (as-str (str "Zoe")))
+156 |                       (longer (shown (as-str (str "Zoe")))
     |                                      --------^^^^^^^^^^^-
     |                                      |       |
     |                                      |       this temporary value is dropped before its borrow ends
@@ -184,9 +184,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
     = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:147:45
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:165:45
     |
-147 |                      (longer (shown (as-str (str "Zoe")))
+165 |                      (longer (shown (as-str (str "Zoe")))
     |                                     --------^^^^^^^^^^^-
     |                                     |       |
     |                                     |       this temporary value is dropped before its borrow ends
@@ -196,9 +196,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
     = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:154:44
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:172:44
     |
-154 |                     (latter (shown (as-str (str "Zoe")))
+172 |                     (latter (shown (as-str (str "Zoe")))
     |                                    --------^^^^^^^^^^^-
     |                                    |       |
     |                                    |       this temporary value is dropped before its borrow ends
@@ -208,34 +208,94 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
     = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:162:25
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:180:25
     |
-159 |   (println ((fn (q) (println "x") (len q))
+177 |   (println ((fn (q) (println "x") (len q))
     |                                        - `q` still holds the borrow here
 ...
-162 |                 (as-str (str "Zoe")))
+180 |                 (as-str (str "Zoe")))
     |                         ^^^^^^^^^^^ this temporary value is dropped before its borrow ends
     |
     = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
     = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:171:36
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:189:36
     |
-169 | /                        (do
-170 | |                          (local (name (ref str))
-171 | |                            (as-str (str "Zoe")))
+187 | /                        (do
+188 | |                          (local (name (ref str))
+189 | |                            (as-str (str "Zoe")))
     | |                                    ^^^^^^^^^^^ this temporary value is dropped before its borrow ends
-172 | |                          name))))
+190 | |                          name))))
     | |______________________________- the result of `kept-last!` borrows from its parameter `name`
     |
     = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
     = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:176:52
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:194:38
     |
-176 |                        (len (longer (shown (as-str (str "Zoe")))
+194 |   (match (len (noted! (shown (as-str (str "Zoe")))
+    |                              --------^^^^^^^^^^^-
+    |                              |       |
+    |                              |       this temporary value is dropped before its borrow ends
+    |                              the result of `shown` borrows from its parameter `name`
+    |
+    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:199:38
+    |
+199 |   (match (len (picked (shown (as-str (str "Zoe")))
+    |                              --------^^^^^^^^^^^-
+    |                              |       |
+    |                              |       this temporary value is dropped before its borrow ends
+    |                              the result of `shown` borrows from its parameter `name`
+    |
+    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:205:38
+    |
+205 |   (match (len (summed (shown (as-str (str "Zoe")))
+    |                              --------^^^^^^^^^^^-
+    |                              |       |
+    |                              |       this temporary value is dropped before its borrow ends
+    |                              the result of `shown` borrows from its parameter `name`
+    |
+    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:214:41
+    |
+214 |                          (shown (as-str (str "Zoe"))))
+    |                                 --------^^^^^^^^^^^-
+    |                                 |       |
+    |                                 |       this temporary value is dropped before its borrow ends
+    |                                 the result of `shown` borrows from its parameter `name`
+    |
+    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:223:53
+    |
+223 | ...                   (longer (shown (as-str (str "Zoe")))
+    |                                      --------^^^^^^^^^^^-
+    |                                      |       |
+    |                                      |       this temporary value is dropped before its borrow ends
+    |                                      the result of `shown` borrows from its parameter `name`
+    |
+    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+   --> check/template_result_outlives_an_owner_that_no_statement_declares.knv:231:52
+    |
+231 |                        (len (longer (shown (as-str (str "Zoe")))
     |                                            --------^^^^^^^^^^^-
     |                                            |       |
     |                                            |       this temporary value is dropped before its borrow ends

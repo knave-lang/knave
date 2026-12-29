@@ -1,5 +1,5 @@
 use crate::core::{ParsedTemplate, PlaceholderOrder, RustTemplate};
-use crate::types::{Borrow, TypedArgument, TypedExprKind};
+use crate::types::{Borrow, TypedArgument};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ArgumentBinding {
@@ -20,14 +20,18 @@ impl ArgumentBinding {
     }
 
     fn is_done_by(text: &str) -> bool {
-        ParsedTemplate::parse(text)
-            .is_ok_and(|parsed| PlaceholderOrder::of(&parsed).repeats_or_reorders_arguments())
+        PlaceholderOrder::may_repeat_or_reorder_in(text)
+            && ParsedTemplate::parse(text)
+                .is_ok_and(|parsed| PlaceholderOrder::of(&parsed).repeats_or_reorders_arguments())
     }
 
-    pub fn is_possible_with(arguments: &[TypedArgument]) -> bool {
-        !arguments.iter().any(|argument| {
-            argument.borrow == Borrow::Mutable
-                || matches!(argument.value.kind, TypedExprKind::Fn(_))
-        })
+    pub fn is_avoided_by(template: &RustTemplate, arguments: &[TypedArgument]) -> bool {
+        (template.texts())
+            .filter_map(|text| ParsedTemplate::parse(text).ok())
+            .any(|parsed| {
+                (arguments.iter().enumerate()).any(|(position, argument)| {
+                    argument.borrow == Borrow::Mutable && parsed.dereferences(position)
+                })
+            })
     }
 }

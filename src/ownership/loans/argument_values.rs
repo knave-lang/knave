@@ -8,14 +8,13 @@ use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::stored_references::StoredReferences;
 use super::walked::Walked;
-use crate::core::DeferredArguments;
-use crate::types::{Borrow, TypedArgument};
+use crate::types::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
 
 pub struct ArgumentValues<'w> {
     arguments: &'w [TypedArgument],
     passings: Vec<&'static dyn Passing>,
     stored: StoredReferences<'w>,
-    deferred: Option<DeferredArguments>,
+    callee: Option<&'w TypedExpr>,
 }
 
 pub struct EvaluatedArguments {
@@ -33,12 +32,15 @@ impl<'w> ArgumentValues<'w> {
             arguments,
             passings,
             stored,
-            deferred: None,
+            callee: None,
         }
     }
 
-    pub fn deferring(self, deferred: Option<DeferredArguments>) -> Self {
-        Self { deferred, ..self }
+    pub fn passed_to(self, callee: &'w TypedExpr) -> Self {
+        Self {
+            callee: Some(callee),
+            ..self
+        }
     }
 
     pub fn evaluate(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> EvaluatedArguments {
@@ -52,7 +54,7 @@ impl<'w> ArgumentValues<'w> {
                 Some(passing) if passing.takes_the_place() => {
                     walk.place_root(&argument.value, evaluated.end)
                 }
-                _ if self.defer(position) => {
+                _ if self.are_deferred_at(position, walk) => {
                     BlockWalk::new(walk).unlifted(&argument.value, evaluated.end)
                 }
                 _ => walk.expr(&argument.value, evaluated.end),
@@ -63,8 +65,10 @@ impl<'w> ArgumentValues<'w> {
         evaluated
     }
 
-    fn defer(&self, position: usize) -> bool {
-        (self.deferred.as_ref()).is_some_and(|deferred| deferred.defers(position))
+    fn are_deferred_at(&self, position: usize, walk: &dyn ExpressionWalk<'w>) -> bool {
+        !matches!(self.arguments[position].value.kind, TypedExprKind::Leaf(_))
+            && (self.callee)
+                .is_some_and(|callee| walk.rules().drops().calls().defers(callee, position))
     }
 
     pub fn pass(

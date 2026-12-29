@@ -38,8 +38,7 @@ impl<'s, 'w> NewScope<'s, 'w> {
             }
             ScopeForm::Turns => self.turns(),
             ScopeForm::Unlifted => self.unlifted(),
-            ScopeForm::BoundArguments => self.bound_arguments(),
-            ScopeForm::MovedArguments => self.moved_arguments(),
+            ScopeForm::BlockOfArguments => self.block_of_arguments(),
         }
     }
 
@@ -53,7 +52,7 @@ impl<'s, 'w> NewScope<'s, 'w> {
     fn block_scope(&self, block: &TypedBlock) -> OpenScope<'w> {
         match self.notes.form_of(block) {
             Some(BlockForm::Joined) => self.joined(),
-            Some(BlockForm::Lent(lent)) => self.lent_block(lent),
+            Some(BlockForm::Lent { lent, owners }) => self.lent_block(lent, owners),
             None => self.block(ScopeKind::Plain),
         }
     }
@@ -72,19 +71,16 @@ impl<'s, 'w> NewScope<'s, 'w> {
         })
     }
 
-    fn bound_arguments(&self) -> OpenScope<'w> {
-        match self.around.homes.owners {
-            Some(_) => self.plain(self.around.homes),
-            None => self.moved_arguments(),
+    fn block_of_arguments(&self) -> OpenScope<'w> {
+        OpenScope {
+            homes: StorageHomes {
+                temporaries: self.own,
+                owners: self.around.homes.owners.or(Some(self.own)),
+                ..self.around.homes
+            },
+            kind: ScopeKind::Arguments,
+            ..OpenScope::default()
         }
-    }
-
-    fn moved_arguments(&self) -> OpenScope<'w> {
-        self.plain(StorageHomes {
-            temporaries: self.own,
-            owners: self.owners_around_or_own(),
-            ..self.around.homes
-        })
     }
 
     fn plain(&self, homes: StorageHomes) -> OpenScope<'w> {
@@ -108,15 +104,11 @@ impl<'s, 'w> NewScope<'s, 'w> {
         }
     }
 
-    fn lent_block(&self, lent: FxHashSet<BindingId>) -> OpenScope<'w> {
+    fn lent_block(&self, lent: FxHashSet<BindingId>, owners: Option<usize>) -> OpenScope<'w> {
         let mut block = self.block(ScopeKind::Plain);
-        block.homes.owners = self.owners_around_or_own();
+        block.homes.owners = owners.or(Some(self.own));
         block.lent = lent;
         block
-    }
-
-    fn owners_around_or_own(&self) -> Option<usize> {
-        self.around.homes.owners.or(Some(self.own))
     }
 
     fn block(&self, kind: ScopeKind) -> OpenScope<'w> {

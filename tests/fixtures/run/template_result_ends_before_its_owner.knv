@@ -7,9 +7,38 @@
 (defn shown ((name (ref str))) name)
 
 (def gathered
-  (rust "{1}.chain({0}).collect::<Vec<{a}>>()"
-    (where (a)
-      (fn ((iterator a) (iterator a)) (vec a)))))
+  (rust "[{1}, {0}].into_iter().collect::<Vec<&str>>()"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (vec (ref 't str))))))
+
+(def noted!
+  (rust "({0}, {1}.push(4), {2}).2"
+    (where ('t)
+      (fn (int (mut (vec int)) (ref 't str))
+        (ref 't str)))))
+
+(def filled!
+  (rust "(*{1} = 4, {0}).1"
+    (where ('t)
+      (fn ((ref 't str) (mut int))
+        (ref 't str)))))
+
+(deftrait keeper
+  (keep!
+    (fn ((mut self) (ref str) int) int)))
+
+(defstruct log
+  :size int)
+
+(impl keeper log
+  (keep! (self name n)
+    (set! (:size self) n)
+    (len name)))
+
+(def total
+  (rust "{1}.len() as i64 + {0}.len() as i64"
+    (fn ((ref str) (ref str)) int)))
 
 (defn stored! ((seen (mut (vec int)))
                (name (ref str))
@@ -210,10 +239,55 @@
 (defn gathered-with-a-written-type ()
   (println (len (do
                   (local (names (vec (ref str)))
-                    (gathered (split (shown (as-str (str "Zoe,Di")))
-                                     ",")
-                              (split "a" ",")))
+                    (gathered (shown (as-str (str "Zoe")))
+                              "z"))
                   names))))
+
+(defn template-after-a-read-of-its-place ()
+  (local seen (vec 1))
+  (println (len (noted! (len seen)
+                        seen
+                        (shown (as-str (str "Zoe")))))))
+
+(defn template-that-writes-through-a-place ()
+  (local size 0)
+  (match (len (filled! (shown (as-str (str "Zoe")))
+                       size))
+    (n (println (+ n size)))))
+
+(defn method-before-a-read-of-its-place ()
+  (local kept (->log :size 1))
+  (println (keep! kept
+                  (shown (as-str (str "Zoe")))
+                  (:size kept))))
+
+(defn template-that-gives-a-number ()
+  (match (total (longer (shown (as-str (str "Zoe")))
+                        "z")
+                "z")
+    (n (println n))))
+
+(defn block-in-an-argument-of-a-template ()
+  (match (total (do
+                  (println "block")
+                  (as-str (str "Zoe")))
+                "z")
+    (n (println n))))
+
+(defn block-in-an-argument-moved-before-its-call ()
+  (local seen (vec 1))
+  (println (stored! seen
+                    (do
+                      (println "block")
+                      (as-str (str "Zoe")))
+                    (len seen))))
+
+(defn called-literal-in-an-argument-moved-before-its-call ()
+  (local seen (vec 1))
+  (println (stored! seen
+                    ((fn (name) (println "given") name)
+                     (as-str (str "Zoe")))
+                    (len seen))))
 
 (defn called-literal-gives-the-borrow ()
   (println (len ((fn (name) (println "given") name)
@@ -258,6 +332,13 @@
   (local-of-a-written-type)
   (local-of-two-written-types)
   (gathered-with-a-written-type)
+  (template-after-a-read-of-its-place)
+  (template-that-writes-through-a-place)
+  (method-before-a-read-of-its-place)
+  (template-that-gives-a-number)
+  (block-in-an-argument-of-a-template)
+  (block-in-an-argument-moved-before-its-call)
+  (called-literal-in-an-argument-moved-before-its-call)
   (called-literal-gives-the-borrow)
   (loop-gives-the-borrow)
   (condition))

@@ -8,8 +8,8 @@ use crate::core::{DeferredArguments, RustTemplate};
 
 #[derive(Default)]
 pub struct TemplateArguments {
-    bindings: RefCell<FxHashMap<Rc<str>, ArgumentBinding>>,
-    deferred: RefCell<FxHashMap<Rc<str>, DeferredArguments>>,
+    bindings: RefCell<FxHashMap<*const str, ArgumentBinding>>,
+    deferred: RefCell<FxHashMap<*const str, DeferredArguments>>,
 }
 
 impl TemplateArguments {
@@ -22,15 +22,16 @@ impl TemplateArguments {
     }
 
     fn remembered<T: Clone>(
-        known: &RefCell<FxHashMap<Rc<str>, T>>,
+        known: &RefCell<FxHashMap<*const str, T>>,
         template: &RustTemplate,
         read: impl FnOnce(&RustTemplate) -> T,
     ) -> T {
-        if let Some(answer) = known.borrow().get(&template.template) {
+        let text = Rc::as_ptr(&template.template);
+        if let Some(answer) = known.borrow().get(&text) {
             return answer.clone();
         }
         let answer = read(template);
-        (known.borrow_mut()).insert(template.template.clone(), answer.clone());
+        known.borrow_mut().insert(text, answer.clone());
         answer
     }
 }

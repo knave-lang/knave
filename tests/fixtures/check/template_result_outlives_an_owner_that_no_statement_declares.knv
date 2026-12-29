@@ -16,6 +16,24 @@
       (fn ((ref 't str) (ref 't str))
         (ref 't str)))))
 
+(def noted!
+  (rust "({1}.push(4), {0}).1"
+    (where ('t)
+      (fn ((ref 't str) (mut (vec int)))
+        (ref 't str)))))
+
+(def picked
+  (rust "if {1}() {{ {0} }} else {{ {0} }}"
+    (where ('t)
+      (fn ((ref 't str) (fn () bool))
+        (ref 't str)))))
+
+(def summed
+  (rust "(*{1} + 1, {0}).1"
+    (where ('t)
+      (fn ((ref 't str) (ref int))
+        (ref 't str)))))
+
 (defn kept! ((seen (mut (vec int)))
              (name (ref str))
              (n int))
@@ -171,6 +189,43 @@
                            (as-str (str "Zoe")))
                          name))))
 
+(defn template-that-changes-an-argument ()
+  (local seen (vec 1))
+  (match (len (noted! (shown (as-str (str "Zoe")))
+                      seen))
+    (n (println n))))
+
+(defn template-that-calls-a-literal ()
+  (match (len (picked (shown (as-str (str "Zoe")))
+                (fn () true)))
+    (n (println n))))
+
+(defn template-that-reads-through-a-reference ()
+  (local size 1)
+  (match (len (summed (shown (as-str (str "Zoe")))
+                      (ref size)))
+    (n (println n))))
+
+(defn block-in-an-argument-moved-before-its-call ()
+  (local seen (vec 1))
+  (println (len (kept! seen
+                       (do
+                         (println "x")
+                         (shown (as-str (str "Zoe"))))
+                       (len seen)))))
+
+(defn written-type-in-an-argument-moved-before-its-call ()
+  (local seen (vec 1))
+  (println (len (kept! seen
+                       (do
+                         (local (name (ref str))
+                           (if (> (len "mm") 1)
+                             (longer (shown (as-str (str "Zoe")))
+                                     "z")
+                             "none"))
+                         name)
+                       (len seen)))))
+
 (defn argument-run-in-a-closure ()
   (println (counted-or none
                        (len (longer (shown (as-str (str "Zoe")))
@@ -195,5 +250,10 @@
   (path-call-with-a-written-type)
   (written-type-in-an-argument-of-a-called-literal)
   (written-type-in-a-moved-argument)
+  (template-that-changes-an-argument)
+  (template-that-calls-a-literal)
+  (template-that-reads-through-a-reference)
+  (block-in-an-argument-moved-before-its-call)
+  (written-type-in-an-argument-moved-before-its-call)
   (argument-run-in-a-closure)
   (println size-in-a-def))

@@ -18,7 +18,7 @@ impl<'p> TemplateCallLayouts<'p> {
         let Some(PassedCall { callee, .. }) = PassedCall::of(call) else {
             return TemplateCallLayout::default();
         };
-        let known = self.plan.templates().call_layouts();
+        let known = self.plan.templates.call_layouts();
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 known.of_callee(*binding, || self.callee_layout(*binding))
@@ -31,14 +31,14 @@ impl<'p> TemplateCallLayouts<'p> {
     }
 
     fn callee_layout(&self, binding: BindingId) -> TemplateCallLayout {
-        match CalleeDefinitions::new(self.plan).of_definition(binding) {
+        match CalleeDefinitions::new(&self.plan.definitions).of_definition(binding) {
             CalleeDefinition::Template { template, .. } => self.template_layout(template),
             CalleeDefinition::Function | CalleeDefinition::Unknown => TemplateCallLayout::default(),
         }
     }
 
     fn template_layout(&self, template: &RustTemplate) -> TemplateCallLayout {
-        TemplateCallLayout::of(template, self.plan.templates().judged())
+        TemplateCallLayout::of(template, self.plan.templates.judged())
     }
 }
 

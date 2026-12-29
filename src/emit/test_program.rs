@@ -40,7 +40,7 @@ impl TestProgram {
     }
 
     pub fn short_form<'p>(plan: &'p EmitPlan<'p>) -> ShortForm<'p> {
-        ShortForm::new(CalleeDefinitions::new(plan))
+        ShortForm::new(CalleeDefinitions::new(&plan.definitions))
     }
 
     pub fn last_let_value(&self, function: &str) -> &TypedExpr {

@@ -1,10 +1,10 @@
 use knave_expand::mangle::NameMangler;
 
 use crate::core::{BindingId, ModuleId};
-use crate::emit::item_info::ItemInfo;
-use crate::emit::item_kind::ItemKind;
 use crate::emit::item_visibilities::ItemVisibilities;
-use crate::emit::planned_definitions::PlannedDefinitions;
+use crate::emit::plan::item_info::ItemInfo;
+use crate::emit::plan::item_kind::ItemKind;
+use crate::emit::plan::planned_definitions::PlannedDefinitions;
 use crate::types::{ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
 
 pub struct ItemDescriptions<'d> {

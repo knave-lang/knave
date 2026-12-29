@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use crate::core::{BindingId, ModuleId};
-use crate::emit::item_info::ItemInfo;
+use crate::emit::plan::item_info::ItemInfo;
 
 pub struct NameClaims<'p> {
     rust_types: FxHashMap<&'p str, BindingId>,
@@ -61,8 +61,8 @@ impl<'p> NameClaims<'p> {
 mod tests {
     use super::NameClaims;
     use crate::core::{BindingId, ModuleId};
-    use crate::emit::item_info::ItemInfo;
-    use crate::emit::item_kind::ItemKind;
+    use crate::emit::plan::item_info::ItemInfo;
+    use crate::emit::plan::item_kind::ItemKind;
     use crate::emit::visibility::Visibility;
 
     struct ClaimsFixture;

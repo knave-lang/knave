@@ -4,9 +4,9 @@ use super::name_claims::NameClaims;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::emit::entry_point::EntryPoint;
-use crate::emit::item_info::ItemInfo;
-use crate::emit::item_kind::ItemKind;
-use crate::emit::planned_items::PlannedItems;
+use crate::emit::plan::item_info::ItemInfo;
+use crate::emit::plan::item_kind::ItemKind;
+use crate::emit::plan::planned_items::PlannedItems;
 use crate::emit::problems::EmitProblems;
 use crate::types::{ProgramReach, TypedProgram};
 

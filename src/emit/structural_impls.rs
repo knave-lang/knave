@@ -116,7 +116,7 @@ impl<'a> StructuralImpls<'a> {
         let mut needed: BTreeSet<StructuralUse> = self
             .program
             .structural_uses
-            .of_definitions(self.plan.reached())
+            .of_definitions(self.plan.reached)
             .into_iter()
             .filter(|used| self.derives(*used))
             .collect();
@@ -182,11 +182,7 @@ impl<'a> StructuralImpls<'a> {
     pub fn of_module(&self, module: ModuleId) -> Vec<Vec<Fragment>> {
         let mut items = Vec::new();
         let structural = self.program.declarations.traits().structural();
-        for &binding in self.plan.items_of(module) {
-            let info = self
-                .plan
-                .item(binding)
-                .expect("each item of a module has its info");
+        for (binding, info) in self.plan.items.described_in(module) {
             let implemented = ImplementedType {
                 binding,
                 module,
@@ -227,7 +223,7 @@ impl<'a> StructuralImpls<'a> {
         implemented: &ImplementedType,
     ) -> Vec<Fragment> {
         let types = RustTypes::new(self.program, self.plan, self.types, implemented.module);
-        let trait_path = self.plan.trait_path(structural.binding, implemented.module);
+        let trait_path = (self.plan.paths).to_trait(structural.binding, implemented.module);
         vec![
             Fragment::Text(format!(
                 "impl{} {trait_path} for {} {{",

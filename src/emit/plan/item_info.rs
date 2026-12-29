@@ -1,6 +1,6 @@
 use super::item_kind::ItemKind;
-use super::visibility::Visibility;
 use crate::core::ModuleId;
+use crate::emit::visibility::Visibility;
 
 pub struct ItemInfo {
     pub module: ModuleId,

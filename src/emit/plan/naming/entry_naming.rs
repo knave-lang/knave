@@ -4,7 +4,7 @@ use super::item_descriptions::ItemDescriptions;
 use super::main_body_name::MainBodyName;
 use crate::core::BindingId;
 use crate::emit::entry_point::EntryPoint;
-use crate::emit::planned_definitions::PlannedDefinitions;
+use crate::emit::plan::planned_definitions::PlannedDefinitions;
 use crate::types::{ProgramReach, Type, TypedProgram};
 
 pub struct EntryNaming<'d> {

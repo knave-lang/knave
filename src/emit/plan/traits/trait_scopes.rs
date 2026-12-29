@@ -5,7 +5,7 @@ use rustc_hash::FxHashMap;
 use super::declared_traits::DeclaredTraits;
 use super::trait_scope::TraitScope;
 use crate::core::{BindingId, ModuleId};
-use crate::emit::planned_definitions::PlannedDefinitions;
+use crate::emit::plan::planned_definitions::PlannedDefinitions;
 use crate::emit::trait_use_search::TraitUseSearch;
 use crate::types::{TypedExpr, TypedProgram};
 

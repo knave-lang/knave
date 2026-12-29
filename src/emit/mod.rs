@@ -52,8 +52,6 @@ mod identifier;
 mod indented_source;
 mod indexed_element;
 mod inlined_lambda;
-mod item_info;
-mod item_kind;
 mod item_lifetimes;
 mod item_store;
 mod item_visibilities;
@@ -111,8 +109,6 @@ mod pattern_parts;
 mod pattern_place;
 mod pattern_shape;
 mod plan;
-mod planned_definitions;
-mod planned_items;
 mod preceded_code;
 mod prefixed_code;
 mod print_formats;
@@ -265,7 +261,8 @@ impl RustEmitter {
         let (code, span_map) = writer.finish();
         let mut names = items.names;
         names.extend(
-            plan.rust_names()
+            plan.items
+                .rust_names(&program.bindings)
                 .map(|(rust, user)| (rust.to_string(), user.to_string())),
         );
         problems.into_result(EmittedCrate {

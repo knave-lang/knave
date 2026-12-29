@@ -1,32 +1,32 @@
 use self::modules::{CratePaths, EmittedModule};
 use self::naming::{EntryNaming, ItemAssignment, ItemDescriptions};
-use self::traits::{TraitScope, TraitScopes};
+use self::planned_definitions::PlannedDefinitions;
+use self::planned_items::PlannedItems;
+use self::traits::TraitScopes;
 use super::entry_point::EntryPoint;
-use super::item_info::ItemInfo;
 use super::module_declarations::ModuleDeclarations;
-use super::planned_definitions::PlannedDefinitions;
-use super::planned_items::PlannedItems;
 use super::template::plan_templates::PlanTemplates;
-use crate::core::{BindingId, ModuleId};
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
-use crate::types::{
-    DefinitionLookup, DefinitionTable, ProgramReach, TypedDefinition, TypedProgram,
-};
+use crate::types::{DefinitionTable, ProgramReach, TypedProgram};
 
+pub(super) mod item_info;
+pub(super) mod item_kind;
 pub(super) mod modules;
 mod naming;
+pub(super) mod planned_definitions;
+pub(super) mod planned_items;
 pub(super) mod traits;
 
 pub struct EmitPlan<'p> {
-    program: &'p TypedProgram,
-    entry: EntryPoint,
-    definitions: PlannedDefinitions<'p>,
-    reach: &'p ProgramReach,
-    items: PlannedItems,
-    paths: CratePaths<'p>,
-    modules: Vec<EmittedModule>,
-    trait_scopes: TraitScopes<'p>,
-    templates: PlanTemplates,
+    pub definitions: PlannedDefinitions<'p>,
+    pub entry: EntryPoint,
+    pub items: PlannedItems,
+    pub modules: Vec<EmittedModule>,
+    pub paths: CratePaths<'p>,
+    pub reached: &'p [BindingId],
+    pub templates: PlanTemplates,
+    pub trait_scopes: TraitScopes<'p>,
 }
 
 impl<'p> EmitPlan<'p> {
@@ -44,72 +44,15 @@ impl<'p> EmitPlan<'p> {
         let modules = paths.modules(&declarations.walked_modules());
         let trait_scopes = TraitScopes::of_bodies(program, &definitions, declarations.bodies());
         Ok(Self {
-            program,
-            entry,
             definitions,
-            reach,
+            entry,
             items,
-            paths,
             modules,
-            trait_scopes,
+            paths,
+            reached: &reach.reached,
             templates: PlanTemplates::default(),
+            trait_scopes,
         })
-    }
-
-    pub fn reached(&self) -> &[BindingId] {
-        &self.reach.reached
-    }
-
-    pub fn item(&self, binding: BindingId) -> Option<&ItemInfo> {
-        self.items.get(binding)
-    }
-
-    pub fn entry(&self) -> &EntryPoint {
-        &self.entry
-    }
-
-    pub fn templates(&self) -> &PlanTemplates {
-        &self.templates
-    }
-
-    pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
-        self.definitions.get(binding)
-    }
-
-    pub fn items_of(&self, module: ModuleId) -> &[BindingId] {
-        self.items.in_module(module)
-    }
-
-    pub fn modules(&self) -> &[EmittedModule] {
-        &self.modules
-    }
-
-    pub fn path_to(&self, binding: BindingId, from: ModuleId) -> String {
-        let item = self.items.get(binding);
-        (self.paths).to_item(item.expect("a path names a planned item"), from)
-    }
-
-    pub fn trait_path(&self, binding: BindingId, from: ModuleId) -> String {
-        self.paths.to_trait(binding, from)
-    }
-
-    pub fn trait_scope(&self, module: ModuleId) -> TraitScope<'_> {
-        self.trait_scopes.of_module(module)
-    }
-
-    pub fn rust_names(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.items.iter().map(|(binding, info)| {
-            (
-                info.name.as_str(),
-                self.program.bindings.get(*binding).name(),
-            )
-        })
-    }
-}
-
-impl<'p> DefinitionLookup<'p> for EmitPlan<'p> {
-    fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
-        EmitPlan::definition(self, binding)
     }
 }
 
@@ -166,7 +109,7 @@ mod tests {
 
         fn walked(&self) -> Vec<ModuleId> {
             let plan = self.plan();
-            plan.modules().iter().map(|module| module.id).collect()
+            plan.modules.iter().map(|module| module.id).collect()
         }
 
         fn modules_holding_items(&self) -> Vec<ModuleId> {
@@ -174,7 +117,7 @@ mod tests {
             (self.program.modules.iter())
                 .map(|module| module.id)
                 .filter(|module| *module != self.program.entry)
-                .filter(|module| !plan.items_of(*module).is_empty())
+                .filter(|module| !plan.items.in_module(*module).is_empty())
                 .collect()
         }
 

@@ -1,6 +1,8 @@
 use crate::core::BindingId;
 use crate::types::constants::{ConstantAnswers, ConstantDefinitions};
-use crate::types::{DefinitionEntry, DefinitionTable, TypedDefinition, TypedExpr, TypedProgram};
+use crate::types::{
+    DefinitionEntry, DefinitionLookup, DefinitionTable, TypedDefinition, TypedExpr, TypedProgram,
+};
 
 pub struct PlannedDefinitions<'p> {
     program: &'p TypedProgram,
@@ -28,5 +30,11 @@ impl<'p> PlannedDefinitions<'p> {
     pub fn is_const_evaluable(&self, value: &TypedExpr) -> bool {
         ConstantDefinitions::new(self.program, &self.table, &self.constant_answers)
             .is_const_evaluable(value)
+    }
+}
+
+impl<'p> DefinitionLookup<'p> for PlannedDefinitions<'p> {
+    fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
+        self.get(binding)
     }
 }

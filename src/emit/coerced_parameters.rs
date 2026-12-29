@@ -39,7 +39,8 @@ impl<'a> CoercedParameters<'a> {
             return false;
         };
         self.plan
-            .definition(*function)
+            .definitions
+            .get(*function)
             .and_then(|definition| definition.scheme.body.parameters()?.get(position))
             .is_some_and(Type::is_concrete)
     }

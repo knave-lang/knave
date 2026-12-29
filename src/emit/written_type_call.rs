@@ -36,7 +36,8 @@ impl<'p> WrittenTypeCall<'p> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self
                 .plan
-                .definition(*binding)
+                .definitions
+                .get(*binding)
                 .is_some_and(|definition| self.fixes_its_result(callee, definition)),
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                 FixedResultCall::is_whole(&template.template)

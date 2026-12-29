@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::plan::EmitPlan;
+use super::plan::planned_definitions::PlannedDefinitions;
 use crate::core::{BindingId, RustTemplate};
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -15,12 +15,12 @@ pub enum CalleeDefinition<'c> {
 
 #[derive(Clone, Copy)]
 pub struct CalleeDefinitions<'p> {
-    plan: &'p EmitPlan<'p>,
+    definitions: &'p PlannedDefinitions<'p>,
 }
 
 impl<'p> CalleeDefinitions<'p> {
-    pub fn new(plan: &'p EmitPlan<'p>) -> Self {
-        Self { plan }
+    pub fn new(definitions: &'p PlannedDefinitions<'p>) -> Self {
+        Self { definitions }
     }
 
     pub fn of<'c>(&self, callee: &'c TypedExpr) -> CalleeDefinition<'c>
@@ -39,8 +39,8 @@ impl<'p> CalleeDefinitions<'p> {
 
     pub fn of_definition(&self, binding: BindingId) -> CalleeDefinition<'p> {
         match self
-            .plan
-            .definition(binding)
+            .definitions
+            .get(binding)
             .map(|definition| &definition.value.kind)
         {
             Some(TypedExprKind::Fn(_)) => CalleeDefinition::Function,
@@ -84,7 +84,7 @@ mod tests {
         fn kind(&self, function: &str) -> &'static str {
             let plan = self.program.plan();
             let callee = TestProgram::callee(self.program.last_let_value(function));
-            match CalleeDefinitions::new(&plan).of(callee) {
+            match CalleeDefinitions::new(&plan.definitions).of(callee) {
                 CalleeDefinition::Function => "function",
                 CalleeDefinition::Template { .. } => "template",
                 CalleeDefinition::Unknown => "unknown",

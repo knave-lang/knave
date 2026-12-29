@@ -28,7 +28,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     pub fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
         Self {
             program,
-            short_form: ShortForm::new(CalleeDefinitions::new(plan)),
+            short_form: ShortForm::new(CalleeDefinitions::new(&plan.definitions)),
             template_call_layouts: TemplateCallLayouts::new(plan),
             written_type_calls: WrittenTypeCall::new(program, plan),
             path: Vec::new(),

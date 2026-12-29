@@ -17,7 +17,10 @@ impl<'p> CalledTemplates<'p> {
     }
 
     pub(super) fn of(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
-        self.with_chosen_clause(CalleeDefinitions::new(self.plan).of(callee), &callee.ty)
+        self.with_chosen_clause(
+            CalleeDefinitions::new(&self.plan.definitions).of(callee),
+            &callee.ty,
+        )
     }
 
     pub(super) fn of_definition(
@@ -25,7 +28,7 @@ impl<'p> CalledTemplates<'p> {
         binding: BindingId,
         instantiated: &Type,
     ) -> Option<Rc<RustTemplate>> {
-        let definition = CalleeDefinitions::new(self.plan).of_definition(binding);
+        let definition = CalleeDefinitions::new(&self.plan.definitions).of_definition(binding);
         self.with_chosen_clause(definition, instantiated)
     }
 
@@ -37,7 +40,7 @@ impl<'p> CalledTemplates<'p> {
         let CalleeDefinition::Template { template, binding } = callee else {
             return None;
         };
-        let definition = binding.and_then(|binding| self.plan.definition(binding));
+        let definition = binding.and_then(|binding| self.plan.definitions.get(binding));
         Some(definition.map_or_else(
             || Rc::clone(template),
             |definition| {

@@ -14,8 +14,6 @@ use super::field_trait_items::FieldTraitItems;
 use super::fragment::{Code, Fragment};
 use super::fresh_lifetimes::FreshLifetimes;
 use super::generic_callees::GenericCallees;
-use super::item_info::ItemInfo;
-use super::item_kind::ItemKind;
 use super::item_lifetimes::ItemLifetimes;
 use super::literal_generics::LiteralGenerics;
 use super::locals::LocalNames;
@@ -24,6 +22,8 @@ use super::module_tree::ModuleTree;
 use super::outer_references::OuterReferences;
 use super::parameter_showings::ParameterShowings;
 use super::plan::EmitPlan;
+use super::plan::item_info::ItemInfo;
+use super::plan::item_kind::ItemKind;
 use super::plan::modules::{EmittedModule, ModuleIndex};
 use super::result_capture::ResultCapture;
 use super::runtime::RuntimeModule;
@@ -97,7 +97,7 @@ impl<'a> ItemEmitter<'a> {
         if let Some(main) = entry_function {
             MainStart::of(&mut entry_items[main]).run_first(&RuntimeModule::panic_report_call());
         }
-        let modules = self.module_fragments(self.plan.modules());
+        let modules = self.module_fragments(&self.plan.modules);
         let runtime = RuntimeModule::of(&Self::text_of(&entry_items, &modules));
         let start_up_call = runtime.as_ref().and_then(RuntimeModule::start_up_call);
         if let (Some(call), Some(main)) = (start_up_call, entry_function) {
@@ -116,11 +116,10 @@ impl<'a> ItemEmitter<'a> {
     fn entry_items(&mut self) -> (Vec<Vec<Fragment>>, Option<usize>) {
         let items = self.declared_items(self.program.entry);
         let (items, leading_uses) = self.with_use_lines(self.program.entry, items);
-        let entry_function = self
-            .plan
-            .items_of(self.program.entry)
+        let entry_function = (self.plan.items)
+            .in_module(self.program.entry)
             .iter()
-            .position(|binding| self.plan.entry().is(*binding));
+            .position(|binding| self.plan.entry.is(*binding));
         (items, entry_function.map(|index| leading_uses + index))
     }
 
@@ -145,9 +144,8 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn declared_items(&mut self, module: ModuleId) -> Vec<Vec<Fragment>> {
-        let mut items: Vec<Vec<Fragment>> = self
-            .plan
-            .items_of(module)
+        let mut items: Vec<Vec<Fragment>> = (self.plan.items)
+            .in_module(module)
             .iter()
             .map(|binding| self.item(*binding))
             .collect();
@@ -177,8 +175,8 @@ impl<'a> ItemEmitter<'a> {
             .conversions
             .iter()
             .filter(|conversion| {
-                self.plan
-                    .item(conversion.enum_binding)
+                (self.plan.items)
+                    .get(conversion.enum_binding)
                     .is_some_and(|info| info.module == module)
             })
             .map(|conversion| self.conversion(conversion))
@@ -186,9 +184,8 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn conversion(&self, conversion: &TypedConversion) -> Vec<Fragment> {
-        let info = self
-            .plan
-            .item(conversion.enum_binding)
+        let info = (self.plan.items)
+            .get(conversion.enum_binding)
             .expect("a used conversion names a planned enum");
         let definition = self
             .types
@@ -217,19 +214,18 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn item(&mut self, binding: BindingId) -> Vec<Fragment> {
-        let info = self.plan.item(binding).expect("planned item");
+        let info = (self.plan.items).get(binding).expect("planned item");
         self.names.push((
             info.name.clone(),
             self.program.bindings.get(binding).name().to_string(),
         ));
-        if self.plan.entry().is_result_main(binding) {
-            let definition = self
-                .plan
-                .definition(binding)
+        if self.plan.entry.is_result_main(binding) {
+            let definition = (self.plan.definitions)
+                .get(binding)
                 .expect("a planned main has a definition");
             return self.result_main(definition, info);
         }
-        match (info.kind, self.plan.definition(binding)) {
+        match (info.kind, (self.plan.definitions).get(binding)) {
             (ItemKind::Struct, _) => self.structure(binding, info),
             (ItemKind::Enum, _) => self.enumeration(binding, info),
             (ItemKind::Function, definition) => self.function(
@@ -304,7 +300,7 @@ impl<'a> ItemEmitter<'a> {
     fn supertrait_paths(&self, supertraits: &[Bound], module: ModuleId) -> Vec<String> {
         supertraits
             .iter()
-            .map(|supertrait| self.plan.trait_path(supertrait.binding, module))
+            .map(|supertrait| (self.plan.paths).to_trait(supertrait.binding, module))
             .collect()
     }
 
@@ -316,9 +312,8 @@ impl<'a> ItemEmitter<'a> {
     fn trait_method(&mut self, module: ModuleId, method: &TypedTraitMethod) -> Vec<Fragment> {
         let definition = match method.default {
             Some(body) => self.written_definition(body),
-            None => self
-                .plan
-                .definition(method.binding)
+            None => (self.plan.definitions)
+                .get(method.binding)
                 .expect("a trait method has a definition"),
         };
         let Type::Function(_, parameters, result) = &definition.scheme.body else {
@@ -521,7 +516,7 @@ impl<'a> ItemEmitter<'a> {
             let methods = self.program.declarations.traits().impls()[position]
                 .methods
                 .clone();
-            let trait_path = self.plan.trait_path(trait_binding, module);
+            let trait_path = (self.plan.paths).to_trait(trait_binding, module);
             let lifetime = self.implementor_lifetime(&implementor);
             let params = self.program.declarations.traits().impls()[position]
                 .params
@@ -573,9 +568,9 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn use_lines(&self, module: ModuleId) -> Vec<Fragment> {
-        let scope = self.plan.trait_scope(module);
+        let scope = (self.plan.trait_scopes).of_module(module);
         let mut paths: Vec<String> = (scope.imported())
-            .map(|binding| self.plan.trait_path(binding, module))
+            .map(|binding| (self.plan.paths).to_trait(binding, module))
             .collect();
         paths.sort();
         paths.dedup();
@@ -594,8 +589,8 @@ impl<'a> ItemEmitter<'a> {
             self.program.declarations.written_bodies().contains(body),
             "emit writes only the method bodies that `WrittenBodies` lists"
         );
-        self.plan
-            .definition(body)
+        (self.plan.definitions)
+            .get(body)
             .expect("the checker checks every method body that emit writes")
     }
 
@@ -712,7 +707,7 @@ impl<'a> ItemEmitter<'a> {
         implemented
             .implementor_lifetime
             .and_then(|_| {
-                DeclaredSignatures::new(self.program, self.plan)
+                DeclaredSignatures::new(self.program, &self.plan.definitions)
                     .in_trait(implemented.binding, method)
             })
             .map_or_else(
@@ -729,7 +724,7 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn main_wrapper(&self, span: Span) -> Vec<Fragment> {
-        let body = self.plan.entry().rust_name();
+        let body = self.plan.entry.rust_name();
         vec![Fragment::Spanned(
             span,
             vec![
@@ -1244,12 +1239,7 @@ impl<'a> ItemEmitter<'a> {
     where
         'a: 'v,
     {
-        let reserved = self
-            .plan
-            .items_of(module)
-            .iter()
-            .filter_map(|binding| self.plan.item(*binding))
-            .map(|item| item.name.clone());
+        let reserved = (self.plan.items.described_in(module)).map(|(_, item)| item.name.clone());
         let locals = LocalNames::new(reserved);
         ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
             .within(value)
@@ -1329,7 +1319,7 @@ mod tests {
                 &destroyed,
             );
             let mut emitter = ItemEmitter::new(&self.program, &plan, types);
-            emitter.module_fragments(&plan.modules()[..count])
+            emitter.module_fragments(&plan.modules[..count])
         }
     }
 

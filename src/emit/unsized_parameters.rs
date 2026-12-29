@@ -16,7 +16,7 @@ impl UnsizedParameters {
         let mut instances = Vec::new();
         for module in &program.modules {
             for definition in &module.definitions {
-                if plan.item(definition.binding).is_none() {
+                if plan.items.get(definition.binding).is_none() {
                     continue;
                 }
                 Self::definition(plan, definition, &mut instances);
@@ -63,7 +63,7 @@ impl UnsizedParameters {
         actual: &Type,
         instances: &mut Vec<(GenericId, Type)>,
     ) {
-        let Some(definition) = plan.definition(binding) else {
+        let Some(definition) = plan.definitions.get(binding) else {
             return;
         };
         if !matches!(definition.value.kind, TypedExprKind::Fn(_)) {

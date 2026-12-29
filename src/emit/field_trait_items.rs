@@ -72,7 +72,7 @@ impl<'a> FieldTraitItems<'a> {
         let Type::Named(binding, _) = implementor else {
             return None;
         };
-        self.plan.item(*binding).map(|item| item.module)
+        self.plan.items.get(*binding).map(|item| item.module)
     }
 
     fn trait_module(&self, traits: &[FieldTrait]) -> Vec<Fragment> {

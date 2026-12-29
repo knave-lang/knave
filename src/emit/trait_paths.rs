@@ -41,10 +41,10 @@ impl<'a> TraitPaths<'a> {
     }
 
     pub(super) fn path(&self, method: &TraitMethodInfo) -> String {
-        self.plan.trait_path(method.trait_binding, self.module)
+        self.plan.paths.to_trait(method.trait_binding, self.module)
     }
 
     pub(super) fn scope(&self) -> TraitScope<'a> {
-        self.plan.trait_scope(self.module)
+        self.plan.trait_scopes.of_module(self.module)
     }
 }

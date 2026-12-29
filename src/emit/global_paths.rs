@@ -1,7 +1,7 @@
 use super::argument_role::ArgumentRole;
 use super::fragment::{Code, Precedence};
-use super::item_kind::ItemKind;
 use super::plan::EmitPlan;
+use super::plan::item_kind::ItemKind;
 use super::trait_paths::TraitPaths;
 use super::type_parameters::TypeParameters;
 use crate::core::{BindingId, ModuleId};
@@ -45,10 +45,12 @@ impl<'a> GlobalPaths<'a> {
     }
 
     fn path(&self, binding: BindingId) -> String {
-        self.plan.path_to(binding, self.module)
+        let item = self.plan.items.get(binding);
+        let planned = item.expect("a path names a planned item");
+        self.plan.paths.to_item(planned, self.module)
     }
 
     fn is_static(&self, binding: BindingId) -> bool {
-        self.plan.item(binding).map(|item| item.kind) == Some(ItemKind::Static)
+        self.plan.items.get(binding).map(|item| item.kind) == Some(ItemKind::Static)
     }
 }

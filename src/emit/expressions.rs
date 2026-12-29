@@ -1553,8 +1553,8 @@ impl<'a> ExpressionEmitter<'a> {
         binding: BindingId,
         instantiated: &Type,
     ) -> Vec<(String, Type)> {
-        self.plan
-            .definition(binding)
+        (self.plan.definitions)
+            .get(binding)
             .map_or_else(Vec::new, |definition| {
                 SchemeBindings::new(&definition.scheme).of(instantiated)
             })
@@ -1577,7 +1577,7 @@ impl<'a> ExpressionEmitter<'a> {
         let formats = PrintFormats::new(self.types.rust_types(), arguments);
         let resolved = self
             .plan
-            .templates()
+            .templates
             .template(&template.template)
             .with_literals(&formats);
         let parsed = self.with_fresh_template_binders(resolved);

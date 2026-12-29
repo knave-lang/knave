@@ -216,7 +216,7 @@ impl<'a> RustTypes<'a> {
             Type::Var(_) => "_".to_string(),
             Type::Generic(generic) => self.generic(*generic),
             Type::TraitObject(binding) => {
-                format!("dyn {}", self.plan.trait_path(*binding, self.module))
+                format!("dyn {}", (self.plan.paths).to_trait(*binding, self.module))
             }
             _ => self.composite(shown, position, scope),
         }
@@ -345,7 +345,7 @@ impl<'a> RustTypes<'a> {
         let trait_path = self
             .owner_bound(owner, associated.trait_binding)
             .and_then(|bound| self.trait_path(bound))
-            .unwrap_or_else(|| self.plan.trait_path(associated.trait_binding, self.module));
+            .unwrap_or_else(|| (self.plan.paths).to_trait(associated.trait_binding, self.module));
         format!(
             "<{} as {trait_path}>::{}",
             self.show_in(owner, position.inner(), scope),
@@ -635,8 +635,8 @@ impl<'a> RustTypes<'a> {
     }
 
     pub fn struct_path(&self, binding: BindingId) -> String {
-        match self.plan.item(binding) {
-            Some(_) => self.plan.path_to(binding, self.module),
+        match (self.plan.items).get(binding) {
+            Some(item) => self.plan.paths.to_item(item, self.module),
             None => NameMangler::type_name(self.program.bindings.get(binding).name()),
         }
     }

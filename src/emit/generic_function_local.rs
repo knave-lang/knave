@@ -24,10 +24,12 @@ impl<'a> GenericFunctionLocal<'a> {
             (TypedExprKind::Leaf(TypedLeaf::Global(function, _)), Some(parameters))
                 if !parameters.iter().any(Type::holds_function) =>
             {
-                self.plan.definition(*function).is_some_and(|definition| {
-                    Self::takes_borrowed_type_parameter(definition)
-                        && Self::takes_unborrowed_types(definition, &value.ty)
-                })
+                (self.plan.definitions)
+                    .get(*function)
+                    .is_some_and(|definition| {
+                        Self::takes_borrowed_type_parameter(definition)
+                            && Self::takes_unborrowed_types(definition, &value.ty)
+                    })
             }
             _ => false,
         }

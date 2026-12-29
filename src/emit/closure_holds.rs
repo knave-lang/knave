@@ -146,7 +146,7 @@ impl<'a> ClosureHolds<'a> {
     fn signature(&self, callee: &TypedExpr) -> Option<&Type> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
-                Some(&self.plan.definition(*function)?.scheme.body)
+                Some(&self.plan.definitions.get(*function)?.scheme.body)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                 let templates = self.program.template_borrows.inline();

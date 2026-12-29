@@ -4,7 +4,7 @@ use super::emitted_module::EmittedModule;
 use super::module_index::ModuleIndex;
 use super::module_name::ModuleName;
 use crate::core::{BindingId, ModuleId, ModulePath};
-use crate::emit::item_info::ItemInfo;
+use crate::emit::plan::item_info::ItemInfo;
 use crate::types::TypedProgram;
 
 pub struct CratePaths<'p> {
@@ -76,8 +76,8 @@ impl<'p> CratePaths<'p> {
 mod tests {
     use super::CratePaths;
     use crate::core::ModuleId;
-    use crate::emit::item_info::ItemInfo;
-    use crate::emit::item_kind::ItemKind;
+    use crate::emit::plan::item_info::ItemInfo;
+    use crate::emit::plan::item_kind::ItemKind;
     use crate::emit::visibility::Visibility;
     use crate::types::{TypedModule, TypedProgram, TypedSource};
 

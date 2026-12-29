@@ -1,11 +1,13 @@
 use super::body_builder::BodyBuilder;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
+use super::holdings::Holdings;
 use super::passed_holdings::PassedHoldings;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
 use super::point_range::PointRange;
+use crate::source::Span;
 use crate::types::TypedExpr;
 
 pub struct ArgumentValues<'w> {
@@ -55,13 +57,24 @@ impl<'w> ArgumentValues<'w> {
     ) -> Vec<PassedHoldings> {
         (self.passings.iter().zip(operands))
             .map(|(passing, operand)| {
-                let mut lender = builder.lender(point);
-                let passed = passing.pass(operand.held, &mut lender);
-                lender.receive(&passed.received(), passing.argument().value.span);
+                let passed = passing.pass(operand.held, &mut builder.lender(point));
                 let pending = PointRange::new(operand.end, point);
-                (builder.locals().pending()).hold(&passed.received(), pending);
+                let span = passing.argument().value.span;
+                Self::receive(&passed.received(), pending, (builder, span));
                 passed
             })
             .collect()
+    }
+
+    fn receive(
+        received: &Holdings,
+        pending: PointRange,
+        (builder, span): (&mut BodyBuilder<'_>, Span),
+    ) {
+        if received.is_empty() {
+            return;
+        }
+        (builder.lender(pending.last())).receive(received, span);
+        (builder.locals().pending()).hold(received, pending);
     }
 }

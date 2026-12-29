@@ -90,7 +90,7 @@ impl<'w> LocalValues<'w> {
                 .collect(),
             lost_lenders: FxHashSet::default(),
             regions_without_replacements: (!self.replacing.is_empty())
-                .then(|| self.regions.clone().resolved()),
+                .then(|| Box::new(self.regions.clone().resolved())),
         }
     }
 }

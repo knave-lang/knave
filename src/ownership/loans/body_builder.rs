@@ -57,10 +57,8 @@ impl<'w> BodyBuilder<'w> {
 impl<'w> From<(BodyBuilder<'w>, &OwnedTypes<'_>)> for FinishedBody<'w> {
     fn from((built, types): (BodyBuilder<'w>, &OwnedTypes<'_>)) -> Self {
         let locals = built.locals.resolved(types);
-        let losses = Losses {
-            defined: locals.lost,
-            ..built.losses
-        };
+        let mut losses = built.losses;
+        losses.defined = locals.lost;
         let record = BodyRecord {
             outlived: built.arms.outlived_binders(&locals.regions, &built.loans),
             loans: built.loans,
@@ -68,7 +66,9 @@ impl<'w> From<(BodyBuilder<'w>, &OwnedTypes<'_>)> for FinishedBody<'w> {
             definitions: locals.definitions,
             lasting: locals.lasting,
             pending: locals.pending,
-            ..BodyRecord::default()
+            restored: Vec::new(),
+            returned: Holdings::default(),
+            closures: Vec::new(),
         };
         Self::new(built.graph, record, losses)
     }

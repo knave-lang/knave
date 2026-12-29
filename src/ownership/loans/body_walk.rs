@@ -215,7 +215,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
-        let read = Walked::joined([read], &mut self.builder);
+        let read = read.stepped(&mut self.builder);
         self.builder.lender(read.end).read(place, span);
         read
     }
@@ -236,7 +236,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn lend_after(&mut self, read: Walked, lending: Lending) -> Walked {
-        let read = Walked::joined([read], &mut self.builder);
+        let read = read.stepped(&mut self.builder);
         let lent = self.builder.lender(read.end).lend(lending);
         Walked::holding(read.end, read.held.merged(lent))
     }

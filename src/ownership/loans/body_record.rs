@@ -24,6 +24,6 @@ pub struct BodyRecord<'w> {
 
 impl BodyRecord<'_> {
     pub fn regions_without_replacements(&self) -> &ValueRegions {
-        (self.lasting.regions_without_replacements.as_ref()).unwrap_or(&self.regions)
+        (self.lasting.regions_without_replacements.as_deref()).unwrap_or(&self.regions)
     }
 }

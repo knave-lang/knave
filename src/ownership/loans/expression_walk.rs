@@ -25,7 +25,7 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
 
     fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
         let owned = self.rules().owned_types();
-        let read = Walked::joined([read], self.builder());
+        let read = read.stepped(self.builder());
         if let Some(place) = LoanPlace::of(value).filter(|_| owned.move_when_read(&value.ty)) {
             self.builder().lender(read.end).move_out(place, value.span);
         }

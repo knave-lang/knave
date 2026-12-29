@@ -22,15 +22,11 @@ impl<'t> LexemeTrail<'t> {
     pub fn follow(&mut self, lexeme: Lexeme<'t>) {
         self.names_a_cast_type =
             lexeme == Self::CAST || (self.names_a_cast_type && self.continues_a_type(lexeme));
-        if self.is_labelling_a_jump() {
+        if self.follows(Self::LABEL_MARK) {
             self.previous = self.before_previous.take();
         } else {
             self.before_previous = self.previous.replace(lexeme);
         }
-    }
-
-    fn is_labelling_a_jump(&self) -> bool {
-        self.follows(Self::LABEL_MARK) && Self::is_a_jump(self.before_previous)
     }
 
     fn is_a_jump(lexeme: Option<Lexeme<'t>>) -> bool {
@@ -72,6 +68,7 @@ impl<'t> LexemeTrail<'t> {
     pub fn ends_operand(&self) -> bool {
         self.previous.is_some_and(Lexeme::ends_operand)
     }
+
     pub fn ends_a_head(&self) -> bool {
         self.ends_operand() || Self::is_a_jump(self.previous)
     }

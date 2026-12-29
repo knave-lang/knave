@@ -25,8 +25,8 @@ impl Lexeme<'_> {
         "virtual", "where", "while", "yield",
     ];
 
-    pub fn is_keyword(word: &str) -> bool {
-        Self::KEYWORDS_THAT_END_AN_OPERAND.contains(&word) || Self::OTHER_KEYWORDS.contains(&word)
+    pub fn is_a_whole_operand_keyword(word: &str) -> bool {
+        Self::KEYWORDS_THAT_END_AN_OPERAND.contains(&word)
     }
 
     pub fn starts_a_block_expression(self) -> bool {
@@ -71,7 +71,7 @@ mod tests {
     fn a_word_that_is_no_keyword_ends_an_operand() {
         for word in ["steps", "raw", "union", "_"] {
             assert!(Lexeme::Word(word).ends_operand(), "{word}");
-            assert!(!Lexeme::is_keyword(word), "{word}");
+            assert!(!Lexeme::is_a_whole_operand_keyword(word), "{word}");
         }
     }
 }

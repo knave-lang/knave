@@ -65,6 +65,9 @@ mod tests {
             (def pick-or
               (rust \"if {0}.len() > 0 {{ {1} }} else if {0}.is_empty() {{ \\\"no\\\" }} else {{ \\\"x\\\" }}\"
                 (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))))
+            (def after-length
+              (rust \"&{0}[{1}.len() - {1}.len()..]\"
+                (where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (ref 'a str)))))
             (type named (where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (ref 'a str))))
             (defn named (text other) (println other) text)
             (type second (fn ((ref str) (ref str)) (ref str)))
@@ -123,6 +126,7 @@ mod tests {
             &[
                 "(verdict (as-str (str \"a\")))",
                 "(pick-or (as-str (str \"a\")) \"b\")",
+                "(after-length \"a\" (as-str (str \"b\")))",
                 "(longer (verdict (as-str (str \"a\"))) \"b\")",
                 "(longer (named \"a\" (as-str (str \"b\"))) \"c\")",
                 "(longer (second (as-str (str \"a\")) \"b\") \"c\")",

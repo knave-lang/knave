@@ -196,7 +196,8 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
     }
 
     fn bound_name(word: &str) -> Option<&str> {
-        let binds = !Lexeme::is_keyword(word) && !word.starts_with(char::is_uppercase);
+        let binds =
+            !Lexeme::is_a_whole_operand_keyword(word) && !word.starts_with(char::is_uppercase);
         binds.then_some(word)
     }
 }

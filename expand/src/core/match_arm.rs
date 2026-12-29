@@ -101,6 +101,7 @@ mod tests {
             "0 | 1 if a => {0}, _ if false",
             "7 => Row {{ a }} | b | if {0} {{ 1 }} else {{ 2 }}, _ if false",
             "7 => {{ a }}.b | if {0} {{ 1 }} else {{ 2 }}, _ if false",
+            "7 => pick! {{ a }} | b | if {0} {{ 1 }} else {{ 2 }}, _ if false",
         ] {
             assert_eq!(
                 OwnersFixture::with_owner(&format!(

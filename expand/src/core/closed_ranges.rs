@@ -4,7 +4,6 @@ pub(super) struct ClosedRanges;
 
 impl ClosedRanges {
     const DOT: Lexeme<'static> = Lexeme::Symbol('.');
-    const INCLUSIVE: Lexeme<'static> = Lexeme::Symbol('=');
     const OPERAND_FOLLOWERS: &'static str = ")]},;";
     const LIMIT: Lexeme<'static> = Lexeme::Number("0");
 
@@ -38,7 +37,6 @@ impl ClosedRanges {
     }
 
     fn ends_with_a_range(lexemes: &[Lexeme<'_>]) -> bool {
-        let range = lexemes.strip_suffix(&[Self::INCLUSIVE]).unwrap_or(lexemes);
-        range.ends_with(&[Self::DOT, Self::DOT])
+        lexemes.ends_with(&[Self::DOT, Self::DOT])
     }
 }

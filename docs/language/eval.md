@@ -39,6 +39,7 @@
 2. `eval` locates each error at a top-level form of the module, by the prompt's rule of [locating an error](prompt.md). An error inside the evaluated forms, or at no top-level form, is the evaluated forms' own error.
 3. A form reaches each top-level form that defines a name it uses, directly or through other top-level forms. It also reaches these forms:
    - each `impl`, `derive` and `type` signature of a trait, a type or a name that it uses and that the module defines or imports
+   - the `use` that fails to import a name that one of its patterns writes, because the name could be a case of an enum
    - the struct that declares a field it reads, unless several forms declare a field of that name
    - through a `use`, the module that the `use` loads, and every module that one loads
 4. If the evaluated forms have an error of their own or reach a form that has an error, `eval` reports those errors as `check` prints them, runs nothing and exits 1.

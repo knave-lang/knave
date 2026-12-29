@@ -45,4 +45,8 @@ impl Evaluation {
             .compiler(&["eval", "--json", MODULE, forms])
             .transcript()
     }
+
+    pub fn check(&self) -> String {
+        self.sandbox.compiler(&["check", MODULE]).transcript()
+    }
 }

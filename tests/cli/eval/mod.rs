@@ -2,6 +2,7 @@ mod color;
 mod definitions;
 mod diagnostics;
 mod evaluation;
+mod failed_names;
 mod json_outcomes;
 mod json_values;
 mod outcomes;

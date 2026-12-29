@@ -625,9 +625,8 @@ impl Expander<'_> {
         if let Some(kind) = self.named_symbol_pattern(form, symbol)? {
             return Ok(kind);
         }
-        let candidates = self
-            .bindings()
-            .resolve_variants_ending_in(symbol, |info| info.arity == 0);
+        let is_bare = |info: VariantInfo| info.arity == 0;
+        let candidates = (self.bindings()).resolve_variants_ending_in(symbol, is_bare);
         let outer = (!candidates.is_empty())
             .then(|| self.try_resolve_use(symbol, Namespace::Value))
             .flatten();
@@ -649,6 +648,9 @@ impl Expander<'_> {
         symbol: &Symbol,
     ) -> Result<Option<PatternKind>, Diagnostic> {
         let lookup = self.bindings().lookup(symbol, Namespace::Value);
+        if self.tables.globals.failed_macro_use(&lookup).is_some() {
+            return Ok(None);
+        }
         let pattern = |binding| match self.kind(binding) {
             BindingKind::Boolean(value) => Ok(Some(PatternKind::Literal(Literal::Bool(value)))),
             BindingKind::Variant(_, info) if info.arity == 0 => Ok(Some(PatternKind::Variant(
@@ -684,10 +686,8 @@ impl Expander<'_> {
         if self.variant_pattern_head(head).is_some() || self.struct_pattern_head(head).is_some() {
             return true;
         }
-        !self
-            .bindings()
-            .resolve_variants_ending_in(head, |_| true)
-            .is_empty()
+        let variants = self.bindings().resolve_variants_ending_in(head, |_| true);
+        !variants.is_empty()
     }
 
     fn variant_pattern_head(&self, head: &Symbol) -> Option<BindingId> {

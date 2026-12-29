@@ -49,15 +49,10 @@ impl Expander<'_> {
     }
 
     pub(super) fn failed_macro_use(&self, form: &Form) -> Option<Expr> {
-        if !self.tables.globals.has_failed_definitions() {
-            return None;
-        }
         let head = form.as_list()?.first()?.as_symbol()?;
-        let binding = self.bindings().resolve(head, Namespace::Value)?;
-        self.tables
-            .globals
-            .is_failed_macro_definition(binding)
-            .then(|| Expr::new(ExprKind::Leaf(Leaf::Var(binding)), form.span()))
+        let lookup = self.bindings().lookup(head, Namespace::Value);
+        let binding = self.tables.globals.failed_macro_use(&lookup)?;
+        Some(Expr::new(ExprKind::Leaf(Leaf::Var(binding)), form.span()))
     }
 
     pub(super) fn bind_failed_call_names(&mut self, call: &Form, context: &DefinitionContext) {

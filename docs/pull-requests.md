@@ -28,6 +28,15 @@
 - The commit is a release commit such as `Release v0.8.22`, on which CI skips every job. To retry a release whose crates never reached crates.io, name the commit that it released.
 - The commit holds nothing that the last version on crates.io lacks. Either no commit follows that version, or the files differ from it only in the version number, as in a `Merge v0.8.22 into main` commit with nothing unreleased beneath it.
 
+**Before the Release workflow commits, tags or publishes anything, it asks crates.io for each crate that `CRATES` names.** `CRATES` is in `.github/workflows/release.yml`. If crates.io knows no version of a crate, or gives no clear answer, the workflow stops. The check cannot see whether a crate has a trusted publisher.
+
+**If a pull request adds a crate to `CRATES`, the project owner takes these steps before the next release:**
+
+1. Publish an empty version 0.0.1 of the crate to crates.io by hand.
+2. On crates.io, add a trusted publisher to the crate: the repository `knave-lang/knave`, the workflow `release.yml` and the environment `crates-io`.
+
+**NEVER start a release between the merge of that pull request and the end of these steps.** Without the trusted publisher, the release pushes its tag and publishes its GitHub release. The release then fails to publish the crate.
+
 **A second release waits until the first one ends, crates included.**
 
 **The tag names the released commit plus one commit that changes only the version.** The release notes and the version number come from the pull requests up to the released commit. The next release takes the pull requests after it.

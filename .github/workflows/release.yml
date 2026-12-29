@@ -41,6 +41,8 @@ jobs:
           persist-credentials: false
           ref: ${{ github.sha }}
           fetch-depth: 0
+      - name: Require that crates.io knows each crate
+        run: bash .github/release/require-known-crates.sh
       - name: Find the latest version on crates.io
         id: versions
         run: |

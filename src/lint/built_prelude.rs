@@ -2,6 +2,7 @@ use std::sync::LazyLock;
 
 use crate::expand::{SavedPrelude, SavedRules};
 use crate::project::ProjectVocabulary;
+use crate::run::MacroInterpreter;
 
 pub struct BuiltPrelude;
 
@@ -15,7 +16,7 @@ impl BuiltPrelude {
     }
 
     fn saved() -> &'static [u8] {
-        static SAVED: LazyLock<Vec<u8>> = LazyLock::new(SavedPrelude::build);
+        static SAVED: LazyLock<Vec<u8>> = LazyLock::new(|| SavedPrelude::build(&MacroInterpreter));
         &SAVED
     }
 }

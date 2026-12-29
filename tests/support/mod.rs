@@ -52,6 +52,7 @@ use knave::modules::ModuleSources;
 use knave::ownership::EnforcedOwnership;
 use knave::project::{Project, ProjectReader};
 use knave::reader::Reader;
+use knave::run::MacroInterpreter;
 use knave::source::{SourceId, SourceMap, Span};
 use knave::types::TypedProgram;
 use rustc_hash::FxHashMap;
@@ -464,10 +465,9 @@ impl Fixture {
     fn expand(&mut self) -> Result<knave::expand::Program, Diagnostics> {
         let module_sources = ModuleSources::new(self.directory(), self.display_directory());
         let module_path = ModulePath::new(self.module_name());
-        let expander = match self.prelude.take() {
-            Some(prelude) => Expander::with_prelude(&mut self.sources, module_sources, prelude),
-            None => Expander::new(&mut self.sources, module_sources),
-        };
+        let expander = Expander::new(&mut self.sources, module_sources, &MacroInterpreter);
+        let prelude = self.prelude.take().into_iter();
+        let expander = prelude.fold(expander, Expander::with_prelude);
         expander.expand(module_path, self.entry)
     }
 

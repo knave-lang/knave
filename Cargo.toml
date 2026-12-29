@@ -48,6 +48,7 @@ libc = "0.2.191"
 
 [build-dependencies]
 knave-expand = { workspace = true }
+knave-semantics = { workspace = true }
 
 [dev-dependencies]
 globset = "0.4"

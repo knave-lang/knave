@@ -4,6 +4,7 @@ use crate::core::{BindingId, CoreModule, ModulePath, TextOrigin};
 use crate::expand::{Expander, PreludeState, Program};
 use crate::language::Language;
 use crate::modules::ModuleSources;
+use crate::run::MacroInterpreter;
 use crate::source::SourceMap;
 use crate::types::{
     CheckRun, DefinitionGraph, DroppedInlineSchemes, LearnedFacts, RunRules, TypedProgram,
@@ -20,19 +21,20 @@ impl TypedSource {
         let mut sources = SourceMap::default();
         let entry = sources.add(Self::file_name(), text);
         let module_sources = ModuleSources::new(PathBuf::from("."), PathBuf::from("."));
-        let program = Expander::new(&mut sources, module_sources)
+        let program = Expander::new(&mut sources, module_sources, &MacroInterpreter)
             .expand(ModulePath::new(Self::MODULE), entry)
             .expect("the source expands");
         Self { program }
     }
 
     pub fn expand_on_a_loaded_prelude(text: &str) -> Self {
-        let state = PreludeState::load(PreludeState::build().save().leak())
+        let state = PreludeState::load(PreludeState::build(&MacroInterpreter).save().leak())
             .expect("the saved prelude loads");
         let mut sources = SourceMap::default();
         let entry = sources.add(Self::file_name(), text);
         let module_sources = ModuleSources::new(PathBuf::from("."), PathBuf::from("."));
-        let program = Expander::with_prelude(&mut sources, module_sources, state)
+        let program = Expander::new(&mut sources, module_sources, &MacroInterpreter)
+            .with_prelude(state)
             .expand(ModulePath::new(Self::MODULE), entry)
             .expect("the source expands");
         Self { program }

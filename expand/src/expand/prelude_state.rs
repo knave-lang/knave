@@ -6,7 +6,7 @@ use super::saved_definitions::{SavedDefinitions, SavedTables};
 use super::saved_notes::{NoteTables, SavedNotes};
 use super::saved_origins::SavedOrigins;
 use super::saved_values::{SavedCompileTimeValues, SavedValues, ValueTables};
-use super::{Expander, ExpansionTables};
+use super::{Expander, ExpansionTables, MacroRuntime};
 use crate::core::{BindingTables, SavedBindings};
 use crate::core::{ModuleId, ModulePath};
 use crate::diagnostic::DiagnosticRenderer;
@@ -96,11 +96,11 @@ impl fmt::Display for UnreadablePrelude {
 impl PreludeState {
     const PLACEHOLDER_ENTRY: &str = "saved-prelude-entry";
 
-    pub fn build() -> Self {
+    pub fn build(runtime: &dyn MacroRuntime) -> Self {
         let mut sources = SourceMap::default();
         let entry = sources.add(Self::PLACEHOLDER_ENTRY, "");
         let module_sources = ModuleSources::new(PathBuf::new(), PathBuf::new());
-        Expander::new(&mut sources, module_sources).capture_prelude(entry)
+        Expander::new(&mut sources, module_sources, runtime).capture_prelude(entry)
     }
 
     #[cfg(test)]
@@ -155,7 +155,8 @@ impl PreludeState {
         expander.add_prelude_sources(self.first_source, tables.modules.source_files());
         tables.modules.install_into(&mut expander.modules);
         expander.saved_definitions = tables.definitions;
-        expander.saved_values = SavedCompileTimeValues::new(tables.macros, tables.globals);
+        let saved_values = SavedCompileTimeValues::new(tables.macros, tables.globals);
+        expander.macro_code.adopt(saved_values);
         expander.tables = self.tables;
         expander.tables.module_notes.adopt(tables.notes);
         expander.tables.bindings.adopt_saved(tables.bindings);
@@ -249,6 +250,7 @@ mod tests {
     use super::user_program::UserProgram;
     use super::*;
     use crate::core::{BindingKind, CoreModule};
+    use crate::expand::FixtureRuntime;
     use crate::language::Language;
     use crate::modules::EmbeddedModules;
     use crate::scope::ImportedCounts;
@@ -265,7 +267,7 @@ mod tests {
 
     #[test]
     fn a_loaded_state_borrows_each_module_path_from_its_bytes() {
-        let bytes: &'static [u8] = PreludeState::build().save().leak();
+        let bytes: &'static [u8] = PreludeState::build(&FixtureRuntime).save().leak();
         let state = PreludeState::load(bytes).expect("the saved prelude loads");
         let saved = bytes.as_ptr_range();
         for record in UserProgram::records(&state) {
@@ -278,11 +280,8 @@ mod tests {
     fn an_installed_prelude_source_borrows_its_embedded_text() {
         let program = UserProgram::EMPTY;
         let (mut sources, entry) = program.sources();
-        let expander = Expander::with_prelude(
-            &mut sources,
-            UserProgram::module_sources(),
-            UserProgram::loaded_state(),
-        );
+        let expander = Expander::new(&mut sources, UserProgram::module_sources(), &FixtureRuntime)
+            .with_prelude(UserProgram::loaded_state());
         program.entry_module(expander, entry);
         let first_prelude_source = SourceId::new(entry.index() + 1);
         let file = sources.file(first_prelude_source);
@@ -306,7 +305,7 @@ mod tests {
 
     #[test]
     fn each_loaded_module_is_embedded() {
-        let bytes: &'static [u8] = PreludeState::build().save().leak();
+        let bytes: &'static [u8] = PreludeState::build(&FixtureRuntime).save().leak();
         let state = PreludeState::load(bytes).expect("the saved prelude loads");
         let modules = state.installed_tables().expanded;
         assert!(!modules.is_empty(), "the prelude saves its modules");
@@ -328,11 +327,8 @@ mod tests {
     #[should_panic(expected = "installs only after a save and a load")]
     fn a_built_state_does_not_install() {
         let (mut sources, entry) = UserProgram::EMPTY.sources();
-        let expander = Expander::with_prelude(
-            &mut sources,
-            UserProgram::module_sources(),
-            PreludeState::build(),
-        );
+        let expander = Expander::new(&mut sources, UserProgram::module_sources(), &FixtureRuntime)
+            .with_prelude(PreludeState::build(&FixtureRuntime));
         UserProgram::EMPTY.entry_module(expander, entry);
     }
 
@@ -386,19 +382,19 @@ mod tests {
 
     #[test]
     fn a_saved_state_keeps_no_unsaved_note() {
-        let state = PreludeState::build();
+        let state = PreludeState::build(&FixtureRuntime);
         assert!(state.tables().module_notes.holds_no_unsaved_note());
     }
 
     #[test]
     fn a_saved_state_keeps_its_evaluated_globals_only_in_the_saved_bytes() {
-        let state = PreludeState::build();
+        let state = PreludeState::build(&FixtureRuntime);
         assert!(state.tables().globals.holds_no_value());
     }
 
     #[test]
     fn a_saved_state_keeps_its_macro_origins_only_in_the_saved_bytes() {
-        let state = PreludeState::build();
+        let state = PreludeState::build(&FixtureRuntime);
         let origins = &state.tables().macro_origins;
         assert!(origins.calls.holds_no_own_origin());
         assert!(origins.introduced.holds_no_own_name());
@@ -418,8 +414,8 @@ mod tests {
 
     #[test]
     fn two_saves_of_the_prelude_state_match() {
-        let first_save = PreludeState::build().save();
-        let second_save = PreludeState::build().save();
+        let first_save = PreludeState::build(&FixtureRuntime).save();
+        let second_save = PreludeState::build(&FixtureRuntime).save();
         assert!(first_save == second_save, "the two saves differ");
     }
 
@@ -427,18 +423,12 @@ mod tests {
     fn a_second_install_into_the_same_sources_reuses_the_prelude_sources() {
         let program = UserProgram::MACROS_AND_NAMES;
         let (mut sources, entry) = program.sources();
-        let first = Expander::with_prelude(
-            &mut sources,
-            UserProgram::module_sources(),
-            UserProgram::loaded_state(),
-        );
+        let first = Expander::new(&mut sources, UserProgram::module_sources(), &FixtureRuntime)
+            .with_prelude(UserProgram::loaded_state());
         let first_entry = program.entry_module(first, entry);
         let installed = sources.next_id();
-        let second = Expander::with_prelude(
-            &mut sources,
-            UserProgram::module_sources(),
-            UserProgram::loaded_state(),
-        );
+        let second = Expander::new(&mut sources, UserProgram::module_sources(), &FixtureRuntime)
+            .with_prelude(UserProgram::loaded_state());
         assert_eq!(program.entry_module(second, entry), first_entry);
         assert_eq!(sources.next_id(), installed);
     }
@@ -450,11 +440,8 @@ mod tests {
         let mut sources = SourceMap::default();
         sources.add("earlier", "");
         let entry = program.add_to(&mut sources);
-        let expander = Expander::with_prelude(
-            &mut sources,
-            UserProgram::module_sources(),
-            UserProgram::loaded_state(),
-        );
+        let expander = Expander::new(&mut sources, UserProgram::module_sources(), &FixtureRuntime)
+            .with_prelude(UserProgram::loaded_state());
         program.entry_module(expander, entry);
     }
 }

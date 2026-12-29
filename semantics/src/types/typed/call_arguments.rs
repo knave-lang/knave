@@ -86,6 +86,7 @@ mod tests {
     use crate::core::ModulePath;
     use crate::expand::Expander;
     use crate::modules::ModuleSources;
+    use crate::run::MacroInterpreter;
     use crate::scope::Scope;
     use crate::source::SourceMap;
 
@@ -99,7 +100,7 @@ mod tests {
             let mut sources = SourceMap::default();
             let entry = sources.add("fixture.knv", "");
             let modules = ModuleSources::new(".".into(), ".".into());
-            let expanded = Expander::new(&mut sources, modules)
+            let expanded = Expander::new(&mut sources, modules, &MacroInterpreter)
                 .expand(ModulePath::new("fixture"), entry)
                 .expect("an empty module expands");
             let mut scopes = expanded.scopes;

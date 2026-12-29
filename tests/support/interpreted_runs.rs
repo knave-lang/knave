@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -42,7 +42,7 @@ impl InterpretedRuns {
         let name = program.name.clone();
         let interpreted = self.interpreted.verdict(&program, Self::LIMIT);
         match (interpreted, self.recorded.contains(&name)) {
-            (Verdict::Ran(_), _) => self.compared(program),
+            (interpreted @ Verdict::Ran(_), _) => self.compared(program, interpreted),
             (Verdict::Unsupported(_) | Verdict::Rejected(_), false) => Self::REFUSED.to_string(),
             (refusal, _) => format!(
                 "{} names it, and the interpreter does not run it: {refusal}",
@@ -51,9 +51,15 @@ impl InterpretedRuns {
         }
     }
 
-    fn compared(&self, program: SubjectProgram) -> String {
-        let backends: [&dyn Backend; 2] = [&self.interpreted, &self.compiled];
-        let verdicts = BackendVerdicts::collect(program, &backends, Self::LIMIT);
+    fn compared(&self, program: SubjectProgram, interpreted: Verdict) -> String {
+        let compiled = self.compiled.verdict(&program, Self::LIMIT);
+        let verdicts = BackendVerdicts {
+            program,
+            verdicts: BTreeMap::from([
+                (Interpreted::NAME, interpreted),
+                (CompiledDebug::NAME, compiled),
+            ]),
+        };
         let compiled = verdicts.of(CompiledDebug::NAME);
         if !matches!(compiled, Some(Verdict::Ran(_))) {
             return format!("the compiled side gave {compiled:?}");

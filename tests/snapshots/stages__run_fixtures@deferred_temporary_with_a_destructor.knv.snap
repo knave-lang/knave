@@ -3,13 +3,13 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/deferred_temporary_with_a_destructor.knv
 ---
-after
 drop
 after
 drop
+after
 6
-after
 drop
+after
 3
 after
 3

@@ -1,15 +1,15 @@
-use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::called_templates::CalledTemplates;
 use super::emitted_value::EmittedValue;
 use super::plan::EmitPlan;
-use crate::core::{LiteralResult, ParsedTemplate};
+use crate::core::{ParsedTemplate, ResultReads, RustTemplate};
+use crate::ownership::ResultTies;
 use crate::types::owners::TiedLoans;
 use crate::types::{PassedCall, TypedExpr, TypedProgram};
 
 pub struct KeptOwners<'p> {
     program: &'p TypedProgram,
-    definitions: CalleeDefinitions<'p>,
+    plan: &'p EmitPlan<'p>,
     is_deferred: bool,
-    is_repeated: bool,
 }
 
 impl<'p> KeptOwners<'p> {
@@ -20,31 +20,29 @@ impl<'p> KeptOwners<'p> {
     ) -> Self {
         Self {
             program,
-            definitions: CalleeDefinitions::new(plan),
+            plan,
             is_deferred: value.is_deferred(),
-            is_repeated: value.is_repeated(),
         }
     }
 
-    pub fn keeps_owners_of(&self, template_call: &TypedExpr) -> bool {
+    pub fn keep_loan_of(&self, lender: &TypedExpr, position: usize) -> bool {
         !self.is_deferred
-            || PassedCall::of(template_call).is_some_and(|call| {
-                !TiedLoans::positions(self.program, &call).is_empty()
-                    && !self.drops_between_uses(call.callee)
-            })
+            || PassedCall::of(lender).is_none_or(|call| self.may_return_a_loan(&call, position))
     }
 
-    fn drops_between_uses(&self, callee: &TypedExpr) -> bool {
-        self.is_repeated && self.returns_only_literals(callee)
+    fn may_return_a_loan(&self, call: &PassedCall<'_>, position: usize) -> bool {
+        match CalledTemplates::new(self.program, self.plan).of(call.callee) {
+            Some(template) => {
+                TiedLoans::positions(self.program, call).contains(&position)
+                    && Self::reads_in_its_result(&template, position)
+            }
+            None => ResultTies::new(self.program).may_tie(call.callee, position),
+        }
     }
 
-    fn returns_only_literals(&self, callee: &TypedExpr) -> bool {
-        let CalleeDefinition::Template { template, .. } = self.definitions.of(callee) else {
-            return false;
-        };
-        template
-            .texts()
-            .all(|text| ParsedTemplate::parse(text).is_ok_and(|text| LiteralResult::is_of(&text)))
+    fn reads_in_its_result(template: &RustTemplate, position: usize) -> bool {
+        ParsedTemplate::parse(&template.template)
+            .is_ok_and(|text| ResultReads::of(&text).include(position))
     }
 }
 
@@ -54,23 +52,41 @@ mod tests {
     use crate::emit::lent_temporaries::LentTemporaries;
     use crate::emit::test_program::TestProgram;
 
-    struct RepeatedFixture;
+    struct DeferredFixture;
 
-    impl RepeatedFixture {
-        fn lifts_an_owner(call: &str, uses: usize) -> bool {
+    impl DeferredFixture {
+        const DEFINITIONS: &str = "
+            (def longer
+              (rust \"if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}\"
+                (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))))
+            (def verdict
+              (rust \"if {0}.len() > 0 {{ \\\"yes\\\" }} else if {0}.is_empty() {{ \\\"no\\\" }} else {{ \\\"x\\\" }}\"
+                (where ('a) (fn ((ref 'a str)) (ref 'a str)))))
+            (def pick-or
+              (rust \"if {0}.len() > 0 {{ {1} }} else if {0}.is_empty() {{ \\\"no\\\" }} else {{ \\\"x\\\" }}\"
+                (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))))
+            (type named (where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (ref 'a str))))
+            (defn named (text other) (println other) text)
+            (type second (fn ((ref str) (ref str)) (ref str)))
+            (defn second (text other) (println text) other)
+            (type whole (fn ((ref str)) (ref str)))
+            (defn whole (text) text)
+            (type same (where (t) (fn (t) t)))
+            (defn same (value) value)
+            (def length-in-a-loop
+              (rust \"{{ let mut t = 0; for _ in 0..3 {{ t += {0}.len(); }} t }}\"
+                (fn ((ref str)) usize)))";
+
+        fn assert_owners(expected: bool, calls: &[&str]) {
+            for call in calls {
+                assert_eq!(Self::lifts_an_owner(call), expected, "{call}");
+            }
+        }
+
+        fn lifts_an_owner(call: &str) -> bool {
             let source = format!(
-                "(def longer
-                  (rust \"if {{1}}.len() > {{0}}.len() {{{{ {{1}} }}}} else {{{{ {{0}} }}}}\"
-                    (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))))
-                (def verdict
-                  (rust \"if {{0}}.len() > 0 {{{{ \\\"yes\\\" }}}} else if {{0}}.is_empty() {{{{ \\\"no\\\" }}}} else {{{{ \\\"x\\\" }}}}\"
-                    (where ('a) (fn ((ref 'a str)) (ref 'a str)))))
-                (def length-in-a-loop
-                  (rust \"{{{{ let mut t = 0; for _ in 0..3 {{{{ t += {{0}}.len(); }}}} t }}}}\"
-                    (fn ((ref str)) usize)))
-                (defn main ()
-                  (local n (length-in-a-loop {call}))
-                  (println n))"
+                "{} (defn main () (local n (length-in-a-loop {call})) (println n))",
+                Self::DEFINITIONS
             );
             let program = TestProgram::checked(source.leak());
             let plan = program.plan();
@@ -78,19 +94,39 @@ mod tests {
             let [argument] = TestProgram::arguments(program.last_let_value("main")) else {
                 panic!("the call has one argument");
             };
-            let deferred = DeferredArgument::new(argument, uses);
+            let deferred = DeferredArgument::new(argument);
             let lifted = LentTemporaries::new(program.program(), &plan, &mut names).lift(&deferred);
             !lifted.lifts_nothing()
         }
     }
 
     #[test]
-    fn a_repeated_argument_keeps_an_owner_only_if_its_text_can_return_what_it_borrows() {
-        let verdict = "(verdict (as-str (str \"a\")))";
-        let longer = "(longer (as-str (str \"a\")) \"b\")";
-        assert!(RepeatedFixture::lifts_an_owner(verdict, 1));
-        assert!(!RepeatedFixture::lifts_an_owner(verdict, 2));
-        assert!(RepeatedFixture::lifts_an_owner(longer, 1));
-        assert!(RepeatedFixture::lifts_an_owner(longer, 2));
+    fn an_argument_that_the_result_reads_gets_an_owner() {
+        DeferredFixture::assert_owners(
+            true,
+            &[
+                "(longer (as-str (str \"a\")) \"b\")",
+                "(pick-or \"a\" (as-str (str \"b\")))",
+                "(verdict (longer (as-str (str \"a\")) \"b\"))",
+                "(longer (named (as-str (str \"a\")) \"b\") \"c\")",
+                "(longer (whole (as-str (str \"a\"))) \"b\")",
+                "(longer (second \"a\" (as-str (str \"b\"))) \"c\")",
+                "(longer (same (as-str (str \"a\"))) \"b\")",
+            ],
+        );
+    }
+
+    #[test]
+    fn an_argument_that_the_result_does_not_read_gets_no_owner() {
+        DeferredFixture::assert_owners(
+            false,
+            &[
+                "(verdict (as-str (str \"a\")))",
+                "(pick-or (as-str (str \"a\")) \"b\")",
+                "(longer (verdict (as-str (str \"a\"))) \"b\")",
+                "(longer (named \"a\" (as-str (str \"b\"))) \"c\")",
+                "(longer (second (as-str (str \"a\")) \"b\") \"c\")",
+            ],
+        );
     }
 }

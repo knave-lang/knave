@@ -9,11 +9,12 @@ use super::loan_slots::{
     CalleeSignatures, FlowSource, FunctionResult, PassedFunctions, SlotLinks, SlotMove,
     TemplateLinks,
 };
-use super::signature_ties::SignatureTies;
+use super::signatures::SignatureTies;
 use crate::core::BindingId;
 use crate::types::{
-    LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    Lifetime, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions,
+    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -75,6 +76,19 @@ impl<'p> ResultTies<'p> {
         let (definition, lambda) = self.callees.function(callee)?;
         let ties = SignatureTies::of(self.program, definition, lambda);
         Some((ties, &definition.value.ty))
+    }
+
+    pub fn may_tie(&self, callee: &TypedExpr, position: usize) -> bool {
+        (self.signature(callee)).is_none_or(|(ties, ty)| {
+            let is_written_apart =
+                Self::writes_its_result_lifetimes(ty) && self.leave_out(callee, position);
+            ties.may_tie(position) && !is_written_apart
+        })
+    }
+
+    fn writes_its_result_lifetimes(function: &Type) -> bool {
+        matches!(function, Type::Function(_, _, result)
+            if TypeLifetimes::of(result).all().iter().all(|lifetime| *lifetime != Lifetime::Elided))
     }
 
     pub fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {

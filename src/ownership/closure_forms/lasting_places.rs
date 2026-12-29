@@ -42,7 +42,8 @@ impl<'e> LastingPlaces<'e> {
 
     fn lends_through(value: &TypedExpr) -> bool {
         let mut has_a_loan = false;
-        LendingExpression::new(value).for_each_loan(TemporaryScope::Binding, |_| has_a_loan = true);
+        LendingExpression::new(value)
+            .for_each_loan(TemporaryScope::Binding, |_, _| has_a_loan = true);
         has_a_loan
     }
 

@@ -23,12 +23,19 @@ pub enum TemplateExpression<'t> {
     Index(Box<Self>, Box<Self>),
     Macro(Vec<&'t str>, Result<Vec<Self>, Unsupported>),
     Block(Vec<Self>),
-    Closure(Box<Self>),
+    Closure(Vec<&'t str>, Box<Self>),
     Group(Box<Self>),
     Tuple(Vec<Self>),
     Array(Vec<Self>),
     Assignment(Option<BinaryOperator>, Box<Self>, Box<Self>),
-    Let(Box<Self>),
+    Let(Option<&'t str>, Box<Self>),
     If(Box<Self>, Box<Self>, Option<Box<Self>>),
-    Match(Box<Self>, Vec<Self>),
+    Match(Box<Self>, Vec<TemplateArm<'t>>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TemplateArm<'t> {
+    pub name: Option<&'t str>,
+    pub guard: Option<TemplateExpression<'t>>,
+    pub body: TemplateExpression<'t>,
 }

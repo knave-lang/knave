@@ -6,8 +6,8 @@ use super::signature_lifetimes::SignatureLifetimes;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
-use crate::ownership::signature_ties::SignatureTies;
 use crate::ownership::signatures::ImplementedMethods;
+use crate::ownership::signatures::SignatureTies;
 use crate::types::{
     DefinitionTable, ParameterRole, Parameterized, PassedCall, PositionTie, ReceiverKind,
     ResultRegions, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,

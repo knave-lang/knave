@@ -99,10 +99,8 @@ impl<'p, 'n> DeferredOwners<'p, 'n> {
         argument: &'e TypedArgument,
         ownable: impl Iterator<Item = bool>,
     ) -> Vec<OwnedArgument<'e>> {
-        let ownable: Vec<bool> = ownable.collect();
-        let deferred = DeferredArgument::new(argument, ownable.len());
+        let deferred = DeferredArgument::new(argument);
         let uses: Vec<OwnedArgument> = ownable
-            .into_iter()
             .map(|ownable| {
                 if ownable {
                     self.with_owners(template, &deferred)

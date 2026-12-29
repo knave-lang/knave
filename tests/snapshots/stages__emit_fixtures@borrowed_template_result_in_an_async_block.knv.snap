@@ -12,13 +12,9 @@ fn in_an_async_block() {
         let mut v = Vec::new();
         for i in 0..2 {
             v.push(async move {
-                let owner;
                 i + ({
-                    let template_argument_0 = {
-                        owner = announced("k");
-                        &owner
-                    }
-                    .as_str();
+                    let owner = announced("k");
+                    let template_argument_0 = owner.as_str();
                     if template_argument_0.len() > 0 {
                         "yes"
                     } else if template_argument_0.is_empty() {
@@ -61,24 +57,18 @@ fn in_an_async_closure() {
     println!("{}", {
         let mut t = 0;
         for _ in 0..2 {
-            let mut future = std::pin::pin!((async || {
-                let owner;
-                ({
-                    let template_argument_0 = {
-                        owner = announced("k");
-                        &owner
-                    }
-                    .as_str();
-                    if template_argument_0.len() > 0 {
-                        "yes"
-                    } else if template_argument_0.is_empty() {
-                        "no"
-                    } else {
-                        "x"
-                    }
-                })
-                .len()
-            })());
+            let mut future = std::pin::pin!((async || ({
+                let owner = announced("k");
+                let template_argument_0 = owner.as_str();
+                if template_argument_0.len() > 0 {
+                    "yes"
+                } else if template_argument_0.is_empty() {
+                    "no"
+                } else {
+                    "x"
+                }
+            })
+            .len())());
             let mut context = std::task::Context::from_waker(std::task::Waker::noop());
             if let std::task::Poll::Ready(n) =
                 std::future::Future::poll(future.as_mut(), &mut context)
@@ -285,4 +275,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_template_result_in_an_async_block.knv"]; const ENCODED: &'static str = r"'$#(,#9@###(8#9;'$%$%#9$'-#D$M$#<S$'##N$Q$#<]$'##D$R$#<R$'&'R$8#<R$##'R$A#<J$'+086#<A'(:7)#</'#:(*#<&'+#D$M$#=R$'##N$Q$#=\$'##D$R$#=Q$'&'R$8#=Q$##'R$A#=I$'$#R$U$#=b$')/86#=A'(97)#=/'#9(*#=&'$S$$%#;$'-#D$M$#@X$'##N$Q$#@b$'##D$R$#@W$'&'R$8#@W$##'R$A#@O$'+046#@F$'.@7)#@/'#@(*#@&'+#D$M$#AW$'##N$Q$#Aa$'##D$R$#AV$'&'R$8#AV$##'R$A#AN$'$#R$U$#AG%')/46#AF$'.?7)#A/'#?(*#A&'$_$$%#?$'(#(9#D$''##(;#D$&'$#(;#E$''##(=#E$&'$($%#C$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_template_result_in_an_async_block.knv"]; const ENCODED: &'static str = r"'$#(,#9@###(8#9;'$%$%#9$'+#D$M$#<S$'##N$Q$#<]$'##D$R$#<R$'$#R$W$#<R$###R$`$#<J$'+-86#<A'(67)#</'#6(*#<&'+#D$M$#=R$'##N$Q$#=\$'##D$R$#=Q$'&'R$8#=Q$##'R$A#=I$'$#R$U$#=b$')/86#=A'(97)#=/'#9(*#=&'$O$$%#;$'*#@I$#@X$'##J$M$#@b$'##@N$#@W$'$#N$S$#@W$###N$\$#@O$'+-Z$2#@F$'-:7)#@/'#:(*#@&'+#D$M$#AW$'##N$Q$#Aa$'##D$R$#AV$'&'R$8#AV$##'R$A#AN$'$#R$U$#AG%')/46#AF$'.?7)#A/'#?(*#A&'$Y$$%#?$'(#(9#D$''##(;#D$&'$#(;#E$''##(=#E$&'$($%#C$$"; }

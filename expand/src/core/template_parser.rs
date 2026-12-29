@@ -217,11 +217,15 @@ impl<'t> TemplateParser<'_, 't> {
     }
 
     fn closure(&mut self) -> Parsed<'t> {
+        let mut names = Vec::new();
         while !self.tokens.eat(Self::CLOSURE_PARAMETERS) {
-            self.tokens.peek(0).ok_or(Unsupported)?;
+            if let Lexeme::Word(name) = self.tokens.peek(0).ok_or(Unsupported)? {
+                names.push(name);
+            }
             self.tokens.advance(1);
         }
-        Ok(TemplateExpression::Closure(Box::new(self.expression()?)))
+        let body = Box::new(self.expression()?);
+        Ok(TemplateExpression::Closure(names, body))
     }
 
     fn group(&mut self) -> Parsed<'t> {

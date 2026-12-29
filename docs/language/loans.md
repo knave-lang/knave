@@ -144,11 +144,19 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   So `(length-thrice (longer (as-str (announced "k")) "l"))`, with `"{{ let mut total = 0; for _ in 0..3 {{ total += {0}.len(); }} total }}"` as `length-thrice`, emits `for _ in 0..3 { let owner; total += ...; }`, and the value is built and dropped once per iteration.
 
-  Such a temporary lives until that run of the body ends, so a value with a destructor drops after the rest of the body has run.
+  A temporary with such an `owner` lives until that run of the body ends, so a value with a destructor drops after the rest of the body has run.
 
-  An argument that the outer template writes twice gets an `owner` for each use, and no `owner` takes a name that the outer template writes.
+  An argument with an `owner` that the outer template writes twice gets one for each use, and no `owner` takes a name that the outer template writes.
 
-  If the text of the inner template returns only literals, an argument that is written twice gets no `owner`, so each value drops before the next use builds its own.
+  An argument gets an `owner` only if a value that the inner template gives back reads that argument's placeholder: directly, through a method, an index or a field, or through a name that the text binds.
+
+  A read that lends nothing counts too, so `&{1}[{0}.len()..]` gives both arguments an `owner`.
+
+  Every other argument drops as soon as the inner template has its result, as the first does in `if {0}.len() > 0 {{ {1} }} else {{ "no" }}`.
+
+  An argument of a `defn` gets no `owner` if the signature keeps it out of the result.
+
+  Knave does not follow an inner text that holds a loop, a pattern with parts such as `Some(x)`, or a macro whose arguments it does not know, so its arguments get no `owner`, and rustc refuses a template there whose result borrows a lent temporary.
 
   A closure body without braces, a `while` condition without a `let`, or the condition of a guard becomes a block that declares the `owner`.
 

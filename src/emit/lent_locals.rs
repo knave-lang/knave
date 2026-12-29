@@ -43,7 +43,7 @@ impl<'p, 'b> LentLocals<'p, 'b> {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.flow_from_local(*binding),
             _ => LendingExpression::new(expr)
-                .for_each_loan(TemporaryScope::Binding, |loan| self.take(loan)),
+                .for_each_loan(TemporaryScope::Binding, |_, loan| self.take(loan)),
         }
     }
 

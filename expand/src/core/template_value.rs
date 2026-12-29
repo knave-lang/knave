@@ -30,9 +30,9 @@ impl<'e, 't> TemplateValue<'e, 't> {
             | TemplateExpression::Field(_)
             | TemplateExpression::Index(..)
             | TemplateExpression::Block(_)
-            | TemplateExpression::Closure(_)
+            | TemplateExpression::Closure(..)
             | TemplateExpression::Assignment(..)
-            | TemplateExpression::Let(_)
+            | TemplateExpression::Let(..)
             | TemplateExpression::If(..)
             | TemplateExpression::Match(..) => false,
         }
@@ -62,9 +62,9 @@ impl<'e, 't> TemplateValue<'e, 't> {
                 self.root.children().into_iter().map(Self::of).collect()
             }
             TemplateExpression::Block(_)
-            | TemplateExpression::Closure(_)
+            | TemplateExpression::Closure(..)
             | TemplateExpression::Assignment(..)
-            | TemplateExpression::Let(_)
+            | TemplateExpression::Let(..)
             | TemplateExpression::If(..)
             | TemplateExpression::Match(..) => Vec::new(),
         }

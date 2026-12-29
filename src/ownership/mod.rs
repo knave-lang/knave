@@ -182,7 +182,6 @@ mod returning;
 mod rewrite;
 mod shrinkable_functions;
 mod shrunk_parameters;
-mod signature_ties;
 mod signatures;
 mod slices;
 mod slots;
@@ -281,6 +280,7 @@ pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use recorded_regions::RecordedRegions;
+pub use result_ties::ResultTies;
 pub use signatures::{
     DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, ResultTie,
     SharedLifetimes, UntiedImplementors,

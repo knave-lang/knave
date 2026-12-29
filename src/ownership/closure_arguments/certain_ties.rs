@@ -9,7 +9,7 @@ use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
-use crate::ownership::signature_ties::SignatureTies;
+use crate::ownership::signatures::SignatureTies;
 use crate::types::{
     PassedCall, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };

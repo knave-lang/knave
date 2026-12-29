@@ -13,10 +13,6 @@ pub trait EmittedValue: Clone {
         false
     }
 
-    fn is_repeated(&self) -> bool {
-        false
-    }
-
     fn precedes_other_statements(&self) -> bool {
         false
     }

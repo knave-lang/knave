@@ -1,4 +1,4 @@
-pub use super::expression_tree::{TemplateExpression, TemplateLiteral};
+pub use super::expression_tree::{TemplateArm, TemplateExpression, TemplateLiteral};
 use super::lexeme::Lexeme;
 use super::template_parser::TemplateParser;
 use super::template_tokens::Unsupported;
@@ -57,9 +57,9 @@ impl<'t> TemplateExpression<'t> {
             | Self::Unary(_, value)
             | Self::Cast(value, _)
             | Self::Field(value)
-            | Self::Closure(value)
+            | Self::Closure(_, value)
             | Self::Group(value)
-            | Self::Let(value) => vec![value],
+            | Self::Let(_, value) => vec![value],
             Self::Binary(_, left, right)
             | Self::Index(left, right)
             | Self::Assignment(_, left, right) => vec![left, right],
@@ -72,10 +72,16 @@ impl<'t> TemplateExpression<'t> {
                 .chain(otherwise)
                 .map(AsRef::as_ref)
                 .collect(),
-            Self::Match(scrutinee, arms) => {
-                std::iter::once(scrutinee.as_ref()).chain(arms).collect()
-            }
+            Self::Match(scrutinee, arms) => std::iter::once(scrutinee.as_ref())
+                .chain(arms.iter().flat_map(TemplateArm::parts))
+                .collect(),
         }
+    }
+}
+
+impl<'t> TemplateArm<'t> {
+    fn parts(&self) -> impl Iterator<Item = &TemplateExpression<'t>> {
+        self.guard.iter().chain(std::iter::once(&self.body))
     }
 }
 
@@ -179,15 +185,15 @@ mod tests {
         for (text, root) in [
             (
                 "{{ let x = {0}; x + 1 }}",
-                "Block([Let(Placeholder(0)), Binary(Add, ",
+                "Block([Let(Some(\"x\"), Placeholder(0)), Binary(Add, ",
             ),
             (
                 "{{ let _ = {0}; \"named\" }}",
-                "Block([Let(Placeholder(0)), Literal(Text)])",
+                "Block([Let(Some(\"_\"), Placeholder(0)), Literal(Text)])",
             ),
             (
                 "{{ let mut r = &mut {0}; *r += 1; }}",
-                "Block([Let(Reference { mutable: true",
+                "Block([Let(Some(\"r\"), Reference { mutable: true",
             ),
             (
                 "if {0} == {1} {{ true }} else {{ false }}",
@@ -203,37 +209,40 @@ mod tests {
             ),
             (
                 "match {0} {{ 0 => true, _ => false }}",
-                "Match(Placeholder(0), [Path([\"true\"]), Path([\"false\"])])",
+                "Match(Placeholder(0), [TemplateArm { name: None, guard: None, body: Path([\"true\"]) }, ",
             ),
             (
                 "match {0} {{ -1 => 1, 'c' => 2, \"t\" => 3, ref mut r if *r > 0 => 4, _ => {{ 5 }} }}",
-                "Match(Reference { mutable: true, value: Placeholder(0) }, [Literal(Number(\"1\")), ",
+                "Match(Reference { mutable: true, value: Placeholder(0) }, [TemplateArm { name: None, guard: None, body: Literal(Number(\"1\")) }, ",
             ),
             (
                 "match {0} {{ ref r => *r, mut r => r }}",
-                "Match(Placeholder(0), ",
+                "Match(Placeholder(0), [TemplateArm { name: Some(\"r\"), ",
             ),
             (
                 "{{ let ref mut r = {0}; *r += 1; }}",
-                "Block([Let(Reference { mutable: true, value: Placeholder(0) }), ",
+                "Block([Let(Some(\"r\"), Reference { mutable: true, value: Placeholder(0) }), ",
             ),
-            ("{{ let mut r = {0}; r }}", "Block([Let(Placeholder(0)), "),
+            (
+                "{{ let mut r = {0}; r }}",
+                "Block([Let(Some(\"r\"), Placeholder(0)), ",
+            ),
             (
                 "match &{0} {{ v => std::mem::size_of_val(v) }}",
                 "Match(Reference { mutable: false",
             ),
             (
                 "{{ match {0} {{ _ => {{}} }} {1} }}",
-                "Block([Match(Placeholder(0), [Block([])]), Placeholder(1)])",
+                "Block([Match(Placeholder(0), [TemplateArm { name: Some(\"_\"), guard: None, body: Block([]) }]), Placeholder(1)])",
             ),
             (
                 "{{ let p = &raw mut {0}; unsafe {{ *p += 1 }}; true }}",
-                "Block([Let(Reference { mutable: true",
+                "Block([Let(Some(\"p\"), Reference { mutable: true",
             ),
             ("&raw const {0}", "Reference { mutable: false"),
             (
                 "match {0} {{ 0 => {{ 1 }} _ => 2 }}",
-                "Match(Placeholder(0), [Block([Literal(Number(\"1\"))]), Literal(",
+                "Match(Placeholder(0), [TemplateArm { name: None, guard: None, body: Block([Literal(Number(\"1\"))]) }, ",
             ),
             (
                 "{{ if {0} {{}} {1} }}",
@@ -255,7 +264,10 @@ mod tests {
             ("{{ if {0} {{}} *{1} += 1 }}", "), Assignment("),
             ("{{ {{}} &{1}; {0} }}", "[Block([]), Reference {"),
             ("{{ unsafe {{}} -{1}; {0} }}", "[Block([]), Unary("),
-            ("match {0} {{ 0 => {{}} -1 => 1 }}", "[Block([]), Literal("),
+            (
+                "match {0} {{ 0 => {{}} -1 => 1 }}",
+                "body: Block([]) }, TemplateArm { name: None, guard: None, body: Literal(",
+            ),
             ("{{ {{ {0} }}.len() + 1 }}", "[Binary(Add, MethodCall("),
         ] {
             assert!(ExpressionFixture::shape(text).contains(part), "{text}");

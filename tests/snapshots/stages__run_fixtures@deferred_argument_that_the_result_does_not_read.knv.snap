@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/deferred_argument_that_the_result_does_not_read.knv
+---
+12
+18
+36
+36
+12
+6
+18
+2

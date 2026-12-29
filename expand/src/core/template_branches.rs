@@ -1,4 +1,4 @@
-use super::expression_tree::TemplateExpression;
+use super::expression_tree::{TemplateArm, TemplateExpression};
 use super::lexeme::Lexeme;
 use super::template_tokens::{TemplateTokens, Unsupported};
 
@@ -37,7 +37,12 @@ pub(super) struct TemplateBranches<'p, R> {
 
 #[derive(Default)]
 struct MatchArms<'t> {
-    expressions: Vec<TemplateExpression<'t>>,
+    arms: Vec<TemplateArm<'t>>,
+    binding: Binding,
+}
+
+struct Pattern<'t> {
+    name: Option<&'t str>,
     binding: Binding,
 }
 
@@ -97,10 +102,11 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
         if !self.parser.tokens().eat(Self::LET) {
             return self.parser.statement_expression();
         }
-        let binding = self.pattern()?;
+        let pattern = self.pattern()?;
         self.parser.tokens().expect(Self::ASSIGNMENT)?;
         let value = self.parser.expression()?;
-        Ok(TemplateExpression::Let(Box::new(binding.bound(value))))
+        let bound = pattern.binding.bound(value);
+        Ok(TemplateExpression::Let(pattern.name, Box::new(bound)))
     }
 
     fn if_expression(&mut self) -> Parsed<'t> {
@@ -132,16 +138,21 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
         while !self.parser.tokens().eat(Self::BLOCK.1) && self.arm(&mut arms)? {}
         Ok(TemplateExpression::Match(
             Box::new(arms.binding.bound(scrutinee)),
-            arms.expressions,
+            arms.arms,
         ))
     }
 
     fn arm(&mut self, arms: &mut MatchArms<'t>) -> Result<bool, Unsupported> {
-        arms.binding = arms.binding.or(self.pattern()?);
-        arms.expressions.extend(self.guard()?);
+        let pattern = self.pattern()?;
+        arms.binding = arms.binding.or(pattern.binding);
+        let guard = self.guard()?;
         let body = self.parser.statement_expression()?;
         let ends_itself = BranchStarts::ends_itself(&body);
-        arms.expressions.push(body);
+        arms.arms.push(TemplateArm {
+            name: pattern.name,
+            guard,
+            body,
+        });
         if self.parser.tokens().eat(Self::SEPARATOR) || ends_itself {
             return Ok(true);
         }
@@ -170,16 +181,22 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
         Binding::Plain
     }
 
-    fn pattern(&mut self) -> Result<Binding, Unsupported> {
+    fn pattern(&mut self) -> Result<Pattern<'t>, Unsupported> {
         let binding = self.binding();
         let tokens = self.parser.tokens();
         let negated = tokens.eat(Self::NEGATION);
-        match tokens.peek(0) {
-            Some(Lexeme::Number(_)) => {}
-            Some(Lexeme::Word(_) | Lexeme::Text | Lexeme::Character) if !negated => {}
+        let name = match tokens.peek(0) {
+            Some(Lexeme::Number(_)) => None,
+            Some(Lexeme::Text | Lexeme::Character) if !negated => None,
+            Some(Lexeme::Word(word)) if !negated => Self::bound_name(word),
             _ => return Err(Unsupported),
-        }
+        };
         tokens.advance(1);
-        Ok(binding)
+        Ok(Pattern { name, binding })
+    }
+
+    fn bound_name(word: &str) -> Option<&str> {
+        let binds = !Lexeme::is_keyword(word) && !word.starts_with(char::is_uppercase);
+        binds.then_some(word)
     }
 }

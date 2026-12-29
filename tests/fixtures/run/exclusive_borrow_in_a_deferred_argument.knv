@@ -11,6 +11,17 @@
     (where ('a)
       (fn ((ref 'a held)) (ref 'a str)))))
 
+(rust-type held-text "std::cell::RefMut<'static, String>")
+
+(def lock-text
+  (rust "{{ thread_local! {{ static CELL: &'static std::cell::RefCell<String> = Box::leak(Box::new(std::cell::RefCell::new(String::from(\"yes\")))); }} CELL.with(|cell| *cell).borrow_mut() }}"
+    (fn () held-text)))
+
+(def text-of
+  (rust "if {0}.len() > 9 {{ \"long\" }} else {{ {0}.as_str() }}"
+    (where ('a)
+      (fn ((ref 'a held-text)) (ref 'a str)))))
+
 (def length-of-a-while-let
   (rust "{{ let mut t = 0; while let Some(c) = {0}.get(t..t + 1) {{ t += c.len(); }} t }}"
     (fn ((ref str)) usize)))
@@ -39,6 +50,15 @@
 
 (defn grab () (lock))
 
+(type grab-text (fn () held-text))
+
+(defn grab-text () (lock-text))
+
+(defn read-in-one-place ()
+  (println (length-of-a-while-let (text-of (ref (grab-text)))))
+  (println (points-of-a-guard (text-of (ref (grab-text)))))
+  (println (points-of-a-matches (text-of (ref (grab-text))))))
+
 (defn in-one-place ()
   (println (length-of-a-while-let (pick (ref (grab)))))
   (println (points-of-a-guard (pick (ref (grab)))))
@@ -56,5 +76,6 @@
   (println size))
 
 (defn main ()
+  (read-in-one-place)
   (in-one-place)
   (in-two-places))

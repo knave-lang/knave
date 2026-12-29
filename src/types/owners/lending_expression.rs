@@ -40,9 +40,11 @@ impl<'e> LendingExpression<'e> {
         }
     }
 
-    pub fn for_each_loan(self, scope: TemporaryScope, mut lend: impl FnMut(Loan<'e>)) {
+    pub fn for_each_loan(self, scope: TemporaryScope, mut lend: impl FnMut(usize, Loan<'e>)) {
+        let mut position = 0;
         let _: ControlFlow<Infallible> = self.try_each_loan(scope, &mut |loan| {
-            lend(loan);
+            lend(position, loan);
+            position += 1;
             ControlFlow::Continue(())
         });
     }

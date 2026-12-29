@@ -1,12 +1,13 @@
 (defstruct noisy
-  :size i32)
+  :size i32
+  :name string)
 
 (impl destructor noisy
   (drop (self)
     (println "drop" (:size self))))
 
 (def pick
-  (rust "if {0}.size > 0 {{ \"yes\" }} else if {0}.size < 0 {{ \"no\" }} else {{ \"x\" }}"
+  (rust "if {0}.size > 0 {{ {0}.name.as_str() }} else {{ \"no\" }}"
     (where ('a)
       (fn ((ref 'a noisy)) (ref 'a str)))))
 
@@ -28,7 +29,7 @@
 
 (defn make ((size i32))
   (println "make" size)
-  (->noisy :size size))
+  (->noisy :size size :name (str "yes")))
 
 (defn main ()
   (println (length-of-a-while-let (pick (ref (make 1)))))

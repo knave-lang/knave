@@ -31,7 +31,8 @@ impl<'p> ExtendedTemporaries<'p> {
     }
 
     fn lent_by(&mut self, expr: &TypedExpr) {
-        LendingExpression::new(expr).for_each_loan(TemporaryScope::Binding, |loan| self.lent(loan));
+        LendingExpression::new(expr)
+            .for_each_loan(TemporaryScope::Binding, |_, loan| self.lent(loan));
     }
 
     fn lent(&mut self, loan: Loan<'_>) {

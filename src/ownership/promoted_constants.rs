@@ -145,7 +145,7 @@ impl<'p> PromotedConstants<'p> {
             TemplateExpression::MethodCall(..)
                 | TemplateExpression::Block(_)
                 | TemplateExpression::Match(..)
-                | TemplateExpression::Closure(_)
+                | TemplateExpression::Closure(..)
                 | TemplateExpression::Assignment(..)
         )
     }

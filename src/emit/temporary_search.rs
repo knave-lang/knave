@@ -66,7 +66,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             return;
         }
         let layout = self.template_call_layouts.layout_of(expr);
-        if layout.binds_arguments() && self.kept_owners.keeps_owners_of(expr) {
+        if layout.binds_arguments() {
             self.visit(expr, TemporaryScope::Binding);
         }
         match PassedCall::of(expr) {
@@ -107,7 +107,11 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
         if self.program.type_holds_borrow(&expr.ty) {
-            LendingExpression::new(expr).for_each_loan(scope, |loan| self.take(loan));
+            LendingExpression::new(expr).for_each_loan(scope, |position, loan| {
+                if self.kept_owners.keep_loan_of(expr, position) {
+                    self.take(loan);
+                }
+            });
         }
     }
 

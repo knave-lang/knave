@@ -1,8 +1,10 @@
+mod escaping_lambdas;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::escaping_lambdas::EscapingLambdas;
 use crate::core::BindingId;
 use crate::types::{Type, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
+use escaping_lambdas::EscapingLambdas;
 
 pub struct BorrowingLambdas<'p> {
     program: &'p TypedProgram,

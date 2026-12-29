@@ -1,18 +1,18 @@
-use super::problems::OwnershipProblems;
-use super::promoted_constants::PromotedConstants;
 use crate::diagnostic::Diagnostic;
+use crate::ownership::problems::OwnershipProblems;
+use crate::ownership::promoted_constants::PromotedConstants;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda};
 
-pub(super) struct ReturnedFields<'p> {
+pub(in crate::ownership) struct ReturnedFields<'p> {
     constants: PromotedConstants<'p>,
 }
 
 impl<'p> ReturnedFields<'p> {
-    pub(super) fn new(constants: PromotedConstants<'p>) -> Self {
+    pub(in crate::ownership) fn new(constants: PromotedConstants<'p>) -> Self {
         Self { constants }
     }
 
-    pub(super) fn check(&self, function: &TypedLambda) -> Vec<Diagnostic> {
+    pub(in crate::ownership) fn check(&self, function: &TypedLambda) -> Vec<Diagnostic> {
         let mut problems = Vec::new();
         if let Some(tail) = function.body.tail() {
             self.collect(tail, &mut problems);

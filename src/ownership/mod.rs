@@ -4,7 +4,6 @@ mod arm_closures;
 mod assigned_place;
 mod block_calls;
 mod body_lets;
-mod borrowed_field_problems;
 mod borrowed_fields;
 mod borrowing_lambdas;
 mod bound_closure_kinds;
@@ -24,8 +23,6 @@ mod captured_reads;
 mod captured_use;
 mod captured_use_problems;
 mod carried_closures;
-mod change_obstacle;
-mod change_site;
 mod changed_copies;
 mod changed_locals;
 mod changed_places;
@@ -59,7 +56,6 @@ mod destructor_moves;
 mod destructor_rules;
 mod dropped_value;
 mod dropped_value_problems;
-mod escaping_lambdas;
 mod every_borrow_kept;
 mod field_read_use;
 mod found_move;
@@ -183,7 +179,6 @@ mod result_ties;
 mod returned;
 mod returned_closure_uses;
 mod returned_closures;
-mod returned_fields;
 mod returned_lambdas;
 mod returning;
 mod rewrite;
@@ -231,7 +226,6 @@ mod written_modes;
 mod written_update;
 mod written_updates;
 
-use crate::diagnostic::Diagnostics;
 use crate::types::owners::{BuiltParts, MovingOwners};
 use crate::types::{
     CopyRules, DefinitionTable, Destructors, InstantiationReport, ParameterModes, Pipelines,
@@ -397,12 +391,11 @@ impl OwnershipChecker {
             types: rewrite.function_params(),
             owners: &owners,
         };
-        let mut returned_fields = Diagnostics::default();
         let mut local_borrows = LocalBorrowsInRun::default();
         for definition in ProgramDefinitions::new(program).judged() {
             let returned = returned_borrows.check_definition(definition);
             diagnostics.extend(returned.diagnostics());
-            returned_fields.extend(returned.fields_of_temporaries());
+            postponed.extend(returned.fields_of_temporaries());
             local_borrows.extend(returned.into_local_borrows());
             moves.extend(reconciliation.of(definition, definition_moves.check(definition)));
             let needs = OwnershipNeeds::new(program, &callees, pipelines)
@@ -415,7 +408,6 @@ impl OwnershipChecker {
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());
         postponed.extend(loans.problems.conflicts());
-        postponed.extend(returned_fields);
         diagnostics.extend(loans.problems.into_escapes());
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables::new(program, &definitions, &parts);

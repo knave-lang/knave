@@ -1,9 +1,10 @@
+mod borrowed_field_problems;
+mod change_obstacle;
+mod change_site;
+
 use rustc_hash::FxHashMap;
 
-use super::borrowed_field_problems::BorrowedFieldProblems;
 use super::borrowed_fields::BorrowedFields;
-use super::change_obstacle::ChangeObstacle;
-use super::change_site::ChangeSite;
 use super::functions::{FunctionInfo, FunctionTable};
 use super::problems::OwnershipProblems;
 use super::whole_value_changes::WholeValueChanges;
@@ -13,6 +14,9 @@ use crate::types::{
     Borrow, CopyRules, PassedCall, ProgramDefinitions, TailCalls, Type, TypedArgument, TypedExpr,
     TypedExprKind, TypedLeaf, TypedProgram,
 };
+use borrowed_field_problems::BorrowedFieldProblems;
+use change_obstacle::ChangeObstacle;
+use change_site::ChangeSite;
 
 pub struct PlaceArguments<'a> {
     program: &'a TypedProgram,

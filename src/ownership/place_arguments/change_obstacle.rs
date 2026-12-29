@@ -1,6 +1,6 @@
 use crate::core::BindingId;
 
-pub(super) enum ChangeObstacle {
+pub(in crate::ownership) enum ChangeObstacle {
     BorrowedField,
     SharedBorrow,
     Definition(BindingId),

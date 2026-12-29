@@ -2,6 +2,7 @@ mod computed_values;
 mod local_borrow_in_run;
 mod local_borrows_in_run;
 mod nested_lambdas;
+mod returned_fields;
 mod returned_problems;
 mod returned_temporaries;
 
@@ -17,7 +18,6 @@ use super::local_borrows::{BorrowHolder, DroppedBorrow, LocalBorrows};
 use super::parameter_owner::ParameterOwner;
 use super::problems::{BorrowedStorage, OwnershipProblems};
 use super::promoted_constants::PromotedConstants;
-use super::returned_fields::ReturnedFields;
 use super::slots::DeclaredSlots;
 use crate::core::{BindingId, FieldLabel, PrimitiveType};
 use crate::diagnostic::Diagnostic;
@@ -26,6 +26,7 @@ use crate::types::{
     TypedDefinition, TypedExprKind, TypedLambda, TypedProgram,
 };
 use nested_lambdas::NestedLambdas;
+use returned_fields::ReturnedFields;
 
 pub struct ReturnedBorrows<'p> {
     program: &'p TypedProgram,

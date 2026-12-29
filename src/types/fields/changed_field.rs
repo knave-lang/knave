@@ -1,10 +1,11 @@
 use crate::core::{FieldLabel, ReferenceKind};
 use crate::types::passing::PassedCall;
-use crate::types::ty::Type;
+use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct ChangedField<'e> {
-    pub(super) owner: &'e TypedExpr,
+    owner: &'e TypedExpr,
     pub(super) label: &'e FieldLabel,
 }
 
@@ -12,6 +13,13 @@ impl<'e> ChangedField<'e> {
     pub(super) fn all_changed_by(expr: &'e TypedExpr) -> Vec<Self> {
         let places = Self::places_changed_by(expr).into_iter();
         places.flat_map(Self::all_on_the_way_to).collect()
+    }
+
+    pub(super) fn owner_parameter(&self) -> Option<GenericId> {
+        match Unborrowed::of(&self.owner.ty) {
+            Type::Generic(parameter) => Some(*parameter),
+            _ => None,
+        }
     }
 
     fn places_changed_by(expr: &'e TypedExpr) -> Vec<&'e TypedExpr> {

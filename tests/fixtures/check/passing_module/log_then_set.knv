@@ -1,0 +1,20 @@
+(export log-another-then-grow! log-then-grow!)
+
+(defstruct tree
+  :name string
+  :age int)
+
+(defstruct bush
+  :name string
+  :age int)
+
+(defmacro log-then-set! (logged changed)
+  (template (do
+              (println (:age (unquote logged)))
+              (set! (:age (unquote changed)) 5))))
+
+(defn log-another-then-grow! (x)
+  (let (sapling (->tree (str "t") 0))
+    (log-then-set! sapling x)))
+
+(defn log-then-grow! (x) (log-then-set! x x))

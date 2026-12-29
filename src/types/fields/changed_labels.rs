@@ -3,13 +3,33 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::changed_field::ChangedField;
-use crate::core::FieldLabel;
+use crate::core::{FieldLabel, WritingModule};
 use crate::source::Span;
+use crate::types::ty::GenericId;
 use crate::types::typed::TypedExpr;
+
+#[derive(PartialEq, Eq, Hash)]
+struct LabelOfParameter {
+    owner: GenericId,
+    name: Rc<str>,
+    span: Span,
+    written_in: WritingModule,
+}
 
 #[derive(Default)]
 pub(in crate::types) struct ChangedLabels {
-    written: FxHashSet<(Span, Rc<str>)>,
+    written: FxHashSet<LabelOfParameter>,
+}
+
+impl LabelOfParameter {
+    fn new(owner: GenericId, label: &FieldLabel) -> Self {
+        Self {
+            owner,
+            name: Rc::clone(&label.name),
+            span: label.span,
+            written_in: label.written_in,
+        }
+    }
 }
 
 impl ChangedLabels {
@@ -19,20 +39,18 @@ impl ChangedLabels {
         labels
     }
 
-    pub(in crate::types) fn contain(&self, label: &FieldLabel) -> bool {
-        self.written.contains(&Self::key(label))
+    pub(in crate::types) fn contain(&self, owner: GenericId, label: &FieldLabel) -> bool {
+        (self.written).contains(&LabelOfParameter::new(owner, label))
     }
 
     fn add_from(&mut self, expr: &TypedExpr) {
         let changed = ChangedField::all_changed_by(expr);
-        self.written
-            .extend(changed.iter().map(|field| Self::key(field.label)));
+        (self.written).extend(changed.iter().filter_map(|field| {
+            let owner = field.owner_parameter()?;
+            Some(LabelOfParameter::new(owner, field.label))
+        }));
         for child in expr.children() {
             self.add_from(child);
         }
-    }
-
-    fn key(label: &FieldLabel) -> (Span, Rc<str>) {
-        (label.span, Rc::clone(&label.name))
     }
 }

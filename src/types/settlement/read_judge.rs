@@ -66,7 +66,7 @@ impl<'p> ReadJudge<'p> {
         if hidden.is_empty() {
             return;
         }
-        if self.changed.include(read) {
+        if self.changed.include(parameter, read) {
             for passed in &hidden {
                 self.refuse_at_label(read.label(), passed.owner);
             }

@@ -15,7 +15,6 @@ pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
-use super::unifier::LiteralKind;
 use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
@@ -254,13 +253,13 @@ pub struct TypedProgram {
     pub conversions: Vec<TypedConversion>,
     pub synthetic_bindings: FxHashSet<BindingId>,
     pub generics: FxHashMap<GenericId, GenericParam>,
+    pub generic_origins: super::generic_registry::GenericOrigins,
+    pub associated_types: super::generic_registry::AssociatedTypeNames,
     pub implied_bounds: FxHashMap<GenericId, Vec<Bound>>,
-    pub associated_generics: FxHashMap<GenericId, Rc<str>>,
     pub template_borrows: TemplateBorrows,
     pub template_clauses: TemplateClauses,
     pub pending_mode_checks: Vec<PendingModeCheck>,
     pub ownership: OwnershipFacts,
-    pub literal_generics: FxHashMap<GenericId, LiteralKind>,
     pub unnameable_types: Diagnostics,
     pub closure_types: Vec<ClosureType>,
     pub type_texts: super::type_text::TypeTexts,

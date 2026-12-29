@@ -1,3 +1,4 @@
+use super::refused_runs::RefusedRuns;
 use crate::diagnostic::Diagnostics;
 use crate::types::{TypedProgram, UnreachedBodies};
 
@@ -18,22 +19,32 @@ impl FinalErrors {
 
     pub(super) fn judged_by(
         mut self,
-        with_every_function_reached: impl FnOnce() -> Result<TypedProgram, Diagnostics>,
-    ) -> Result<TypedProgram, Diagnostics> {
+        with_every_function_reached: impl FnOnce() -> Result<TypedProgram, RefusedRuns>,
+    ) -> Result<TypedProgram, RefusedRuns> {
         let doubted = self.unreached.take_errors_from(&mut self.errors);
         if !doubted.is_empty()
-            && let Err(mut found) = with_every_function_reached()
+            && let Err(refused) = with_every_function_reached()
         {
-            (self.errors).extend(self.unreached.take_errors_from(&mut found));
+            let standing = self.standing_errors(doubted, refused);
+            self.errors.extend(standing);
         }
         self.into_result()
     }
 
-    fn into_result(mut self) -> Result<TypedProgram, Diagnostics> {
+    fn standing_errors(&self, doubted: Diagnostics, refused: RefusedRuns) -> Diagnostics {
+        let mut found = refused.diagnostics().clone();
+        let confirmed = self.unreached.take_errors_from(&mut found);
+        match refused {
+            RefusedRuns::Typing(_) if confirmed.has_errors() => doubted,
+            _ => confirmed,
+        }
+    }
+
+    fn into_result(mut self) -> Result<TypedProgram, RefusedRuns> {
         if self.errors.is_empty() {
             return Ok(self.typed);
         }
         self.errors.extend(self.typed.warnings);
-        Err(self.errors)
+        Err(RefusedRuns::Ownership(self.errors))
     }
 }

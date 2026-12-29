@@ -74,7 +74,7 @@ impl<'w> FinishedBody<'w> {
         }
         for received in &self.losses.received {
             for loan in lost.received_by(received.callee) {
-                (self.record.loans.loan_mut(loan)).pass_from(received.called_at, received.point);
+                (self.record.loans.loan_mut(loan).life_mut()).pass_over(received.wait);
             }
         }
         self
@@ -104,6 +104,7 @@ mod tests {
     use crate::core::ReferenceKind;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::body_record::BodyRecord;
+    use crate::ownership::loans::call_wait::CallWait;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lending::Lending;
@@ -142,8 +143,10 @@ mod tests {
                 unfollowed: vec![held.clone()],
                 received: vec![Received {
                     callee: self.source.bound("a"),
-                    called_at: PointId::ENTRY,
-                    point: call,
+                    wait: CallWait {
+                        evaluated_at: PointId::ENTRY,
+                        called_at: call,
+                    },
                     held,
                 }],
                 ..Losses::default()
@@ -163,7 +166,7 @@ mod tests {
             let loans = restored.record.loans;
             (graph.points())
                 .flat_map(|(point, _)| loans.ids().map(move |loan| (point, loan)))
-                .filter(|(point, loan)| loans.loan(*loan).is_passed_at(*point))
+                .filter(|(point, loan)| loans.loan(*loan).life().is_passed_at(*point))
                 .collect()
         }
 

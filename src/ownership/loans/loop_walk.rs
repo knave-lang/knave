@@ -69,7 +69,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let outlived = OutlivedBorrows::new(rules);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
-        let passed = values.pass(evaluated.arguments, &mut builder.lender(point));
+        let passed = values.pass(evaluated.arguments, builder, point);
         for (parameter, passed) in parameters.iter().zip(passed) {
             let held = outlived.kept_as(&parameter.ty, passed.all());
             builder.define(point, parameter, &held);

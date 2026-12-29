@@ -1,20 +1,18 @@
 use super::lending::Lending;
+use super::loan_life::LoanLife;
 use super::loan_names::LoanNames;
 use super::point_id::PointId;
-use super::point_range::PointRange;
 
 pub struct Loan {
     lending: Lending,
-    made_at: PointId,
-    passed: Vec<PointRange>,
+    life: LoanLife,
 }
 
 impl Loan {
     pub fn new(lending: Lending, made_at: PointId) -> Self {
         Self {
             lending,
-            made_at,
-            passed: Vec::new(),
+            life: LoanLife::starting_at(made_at),
         }
     }
 
@@ -22,17 +20,12 @@ impl Loan {
         &self.lending
     }
 
-    pub fn made_at(&self) -> PointId {
-        self.made_at
+    pub fn life(&self) -> &LoanLife {
+        &self.life
     }
 
-    pub fn pass_from(&mut self, evaluated_at: PointId, call: PointId) {
-        let first = evaluated_at.next().max(self.made_at);
-        self.passed.push(PointRange::new(first, call));
-    }
-
-    pub fn is_passed_at(&self, point: PointId) -> bool {
-        self.passed.iter().any(|range| range.contains(point))
+    pub fn life_mut(&mut self) -> &mut LoanLife {
+        &mut self.life
     }
 
     pub fn source_order(&self) -> (usize, usize) {

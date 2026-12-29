@@ -168,6 +168,7 @@ impl<'b> LiveLoanFinder<'b> {
             .or_else(|| {
                 self.loans
                     .loan(loan)
+                    .life()
                     .is_passed_at(point)
                     .then_some(LoanHolder::Call)
             })

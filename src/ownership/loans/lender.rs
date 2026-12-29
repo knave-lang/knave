@@ -1,4 +1,5 @@
 use super::access::{Borrowing, Copying, Move};
+use super::call_wait::CallWait;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -51,14 +52,12 @@ impl<'l> Lender<'l> {
         self.graph.access(self.point, access);
     }
 
-    pub fn receive(&mut self, passed: &Holdings, evaluated_at: PointId, span: Span) {
+    pub fn receive(&mut self, passed: &Holdings, wait: CallWait, span: Span) {
         for (_, loan) in passed.loans() {
-            self.loans
-                .loan_mut(loan)
-                .pass_from(evaluated_at, self.point);
+            self.loans.loan_mut(loan).life_mut().pass_over(wait);
         }
         for value in passed.known().values() {
-            self.graph.using(self.point, value.binding(), span);
+            self.graph.using(wait.called_at, value.binding(), span);
         }
     }
 }

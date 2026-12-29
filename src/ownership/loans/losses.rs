@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
+use super::call_wait::CallWait;
 use super::holdings::Holdings;
 use super::lost_slots::LostSlots;
-use super::point_id::PointId;
 use crate::core::BindingId;
 use crate::types::TypedExpr;
 
@@ -17,8 +17,7 @@ pub struct Losses<'w> {
 
 pub struct Received<'w> {
     pub callee: &'w TypedExpr,
-    pub called_at: PointId,
-    pub point: PointId,
+    pub wait: CallWait,
     pub held: Holdings,
 }
 

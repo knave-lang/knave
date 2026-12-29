@@ -1,6 +1,7 @@
 use super::argument_values::ArgumentValues;
 use super::call_result::CallResult;
 use super::call_site::CallSite;
+use super::call_wait::CallWait;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
@@ -59,12 +60,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         LostSlots::everywhere().into()
     }
 
-    fn record_losses(
-        &mut self,
-        (called_at, point): (PointId, PointId),
-        called: &Holdings,
-        passed: &[PassedHoldings],
-    ) {
+    fn record_losses(&mut self, wait: CallWait, called: &Holdings, passed: &[PassedHoldings]) {
         let stores = StoredBorrows::new(&self.site, self.walk.rules());
         let stored = stores.targets(called, passed);
         let closures = stores.closures(called, passed);
@@ -89,8 +85,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         if receives_a_lost_borrow {
             losses.received.push(Received {
                 callee,
-                called_at,
-                point,
+                wait,
                 held: received,
             });
         }
@@ -108,8 +103,12 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let values = ArgumentValues::new(passings);
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
-        let passed = values.pass(evaluated.arguments, &mut self.walk.builder().lender(point));
-        self.record_losses((called.end, point), &called.held, &passed);
+        let passed = values.pass(evaluated.arguments, self.walk.builder(), point);
+        let wait = CallWait {
+            evaluated_at: called.end,
+            called_at: point,
+        };
+        self.record_losses(wait, &called.held, &passed);
         (Walked::holding(point, called.held), passed)
     }
 }

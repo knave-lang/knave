@@ -1,7 +1,8 @@
+use super::body_builder::BodyBuilder;
+use super::call_wait::CallWait;
 use super::evaluated_argument::{ArgumentValue, EvaluatedArgument};
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
-use super::lender::Lender;
 use super::passed_holdings::PassedHoldings;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::{PlaceWalk, WalkedPlace};
@@ -69,16 +70,22 @@ impl<'w> ArgumentValues<'w> {
     pub fn pass(
         &self,
         evaluated: Vec<EvaluatedArgument>,
-        lender: &mut Lender<'_>,
+        builder: &mut BodyBuilder<'w>,
+        called_at: PointId,
     ) -> Vec<PassedHoldings> {
+        let mut lender = builder.lender(called_at);
         (self.passings.iter().zip(evaluated))
             .map(|(passing, evaluated)| {
                 let passed = match evaluated.value {
                     ArgumentValue::Lent(passed) => passed,
-                    ArgumentValue::Waiting(held) => passing.pass(held, lender),
+                    ArgumentValue::Waiting(held) => passing.pass(held, &mut lender),
                 };
                 let span = passing.argument().value.span;
-                lender.receive(&passed.received(), evaluated.evaluated_at, span);
+                let wait = CallWait {
+                    evaluated_at: evaluated.evaluated_at,
+                    called_at,
+                };
+                lender.receive(&passed.received(), wait, span);
                 passed
             })
             .collect()

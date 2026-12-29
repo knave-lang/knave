@@ -1,6 +1,7 @@
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label};
 use crate::types::implementor_list::ImplementorList;
 use crate::types::open_item_site::OpenItemSite;
+use crate::types::pasted_type::PastedType;
 
 pub(in crate::types) struct OpenItemProblems<'a> {
     site: OpenItemSite<'a>,
@@ -26,7 +27,7 @@ impl<'a> OpenItemProblems<'a> {
     pub(in crate::types) fn several_rows(
         &self,
         rows: &[String],
-        parameter_types: &[String],
+        parameter_types: &[PastedType],
     ) -> Diagnostic {
         let (trait_name, subject, parameter) =
             (self.site.trait_name, self.site.subject, self.site.parameter);

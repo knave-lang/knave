@@ -1,5 +1,6 @@
 use super::TypingSession;
 use crate::types::access::{FactAccess, SchemeAccess};
+use crate::types::display::NameDisplay;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::global_types::GlobalTypes;
 use crate::types::instantiation::Instantiation;
@@ -40,6 +41,7 @@ impl SchemeAccess for TypingSession<'_> {
             declarations: self.declarations,
             bindings: self.bindings,
             display: self.passing_tables().display(),
+            names: NameDisplay::new(self.bindings),
             derive_rules: DeriveRules::of(self.declarations, &self.records.changed_structs),
         }
     }

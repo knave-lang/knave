@@ -24,7 +24,7 @@ impl<'a> NestedGenerics<'a> {
     }
 
     fn is_associated(&self, generic: GenericId) -> bool {
-        self.program.associated_generics.contains_key(&generic)
+        self.program.associated_types.include(generic)
     }
 
     fn declare(&mut self, generic: GenericId) {
@@ -40,8 +40,7 @@ impl<'a> NestedGenerics<'a> {
     }
 
     fn declaration_of(program: &'a TypedProgram, generic: GenericId) -> Option<&'a GenericParam> {
-        (program.generics.get(&generic))
-            .filter(|_| !program.associated_generics.contains_key(&generic))
+        (program.generics.get(&generic)).filter(|_| !program.associated_types.include(generic))
     }
 
     fn declare_implementor(&mut self, associated: GenericId) {

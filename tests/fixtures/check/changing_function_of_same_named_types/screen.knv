@@ -1,0 +1,9 @@
+(export origin x-of)
+
+(defstruct point
+  :x i64)
+
+(defn origin () (->point :x 0))
+
+(defn x-of ((place (ref point)))
+  (:x place))

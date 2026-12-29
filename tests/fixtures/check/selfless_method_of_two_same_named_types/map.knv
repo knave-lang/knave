@@ -1,0 +1,9 @@
+(export define-pick)
+
+(defstruct point
+  :x i64)
+
+(defmacro define-pick (trait method name)
+  (template (deftrait (unquote trait)
+              ((unquote method)
+               (fn (point (unquote name)) bool)))))

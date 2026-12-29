@@ -1,0 +1,26 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct (duo a b)
+  :v a
+  :w b)
+
+(defstruct dog
+  :v int)
+
+(defn copy-v (x) (clone (:v x)))
+
+(defn mid (x)
+  (copy-v (->duo (:v x) (:v x))))
+
+(defn top (v) (mid (->box (clone v))))
+
+(defn once (v) (top v))
+
+(defn hold (x) (let (y x) (ref y)))
+
+(defn main ()
+  (println (once true))
+  (println (top 1))
+  (println (copy-v (->dog 7)))
+  (println (hold (str "a"))))

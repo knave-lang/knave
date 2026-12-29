@@ -1,6 +1,7 @@
 use super::fragment::Fragment;
 use super::let_statement::LetStatement;
 use super::lifted_statement_writer::LiftedStatementWriter;
+use crate::core::BindingId;
 use crate::types::{RustLeaf, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct LiftedTemporary {
@@ -11,6 +12,7 @@ pub struct LiftedTemporary {
 enum Declaration {
     Temporary(String),
     Local(TypedBinder),
+    KeptBinder(TypedBinder),
 }
 
 impl LiftedTemporary {
@@ -27,6 +29,20 @@ impl LiftedTemporary {
         Self {
             declaration: Declaration::Temporary(name),
             value: None,
+        }
+    }
+
+    pub fn kept_binder(binder: TypedBinder) -> Self {
+        Self {
+            declaration: Declaration::KeptBinder(binder),
+            value: None,
+        }
+    }
+
+    pub fn local(&self) -> Option<BindingId> {
+        match &self.declaration {
+            Declaration::Temporary(_) => None,
+            Declaration::Local(binder) | Declaration::KeptBinder(binder) => Some(binder.binding),
         }
     }
 
@@ -64,6 +80,7 @@ impl LiftedTemporary {
         let binding = match &self.declaration {
             Declaration::Temporary(name) => name.clone(),
             Declaration::Local(binder) => emitter.local_binding(binder),
+            Declaration::KeptBinder(binder) => emitter.kept_binder(binder),
         };
         let statement = match &self.value {
             Some(value) => LetStatement::new(binding, emitter.lifted_value(value)),

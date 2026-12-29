@@ -80,7 +80,7 @@ impl<C: FactAccess> CollectionAssumptions for C {
     }
 }
 
-impl<C: FactAccess> CopyDemands for C {
+impl<C: FactAccess + SubstitutionAccess> CopyDemands for C {
     fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
         self.collected().literals.copied_again_at(binding)
     }
@@ -190,8 +190,8 @@ impl<C: FactAccess> PlainTypeDisplays for C {
 }
 
 impl<C: FactAccess> PastedTypes for C {
-    fn pasted(&self, ty: &Type) -> PastedType {
-        TypePaster::paste(&self.passing_tables().display(), ty)
+    fn pasted_as_code(&self, ty: &Type) -> PastedType {
+        TypePaster::paste_as_code(&self.passing_tables().display(), ty)
     }
 }
 

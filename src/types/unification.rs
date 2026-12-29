@@ -227,8 +227,7 @@ mod tests {
     use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::diagnostic::Diagnostic;
     use crate::source::{SourceId, Span};
-    use crate::types::declarations::DeclaredTypes;
-    use crate::types::declarations::TypeDeclarations;
+    use crate::types::declarations::{DeclaredTypes, TypeDeclarations};
     use crate::types::display::TypeDisplay;
     use crate::types::expectation::Expectation;
     use crate::types::literal_defaults::LiteralDefaults;
@@ -653,7 +652,8 @@ mod tests {
         }
 
         fn mismatch(&mut self, expected: &Type, found: &Type) -> Diagnostic {
-            let display = TypeDisplay::new(&self.program.bindings, &self.generics);
+            let display =
+                TypeDisplay::new(&self.program.bindings, &self.generics).outside_messages();
             let declarations = DeclaredTypes::new(&self.types);
             let span = Span::new(SourceId::new(0), 0..0);
             Unification::new(&mut self.unifier, display, declarations)

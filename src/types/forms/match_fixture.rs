@@ -8,13 +8,16 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::arm_coverage::ArmCoverage;
+use crate::types::bounds::BoundOrigins;
 use crate::types::expectation::Expectation;
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
-    AnnotationLowering, Bindings, ChildTyping, ExpectedChildTyping, ExpressionForm, LiteralChecks,
-    LocalScope, MatchJudging, PatternLowering, ReferenceLayers, ShallowResolution, SmallCopies,
-    TextViewing, TypeArguments, TypeFitting, TypeUnification, UnknownResolution, VariantOwners,
+    AnnotationLowering, Bindings, ChildTyping, CopyDemands, ExpectedChildTyping, ExpressionForm,
+    LiteralChecks, LocalScope, MatchJudging, Obligations, PatternLowering, ReferenceLayers,
+    ShallowResolution, SmallCopies, TextViewing, TypeArguments, TypeFitting, TypeUnification,
+    UnknownResolution, VariantOwners,
 };
+use crate::types::problems::OwnerName;
 use crate::types::ty::Type;
 use crate::types::typed::{
     TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern,
@@ -186,6 +189,18 @@ impl LocalScope for MatchFixture {
     }
 }
 
+impl Obligations for MatchFixture {
+    fn require_copy(&mut self, _value: &Type, _origins: BoundOrigins) {
+        panic!("the fixture's arms copy no local")
+    }
+}
+
+impl CopyDemands for MatchFixture {
+    fn copied_again_at(&self, _binding: BindingId) -> Option<Span> {
+        panic!("the fixture's arms bind no local")
+    }
+}
+
 impl PatternLowering for MatchFixture {
     fn lower_pattern(
         &mut self,
@@ -295,6 +310,14 @@ impl TextViewing for MatchFixture {
 impl Bindings for MatchFixture {
     fn binding_name(&self, binding: BindingId) -> String {
         if binding == SHAPE { "Shape" } else { "Color" }.to_string()
+    }
+
+    fn shown_name(&self, binding: BindingId) -> String {
+        self.binding_name(binding)
+    }
+
+    fn owner_name(&self, binding: BindingId) -> OwnerName {
+        OwnerName::unqualified(&self.binding_name(binding))
     }
 
     fn binding_kind(&self, _binding: BindingId) -> BindingKind {

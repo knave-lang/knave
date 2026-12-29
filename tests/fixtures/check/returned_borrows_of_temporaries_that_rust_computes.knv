@@ -1,0 +1,53 @@
+(defstruct held
+  :id int
+  :size int)
+
+(defstruct order
+  :id int
+  :lines (vec int))
+
+(def counted
+  (rust "vec![{0}; 2]"
+    (fn (int) (vec int))))
+
+(defn id-of ((h (ref held)))
+  (ref (:id h)))
+
+(defn lines-of (o) (:lines o))
+
+(defn same ((o (ref (option int)))) o)
+
+(defn kind-of (text)
+  (println text)
+  "kind")
+
+(defn one-more (n) (+ n 1))
+
+(defn of-a-function-call ()
+  (id-of (->held :id (one-more 1) :size 1)))
+
+(defn of-a-local (n)
+  (id-of (->held :id n :size 1)))
+
+(defn of-a-part-of-a-part (n)
+  (id-of (->held :id 1 :size (+ (+ n 1) 2))))
+
+(defn of-a-template-that-calls-a-method ()
+  (id-of (->held :id (len "text") :size 1)))
+
+(defn of-a-template-that-calls-a-macro ()
+  (lines-of (->order :id 1 :lines (counted 3))))
+
+(defn of-a-case (n) (same (some n)))
+
+(defn of-a-template-of-constants ()
+  (kind-of (ref (str "a"))))
+
+(defn main ()
+  (println (of-a-function-call)
+           (of-a-local 1)
+           (of-a-part-of-a-part 1)
+           (of-a-template-that-calls-a-method)
+           (len (of-a-template-that-calls-a-macro)))
+  (println (unwrap-or (deref (of-a-case 1)) 0))
+  (println (of-a-template-of-constants)))

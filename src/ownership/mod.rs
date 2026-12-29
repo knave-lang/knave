@@ -166,7 +166,6 @@ mod received;
 mod recorded_regions;
 mod reference_param_at_value;
 mod refusals;
-mod refused_ownership;
 mod regions;
 mod repeats;
 mod required_kinds;
@@ -276,13 +275,12 @@ pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use kept_values::KeptValueReports;
-pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
+pub use loans::{BorrowHoldingTypes, LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use recorded_regions::RecordedRegions;
-pub use refused_ownership::RefusedOwnership;
 pub use signatures::{
     DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, ResultTie,
     SharedLifetimes, UntiedImplementors,
@@ -291,7 +289,7 @@ pub use subtree::Subtree;
 pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
-pub use verdict::{OwnershipErrors, OwnershipVerdict};
+pub use verdict::{DecidedErrors, OwnershipErrors, OwnershipVerdict};
 
 pub struct OwnershipChecker;
 
@@ -299,7 +297,7 @@ impl OwnershipChecker {
     pub fn check(
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
-    ) -> Result<OwnershipVerdict, RefusedOwnership> {
+    ) -> OwnershipVerdict {
         Self::findings(program, instantiations).enforced(program)
     }
 
@@ -368,7 +366,7 @@ impl OwnershipChecker {
         let report = kinds.run(&mut modules);
         program.modules = modules;
         program.ownership.lambdas.mutable_bindings = report.mutable_bindings;
-        program.ownership.stored_lenders = StoredLending::of(program);
+        program.ownership.lasting_lenders.parameters = StoredLending::of(program);
         Self::record_regions(program);
         let moving_owners = MovingOwners::new(instantiations, program);
         let mismatches = KindMismatch::explain_standing(report.mismatches, program, &moving_owners);
@@ -405,14 +403,13 @@ impl OwnershipChecker {
         }
         diagnostics.extend(moves.refusals);
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
-        local_borrows.extend_with_escapes(&loans);
-        diagnostics.extend(loans.into_diagnostics());
+        local_borrows.extend_with_escapes(&loans.problems);
+        diagnostics.extend(loans.problems.into_diagnostics());
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables::new(program, &definitions, &parts);
-        let deferred = DeferredTemporaries::new(program).check();
-        diagnostics.extend(deferred.into_iter().collect());
+        diagnostics.extend(DeferredTemporaries::new(program).check());
         OwnershipFindings::new(
             diagnostics.distinct(),
             moves.inferred_copies,
@@ -421,5 +418,6 @@ impl OwnershipChecker {
         .with_kept_values(KeptTemporaries::new(tables).check_beside(local_borrows))
         .with_postponed(postponed.distinct())
         .with_warnings(ChangingFunctionNames::check(program).distinct())
+        .with_kept_arm_binders(loans.kept_arm_binders)
     }
 }

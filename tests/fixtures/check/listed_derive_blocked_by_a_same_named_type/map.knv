@@ -1,0 +1,8 @@
+(export define-holder)
+
+(defstruct point
+  :x f64)
+
+(defmacro define-holder (name)
+  (template (defstruct (unquote name)
+              :at point)))

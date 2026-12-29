@@ -10,7 +10,9 @@ use rustc_hash::FxHashMap;
 
 use super::quoted_form::QuotedForm;
 use super::source_window::{LineIndex, SourceWindow};
-use super::{Diagnostic, Diagnostics, Explanation, Help, Label, Severity, Suggestion};
+use super::{
+    Diagnostic, Diagnostics, Explanation, FinishedMessage, Help, Label, Severity, Suggestion,
+};
 use crate::source::{SourceId, SourceKind, SourceMap, Span};
 
 pub struct DiagnosticRenderer<'a> {
@@ -53,6 +55,8 @@ impl<'a> DiagnosticRenderer<'a> {
     }
 
     pub fn render(&self, diagnostic: &Diagnostic) -> String {
+        let finished = FinishedMessage::of(diagnostic);
+        let diagnostic = finished.diagnostic();
         let (leading, trailing) = Self::split_helps(diagnostic.helps());
         let mut report = vec![self.main_group(diagnostic, leading)];
         report.extend(trailing.iter().map(|help| self.help_group(help)));
@@ -214,7 +218,7 @@ impl<'a> DiagnosticRenderer<'a> {
 mod tests {
     use super::DiagnosticRenderer;
     use crate::diagnostic::{
-        Diagnostic, DiagnosticCode, Diagnostics, Explanation, Label, Suggestion,
+        Diagnostic, DiagnosticCode, Diagnostics, Explanation, Help, Label, Suggestion,
     };
     use crate::language::Language;
     use crate::source::{SourceMap, Span};
@@ -445,10 +449,10 @@ mod tests {
             "a title",
             Label::new(Span::new(source, 7..16), "a label"),
         )
-        .with_quoting_help(
-            "bind it: `(let (value {form}) ...)`",
+        .with_help(Help::quoting(
+            "bind it: `(let (value {form}) ...)`".to_string(),
             Span::new(source, 7..16),
-        );
+        ));
         let rendered = DiagnosticRenderer::plain(&sources).render(&diagnostic);
         assert!(
             rendered.contains("bind it: `(let (value (+ a 1)) ...)`"),

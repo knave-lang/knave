@@ -1,0 +1,14 @@
+(use borrowed_struct_of_two_same_named_types/map origin)
+
+(defstruct point
+  :y i64)
+
+(defstruct (grid a b)
+  :here a
+  :there b)
+
+(defn main ()
+  (let (owned (->grid (origin) (->point 1))
+        grids (vec (ref owned)))
+    (set! (:there (at grids 0)) (->point 3))
+    (println (len grids))))

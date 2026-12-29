@@ -4,6 +4,18 @@
   (rust "match {0} {{ work => {{ let value = work(); move || value }} }}"
     (where (a) (fn ((fn () a)) (thunk a)))))
 
+(deftype (marked-thunk (result yielded))
+  (rust "impl Fn() -> {0}"))
+
+(def run-matched-borrow
+  (rust "match &{0} {{ work => {{ let value = work(); move || value }} }}"
+    (where (a)
+      (fn ((fn () a)) (marked-thunk a)))))
+
+(def force-marked
+  (rust "{0}()"
+    (where (a) (fn ((marked-thunk a)) a))))
+
 (def force
   (rust "{0}()"
     (where (a) (fn ((thunk a)) a))))
@@ -15,5 +27,13 @@
     (println (size))
     held))
 
+(defn called-after-a-match-borrowed-it (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-matched-borrow size))
+    (println (size))
+    held))
+
 (defn main ()
-  (println (force (called-after-a-match-took-it "abc"))))
+  (println (force (called-after-a-match-took-it "abc")))
+  (println (force-marked (called-after-a-match-borrowed-it "abc"))))

@@ -5,7 +5,7 @@ use crate::ownership::closure_passes::ClosurePasses;
 use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::loans::{ClosureHandOvers, ValueUse};
 use crate::types::{
-    PassedCall, ReadUsage, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    PassedCall, ReadUsage, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
     TypedStructExpr,
 };
 
@@ -60,8 +60,8 @@ impl<'p> HandOvers<'p> {
             TypedExprKind::Borrow(_, place)
             | TypedExprKind::Deref(place)
             | TypedExprKind::Struct(TypedStructExpr::Field(place, _)) => self.lend(place),
-            _ => match (Self::named_closure(value), PassedCall::of(value)) {
-                (Some(closure), _) => self.taken.push(closure),
+            _ => match (Self::named_local(value), PassedCall::of(value)) {
+                (Some(local), _) => self.taken.push(local),
                 (_, Some(call)) => self.call(&call),
                 _ => self.take_each(value.children()),
             },
@@ -91,14 +91,14 @@ impl<'p> HandOvers<'p> {
     }
 
     fn lend(&mut self, value: &TypedExpr) {
-        if Self::named_closure(value).is_none() {
+        if Self::named_local(value).is_none() {
             self.take(value);
         }
     }
 
     fn possibly_take(&mut self, value: &TypedExpr) {
-        match Self::named_closure(value) {
-            Some(closure) => self.possibly_taken.push(closure),
+        match Self::named_local(value) {
+            Some(local) => self.possibly_taken.push(local),
             None => self.take(value),
         }
     }
@@ -140,9 +140,9 @@ impl<'p> HandOvers<'p> {
         }
     }
 
-    fn named_closure(value: &TypedExpr) -> Option<ValueUse> {
-        match (&value.kind, &value.ty) {
-            (TypedExprKind::Leaf(TypedLeaf::Local(binding)), Type::Function(..)) => {
+    fn named_local(value: &TypedExpr) -> Option<ValueUse> {
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 Some(ValueUse::read(*binding, value.span))
             }
             _ => None,

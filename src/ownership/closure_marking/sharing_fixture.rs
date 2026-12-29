@@ -13,6 +13,7 @@ impl SharingFixture {
         (def cloned (rust "{0}.clone()" (where (a) (fn ((fn () a)) (thunk a)))))
         (def inside (rust "move || {0}()" (where (a) (fn ((fn () a)) (thunk a)))))
         (def called (rust "{0}()" (fn ((ref (fn () int))) int)))
+        (def bound-and-called (rust "{{ let work = {0}; work() }}" (fn ((ref (fn () int))) int)))
         (def count-up (rust "{0}" (where (a) (fn ((fn-mut () a)) (thunk a)))))
         (def force (rust "{0}()" (where (a) (fn ((thunk a)) a))))
         (def peek (rust "{0}()" (where (a) (fn ((ref (thunk a))) a))))

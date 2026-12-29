@@ -1,0 +1,116 @@
+(defstruct holder
+  :found (option (vec int)))
+
+(defstruct cell
+  :text string)
+
+(deftrait picker
+  (pick (fn (self string string) string)))
+
+(impl picker cell
+  (pick (c left right)
+    (str (:text c) left right)))
+
+(def take-or!
+  (rust "{0}.unwrap_or({1})"
+    (fn ((mut (option string)) string)
+      string)))
+
+(def or-else!
+  (rust "{0}.or({1})"
+    (fn ((mut (option (vec int)))
+         (option (vec int)))
+      (option (vec int)))))
+
+(def pick!
+  (rust "{0}.pick({1}, {2})"
+    (fn ((mut cell) string string) string)))
+
+(def cut!
+  (rust "{0}.truncate({1})"
+    (fn ((mut (vec int)) int) unit)))
+
+(def insert!
+  (rust "{0}.insert({1}, {2})"
+    (fn ((mut (vec int)) int int) unit)))
+
+(def size
+  (rust "{0}.len()"
+    (fn ((ref (vec int))) int)))
+
+(def stop!
+  (rust "std::process::exit(2)" (fn () int)))
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (v)
+  (push! v 9)
+  (len v))
+
+(type refill! (fn ((mut cell)) string))
+
+(defn refill! (c)
+  (set! (:text c) (str "refilled"))
+  (str " right"))
+
+(type cut-or-stop!
+  (fn ((mut (vec int)) (ref (vec int)))
+    unit))
+
+(defn cut-or-stop! (v w)
+  (cut! v
+        (if (> (len w) 3)
+          (do (push! v 9) (stop!))
+          (size w))))
+
+(type insert-or-stop!
+  (fn ((mut (vec int)) (ref (vec int)))
+    unit))
+
+(defn insert-or-stop! (v w)
+  (insert! v
+           (do (stop!) (size w))
+           (grow! v)))
+
+(defn main ()
+  (local o (some (str "old")))
+  (println (take-or! (mut o)
+                     (do
+                       (set! o (some (str "new")))
+                       (str "none"))))
+  (local kept (some (str "old")))
+  (println (take-or! (mut kept)
+                     (do
+                       (set! kept (some (str "new")))
+                       (str "none"))))
+  (prn kept)
+  (local found (some (vec 1)))
+  (prn (or-else! (mut found)
+                 (do (set! found none) (some (vec 2)))))
+  (local h (->holder (some (vec 1))))
+  (prn (or-else! (mut (:found h))
+                 (do
+                   (set! (:found h) none)
+                   (some (vec 2)))))
+  (local c (->cell (str "old")))
+  (println (pick! (mut c)
+                  (do
+                    (set! c (->cell (str "new")))
+                    (str " left"))
+                  (refill! c)))
+  (local v (vec 1 2 3))
+  (local w (vec 1))
+  (cut! (mut v)
+        (if (> (len w) 3)
+          (do (push! v 9) (stop!))
+          (size w)))
+  (println (len v))
+  (local lent (vec 1 2 3))
+  (cut-or-stop! lent w)
+  (println (len lent))
+  (if (> (len w) 3)
+    (insert-or-stop! lent w)
+    (do))
+  (insert! (mut v)
+           (do (println "first") (size w))
+           (do (println (grow! v)) (stop!))))

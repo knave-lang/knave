@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_receiver_that_rust_accepts_keeps_the_order_of_rust.knv
+---
+old
+old
+(some "new")
+(some (vec 1))
+(some (vec 1))
+old left right
+1
+1
+first
+2
+stderr:
+exit code: 2

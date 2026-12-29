@@ -13,13 +13,22 @@ The rule is the same for a template of the prelude and of a program. The text ho
 
 An argument that changes the place of the `mut` argument runs first, so `(push! v (grow! v))` emits `{ let call_argument_1: i64 = grow(&mut v); v.push(call_argument_1); }`. An argument that only reads the place stays in the text, so `(push! v (len v))` emits one line.
 
+An argument runs first only if rustc surely refuses the text as written. Both of these conditions hold for such a call:
+
+- The argument calls a function or a trait method that takes, by `mut`, a place that overlaps the place of the `mut` argument.
+- Each argument of the call holds, at any depth, only literals, names, fields, a `ref`, `mut` or `deref` of these, and calls of functions, trait methods and prelude templates.
+
+So `(push! v (+ 1 (grow! v)))` binds its argument. Every other form, such as a `set!`, a `do`, an `if`, a `match`, a `loop`, a closure, an enum case, an inline `rust` value, or a name or a call of a `rust` template of the program, keeps the call as written. Rust accepts some of those calls:
+
+- With `{0}.unwrap_or({1})`, Rust moves `o` before `(do (set! o none) (str "new"))` assigns it again, so the call uses the old value.
+- With `{0}.truncate({1})`, an argument can change `v` on a path that ends the process, because the method never runs on that path.
+
 Two places overlap if they are the same place or if one is a part of the other:
 
 - An argument that changes a place that overlaps the place of the `mut` argument runs first, as in `(push! (:items b) (grow-bag! b))`.
 - An argument that changes another field stays in the text, so `(push! (:items b) (bump! (:count b)))` emits `b.items.push(bump(&mut b.count))`.
-- A call of a closure that changes what it captured stays in the text too.
 
-An argument that uses the place of another earlier `mut` argument runs first too, as `(len w)` does in `(join! v w (len w))` with `{0}.join({1}, {2})`.
+An argument that uses the place of another earlier `mut` argument runs first under the same condition on the arguments, as `(len w)` does in `(join! v w (len w))` with `{0}.join({1}, {2})`.
 
 When an argument is bound, an earlier one is bound ahead of it in each of two cases:
 

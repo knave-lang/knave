@@ -204,4 +204,6 @@ A later argument that only reads the parameter stays in place, so `(f! s (len s)
 
 A Rust template runs its arguments in the order that Rust gives its text, except for [two texts](template-argument-order.md#the-two-texts): a method call on the `mut` argument and an assignment to one of its elements.
 
-With a method call, a later argument that reads the place of the `mut` argument stays in the call, so `(push! v (len v))` emits `v.push(..)` with no temporary. A later argument that changes the place runs first, so `(push! v (grow! v))` emits `{ let call_argument_1: i64 = grow(&mut v); v.push(call_argument_1); }`.
+With a method call, a later argument that reads the place of the `mut` argument stays in the call, so `(push! v (len v))` emits `v.push(..)` with no temporary.
+
+A later argument that calls a function to change the place runs first [if rustc surely refuses the call as written](template-argument-order.md#method-calls), so `(push! v (grow! v))` emits `{ let call_argument_1: i64 = grow(&mut v); v.push(call_argument_1); }`.

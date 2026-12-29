@@ -30,18 +30,12 @@
   (fn ((mut (vec int))) unit))
 
 (defn insert-each! (v)
-  (insert-at! v tick (grow! v))
-  (insert-at! v
-              (rust "{{ println!(\"tick\"); 0_i64 }}" int)
-              (grow! v))
+  (insert-at! v (said 0) (grow! v))
   (insert-at! v start (grow! v)))
 
 (defn main ()
   (local v (vec 1 2 3))
-  (insert-at! v tick (grow! v))
-  (insert-at! v
-              (rust "{{ println!(\"tick\"); 0_i64 }}" int)
-              (grow! v))
+  (insert-at! v (said 0) (grow! v))
   (insert-at! v start (grow! v))
   (put-at! v tick
            (rust "{{ println!(\"tock\"); 5_i64 }}" int))

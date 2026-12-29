@@ -9,6 +9,7 @@ mod enclosing_definition;
 mod mutable_locals;
 mod observable_effects;
 mod passed_value;
+mod reached_calls;
 mod receiver_copies;
 mod result_borrows;
 mod reused_locals;

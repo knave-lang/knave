@@ -2,6 +2,7 @@ use super::argument_effects::ArgumentEffects;
 use super::call_arguments::CallArguments;
 use super::enclosing_definition::EnclosingDefinition;
 use super::passed_value::PassedValue;
+use super::reached_calls::ReachedCalls;
 use super::receiver_copies::ReceiverCopies;
 use crate::core::{EarlyBoundText, ParsedTemplate, RustTemplate, TextOrigin};
 use crate::ownership::loans::LoanPlace;
@@ -14,6 +15,7 @@ pub(super) struct TemplateCallOrder<'a> {
     arguments: CallArguments<'a>,
     effects: ArgumentEffects<'a>,
     borrow_free_types: BorrowFreeTypes<'a>,
+    reached_calls: ReachedCalls<'a>,
     program: &'a TypedProgram,
 }
 
@@ -31,6 +33,7 @@ impl<'a> TemplateCallOrder<'a> {
             arguments: CallArguments::of(call),
             effects: ArgumentEffects::of(enclosing, call),
             borrow_free_types: BorrowFreeTypes::of(enclosing.program),
+            reached_calls: ReachedCalls::of(enclosing.program),
             program: enclosing.program,
         }
     }
@@ -63,14 +66,24 @@ impl<'a> TemplateCallOrder<'a> {
             .expect("the expansion stage checked the template");
         EarlyBoundText::of(&parsed).filter(|text| {
             let place = text.place();
-            (lent.iter()).any(|(lent_at, _)| *lent_at == place) && !self.may_copy_its_receiver(text)
+            (lent.iter()).any(|(lent_at, _)| *lent_at == place)
+                && !self.rust_may_accept_a_changed_receiver(text)
         })
     }
 
-    fn may_copy_its_receiver(&self, text: &EarlyBoundText) -> bool {
+    fn rust_may_accept_a_changed_receiver(&self, text: &EarlyBoundText) -> bool {
         matches!(text, EarlyBoundText::MethodCall { receiver, .. }
-            if (self.call.lent_type(*receiver))
-                .is_some_and(|lent| ReceiverCopies::of(self.program).may_be_made_of(lent)))
+            if self.may_copy(*receiver) || !self.surely_reaches_the_call())
+    }
+
+    fn may_copy(&self, receiver: usize) -> bool {
+        (self.call.lent_type(receiver))
+            .is_some_and(|lent| ReceiverCopies::of(self.program).may_be_made_of(lent))
+    }
+
+    fn surely_reaches_the_call(&self) -> bool {
+        (self.arguments.evaluated())
+            .all(|position| (self.reached_calls).are_all_in(&self.call.arguments[position].value))
     }
 
     fn early_in(&self, text: &EarlyBoundText, lent: &[(usize, LoanPlace)]) -> Vec<usize> {
@@ -99,11 +112,20 @@ impl<'a> TemplateCallOrder<'a> {
                 .filter(|(lent_at, _)| *lent_at < later)
                 .any(|(lent_at, place)| {
                     if *lent_at == text.place() {
-                        self.arguments.changes(later, place)
+                        self.changes_the_place_of(text, later, place)
                     } else {
                         self.arguments.uses(later, place)
                     }
                 })
+    }
+
+    fn changes_the_place_of(&self, text: &EarlyBoundText, later: usize, place: &LoanPlace) -> bool {
+        match text {
+            EarlyBoundText::MethodCall { .. } => {
+                (self.reached_calls).change(&self.call.arguments[later].value, place)
+            }
+            EarlyBoundText::ElementAssignment { .. } => self.arguments.changes(later, place),
+        }
     }
 
     fn is_overtaken(&self, text: &EarlyBoundText, earlier: usize) -> bool {
@@ -162,7 +184,7 @@ mod tests {
 
         fn bound_early_from(origin: TextOrigin, call: &str, template: &str) -> Vec<usize> {
             let source = LambdaSource::new(&format!(
-                "(defstruct bag :size int)\n(defstruct chest :size int :items (vec int))\n(def limit 3)\n(def start (+ limit 1))\n(type more! (fn ((mut (vec int))) int))\n(defn more! (v) (push! v 1) 1)\n(type more-of! (fn ((mut (vec int)) (mut int)) int))\n(defn more-of! (v n) (push! v 1) (set! n 2) 1)\n(type same! (fn ((mut (vec int))) (mut (vec int))))\n(defn same! (v) v)\n(type take! (fn ((mut (vec int)) chest) int))\n(defn take! (v c) (push! v 1) (:size c))\n(type sized (fn ((vec int)) int))\n(defn sized (v) (len v))\n(type adder (fn (chest) (fn (int) int)))\n(defn adder (c) (fn (n) (+ n (:size c))))\n(def join! (rust \"{{0}}.join({{1}}, {{2}})\" (fn ((mut (vec int)) (mut (vec int)) int) unit)))\n(def raise! (rust \"{{0}}.raise({{1}}, {{2}})\" (fn ((mut int) int int) unit)))\n(def apply! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) (fn (int) int) int) unit)))\n(def grow! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) int int) unit)))\n(defstruct room :size int :chest chest)\n(type fill! (fn ((mut chest)) int))\n(defn fill! (c) (push! (:items c) 1) 1)\n(type raise-by-one! (fn ((mut int)) int))\n(defn raise-by-one! (n) (set! n (+ (deref n) 1)) 1)\n(def put-in! (rust \"{{0}}.put_in({{1}})\" (fn ((mut chest) int) unit)))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local n 1)\n  (local b (->bag 1))\n  (local c (->chest 1 (vec 1)))\n  (local p (pair (vec 1) 2))\n  (local k (pair (vec 1) (vec 1)))\n  (local q (pair (pair (vec 1) 2) 3))\n  (local r (->room 1 (->chest 1 (vec 1))))\n  (local o (->chest 1 (vec 1)))\n  (local add (fn () (push! (:items o) 1) 1))\n  (local copied (fn (x) (+ x n)))\n  (local moved (adder (->chest 1 (vec 1))))\n  (local grown {call})\n  (println (len w) n))"
+                "(defstruct bag :size int)\n(defstruct chest :size int :items (vec int))\n(def limit 3)\n(def start (+ limit 1))\n(type more! (fn ((mut (vec int))) int))\n(defn more! (v) (push! v 1) 1)\n(type more-of! (fn ((mut (vec int)) (mut int)) int))\n(defn more-of! (v n) (push! v 1) (set! n 2) 1)\n(type same! (fn ((mut (vec int))) (mut (vec int))))\n(defn same! (v) v)\n(type take! (fn ((mut (vec int)) chest) int))\n(defn take! (v c) (push! v 1) (:size c))\n(type sized (fn ((vec int)) int))\n(defn sized (v) (len v))\n(type run-with! (fn ((mut (vec int)) (fn (int) int)) int))\n(defn run-with! (v g) (push! v 1) (g 1))\n(type adder (fn (chest) (fn (int) int)))\n(defn adder (c) (fn (n) (+ n (:size c))))\n(def join! (rust \"{{0}}.join({{1}}, {{2}})\" (fn ((mut (vec int)) (mut (vec int)) int) unit)))\n(def raise! (rust \"{{0}}.raise({{1}}, {{2}})\" (fn ((mut int) int int) unit)))\n(def apply! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) (fn (int) int) int) unit)))\n(def grow! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) int int) unit)))\n(defstruct room :size int :chest chest)\n(type fill! (fn ((mut chest)) int))\n(defn fill! (c) (push! (:items c) 1) 1)\n(type raise-by-one! (fn ((mut int)) int))\n(defn raise-by-one! (n) (set! n (+ (deref n) 1)) 1)\n(def put-in! (rust \"{{0}}.put_in({{1}})\" (fn ((mut chest) int) unit)))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local n 1)\n  (local b (->bag 1))\n  (local c (->chest 1 (vec 1)))\n  (local p (pair (vec 1) 2))\n  (local k (pair (vec 1) (vec 1)))\n  (local q (pair (pair (vec 1) 2) 3))\n  (local r (->room 1 (->chest 1 (vec 1))))\n  (local o (->chest 1 (vec 1)))\n  (local add (fn () (push! (:items o) 1) 1))\n  (local copied (fn (x) (+ x n)))\n  (local moved (adder (->chest 1 (vec 1))))\n  (local grown {call})\n  (println (len w) n))"
             ));
             let grown = source.bound("grown");
             let call = PassedCall::of(grown).expect("the value is a call");
@@ -233,10 +255,9 @@ mod tests {
     fn a_value_with_an_effect_runs_before_a_later_argument_that_runs_early() {
         for (value, bound) in [
             ("start", vec![1, 2]),
-            ("(rust \"tick()\" int)", vec![1, 2]),
+            ("(more! (mut w))", vec![1, 2]),
             ("limit", vec![2]),
             ("(:size b)", vec![2]),
-            ("(if (< n 2) n 3)", vec![2]),
         ] {
             let call = format!("(grow! (mut v) {value} (more! (mut v)))");
             let early = OrderFixture::bound_early(&call, OrderFixture::INSERT);
@@ -246,38 +267,73 @@ mod tests {
 
     #[test]
     fn an_argument_runs_before_a_later_one_that_moves_a_place_it_uses() {
-        for (value, moving) in [
-            ("(:size c)", "(take! (mut v) c)"),
-            ("(if (< (:size c) 2) n 3)", "(take! (mut v) c)"),
-            ("(:size c)", "(do (local d c) (push! v 1) (:size d))"),
-            ("(:size c)", "(if (< n 2) (take! (mut v) c) 3)"),
+        for call in [
+            "(grow! (mut v) (:size c) (take! (mut v) c))",
+            "(grow! (mut v) (+ (:size c) 1) (+ (take! (mut v) c) 1))",
+        ] {
+            let early = OrderFixture::bound_early(call, OrderFixture::INSERT);
+            assert_eq!(early, [1, 2], "{call}");
+        }
+    }
+
+    #[test]
+    fn an_index_runs_before_an_assigned_value_that_moves_its_place_at_any_depth() {
+        for (index, moving) in [
+            ("(:size c)", "(do (local d c) (:size d))"),
+            ("(:size c)", "(if (< n 2) (take! (mut w) c) 3)"),
             (
                 "(:size c)",
-                "(match (some c) ((some d) (take! (mut v) d)) (none 0))",
+                "(match (some c) ((some d) (take! (mut w) d)) (none 0))",
             ),
-            ("(:size c)", "((fn () (take! (mut v) c)))"),
+            ("(:size c)", "((fn () (take! (mut w) c)))"),
             (
                 "(second (first q))",
-                "(do (local part (first q)) (push! v 1) (second part))",
+                "(do (local part (first q)) (second part))",
             ),
         ] {
-            let call = format!("(grow! (mut v) {value} {moving})");
+            let call = format!("(grow! (mut v) {index} {moving})");
+            let early = OrderFixture::bound_early(&call, OrderFixture::PUT);
+            assert_eq!(early, [1], "{call}");
+        }
+    }
+
+    #[test]
+    fn an_index_stays_in_the_text_if_the_assigned_value_leaves_its_place() {
+        for (index, reading) in [
+            ("n", "(do (local m n) m)"),
+            ("(:size c)", "(do (len (:items c)))"),
+            ("(second p)", "(do (local part (first p)) (len part))"),
+        ] {
+            let call = format!("(grow! (mut v) {index} {reading})");
+            let early = OrderFixture::bound_early(&call, OrderFixture::PUT);
+            assert!(early.is_empty(), "{call}");
+        }
+    }
+
+    #[test]
+    fn a_method_call_that_rust_may_accept_binds_none_early() {
+        for arguments in [
+            "0 (do (set! v (vec 2)) 1)",
+            "0 (if (< n 2) (more! (mut v)) 1)",
+            "0 (+ (more! (mut v)) (rust \"stop()\" int))",
+            "0 (unwrap (pop! v))",
+            "(rust \"stop()\" int) (more! (mut v))",
+            "(do (set! v (vec 2)) 1) (more! (mut v))",
+            "(more! (mut v)) (rust \"stop()\" int)",
+        ] {
+            let call = format!("(grow! (mut v) {arguments})");
             let early = OrderFixture::bound_early(&call, OrderFixture::INSERT);
-            assert_eq!(early, [1, 2], "{call}");
+            assert!(early.is_empty(), "{call}");
         }
     }
 
     #[test]
     fn an_argument_stays_in_the_text_if_a_later_one_leaves_its_place() {
         for (value, reading) in [
-            ("n", "(do (local m n) (push! v 1) m)"),
-            ("(:size c)", "(do (push! v 1) (:size c))"),
-            ("(:size c)", "(do (push! v 1) (len (:items c)))"),
-            ("(:size c)", "(take! (mut v) (->chest 1 (vec 1)))"),
-            (
-                "(second p)",
-                "(do (local part (first p)) (push! v 1) (len part))",
-            ),
+            ("n", "(+ (more! (mut v)) n)"),
+            ("(:size c)", "(+ (more! (mut v)) (:size c))"),
+            ("(:size c)", "(+ (more! (mut v)) (len (:items c)))"),
+            ("(second p)", "(+ (more! (mut v)) (sized (first p)))"),
             ("(:size r)", "(more-of! (mut v) (mut (:size (:chest r))))"),
         ] {
             let call = format!("(grow! (mut v) {value} {reading})");
@@ -337,8 +393,7 @@ mod tests {
     #[test]
     fn a_call_binds_none_early_if_a_closure_must_run_first() {
         for (closure, bound) in [("copied", vec![2]), ("moved", vec![])] {
-            let call =
-                format!("(apply! (mut v) {closure} (do (local g {closure}) (push! v 1) (g 1)))");
+            let call = format!("(apply! (mut v) {closure} (run-with! (mut v) {closure}))");
             let early = OrderFixture::bound_early(&call, OrderFixture::INSERT);
             assert_eq!(early, bound, "{call}");
         }
@@ -404,8 +459,7 @@ mod tests {
     #[test]
     fn a_call_binds_early_if_one_moves_a_place_beside_the_mut_argument() {
         for (moved, bound) in [("(second k)", vec![2]), ("(first k)", vec![])] {
-            let changing =
-                format!("(do (more! (mut (first k))) (local part {moved}) (sized part))");
+            let changing = format!("(+ (more! (mut (first k))) (sized {moved}))");
             let call = format!("(grow! (mut (first k)) 0 {changing})");
             let early = OrderFixture::bound_early(&call, OrderFixture::INSERT);
             assert_eq!(early, bound, "{moved}");

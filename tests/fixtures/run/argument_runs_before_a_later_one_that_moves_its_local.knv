@@ -2,12 +2,6 @@
   :size int
   :items (vec int))
 
-(type grow! (fn ((mut (vec int))) int))
-
-(defn grow! (v)
-  (push! v 9)
-  (len v))
-
 (type eat!
   (fn ((mut (vec int)) bag) int))
 
@@ -29,49 +23,13 @@
 (defn whole! (v b)
   (insert-at! v (:size b) (eat! v b)))
 
-(type tested!
+(type summed!
   (fn ((mut (vec int)) bag) unit))
 
-(defn tested! (v b)
+(defn summed! (v b)
   (insert-at! v
-              (if (< (:size b) 5) 1 0)
-              (eat! v b)))
-
-(type bound!
-  (fn ((mut (vec int)) bag) unit))
-
-(defn bound! (v b)
-  (insert-at! v
-              (:size b)
-              (do (local c b) (push! v 8) (:size c))))
-
-(type branched!
-  (fn ((mut (vec int)) bag) unit))
-
-(defn branched! (v b)
-  (insert-at! v
-              (:size b)
-              (if (> (:size b) 0)
-                (eat! v b)
-                (grow! v))))
-
-(type matched!
-  (fn ((mut (vec int)) bag) unit))
-
-(defn matched! (v b)
-  (insert-at! v
-              (:size b)
-              (match (some b)
-                ((some c) (eat! v c))
-                (none 0))))
-
-(type captured!
-  (fn ((mut (vec int)) bag) unit))
-
-(defn captured! (v b)
-  (insert-at! v
-              (:size b)
-              ((fn () (eat! v b)))))
+              (- (:size b) 1)
+              (+ 1 (eat! v b))))
 
 (defn main ()
   (local v (vec 1))
@@ -81,14 +39,10 @@
   (local w (vec 1))
   (local c (full))
   (insert-at! w
-              (:size c)
-              (do (local d c) (push! w 8) (:size d)))
+              (- (:size c) 1)
+              (+ 1 (eat! w c)))
   (prn w)
   (local lent (vec 1))
   (whole! lent (full))
-  (tested! lent (full))
-  (bound! lent (full))
-  (branched! lent (full))
-  (matched! lent (full))
-  (captured! lent (full))
+  (summed! lent (full))
   (prn lent))

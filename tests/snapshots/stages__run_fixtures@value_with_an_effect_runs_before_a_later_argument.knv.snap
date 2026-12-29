@@ -3,18 +3,14 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/value_with_an_effect_runs_before_a_later_argument.knv
 ---
-tick
-grow
-tick
+say0
 grow
 say1
 grow
 tick
 tock
-(vec 5 8 4 1 2 3 9 9 9)
-tick
-grow
-tick
+(vec 5 6 1 2 3 9 9)
+say0
 grow
 grow
-(vec 4 6 2 1 9 9 9)
+(vec 2 4 1 9 9)

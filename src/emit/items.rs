@@ -826,6 +826,7 @@ impl<'a> ItemEmitter<'a> {
         let outer_references = OuterReferences::left_untied(&result_regions)
             .with_lenders(lenders, definition.binding, &lambda.params)
             .sharing_reassigned(&result_regions, &opaque_lifetimes);
+        let position = (self.generic_callees.sharing_structs()).parameter_position(lambda);
         let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())
             .with_capture(result_capture.as_ref())
             .sharing_result(&sharing)
@@ -849,7 +850,7 @@ impl<'a> ItemEmitter<'a> {
                         &param.binding,
                     );
                     let scope = parameter_lifetimes.naming(param.binding, scope, lender_lifetimes);
-                    emitter.parameter_type(param, TypePosition::Signature, &scope)
+                    emitter.parameter_type(param, position, &scope)
                 },
             );
         let params: Vec<String> = (lambda.params.iter().zip(&parameter_types))
@@ -1195,15 +1196,10 @@ impl<'a> ItemEmitter<'a> {
         used: &FxHashSet<BindingId>,
         elided: Option<&str>,
     ) -> LifetimeScope {
-        lifetimes
-            .iter()
-            .fold(self.lifetime_scope(lifetimes, elided), |scope, binding| {
-                if used.contains(binding) {
-                    scope
-                } else {
-                    scope.eliding(*binding)
-                }
-            })
+        let unused = lifetimes.iter().filter(|binding| !used.contains(binding));
+        unused.fold(self.lifetime_scope(lifetimes, elided), |scope, binding| {
+            scope.eliding(*binding)
+        })
     }
 
     fn lifetime_scope(&self, lifetimes: &[BindingId], elided: Option<&str>) -> LifetimeScope {

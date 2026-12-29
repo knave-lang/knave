@@ -408,7 +408,10 @@ impl<'a> ExpressionEmitter<'a> {
     fn expr_in(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         let code = self.uncast(expr, context);
         if self.expected_types.need_function_type_at(expr) {
-            TypeCast::of(code, &self.types().show(&expr.ty, TypePosition::Value))
+            TypeCast::of(
+                code,
+                &self.types().show(&expr.ty, TypePosition::SharedField),
+            )
         } else {
             code
         }

@@ -32,7 +32,8 @@ impl<'a> VariantCandidates<'a> {
         hint: Option<&Expectation>,
     ) -> VariantSite {
         let info = self.variant_info(binding);
-        let expected = hint.map(|hint| (self.unifier.shallow(hint.expected), hint.written_parts()));
+        let expected =
+            hint.map(|hint| (self.unifier.shallow(hint.expected), hint.extent_of_parts()));
         let types = self.tables.declarations.types();
         let declared = DeclaredPartTypes::new(types).of_payload(info.owner, info.index);
         let (type_arguments, written) = match expected {

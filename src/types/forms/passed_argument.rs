@@ -2,7 +2,7 @@ use super::{ArgumentListTyping, CalleePassings, CalleeTexts, ExpectedFunction};
 use crate::core::{Expr, ExprKind, Lambda};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
-use crate::types::expectation::Expectation;
+use crate::types::expectation::{Expectation, ExpectedOrigin};
 use crate::types::problems::MismatchContext;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedExpr};
@@ -50,8 +50,8 @@ impl<'a> PassedArgument<'a> {
                     parameters: &parameters,
                     result: &result,
                     context: MismatchContext::Plain,
-                    written: true,
-                    written_parts: self.written_extent(context).of_parts(self.parameter),
+                    origin: ExpectedOrigin::CalleeParameter,
+                    extent_of_parts: self.written_extent(context).of_parts(self.parameter),
                 };
                 context.type_closure_argument(lambda, self.argument.span(), expected)
             }

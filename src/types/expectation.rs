@@ -4,10 +4,14 @@ use super::written_parameters::WrittenExtent;
 use crate::core::TypeExpr;
 use crate::source::Span;
 
+mod expected_origin;
+pub(super) use expected_origin::ExpectedOrigin;
+
 pub(super) struct Expectation<'a> {
     pub(super) expected: &'a Type,
     pub(super) context: MismatchContext,
-    written: WrittenExtent,
+    pub(super) origin: ExpectedOrigin,
+    pub(super) extent: WrittenExtent,
 }
 
 impl<'a> Expectation<'a> {
@@ -15,7 +19,8 @@ impl<'a> Expectation<'a> {
         Self {
             expected,
             context,
-            written: WrittenExtent::Nowhere,
+            origin: ExpectedOrigin::Surroundings,
+            extent: WrittenExtent::Nowhere,
         }
     }
 
@@ -27,25 +32,29 @@ impl<'a> Expectation<'a> {
         let Some((text, signature)) = signature else {
             return Self::plain(expected);
         };
-        let context = MismatchContext::Signature {
-            signature: *signature,
-        };
-        Self::new(expected, context).written(WrittenExtent::of_text(text))
+        Self {
+            expected,
+            context: MismatchContext::Signature {
+                signature: *signature,
+            },
+            origin: ExpectedOrigin::Signature,
+            extent: WrittenExtent::of_text(text),
+        }
     }
 
-    pub(super) fn written(self, written: WrittenExtent) -> Self {
-        Self { written, ..self }
+    pub(super) fn with_extent(self, extent: WrittenExtent) -> Self {
+        Self { extent, ..self }
     }
 
     pub(super) fn without_context(&self) -> Self {
-        Self::plain(self.expected).written(self.written)
+        Self::plain(self.expected).with_extent(self.extent)
     }
 
     pub(super) fn writes_function(&self) -> bool {
-        self.written.writes_function(self.expected)
+        self.extent.writes_function(self.expected)
     }
 
-    pub(super) fn written_parts(&self) -> WrittenExtent {
-        self.written.of_parts(self.expected)
+    pub(super) fn extent_of_parts(&self) -> WrittenExtent {
+        self.extent.of_parts(self.expected)
     }
 }

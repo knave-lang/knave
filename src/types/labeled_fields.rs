@@ -39,7 +39,7 @@ impl<'f> LabeledFields<'f> {
         let mut order = Vec::new();
         for (written_position, (_, value)) in self.given.iter().enumerate() {
             let (position, field_type) = self.declared_field(context, written_position)?;
-            let expectation = Expectation::plain(field_type).written(written.at(position));
+            let expectation = Expectation::plain(field_type).with_extent(written.at(position));
             typed.push(context.type_child_against(value, expectation)?);
             order.push(position);
         }

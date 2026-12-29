@@ -8,7 +8,7 @@ use super::forms::{
     PatternMatch, Propagation, Recurrence, Sequence, ShallowResolution, StructConstruction,
     StructUpdate, TypeTextRequest, VariableReference, VariantConstruction,
 };
-use super::problems::{MismatchContext, TypeProblems};
+use super::problems::TypeProblems;
 use super::ty::Type;
 use super::typed::TypedExpr;
 use crate::core::{Control, Expr, ExprKind, Lambda, Leaf, StructExpr};
@@ -87,15 +87,14 @@ impl<'e> FormSelection<'e> {
         shape: &'s Type,
     ) -> Option<ExpectedFunction<'s>> {
         let expectation = self.expectation?;
-        let context = expectation.context.clone();
         match shape {
             Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
                 Some(ExpectedFunction {
                     parameters,
                     result,
-                    written: matches!(context, MismatchContext::Signature { .. }),
-                    written_parts: expectation.written_parts(),
-                    context,
+                    context: expectation.context.clone(),
+                    origin: expectation.origin,
+                    extent_of_parts: expectation.extent_of_parts(),
                 })
             }
             _ => None,

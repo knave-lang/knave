@@ -27,7 +27,7 @@ impl<'e> LocalBinding<'e> {
                     annotation: annotation.span(),
                 };
                 let expectation =
-                    Expectation::new(&ty, annotation_context).written(self.written_extent());
+                    Expectation::new(&ty, annotation_context).with_extent(self.written_extent());
                 (context.type_child_against(self.value, expectation)?, ty)
             }
             None => {

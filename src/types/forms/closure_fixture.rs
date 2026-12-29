@@ -8,7 +8,7 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::bounds::BoundOrigins;
-use crate::types::expectation::Expectation;
+use crate::types::expectation::{Expectation, ExpectedOrigin};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     AnnotationLowering, ChildTyping, ClosureResultViewing, CopyDemands, ExpectedChildTyping,
@@ -105,14 +105,14 @@ impl ClosureFixture {
     pub(in crate::types) fn expecting<'a>(
         parameters: &'a [Type],
         result: &'a Type,
-        written: bool,
+        origin: ExpectedOrigin,
     ) -> ExpectedFunction<'a> {
         ExpectedFunction {
             parameters,
             result,
             context: Self::signature(),
-            written,
-            written_parts: WrittenExtent::Whole,
+            origin,
+            extent_of_parts: WrittenExtent::Whole,
         }
     }
 

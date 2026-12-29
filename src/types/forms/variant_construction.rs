@@ -106,7 +106,7 @@ where
         let mut typed = Vec::new();
         for (position, (argument, expected)) in self.arguments.iter().zip(&site.payload).enumerate()
         {
-            let expectation = Expectation::plain(expected).written(site.written.at(position));
+            let expectation = Expectation::plain(expected).with_extent(site.written.at(position));
             typed.push(context.type_child_against(argument, expectation)?);
         }
         if context.is_result_ok(site.info)

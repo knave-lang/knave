@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/kept_closure_returns_an_item_of_a_clone_in_a_let.knv
+---
+error[L0520]: the result of `keep` keeps a borrow of a local of its argument
+ --> check/kept_closure_returns_an_item_of_a_clone_in_a_let.knv:5:29
+  |
+1 | (defn keep (name) (fn () name))
+  |             ---- the returned closure keeps the borrow that `name` holds
+...
+5 |   (let (g (keep (let (items (clone (ref (vec (as-str y)))))
+  |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this value is dropped at the end of its block, while the result still borrows it
+  |
+  = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+  = note: run `knave doc L0520` for an explanation

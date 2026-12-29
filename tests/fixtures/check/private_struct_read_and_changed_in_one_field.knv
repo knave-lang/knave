@@ -1,0 +1,5 @@
+(use passing_module/grow birthday!)
+(use passing_module/hidden_tree planted)
+
+(defn main ()
+  (let (tree (planted)) (birthday! tree)))

@@ -1,0 +1,13 @@
+(use passing_module/grow grow-owner!)
+
+(defstruct pine
+  :name string
+  :age int)
+
+(defstruct yard
+  :owner pine)
+
+(defn main ()
+  (let (yard (->yard (->pine (str "p") 1)))
+    (grow-owner! yard)
+    (println (:age (:owner yard)))))

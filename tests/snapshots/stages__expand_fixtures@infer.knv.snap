@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/infer.knv
 ---
-(def main (fn () ((rust "println!(\"{format 0}\", {&0})" (where ((part-type-0 printable)) (fn ((ref part-type-0)) unit))) (infer ((rust "vec![{0}, {1}]" (where (item) (fn (item item) (vec item)))) 1 2)))))
+(def main (fn () ((rust "println!(\"{format 0}\", {&0})" (where ((part-type-0 printable)) (fn ((ref part-type-0)) unit))) (infer ((rust "vec![{0}, {1}]" (where (item) (fn (item item) (vec item))) (lent (ref (slice item)) "&[{0}, {1}]")) 1 2)))))

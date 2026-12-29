@@ -37,6 +37,7 @@ mod clause_choice;
 mod clone_rules;
 mod closure_carriage;
 pub mod closures;
+mod coercions;
 mod collected_facts;
 #[cfg(test)]
 mod collected_program_fixture;
@@ -431,8 +432,8 @@ pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
 pub use parameter_borrows::ParameterBorrows;
 pub use passing::{
-    ArgumentChange, ArgumentUsage, ParamMode, ParameterCopy, ParameterModes, ParameterRole,
-    Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
+    ArgumentChange, ArgumentUsage, ExtraLayers, ParamMode, ParameterCopy, ParameterModes,
+    ParameterRole, Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
 };
 pub use pasted_type::{PastedType, SuggestedType};
 pub use pattern_part_types::PatternPartTypes;
@@ -447,7 +448,7 @@ pub use read_kind::ReadKind;
 pub use receiver_kind::ReceiverKind;
 pub use regions::{MethodLifetimes, Regions, TraitMethodLifetimes};
 pub use result_regions::ResultRegions;
-pub use returned_values::ReturnedValues;
+pub use returned_values::{ReturnedFrom, ReturnedValues};
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
 pub use rust_leaf::RustLeaf;
 pub use rust_types::{OpaqueTypes, RustDefinedTypes, RustType, RustTypeTable};
@@ -458,10 +459,9 @@ pub use spelled_apart::SpelledApart;
 pub use stored_flows::StoredFlows;
 pub use structs::{StoringConstructor, StructDefinition, StructTable, UnderlyingStruct};
 pub use structural_uses::{StructuralUse, StructuralUses};
-pub use synthetic_template::SyntheticTemplate;
+pub use synthetic_template::{SyntheticTemplate, TemplateRead};
 pub use tail_calls::TailCalls;
 pub use tail_recurrence::TailRecurrence;
-pub use template_clauses::TemplateClauses;
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
 pub use text_views::{TextViewRow, TextViews};

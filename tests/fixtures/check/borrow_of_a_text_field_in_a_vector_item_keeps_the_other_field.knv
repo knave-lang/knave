@@ -1,0 +1,12 @@
+(defstruct (row 'a)
+  :label (ref 'a str)
+  :title string)
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local rows
+    (vec (->row :label (as-str x) :title (str "k"))))
+  (local r (:title (at rows 0)))
+  (set! x (str "c"))
+  (println r x y))

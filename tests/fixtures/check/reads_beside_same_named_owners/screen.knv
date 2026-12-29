@@ -1,4 +1,4 @@
-(export origin)
+(export origin point)
 
 (defstruct point
   :x i64)

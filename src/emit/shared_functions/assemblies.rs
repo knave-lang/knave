@@ -97,7 +97,7 @@ impl<'a> Assemblies<'a> {
             return None;
         };
         let arguments = call.arguments.iter().map(|argument| &argument.value);
-        let is_template = self.program.template_borrows.is_template(call.callee);
+        let is_template = self.program.templates.borrows.is_template(call.callee);
         Some(Assembly {
             result: result.as_ref().clone(),
             parts: parameters.iter().cloned().zip(arguments).collect(),
@@ -115,7 +115,7 @@ impl<'a> Assemblies<'a> {
                 Some(&self.plan.definition(*function)?.scheme.body)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                let templates = self.program.template_borrows.inline();
+                let templates = self.program.templates.borrows.inline();
                 Some(&templates.carried_scheme(template)?.body)
             }
             _ => None,

@@ -1,0 +1,12 @@
+(type hello
+  (where ('a)
+    (fn ((ref 'a str)) (fn () (ref 'a str)))))
+
+(defn hello (name) (fn () name))
+
+(defn main ()
+  (local y (str "b"))
+  (let (greet (hello (clone (unwrap (get (ref (hash-map 1
+                                                        (ref (ref (as-str y)))))
+                                         1)))))
+    (println (greet))))

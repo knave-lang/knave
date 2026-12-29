@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_beside_a_function_from_a_lifetime_to_a_type_variable.knv
+---
+bcb

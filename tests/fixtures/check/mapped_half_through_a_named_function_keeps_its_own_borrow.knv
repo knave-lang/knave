@@ -1,0 +1,25 @@
+(type second-of
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second-of (p)
+  (let-match ((pair a b) p) b))
+
+(type swap-of
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (pair (ref 'b str) (ref 'a str)))))
+
+(defn swap-of (p)
+  (let-match ((pair a b) p) (pair b a)))
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local ps
+    (vec (pair (as-str x) (as-str y))))
+  (local qs (collect (map ps swap-of)))
+  (local r (second-of (at qs 0)))
+  (set! x (str "c"))
+  (println r x y))

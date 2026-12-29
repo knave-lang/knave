@@ -12,8 +12,11 @@ impl<'p> ClosureAnnotations<'p> {
     }
 
     pub fn are_left_out(&self, lambda: &TypedLambda) -> bool {
-        let mut params = lambda.params.iter();
-        params.any(|param| self.is_boxed_object_reference(&param.ty))
+        self.leave_out((lambda.params.iter()).map(|param| &param.ty))
+    }
+
+    pub fn leave_out<'t>(&self, mut parameters: impl Iterator<Item = &'t Type>) -> bool {
+        parameters.any(|parameter| self.is_boxed_object_reference(parameter))
     }
 
     fn is_boxed_object_reference(&self, ty: &Type) -> bool {

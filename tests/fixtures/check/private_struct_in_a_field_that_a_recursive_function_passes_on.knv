@@ -1,0 +1,5 @@
+(use passing_module/greet_repeatedly both-times)
+(use passing_module/holders second-secret)
+
+(defn main ()
+  (both-times (ref (second-secret)) 2))

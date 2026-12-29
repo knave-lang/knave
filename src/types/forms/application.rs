@@ -10,7 +10,7 @@ use crate::types::expected_call::ExpectedCall;
 use crate::types::function_shape::FunctionShape;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedExpr, TypedExprKind};
+use crate::types::typed::{CallArguments, TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct Application<'e> {
     callee: &'e Expr,
@@ -92,6 +92,8 @@ where
         let expected_call = ExpectedCall::of_result(&parameters, expected);
         let typed_arguments =
             context.type_arguments(Some(&callee), &expected_call, self.arguments)?;
+        let typed_arguments =
+            CallArguments::of_written_call(typed_arguments, self.callee.passing_expansion());
         let call = TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), typed_arguments),
             ty: result,

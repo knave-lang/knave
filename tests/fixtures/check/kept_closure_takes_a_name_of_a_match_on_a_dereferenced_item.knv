@@ -1,0 +1,8 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local y (str "b"))
+  (let (g (hello (match (deref (unwrap (first (ref (vec (ref (as-str y)))))))
+                   (kept kept))))
+    (g)))

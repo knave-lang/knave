@@ -122,7 +122,7 @@ impl<'p> Linter<'p> {
         ProgramFacts {
             names,
             bindings: &self.program.bindings,
-            origins: self.program.call_origins.as_ref(),
+            origins: self.program.macro_calls.origins.as_ref(),
             sources: self.sources,
         }
     }

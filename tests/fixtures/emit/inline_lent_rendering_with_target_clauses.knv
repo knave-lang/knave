@@ -1,0 +1,11 @@
+(type total
+  (fn ((ref (slice int))) int))
+
+(defn total (values) (len values))
+
+(defn main ()
+  (println (total ((rust "vec![{0}]"
+                     (where (a) (fn (a) (vec a)))
+                     (lent (ref (slice a)) "&[{0}]")
+                     (int "Vec::from([{0}])"))
+                   7))))

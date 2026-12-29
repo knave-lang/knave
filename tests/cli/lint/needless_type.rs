@@ -103,7 +103,7 @@ fn lint_keys_a_declaration_by_its_file_in_every_program() {
         )
         .with_file(
             "examples/z.knv",
-            "(use a/b ->applied)\n\n(defstruct attempt :move string :after string)\n\n(defn main ()\n  (println (:move (->applied :move (str \"a\") :after (str \"b\")))))\n",
+            "(use a/b ->applied)\n\n(export attempt)\n\n(defstruct attempt :move string :after string)\n\n(defn main ()\n  (println (:move (->applied :move (str \"a\") :after (str \"b\")))))\n",
         );
     let lint = sandbox.compiler(&["lint"]).stderr();
     assert!(!lint.contains("L0809"), "{lint}");

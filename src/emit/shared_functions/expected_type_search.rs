@@ -31,7 +31,7 @@ impl<'a> ExpectedTypeSearch<'a> {
             definition,
             unnamed_closures: UnnamedClosures::new(assemblies.program(), assemblies.plan())
                 .within(definition),
-            untyped_positions: UntypedPositions::new(&assemblies.program().template_borrows),
+            untyped_positions: UntypedPositions::new(&assemblies.program().templates.borrows),
             untyped_locals: FxHashSet::default(),
             recurring: Vec::new(),
             cast: FxHashSet::default(),
@@ -257,7 +257,7 @@ impl<'a> ExpectedTypeSearch<'a> {
 
     fn is_template_call(&self, value: &TypedExpr) -> bool {
         PassedCall::of(value).is_some_and(|call| {
-            (self.assemblies.program().template_borrows).is_template(call.callee)
+            (self.assemblies.program().templates.borrows).is_template(call.callee)
         })
     }
 }

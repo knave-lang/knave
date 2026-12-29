@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_a_function_ties_beside_an_untracked_call_leaves_the_other_borrow_free.knv
+---
+bdbc
+bdbc
+bdbc
+bdbc
+bdbc
+bdbc

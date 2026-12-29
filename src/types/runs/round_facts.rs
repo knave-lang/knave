@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::check_work::CheckWork;
 use super::learned_facts::LearnedFacts;
 use crate::types::bounds::ImplBoundSeeds;
-use crate::types::check_round::{EndedRound, RoundGrowth};
+use crate::types::check_round::{EndedRound, ReadGrowth, RoundGrowth};
 use crate::types::field_copies::CopyPlan;
 use crate::types::graph::DefinitionGraph;
 
@@ -57,8 +57,17 @@ impl RoundFacts {
                 self.seeds = seeds;
             }
             RoundGrowth::VectorBases(found) => self.learned.sites_mut().add_vector_bases(found),
-            RoundGrowth::SettledReads(reads) => self.learned.sites_mut().settle_reads(reads),
-            RoundGrowth::Copies(plan) => self.copies = plan,
+            RoundGrowth::Reads(growth, verdict) => {
+                self.learned.sites_mut().judge_private_reads(verdict);
+                self.grow_reads(growth);
+            }
+        }
+    }
+
+    fn grow_reads(&mut self, growth: ReadGrowth) {
+        match growth {
+            ReadGrowth::Settled(reads) => self.learned.sites_mut().settle_reads(reads),
+            ReadGrowth::Copies(plan) => self.copies = plan,
         }
     }
 }

@@ -14,7 +14,11 @@ impl<C: SyntheticCalls> PlaceWrites for C {
             unreachable!("a synthetic call types as a call")
         };
         Ok(TypedExpr {
-            kind: TypedExprKind::Assign(Box::new(TypedAssignment::new(path, *template, arguments))),
+            kind: TypedExprKind::Assign(Box::new(TypedAssignment::new(
+                path,
+                *template,
+                arguments.into(),
+            ))),
             ty: written.ty,
             span: written.span,
         })

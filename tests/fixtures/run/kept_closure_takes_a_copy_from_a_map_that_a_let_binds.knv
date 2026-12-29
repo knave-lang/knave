@@ -1,0 +1,8 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local y (str "b"))
+  (let (g (hello (let (v (hash-map 1 (ref (some (as-str y)))))
+                   (unwrap (deref (unwrap (get v 1)))))))
+    (g)))

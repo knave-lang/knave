@@ -7,8 +7,8 @@ use super::passed_struct::PassedStruct;
 use super::read_passages::ReadPassages;
 use super::read_trail::ReadTrail;
 use crate::types::function_uses::StructPassage;
-use crate::types::ty::{GenericId, Type};
-use crate::types::unborrowed::Unborrowed;
+use crate::types::pinning::GivenType;
+use crate::types::ty::GenericId;
 
 pub(super) struct PassageSearch<'p> {
     sources: PassageSources<'p>,
@@ -54,8 +54,8 @@ impl<'p> PassageSearch<'p> {
     }
 
     fn enter(&mut self, parameter: GenericId) {
-        for (given, passed_by) in self.sources.given_to(parameter) {
-            self.give(parameter, (&given, passed_by), ReadTrail::default());
+        for (given, passed_by) in self.sources.passages_to(parameter) {
+            self.give(parameter, (given, passed_by), ReadTrail::default());
         }
         let holders: Vec<_> = self.sources.holders_of(parameter).collect();
         for holder in holders {
@@ -66,20 +66,20 @@ impl<'p> PassageSearch<'p> {
     fn give(
         &mut self,
         parameter: GenericId,
-        (given, passed_by): (&Type, StructPassage),
+        (given, passed_by): (GivenType, StructPassage),
         trail: ReadTrail,
     ) {
-        match Unborrowed::of(given) {
-            Type::Named(owner, arguments) => {
+        match given {
+            GivenType::Struct(owner, arguments) => {
                 let passed = PassedStruct {
-                    owner: *owner,
-                    arguments: arguments.clone(),
+                    owner,
+                    arguments,
                     passed_by,
                 };
                 self.add(parameter, passed, trail);
             }
-            Type::Generic(caller) => self.link(*caller, parameter),
-            _ => {}
+            GivenType::CallerParameter(_, caller) => self.link(caller, parameter),
+            GivenType::Other => {}
         }
     }
 
@@ -119,7 +119,7 @@ impl<'p> PassageSearch<'p> {
         }
         for (read, given) in self.sources.read_from(parameter, holder) {
             let trail = trail.then_through(parameter);
-            self.give(read, (&given, holder.passed_by), trail);
+            self.give(read, (given, holder.passed_by), trail);
         }
     }
 }

@@ -2,19 +2,17 @@ mod reached_struct;
 
 use rustc_hash::FxHashSet;
 
-use super::function_uses::{DefinitionUses, SitedUse};
-use super::pinning::InstantiationReport;
-use super::ty::{GenericId, Type};
-use super::unborrowed::Unborrowed;
+use super::pinning::{GivenType, GivenTypes, InstantiationReport};
+use super::ty::GenericId;
 use crate::core::BindingId;
 
 pub(super) use reached_struct::ReachedStruct;
 
-type UsesOf = fn(&DefinitionUses, BindingId, GenericId) -> Vec<SitedUse>;
+type GivenTo<'r> = fn(&GivenTypes<'r>, BindingId, GenericId) -> Vec<GivenType>;
 
 pub(super) struct ReachingStructs<'r> {
-    report: &'r InstantiationReport,
-    uses_of: UsesOf,
+    given: GivenTypes<'r>,
+    given_to: GivenTo<'r>,
     visited: FxHashSet<(BindingId, GenericId)>,
     structs: Vec<ReachedStruct>,
     reached_by_other: bool,
@@ -23,8 +21,8 @@ pub(super) struct ReachingStructs<'r> {
 impl<'r> ReachingStructs<'r> {
     pub(super) fn new(report: &'r InstantiationReport) -> Self {
         Self {
-            report,
-            uses_of: DefinitionUses::sited,
+            given: GivenTypes::new(report),
+            given_to: GivenTypes::resolved,
             visited: FxHashSet::default(),
             structs: Vec::new(),
             reached_by_other: false,
@@ -54,7 +52,7 @@ impl<'r> ReachingStructs<'r> {
         binding: BindingId,
         generic: GenericId,
     ) -> FxHashSet<(BindingId, GenericId)> {
-        self.uses_of = DefinitionUses::passed;
+        self.given_to = GivenTypes::as_passed;
         self.walk(binding, generic);
         self.visited
     }
@@ -64,50 +62,26 @@ impl<'r> ReachingStructs<'r> {
         binding: BindingId,
         generic: GenericId,
     ) -> Vec<ReachedStruct> {
-        self.uses_of = DefinitionUses::passed;
+        self.given_to = GivenTypes::as_passed;
         self.walk(binding, generic);
         self.structs
     }
 
     fn walk(&mut self, binding: BindingId, generic: GenericId) {
-        self.record_structs_given_to_impl(generic);
-        for (enclosing, caller) in self.callers_giving_to_impl(generic) {
-            self.walk_caller(enclosing, caller);
-        }
-        for used in (self.uses_of)(self.report.uses(), binding, generic) {
-            match used.passed.as_ref().map(Unborrowed::of) {
-                Some(Type::Named(owner, arguments)) => {
-                    self.structs.push((*owner, arguments.clone()));
+        for given in (self.given_to)(&self.given, binding, generic) {
+            match given {
+                GivenType::Struct(owner, arguments) => self.structs.push((owner, arguments)),
+                GivenType::CallerParameter(caller, parameter) => {
+                    self.walk_caller(caller, parameter);
                 }
-                Some(Type::Generic(caller)) => self.walk_caller(used.enclosing, *caller),
-                _ => self.reached_by_other = true,
+                GivenType::Other => self.reached_by_other = true,
             }
         }
     }
 
-    fn record_structs_given_to_impl(&mut self, parameter: GenericId) {
-        let given = self.report.impl_arguments().given_to(parameter).iter();
-        let structs = given.filter_map(|given| match Unborrowed::of(given) {
-            Type::Named(owner, arguments) => Some((*owner, arguments.clone())),
-            _ => None,
-        });
-        self.structs.extend(structs);
-    }
-
-    fn callers_giving_to_impl(&self, parameter: GenericId) -> Vec<(BindingId, GenericId)> {
-        let definitions = self.report.generic_definitions();
-        let given = self.report.impl_arguments().given_to(parameter).iter();
-        given
-            .filter_map(|given| match Unborrowed::of(given) {
-                Type::Generic(caller) => Some((definitions.definition_over(*caller)?, *caller)),
-                _ => None,
-            })
-            .collect()
-    }
-
-    fn walk_caller(&mut self, enclosing: BindingId, caller: GenericId) {
-        if self.visited.insert((enclosing, caller)) {
-            self.walk(enclosing, caller);
+    fn walk_caller(&mut self, caller: BindingId, parameter: GenericId) {
+        if self.visited.insert((caller, parameter)) {
+            self.walk(caller, parameter);
         }
     }
 }

@@ -1,19 +1,17 @@
 use rustc_hash::FxHashMap;
 
 use super::passed_struct::PassedStruct;
-use crate::core::BindingId;
 use crate::types::fields::{FieldReader, FieldReaders};
 use crate::types::function_uses::StructPassage;
 use crate::types::generalization::MentionedGenerics;
-use crate::types::pinning::InstantiationReport;
+use crate::types::pinning::{GivenType, GivenTypes, InstantiationReport};
 use crate::types::scheme_match::SchemeMatch;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedProgram;
 
 pub(super) struct PassageSources<'p> {
     typed: &'p TypedProgram,
-    report: &'p InstantiationReport,
-    definitions: FxHashMap<GenericId, Vec<BindingId>>,
+    given: GivenTypes<'p>,
     readers: FxHashMap<GenericId, Vec<FieldReader>>,
     holders: FxHashMap<GenericId, Vec<GenericId>>,
 }
@@ -22,23 +20,12 @@ impl<'p> PassageSources<'p> {
     pub(super) fn new(typed: &'p TypedProgram, report: &'p InstantiationReport) -> Self {
         let mut sources = Self {
             typed,
-            report,
-            definitions: FxHashMap::default(),
+            given: GivenTypes::new(report),
             readers: FxHashMap::default(),
             holders: FxHashMap::default(),
         };
-        sources.index_definitions();
         sources.index_readers();
         sources
-    }
-
-    fn index_definitions(&mut self) {
-        for (binding, uses) in self.report.uses().iter() {
-            for parameter in uses.target().params() {
-                let definitions = self.definitions.entry(*parameter).or_default();
-                definitions.push(binding);
-            }
-        }
     }
 
     fn index_readers(&mut self) {
@@ -50,16 +37,8 @@ impl<'p> PassageSources<'p> {
         }
     }
 
-    pub(super) fn given_to(&self, parameter: GenericId) -> Vec<(Type, StructPassage)> {
-        let to_impl = self.report.impl_arguments().passed_to(parameter);
-        let mut given = to_impl.to_vec();
-        for binding in self.definitions.get(&parameter).into_iter().flatten() {
-            for used in self.report.uses().passed(*binding, parameter) {
-                let passed_by = used.passage();
-                given.extend(used.passed.map(|passed| (passed, passed_by)));
-            }
-        }
-        given
+    pub(super) fn passages_to(&self, parameter: GenericId) -> Vec<(GivenType, StructPassage)> {
+        self.given.passages_to(parameter)
     }
 
     pub(super) fn holders_of(&self, parameter: GenericId) -> impl Iterator<Item = GenericId> {
@@ -70,11 +49,12 @@ impl<'p> PassageSources<'p> {
         &self,
         parameter: GenericId,
         holder: &PassedStruct,
-    ) -> Vec<(GenericId, Type)> {
+    ) -> Vec<(GenericId, GivenType)> {
         let readers = self.readers.get(&parameter).into_iter().flatten();
         readers
             .filter_map(|reader| self.read_by(reader, holder))
             .flatten()
+            .map(|(read, given)| (read, holder.passing_on(&given)))
             .collect()
     }
 

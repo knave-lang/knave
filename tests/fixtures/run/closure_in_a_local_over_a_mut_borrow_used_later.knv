@@ -1,0 +1,98 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-bound
+  (rust "{{ let work = {0}; let value = work(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-inside
+  (rust "move || {0}()"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct yearbook
+  :years (mut (vec int)))
+
+(defn call (work) (work))
+
+(defn bound-and-called-later ((book yearbook))
+  (let (size (fn () (len (:years book)))
+        held (run-bound size))
+    (println (size))
+    held))
+
+(defn kept-and-called-later ((book yearbook))
+  (let (size (fn () (len (:years book)))
+        held (keep size))
+    (println (size))
+    held))
+
+(defn alias-bound-and-called-later ((book yearbook))
+  (let (size (fn () (len (:years book)))
+        alias size
+        held (run-bound alias))
+    (println (size))
+    held))
+
+(defn alias-kept-and-called-later ((book yearbook))
+  (let (size (fn () (len (:years book)))
+        alias size
+        held (keep alias))
+    (println (size))
+    held))
+
+(defn paired-and-called-later ((book yearbook))
+  (let (size (fn () (len (:years book)))
+        sizes (pair size 1)
+        held (run-bound (first sizes)))
+    (println (size))
+    held))
+
+(defn passed-before-it-is-kept ((book yearbook))
+  (let (size (fn () (len (:years book))))
+    (println (call size))
+    (keep size)))
+
+(defn kept-in-each-pass ((book yearbook))
+  (let (size (fn () (len (:years book))))
+    (loop (i 0)
+      (let (held (keep size))
+        (if (< i 2) (recur (+ i 1)) held)))))
+
+(defn given-by-another-closure ((book yearbook))
+  (let (size (fn () (len (:years book))))
+    (run-bound (fn () (force (run-inside size))))))
+
+(defn changed-and-bound (years)
+  (push! years 1)
+  (let (size (fn () (len years))
+        held (run-bound size))
+    (println (size))
+    held))
+
+(defn changed-and-kept (years)
+  (push! years 1)
+  (let (size (fn () (len years))
+        held (keep size))
+    (println (size))
+    held))
+
+(defn main ()
+  (let (years (vec 2024 2025))
+    (println (force (bound-and-called-later (->yearbook :years (mut years)))))
+    (println (force (kept-and-called-later (->yearbook :years (mut years)))))
+    (println (force (alias-bound-and-called-later (->yearbook :years (mut years)))))
+    (println (force (alias-kept-and-called-later (->yearbook :years (mut
+                                                                      years)))))
+    (println (force (paired-and-called-later (->yearbook :years (mut years)))))
+    (println (force (passed-before-it-is-kept (->yearbook :years (mut years)))))
+    (println (force (kept-in-each-pass (->yearbook :years (mut years)))))
+    (println (force (given-by-another-closure (->yearbook :years (mut years)))))
+    (println (force (changed-and-bound years)))
+    (println (force (changed-and-kept years)))))

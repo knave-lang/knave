@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use super::call_layout::TemplateCallLayout;
+use super::memo::Memo;
 use crate::core::BindingId;
-use crate::emit::memo::Memo;
 
 #[derive(Default)]
 pub struct KnownCallLayouts {

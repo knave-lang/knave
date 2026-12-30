@@ -1,0 +1,27 @@
+(defstruct crate
+  :weight int)
+
+(deftrait shaped
+  (weigh (fn ((ref self)) int))
+
+  (extend!
+    (fn ((mut self) int) unit)))
+
+(impl shaped crate
+  (weigh (c) (:weight c))
+
+  (extend! (c n)
+    (set! (:weight c) (+ n (:weight c)))))
+
+(defstruct holder
+  :item (box shaped))
+
+(defn main ()
+  (local b
+    (the (box shaped)
+         (box (->crate :weight 6))))
+  (extend! b 1)
+  (println (weigh b))
+  (local holder (->holder :item b))
+  (extend! (:item holder) 1)
+  (println (weigh (:item holder))))

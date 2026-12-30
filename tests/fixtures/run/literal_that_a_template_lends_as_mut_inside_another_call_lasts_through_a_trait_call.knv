@@ -1,0 +1,41 @@
+(deftrait shaped
+  (bump!
+    (fn ((mut self) (mut int) int) int))
+
+  (peek!
+    (fn ((mut self) (option (mut int)) int)
+      int)))
+
+(impl shaped (vec int)
+  (bump! (c slot n)
+    (push! c n)
+    (set! slot (+ (deref slot) n))
+    (deref slot))
+
+  (peek! (c slot n)
+    (push! c n)
+    (+ n (deref (unwrap slot)))))
+
+(type kept! (fn ((mut int)) (mut int)))
+
+(defn kept! (x)
+  (set! x (+ (deref x) 10))
+  x)
+
+(def slot
+  (rust "&mut {0}" (fn (int) (mut int))))
+
+(def borrowed-slot-of
+  (rust "std::borrow::BorrowMut::<i64>::borrow_mut(&mut {0})"
+    (fn (int) (mut int))))
+
+(defn main ()
+  (local c (vec 1 2 2 3 4))
+  (println (bump! c (kept! (slot 5)) (len c)))
+  (println (peek! c
+                  (some (kept! (slot 5)))
+                  (len c)))
+  (println (peek! c
+                  (some (borrowed-slot-of 5))
+                  (len c)))
+  (println (len c)))

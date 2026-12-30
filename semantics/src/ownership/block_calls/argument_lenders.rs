@@ -269,6 +269,10 @@ mod tests {
                 "(match (ref (made 1)) (made-duo (pick made-duo)))",
                 "(match (made 1) (made-duo (pick (ref made-duo))))",
                 "(:of (leased (ref zs)))",
+                "(pick (made 1))",
+                "(->lease :of (pick (ref (made 1))))",
+                "(some (pick (ref (made 1))))",
+                "(do (local r (pick (ref (made 1)))) (deref (ref r)))",
                 "(assoc (leased (ref xs)) :of (ref zs))",
             ],
         );

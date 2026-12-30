@@ -37,7 +37,33 @@
                        (said (len ys))))
   (len xs))
 
+(type fill-nested!
+  (fn ((mut (vec int)) int) int))
+
+(defn fill-nested! (xs n)
+  (local ys (vec 1))
+  (println (fill-both! (match (some n)
+                         ((some 3) (grown! xs 0))
+                         (_ (if (> n 5) (grown! xs 0) xs)))
+                       (mut ys)
+                       (said (len ys))))
+  (len xs))
+
+(type fill-either!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-either! (xs zs n)
+  (local ys (vec 1))
+  (println (fill-both! (if (> n 1) xs zs)
+                       (mut ys)
+                       (said (len ys))))
+  (+ (len xs) (len zs)))
+
 (defn main ()
   (local xs (vec 1))
+  (local zs (vec 1 2))
   (println (fill-through! (mut xs) 1))
-  (println (fill-through! (mut xs) 3)))
+  (println (fill-through! (mut xs) 3))
+  (println (fill-nested! (mut xs) 1))
+  (println (fill-either! (mut xs) (mut zs) 1)))

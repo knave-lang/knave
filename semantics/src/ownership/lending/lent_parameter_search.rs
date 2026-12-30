@@ -32,9 +32,6 @@ impl<'s> LentParameterSearch<'s> {
             return Some(());
         }
         let takers = self.parameters.owning_takers(parameter)?;
-        if takers.is_empty() {
-            return None;
-        }
         let (functions, definitions): (Vec<_>, Vec<_>) =
             (takers.into_iter()).partition(|taker| self.parameters.place(taker.function).is_some());
         self.record(parameter, functions)?;

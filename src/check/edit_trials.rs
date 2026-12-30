@@ -362,6 +362,45 @@ mod tests {
     }
 
     #[test]
+    fn an_edit_that_fixes_its_error_only_beside_a_given_one_is_not_given() {
+        let trials = Fixture::of([
+            Fixture::at_the_parameter(Fixture::FIRST, [(Fixture::READ, Fixture::ONCE)]),
+            Fixture::at_the_parameter(Fixture::SECOND, [(Fixture::OTHER, Fixture::TWICE)]),
+        ])
+        .leaving([Fixture::READ], [Fixture::SECOND])
+        .leaving([Fixture::OTHER], [Fixture::FIRST, Fixture::SECOND])
+        .leaving([Fixture::READ, Fixture::OTHER], []);
+        assert_eq!(
+            trials.advice(),
+            Fixture::helps([
+                (Fixture::FIRST, Fixture::READ),
+                (Fixture::SECOND, Fixture::OWN)
+            ])
+        );
+    }
+
+    #[test]
+    fn an_error_that_its_given_edit_fixes_only_beside_another_stays_reported() {
+        let read = [(Fixture::READ, Fixture::ONCE)];
+        let trials = Fixture::of([
+            Fixture::at_the_parameter(Fixture::FIRST, read),
+            Fixture::at_the_parameter(Fixture::SECOND, [(Fixture::OTHER, Fixture::TWICE)]),
+            Fixture::elsewhere(Fixture::THIRD, read),
+        ])
+        .leaving([Fixture::READ], [Fixture::SECOND, Fixture::THIRD])
+        .leaving([Fixture::OTHER], [Fixture::FIRST, Fixture::THIRD])
+        .leaving([Fixture::READ, Fixture::OTHER], []);
+        assert_eq!(
+            trials.advice(),
+            Fixture::helps([
+                (Fixture::FIRST, Fixture::READ),
+                (Fixture::SECOND, Fixture::OTHER),
+                (Fixture::THIRD, Fixture::OWN)
+            ])
+        );
+    }
+
+    #[test]
     fn another_edit_of_a_written_parameter_is_not_tried() {
         let trials = Fixture::of([
             Fixture::at_the_parameter(Fixture::FIRST, [(Fixture::READ, Fixture::ONCE)]),

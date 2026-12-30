@@ -4,7 +4,6 @@ use crate::ownership::functions::FunctionTable;
 use crate::ownership::inferred_modes::InferredModes;
 use crate::ownership::modes::ModeInference;
 use crate::source::Span;
-use crate::types::TailCalls;
 
 pub struct FunctionModes<'p> {
     functions: &'p FunctionTable,
@@ -39,22 +38,11 @@ impl<'p> FunctionModes<'p> {
     }
 
     pub fn owning_uses(&self, parameter: BindingId, function: BindingId) -> Vec<Span> {
-        if self.is_rebuilt(parameter, function) {
-            return Vec::new();
-        }
         self.inference
             .owning_uses(function, self.inferred.modes())
             .into_iter()
             .filter(|(owned, _)| *owned == parameter)
             .map(|(_, read)| read)
             .collect()
-    }
-
-    fn is_rebuilt(&self, parameter: BindingId, function: BindingId) -> bool {
-        (self.functions.definition(function)).is_some_and(|info| {
-            TailCalls::of(Some(function), &info.lambda)
-                .rebuilt_parameters(&info.lambda)
-                .contains(&parameter)
-        })
     }
 }

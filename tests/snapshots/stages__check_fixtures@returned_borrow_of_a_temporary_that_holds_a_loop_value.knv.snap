@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrow_of_a_temporary_that_holds_a_loop_value.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_borrow_of_a_temporary_that_holds_a_loop_value.knv:3:15
+  |
+3 |     (first (ref (pair (loop (turn 0
+  |  _______________^
+4 | |                            text name)
+5 | |                       (if (> turn 2)
+6 | |                         text
+7 | |                         (recur (+ turn 1) text)))
+8 | |                     (ref count)))))
+  | |________________________________^ this temporary value is dropped when the function returns
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation

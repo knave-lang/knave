@@ -1,3 +1,5 @@
+mod coverage_shards_task;
+
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
@@ -14,6 +16,8 @@ use crate::test_selection::TestRun;
 use crate::test_shard::TestShard;
 use crate::test_timings::TestTimings;
 use crate::workspace::CargoWorkspace;
+
+pub use coverage_shards_task::CoverageShardsTask;
 
 pub struct InstrumentedTests<'a> {
     root: &'a Path,
@@ -39,6 +43,8 @@ impl<'a> InstrumentedTests<'a> {
 
     pub fn run(&self) -> Result<LcovReport, TaskFailure> {
         let report = self.root.join(Self::REPORT);
+        Self::create_parent(&report)?;
+        self.forget_previous_runs()?;
         self.measure(&report, &[])?;
         self.parsed(&report)
     }
@@ -91,12 +97,27 @@ impl<'a> InstrumentedTests<'a> {
         Ok(LcovReport::parse(&Self::read(report)?, self.root))
     }
 
-    pub fn run_shard(&self, shard: TestShard) -> Result<TestTimings, TaskFailure> {
+    pub fn run_shards(
+        &self,
+        shards: &[TestShard],
+    ) -> Result<Vec<Result<TestTimings, TaskFailure>>, TaskFailure> {
         let integration_tests = CargoWorkspace::read(self.root)?.integration_test_names();
-        let selection = shard.cargo_arguments(&integration_tests);
-        let output = self.save_shard_report(&self.shard_report(shard), |report| {
-            self.measure(report, &selection)
-        })?;
+        self.forget_previous_runs()?;
+        Ok(shards
+            .iter()
+            .map(|shard| self.run_shard(*shard, &integration_tests))
+            .collect())
+    }
+
+    fn run_shard(
+        &self,
+        shard: TestShard,
+        integration_tests: &BTreeSet<String>,
+    ) -> Result<TestTimings, TaskFailure> {
+        let selection = shard.cargo_arguments(integration_tests);
+        let report = self.shard_report(shard);
+        Self::create_parent(&report)?;
+        let output = self.save_shard_report(&report, |report| self.measure(report, &selection))?;
         Ok(TestTimings::read(&output))
     }
 
@@ -133,9 +154,11 @@ impl<'a> InstrumentedTests<'a> {
         fs::read_to_string(report).map_err(|error| TaskFailure::unreadable(report, error))
     }
 
+    fn forget_previous_runs(&self) -> Result<Output, TaskFailure> {
+        self.cargo(|command| command.args(Self::FORGET_PREVIOUS_RUNS))
+    }
+
     fn measure(&self, report: &Path, selection: &[String]) -> Result<Output, TaskFailure> {
-        Self::create_parent(report)?;
-        self.cargo(|command| command.args(Self::FORGET_PREVIOUS_RUNS))?;
         self.cargo(|command| Self::instrumented_run(command, report, selection))
     }
 

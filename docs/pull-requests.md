@@ -147,7 +147,7 @@ A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets e
 
 **CI does not measure a pull request again when `main` moves after the run.** Nothing runs the two steps again before a merge, so two pull requests that each pass can break a limit together on `main`.
 
-**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli/`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
+**Each `coverage (<shards>)` job runs `cargo xtask coverage shards <shards>` and ends after 25 minutes.** The job names its shards, such as `expand emit stages`. It builds the tests once and runs every shard it names, even after one fails. The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli/`. Each job's log ends with each shard's result. A passed shard shows its build time and the time of each test binary. A failed shard shows its test output. `cargo xtask coverage shards --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
 **If CI fails, run these steps:**
 
@@ -217,7 +217,7 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 
 **The workflow runs these jobs on macOS:**
 
-- Each `cargo (macos-latest, <shards>)` job runs `cargo xtask test-shards <shards>` and ends after 25 minutes. The command runs the tests that `cargo xtask coverage shard <shard>` runs for each shard, without coverage. The four jobs together run every unit test and every integration test of the workspace. No shard runs a documentation test of a Rust crate.
+- Each `cargo (macos-latest, <shards>)` job runs `cargo xtask test-shards <shards>` and ends after 25 minutes. The command runs the tests that `cargo xtask coverage shards <shards>` runs, without coverage. The four jobs together run every unit test and every integration test of the workspace. No shard runs a documentation test of a Rust crate.
 - The `flake (macos-latest)` job runs `nix flake check` and ends after 30 minutes.
 
 **If a new shard fits in an existing `cargo` job within 15 minutes, add the shard to that job and not to a new one.** GitHub can cancel a job that waits 15 minutes or more for a Mac, so each job added makes an incomplete run more likely.
@@ -413,8 +413,8 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 | --- | --- |
 | `filter=check_fixtures` | `coverage (check)` |
 | `filter=run_fixtures` | `coverage (run)` |
-| `filter=emit_fixtures` | `coverage (emit)` |
-| `filter=each_explanation_` | `coverage (stages)` |
+| `filter=emit_fixtures` | `coverage (expand emit stages)` |
+| `filter=each_explanation_` | `coverage (expand emit stages)` |
 | `target=cli` | `coverage (rest)` |
 | any other filter, or none | each `coverage` job that runs a test that the filter selects |
 

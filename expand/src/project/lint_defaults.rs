@@ -16,7 +16,7 @@ pub(super) use lint_default_entries::LintDefaultEntries;
 
 #[derive(Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct LintDefaults {
-    settings: Vec<(DiagnosticCode, RuleSetting)>,
+    by_number_in_stage: Vec<Option<RuleSetting>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -98,11 +98,21 @@ impl LintDefaults {
     }
 
     pub(super) fn setting_of(&self, code: &DiagnosticCode) -> RuleSetting {
-        self.settings
-            .iter()
-            .find(|(default_code, _)| default_code == code)
-            .map(|(_, setting)| *setting)
+        self.by_number_in_stage
+            .get(CodeStage::number_in_stage(code))
+            .copied()
+            .flatten()
             .expect("the table states every lint")
+    }
+
+    fn of(settings: Vec<(DiagnosticCode, RuleSetting)>) -> Self {
+        let mut by_number_in_stage = Vec::new();
+        for (code, setting) in settings {
+            let number = CodeStage::number_in_stage(&code);
+            by_number_in_stage.resize(by_number_in_stage.len().max(number + 1), None);
+            by_number_in_stage[number] = Some(setting);
+        }
+        Self { by_number_in_stage }
     }
 
     fn entry_of(
@@ -207,9 +217,7 @@ impl LintDefaultsReading {
     fn stating_every_lint(self) -> Result<LintDefaults, LintDefaultProblem> {
         match self.first_unstated() {
             Some(lint) => Err(LintDefaultProblem::Unstated(lint)),
-            None => Ok(LintDefaults {
-                settings: self.settings,
-            }),
+            None => Ok(LintDefaults::of(self.settings)),
         }
     }
 

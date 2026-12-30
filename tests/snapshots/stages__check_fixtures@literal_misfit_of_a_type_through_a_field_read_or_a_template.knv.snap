@@ -4,78 +4,90 @@ expression: report
 input_file: tests/fixtures/check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv
 ---
 error[L0406]: the literal `300` does not fit in `u8`
-  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:42:24
+  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:28:24
    |
-25 | (defn field-read (x) (+ x 300))
+10 | (defn field-read (x) (+ x 300))
    |                           --- out of range for `u8`
 ...
-42 |   (println (field-read (left-of (->pair (the u8 5) 1))))
-   |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this argument is `(ref u8)`
+28 |   (println (field-read (left-of (->pair (the u8 5) 1))))
+   |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this argument is `u8`
    |
    = note: run `knave doc L0406` for an explanation
 
-error[L0406]: the literal `301` does not fit in `u8`
-  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:43:21
+error[L0406]: the literal `9999999999999999998` does not fit in `int`
+  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:29:27
    |
-27 | (defn field-literal (x) (+ x 301))
-   |                              --- out of range for `u8`
+12 | (defn field-literal (x) (+ x 9999999999999999998))
+   |                              ------------------- out of range for `int`
 ...
-43 |   (let ((narrow u8) (field-literal (left-of (->pair 5 1))))
-   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `field-literal` gives `u8`
+29 |   (println (field-literal (left-of (->pair 5 1))))
+   |                           ^^^^^^^^^^^^^^^^^^^^^^ this argument is `int`
    |
    = note: run `knave doc L0406` for an explanation
 
 error[L0406]: the literal `304` does not fit in `u8`
-  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:45:21
+  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:30:21
    |
-29 | (defn written (x) (+ x 304))
-   |                        --- out of range for `u8`
+14 |   (defn written (x) (+ x 304))
+   |                          --- out of range for `u8`
 ...
-45 |   (println (written (narrowed 5)))
-   |                     ^^^^^^^^^^^^ this argument is `u8`
+30 |     (println (written ((rust "[{&0}].len() as u8"
+   |  _____________________^
+31 | |                        (where (a) (fn (a) u8)))
+32 | |                      5)))
+   | |_______________________^ this argument is `u8`
    |
    = note: run `knave doc L0406` for an explanation
 
 error[L0406]: the literal `305` does not fit in `u8`
-  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:46:27
+  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:33:27
    |
-32 |   (reduce (iter xs) 305
-   |                     --- out of range for `u8`
+17 |     (reduce (iter xs) 305
+   |                       --- out of range for `u8`
 ...
-46 |   (println (written-items (narrowed-items 5)))
-   |                           ^^^^^^^^^^^^^^^^^^ this argument is `(vec u8)`
+33 |     (println (written-items ((rust "vec![[{&0}].len() as u8]"
+   |  ___________________________^
+34 | |                              (where (a) (fn (a) (vec u8))))
+35 | |                            5)))
+   | |_____________________________^ this argument is `(vec u8)`
    |
    = note: run `knave doc L0406` for an explanation
 
 error[L0406]: the literal `306` does not fit in `u8`
-  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:47:27
+  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:36:27
    |
-35 | (defn written-later (f) (+ (f) 306))
-   |                                --- out of range for `u8`
+20 |   (defn written-later (f) (+ (f) 306))
+   |                                  --- out of range for `u8`
 ...
-47 |   (println (written-later (narrowed-later 5)))
-   |                           ^^^^^^^^^^^^^^^^^^ this argument is `(fn () u8)`
+36 |     (println (written-later ((rust "(|| 7u8, [{&0}]).0"
+   |  ___________________________^
+37 | |                              (where (a) (fn (a) (fn () u8))))
+38 | |                            5)))
+   | |_____________________________^ this argument is `(fn () u8)`
    |
    = note: run `knave doc L0406` for an explanation
 
 error[L0406]: the literal `307` does not fit in `u8`
-  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:48:22
+  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:39:22
    |
-37 | (defn written-parameter (f) (f 307))
-   |                                --- out of range for `u8`
+22 |   (defn written-parameter (f) (f 307))
+   |                                  --- out of range for `u8`
 ...
-48 |   (written-parameter (narrowing 5))
-   |                      ^^^^^^^^^^^^^ this argument is `(fn (u8) unit)`
+39 |     (written-parameter ((rust "([{&0}], drop::<u8>).1"
+   |  ______________________^
+40 | |                         (where (a) (fn (a) (fn (u8) unit))))
+41 | |                       5))
+   | |________________________^ this argument is `(fn (u8) unit)`
    |
    = note: run `knave doc L0406` for an explanation
 
 error[L0406]: the literal `308` does not fit in `u8`
-  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:49:22
+  --> check/literal_misfit_of_a_type_through_a_field_read_or_a_template.knv:42:22
    |
-39 | (defn constant (x) (+ x 308))
+24 | (defn constant (x) (+ x 308))
    |                         --- out of range for `u8`
 ...
-49 |   (println (constant plain-narrow)))
-   |                      ^^^^^^^^^^^^ this argument is `u8`
+42 |   (println (constant (rust "7u8" u8))))
+   |                      ^^^^^^^^^^^^^^^ this argument is `u8`
    |
    = note: run `knave doc L0406` for an explanation

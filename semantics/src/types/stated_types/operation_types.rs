@@ -1,10 +1,11 @@
-use super::generic_instance::GenericInstance;
+use rustc_hash::FxHashMap;
+
 use super::stating_rules::StatingRules;
 use super::type_holes::TypeHoles;
 use super::type_opening::TypeOpening;
 use super::written_numbers::WrittenNumbers;
 use crate::core::{BindingId, RustTemplate, TypeExprKind};
-use crate::types::ty::Type;
+use crate::types::ty::{GenericId, Scheme, Type};
 
 pub(super) struct OperationTypes<'r, R> {
     rules: &'r R,
@@ -20,14 +21,19 @@ impl<'r, R: StatingRules> OperationTypes<'r, R> {
         (binding, ty): (BindingId, &Type),
         holes: &mut TypeHoles,
     ) -> Type {
-        let definition = self.rules.definition(binding);
-        match definition.filter(|definition| !definition.scheme.params.is_empty()) {
-            Some(definition) => {
-                let traits = self.rules.program().declarations.traits().table();
-                GenericInstance::new(&definition.scheme, traits).open(ty, holes)
+        match self.rules.definition(binding) {
+            Some(definition) if !definition.scheme.params.is_empty() => {
+                Self::instance_of(&definition.scheme, holes)
             }
-            None => ty.clone(),
+            _ => ty.clone(),
         }
+    }
+
+    fn instance_of(scheme: &Scheme, holes: &mut TypeHoles) -> Type {
+        let opened: FxHashMap<GenericId, Type> = (scheme.params.iter())
+            .map(|param| (param.id, holes.hole()))
+            .collect();
+        scheme.body.substitute(&opened)
     }
 
     pub(super) fn of_template(

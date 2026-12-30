@@ -1,5 +1,4 @@
 mod constructed_types;
-mod generic_instance;
 mod local_source;
 mod local_sources;
 mod operation_types;

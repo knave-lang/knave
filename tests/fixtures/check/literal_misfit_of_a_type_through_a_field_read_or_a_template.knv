@@ -2,29 +2,14 @@
   :left a
   :right b)
 
-(def narrowed
-  (rust "[{&0}].len() as u8"
-    (where (a) (fn (a) u8))))
-
-(def narrowed-items
-  (rust "vec![[{&0}].len() as u8]"
-    (where (a) (fn (a) (vec u8)))))
-
-(def narrowed-later
-  (rust "(|| 7u8, [{&0}]).0"
-    (where (a) (fn (a) (fn () u8)))))
-
-(def narrowing
-  (rust "drop"
-    (where (a) (fn (a) (fn (u8) unit)))))
-
-(def plain-narrow (rust "7u8" u8))
+(defstruct (side a)
+  :left a)
 
 (defn left-of (held) (:left held))
 
 (defn field-read (x) (+ x 300))
 
-(defn field-literal (x) (+ x 301))
+(defn field-literal (x) (+ x 9999999999999999998))
 
 (defn written (x) (+ x 304))
 
@@ -39,11 +24,19 @@
 (defn constant (x) (+ x 308))
 
 (defn main ()
+  (println (left-of (->side true)))
   (println (field-read (left-of (->pair (the u8 5) 1))))
-  (let ((narrow u8) (field-literal (left-of (->pair 5 1))))
-    (println narrow))
-  (println (written (narrowed 5)))
-  (println (written-items (narrowed-items 5)))
-  (println (written-later (narrowed-later 5)))
-  (written-parameter (narrowing 5))
-  (println (constant plain-narrow)))
+  (println (field-literal (left-of (->pair 5 1))))
+  (println (written ((rust "[{&0}].len() as u8"
+                       (where (a) (fn (a) u8)))
+                     5)))
+  (println (written-items ((rust "vec![[{&0}].len() as u8]"
+                             (where (a) (fn (a) (vec u8))))
+                           5)))
+  (println (written-later ((rust "(|| 7u8, [{&0}]).0"
+                             (where (a) (fn (a) (fn () u8))))
+                           5)))
+  (written-parameter ((rust "([{&0}], drop::<u8>).1"
+                        (where (a) (fn (a) (fn (u8) unit))))
+                      5))
+  (println (constant (rust "7u8" u8))))

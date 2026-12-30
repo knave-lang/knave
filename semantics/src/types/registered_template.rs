@@ -38,7 +38,7 @@ impl RegisteredTemplate {
     }
 
     pub fn widen(&mut self, scheme: &Scheme, ties: Option<TemplateTies>) {
-        self.ties = TemplateTies::widened(self.ties.take(), ties);
+        self.ties = (self.ties.take().zip(ties)).map(|(known, other)| known | other);
         self.keep_signature(scheme);
     }
 
@@ -141,6 +141,14 @@ mod tests {
         let scheme = RegisteredFixture::returning_its(0);
         template.widen(&scheme, Some(TemplateTies::new(&[], &[0])));
         assert_eq!(template.ties(), Some(&TemplateTies::new(&[0], &[0])));
+    }
+
+    #[test]
+    fn a_template_unsettled_at_one_type_is_unsettled() {
+        let mut template =
+            RegisteredTemplate::declared(&Rc::from("{0}"), Some(TemplateTies::new(&[0], &[])));
+        template.widen(&RegisteredFixture::returning_its(0), None);
+        assert_eq!(template.ties(), None);
     }
 
     #[test]

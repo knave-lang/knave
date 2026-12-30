@@ -1,0 +1,76 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn half-of-a-pair ((name (ref string))
+                      (other (ref string)))
+  (if (> (len other) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i) (pair name other)))))))))
+
+(defn swapped-half ((name (ref string))
+                    (other (ref string)))
+  (if (> (len other) 9)
+    name
+    (second (unwrap (last (collect (map (iter (vec 1 2))
+                                     (fn (i) (pair other name)))))))))
+
+(defn field-of-a-struct ((name (ref string))
+                         (other (ref string)))
+  (:left (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (->sides :left name :right other))))))))
+
+(defn half-of-inferred-parameters (name other)
+  (println (len other))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i) (pair (ref name) (ref other)))))))))
+
+(defn half-of-a-named-result ((name (ref string))
+                              (other (ref string)))
+  (local halves
+    (fn (i) (pair name other)))
+  (local found
+    (deref (unwrap (last (collect (map (iter (vec 1 2)) halves))))))
+  (first found))
+
+(defn half-that-matches ((name (ref string))
+                         (other (ref string)))
+  (match (deref (unwrap (last (collect (map (iter (vec 1 2))
+                                         (fn (i) (pair name other)))))))
+    ((pair item spare) item)))
+
+(defn half-chosen-by-a-function ((name (ref string))
+                                 (other (ref string)))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i) (pair (kept name other) i))))))))
+
+(defn kept ((name (ref string))
+            (other (ref string)))
+  (if (> (len other) 9) name name))
+
+(defn half-that-borrows-both ((name (ref string))
+                              (other (ref string)))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (pair (if (> i 1) other name) i))))))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (println (let (spare (str "stem"))
+             (half-of-a-pair (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (swapped-half (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (field-of-a-struct (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (half-of-inferred-parameters (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (half-of-a-named-result (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (half-that-matches (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (half-chosen-by-a-function (ref text) (ref spare))))
+  (local spare (str "root"))
+  (println (half-that-borrows-both (ref text) (ref spare))))

@@ -1,0 +1,143 @@
+(defstruct book
+  :title string
+  :pages (vec i64))
+
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn title-of (book) (:title book))
+
+(defn field-of-a-parameter (count book)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i) (pair (ref (:title book)) i))))))))
+
+(defn field-that-a-function-reads (count book)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i) (pair (title-of book) i))))))))
+
+(defn half-that-a-callback-matches (count name)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (match (pair (ref name) i)
+                                      ((pair item index)
+                                       (pair item index))))))))))
+
+(defn half-that-a-callback-loops-over (count name)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (loop (index 0
+                                           item (ref name))
+                                      (if (> index 2)
+                                        (pair item index)
+                                        (recur (+ index 1) item))))))))))
+
+(defn half-of-a-callback-in-a-callback (count name)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (deref (unwrap (last (collect
+                                                           (map (iter (vec 3 4))
+                                                             (fn (j)
+                                                               (pair
+                                                                 (ref name)
+                                                                 1))))))))))))))
+
+(defn field-of-a-callback-that-a-closure-calls (count name)
+  (println (deref count))
+  (local halves
+    (fn (i)
+      (unwrap (map-some (some i)
+                (fn (index)
+                  (->sides :left (ref name) :right index))))))
+  (:left (halves 1)))
+
+(defn half-that-a-generic-function-builds (count name)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i) (beside (ref name) i))))))))
+
+(type beside
+  (where (left right)
+    (fn (left right) (pair left right))))
+
+(defn beside (first-value second-value)
+  (pair first-value second-value))
+
+(defn pair-that-holds-a-number (count name)
+  (unwrap (map-some (some 1)
+            (fn (i) (pair (ref name) count)))))
+
+(defn text-of-a-field (count book)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i) (pair (trim (:title book)) i))))))))
+
+(defn text-of-one-of-two-fields (book other)
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (beside (as-str (:title book))
+                                            (as-str (:title other))))))))))
+
+(defstruct shelf
+  :book book)
+
+(defn text-through-a-local-reference (shelf other)
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (local shelves
+                                      (pair (ref shelf) (ref other)))
+                                    (pair (trim (:title (:book (first
+                                                                 shelves))))
+                                          i))))))))
+
+(defn text-through-a-reference-in-a-vector (count shelf)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (local held (vec (ref shelf)))
+                                    (pair (trim (:title (:book (at held 0))))
+                                          i))))))))
+
+(defn half-of-a-borrowed-pair (count name)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (local half (pair (trim (ref name)) i))
+                                    (local lent (ref half))
+                                    (pair (first lent) i))))))))
+
+(defn main ()
+  (local text
+    (->book :title (str "leaf") :pages (vec 1)))
+  (println (field-of-a-parameter (ref 1) text))
+  (println (field-that-a-function-reads (ref 2)
+                                        (->book :title (str "stem")
+                                                :pages (vec 1))))
+  (println (half-that-a-callback-matches (ref 3) (str "root")))
+  (println (half-that-a-callback-loops-over (ref 4) (str "bark")))
+  (println (half-of-a-callback-in-a-callback (ref 5) (str "twig")))
+  (println (field-of-a-callback-that-a-closure-calls (ref 6)
+                                                     (str "cone")))
+  (println (half-that-a-generic-function-builds (ref 7) (str "seed")))
+  (println (first (pair-that-holds-a-number 8 (str "vine"))))
+  (println (text-of-a-field (ref 9) text))
+  (println (do
+             (local kept
+               (let (other (->book :title (str "moss") :pages (vec 1)))
+                 (text-of-one-of-two-fields text other)))
+             kept))
+  (local shelf
+    (->shelf :book (->book :title (str "fern") :pages (vec 1))))
+  (println (do
+             (local kept
+               (let (other (->shelf :book (->book :title (str "moss")
+                                                  :pages (vec 1))))
+                 (text-through-a-local-reference shelf other)))
+             kept))
+  (println (text-through-a-reference-in-a-vector (ref 10) shelf))
+  (println (half-of-a-borrowed-pair (ref 11) "reed")))

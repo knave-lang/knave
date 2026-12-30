@@ -1,0 +1,11 @@
+(defn kept-half ((name (ref string))
+                 (other (ref string)))
+  (if (> (len other) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i) (pair name other)))))))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (println (let (spare (str "stem"))
+             (kept-half (ref text) (ref spare)))))

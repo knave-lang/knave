@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/part_that_a_callback_returns_leaves_the_other_argument_free.knv
+---
+leaf
+leaf
+leaf
+4
+leaf
+leaf
+leaf
+leaf
+root

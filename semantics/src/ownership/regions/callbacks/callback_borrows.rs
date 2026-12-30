@@ -1,0 +1,250 @@
+use rustc_hash::FxHashSet;
+
+use super::entered_locals::EnteredLocals;
+use super::passed_callbacks::PassedCallbacks;
+use super::{CallbackTables, VisitedCallees};
+use crate::core::BindingId;
+use crate::ownership::bound_locals::BoundLocal;
+use crate::ownership::loan_slots::{AddedReference, CoercedReferences, WantedSlots};
+use crate::ownership::result_source::{KeptArgument, ResultSource};
+use crate::types::{
+    PassedCall, PositionTie, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedStructExpr,
+};
+
+pub struct CallbackBorrows<'w, 'r, 'e> {
+    tables: &'w CallbackTables<'r>,
+    callees: &'w mut VisitedCallees<'r>,
+    bound: EnteredLocals<'w, 'r, 'e>,
+    followed: FxHashSet<(BindingId, WantedSlots)>,
+    borrowed: FxHashSet<BindingId>,
+}
+
+impl<'w, 'r, 'e> CallbackBorrows<'w, 'r, 'e> {
+    pub fn returned_by(
+        lambda: &'e TypedLambda,
+        tables: &'w CallbackTables<'r>,
+        callees: &'w mut VisitedCallees<'r>,
+    ) -> FxHashSet<BindingId> {
+        let mut borrows = Self {
+            tables,
+            callees,
+            bound: EnteredLocals::new(&tables.parts),
+            followed: FxHashSet::default(),
+            borrowed: FxHashSet::default(),
+        };
+        borrows.follow_the_result(lambda, &WantedSlots::all());
+        borrows.borrowed
+    }
+
+    fn follow_the_result(&mut self, lambda: &'e TypedLambda, wanted: &WantedSlots) {
+        self.bound.enter(lambda);
+        if let Some(result) = lambda.body.tail() {
+            self.follow(result, wanted);
+        }
+    }
+
+    fn follow(&mut self, value: &'e TypedExpr, wanted: &WantedSlots) {
+        if !wanted.is_empty() && self.callees.rules().carries_borrow(&value.ty) {
+            self.follow_a_borrower(value, wanted);
+        }
+    }
+
+    fn follow_a_borrower(&mut self, value: &'e TypedExpr, wanted: &WantedSlots) {
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                self.follow_a_name((*binding, value), wanted);
+            }
+            TypedExprKind::Borrow(_, lent) => self.follow(lent, &wanted.of_the_referent()),
+            TypedExprKind::Control(control) => {
+                (control.results().into_iter())
+                    .for_each(|result| self.follow_as(result, &value.ty, wanted));
+            }
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
+                if self.tables.fields.added_reference(value) == AddedReference::ToTheField =>
+            {
+                self.follow(owner, &WantedSlots::all());
+            }
+            _ => match PassedCall::of(value) {
+                Some(call) => self.follow_a_call(call, &value.ty, wanted),
+                None => self.follow_the_held_parts(value, wanted),
+            },
+        }
+    }
+
+    fn follow_a_name(&mut self, (binding, name): (BindingId, &'e TypedExpr), wanted: &WantedSlots) {
+        if self.followed.insert((binding, wanted.clone())) {
+            self.follow_a_binding((binding, name), wanted);
+        }
+    }
+
+    fn follow_a_binding(
+        &mut self,
+        (binding, name): (BindingId, &'e TypedExpr),
+        wanted: &WantedSlots,
+    ) {
+        match self.bound.of(name) {
+            Some(BoundLocal::Value(bound)) => self.follow_as(bound, &name.ty, wanted),
+            Some(BoundLocal::LoopBinder(looped)) => self.follow_as(looped.start, &name.ty, wanted),
+            Some(
+                BoundLocal::Whole(_, taken)
+                | BoundLocal::PartOf(_, taken)
+                | BoundLocal::Untraced(taken),
+            ) => {
+                let wanted = self.tables.held.of_the_match(taken, name, wanted);
+                self.follow(taken.matched(), &wanted);
+            }
+            Some(BoundLocal::Unresolved) | None => {
+                self.borrowed.insert(binding);
+            }
+        }
+    }
+
+    fn follow_as(&mut self, value: &'e TypedExpr, read_as: &Type, wanted: &WantedSlots) {
+        self.follow(
+            value,
+            &CoercedReferences::between(&value.ty, read_as).behind(wanted),
+        );
+    }
+
+    fn follow_the_held_parts(&mut self, holder: &'e TypedExpr, wanted: &WantedSlots) {
+        for (part, wanted) in self.tables.held.of(holder, wanted) {
+            self.follow(part, &wanted);
+        }
+    }
+
+    fn follow_a_call(&mut self, call: PassedCall<'e>, read_as: &Type, wanted: &WantedSlots) {
+        let returned = call.callee.ty.function_result().unwrap_or(read_as);
+        let wanted = &CoercedReferences::between(returned, read_as).behind(wanted);
+        match self.closure_of(call.callee) {
+            Some(closure) => self.follow_the_result(closure, wanted),
+            None => self.follow_what_is_passed(call, wanted),
+        }
+    }
+
+    fn closure_of(&self, function: &'e TypedExpr) -> Option<&'e TypedLambda> {
+        match (&function.kind, self.bound.of(function)) {
+            (TypedExprKind::Fn(closure), _) => Some(closure),
+            (_, Some(BoundLocal::Value(bound))) => self.closure_of(bound),
+            _ => None,
+        }
+    }
+
+    fn follow_what_is_passed(&mut self, call: PassedCall<'e>, wanted: &WantedSlots) {
+        let callbacks = PassedCallbacks::of(call, |function| self.closure_of(function));
+        for position in 0..call.arguments.len() {
+            let links = callbacks.links_from(position, &self.tables.signatures);
+            let wanted = wanted.reaching(&links);
+            match callbacks.at(position) {
+                Some(callback) => self.follow_the_result(callback, &wanted),
+                None => self.follow_an_argument(call, position, &wanted),
+            }
+        }
+    }
+
+    fn follow_an_argument(&mut self, call: PassedCall<'e>, position: usize, wanted: &WantedSlots) {
+        if !self.may_be_returned(call.callee, position) {
+            return;
+        }
+        let argument = &call.arguments[position];
+        let kept = KeptArgument::new(argument, call.parameter(position), wanted.clone());
+        let program = self.callees.rules().program();
+        let source = ResultSource::kept_by_call(PositionTie::Held, kept, program);
+        self.follow(source.argument(), source.wanted());
+    }
+
+    fn may_be_returned(&mut self, callee: &TypedExpr, position: usize) -> bool {
+        let Some((definition, lambda)) = self.tables.signatures.function(callee) else {
+            return true;
+        };
+        let holds_a_borrow = (lambda.params.get(position))
+            .is_some_and(|parameter| self.callees.rules().carries_borrow(&parameter.ty));
+        !holds_a_borrow || (self.callees.parameters_of(definition.binding)).shares(position)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use super::{CallbackBorrows, CallbackTables, VisitedCallees};
+    use crate::core::BindingId;
+    use crate::ownership::regions::callee_visit::CalleeVisit;
+    use crate::ownership::regions::checked_program::CheckedProgram;
+    use crate::ownership::regions::definition_stores::DefinitionStores;
+    use crate::ownership::regions::region_rules::RegionRules;
+    use crate::ownership::regions::result_borrows::ResultBorrows;
+    use crate::types::{DefinitionTable, Type, TypedProgram};
+
+    struct CountedRules<'r> {
+        rules: &'r dyn RegionRules,
+        asked: Cell<usize>,
+    }
+
+    impl CountedRules<'_> {
+        fn for_names_that_each_branch(names: usize) -> usize {
+            let steps: Vec<String> = (1..=names)
+                .map(|name| {
+                    let before = name - 1;
+                    format!("y{name} (if (> count {name}) y{before} y{before})")
+                })
+                .collect();
+            let source = format!(
+                "(defn chosen ((name (ref string)) (count int))
+                   (first (unwrap (last (collect (map (iter (vec 1 2))
+                     (fn (i) (let (y0 name {}) (pair y{names} i)))))))))
+                 (defn main () (println (chosen (ref (str \"a\")) 1)))",
+                steps.join(" ")
+            );
+            Self::asked_by_the_walk_of(&CheckedProgram::of(&source))
+        }
+
+        fn asked_by_the_walk_of(checked: &CheckedProgram) -> usize {
+            let program = checked.program();
+            let definitions = DefinitionTable::of(program);
+            let borrows = ResultBorrows::new(program, &definitions);
+            let counted = CountedRules {
+                rules: &borrows,
+                asked: Cell::new(0),
+            };
+            let mut callees = VisitedCallees::new(&counted, None);
+            let chosen = checked.lambda("chosen");
+            CallbackBorrows::returned_by(chosen, counted.callback_tables(), &mut callees);
+            counted.asked.get()
+        }
+    }
+
+    impl RegionRules for CountedRules<'_> {
+        fn program(&self) -> &TypedProgram {
+            self.rules.program()
+        }
+
+        fn carries_borrow(&self, ty: &Type) -> bool {
+            self.asked.set(self.asked.get() + 1);
+            self.rules.carries_borrow(ty)
+        }
+
+        fn callee_visit(&self, callee: BindingId) -> CalleeVisit {
+            self.rules.callee_visit(callee)
+        }
+
+        fn stores_of(&self, definition: BindingId) -> Rc<DefinitionStores> {
+            self.rules.stores_of(definition)
+        }
+
+        fn callback_tables(&self) -> &CallbackTables<'_> {
+            self.rules.callback_tables()
+        }
+
+        fn is_parameter_of_a_value(&self, parameter: BindingId) -> bool {
+            self.rules.is_parameter_of_a_value(parameter)
+        }
+    }
+
+    #[test]
+    fn a_name_that_each_branch_reads_is_followed_once() {
+        let counts = [2, 4, 6].map(CountedRules::for_names_that_each_branch);
+        assert_eq!(counts[2] - counts[1], counts[1] - counts[0]);
+    }
+}

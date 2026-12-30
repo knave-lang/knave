@@ -1,9 +1,8 @@
 use super::diagnostic_output::DiagnosticOutput;
 use super::exit_status::ExitStatus;
-use super::leveled_diagnostics::LeveledDiagnostics;
 use super::lint_levels::LintLevels;
 use super::lint_report::LintReport;
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{CodeStage, Diagnostics};
 use crate::source::SourceMap;
 
 pub struct SourceReport<'a> {
@@ -34,14 +33,20 @@ impl<'a> SourceReport<'a> {
     }
 
     pub fn report(&self, diagnostics: &Diagnostics) -> ExitStatus {
-        let leveled = LeveledDiagnostics::new(diagnostics, self.lint_levels);
-        self.output.report(self.sources, &leveled.shown())
+        self.output
+            .report(self.sources, &Self::without_lints(diagnostics))
     }
 
     #[must_use]
     pub fn print(&self, diagnostics: &Diagnostics) -> ExitStatus {
-        let leveled = LeveledDiagnostics::new(diagnostics, self.lint_levels);
-        self.output.print(self.sources, &leveled.shown())
+        self.output
+            .print(self.sources, &Self::without_lints(diagnostics))
+    }
+
+    fn without_lints(diagnostics: &Diagnostics) -> Diagnostics {
+        let mut kept = diagnostics.clone();
+        kept.retain(|diagnostic| !CodeStage::LINTS.reports(diagnostic));
+        kept
     }
 
     pub fn note(&self, message: &str) {
@@ -72,16 +77,17 @@ mod tests {
         const UNCLOSED: &str = "(area 2 3";
 
         fn new() -> Self {
-            Self::leveling_unused_bindings(&[])
+            Self::with_levels(LintLevels::default())
         }
 
-        fn leveling_unused_bindings(level: &[LintLevel]) -> Self {
+        fn denying_unused_bindings() -> Self {
+            let denied = [(DiagnosticCode::UNUSED_BINDING, LintLevel::Deny)];
+            Self::with_levels(denied.into_iter().collect())
+        }
+
+        fn with_levels(levels: LintLevels) -> Self {
             let mut sources = SourceMap::default();
             let source = sources.add(Self::MODULE, Self::UNCLOSED);
-            let levels = level
-                .iter()
-                .map(|level| (DiagnosticCode::UNUSED_BINDING, *level))
-                .collect();
             Self {
                 sources,
                 output: RecordedOutput::default(),
@@ -132,8 +138,8 @@ mod tests {
     }
 
     #[test]
-    fn reports_no_allowed_lint_beside_an_error() {
-        let fixture = ReportFixture::leveling_unused_bindings(&[LintLevel::Allow]);
+    fn reports_no_denied_lint_beside_an_error() {
+        let fixture = ReportFixture::denying_unused_bindings();
         let status = fixture
             .report()
             .report(&fixture.errors_and_an_unused_binding());
@@ -142,10 +148,11 @@ mod tests {
     }
 
     #[test]
-    fn prints_a_lint_with_no_level_as_a_pass_of_every_other_command() {
-        let fixture = ReportFixture::new();
+    fn prints_no_denied_lint_and_passes() {
+        let fixture = ReportFixture::denying_unused_bindings();
         let status = fixture.report().print(&fixture.unused_binding());
         assert_eq!(status, ExitStatus::Success);
+        assert!(fixture.output.writes().is_empty());
     }
 
     #[test]

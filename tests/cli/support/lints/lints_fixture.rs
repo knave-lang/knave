@@ -21,33 +21,18 @@ impl LintsFixture {
     }
 
     pub fn lint(level: Option<&str>) -> (Option<i32>, String) {
-        let name = format!("lints_lint_{}", level.unwrap_or("default"));
-        let sandbox = Self::project(&name, "unused-binding", level, UNUSED_BINDING);
-        let lint = sandbox.compiler(&["lint"]);
-        (lint.output.status.code(), lint.stderr())
+        Self::lint_of("unused-binding", level, UNUSED_BINDING)
     }
 
-    pub fn check(level: Option<&str>) -> (Option<i32>, String) {
-        let name = format!("lints_check_{}", level.unwrap_or("default"));
-        let sandbox = Self::project(&name, "unreachable-arm", level, Self::PICKS);
-        let check = sandbox.compiler(&["check"]);
-        (check.output.status.code(), check.stderr())
+    pub fn lint_of_an_unreachable_arm(level: Option<&str>) -> (Option<i32>, String) {
+        Self::lint_of("unreachable-arm", level, Self::PICKS)
     }
 
-    const PICK_THEN_CALL: &str = "(defn pick (x) (match x (_ 41) (_ 2)))\n(pick 7)\n";
-
-    pub const REPLACE_A_CALLED_FUNCTION: &str = "(defn f () 1)\n(defn g () (+ (f) 1))\n(defn f () (match 3 (_ \"s\") (_ \"t\")))\n(g)\n(f)\n";
-
-    pub fn repl(level: Option<&str>) -> (String, String) {
-        let name = format!("lints_repl_{}", level.unwrap_or("default"));
-        Self::repl_reading(&name, level, Self::PICK_THEN_CALL)
-    }
-
-    pub fn repl_reading(name: &str, level: Option<&str>, input: &str) -> (String, String) {
-        let main = "(defn main () (println 0))\n";
-        let sandbox = Self::project(name, "unreachable-arm", level, main);
-        let repl = sandbox.compiler_reading(input, &["repl"]);
-        (repl.stdout(), repl.stderr())
+    fn lint_of(lint: &str, level: Option<&str>, main: &str) -> (Option<i32>, String) {
+        let name = format!("lints_lint_{lint}_{}", level.unwrap_or("default"));
+        let sandbox = Self::project(&name, lint, level, main);
+        let linted = sandbox.compiler(&["lint"]);
+        (linted.output.status.code(), linted.stderr())
     }
 
     pub fn doc_write(level: &str) -> (Option<i32>, String) {

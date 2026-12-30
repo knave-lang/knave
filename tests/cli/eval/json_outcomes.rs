@@ -3,7 +3,7 @@ use serde_json::json;
 use super::{EVALUATED_GEOMETRY, EXITS, SESSION};
 use crate::support::fake_tools::{PASSTHROUGH_RUSTFMT, SILENT_RUSTC};
 use crate::support::outcome::Outcome;
-use crate::support::programs::{AREA_OF_A_STRING, UNREACHABLE_ARM};
+use crate::support::programs::{AREA_OF_A_STRING, SECOND_TRAIT_PATH};
 use crate::support::sandbox::Sandbox;
 
 const COUNT_THEN_FAIL: &str = "(def exit (rust \"std::process::exit({0})\" (fn (i32) unit)))\n(type count-up (fn (i64) unit))\n(defn count-up (i)\n  (println i)\n  (if (< i 1000000) (recur (+ i 1)) (exit 7)))\n";
@@ -120,8 +120,8 @@ fn eval_json_writes_no_json_for_a_missing_module() {
 
 #[test]
 fn eval_json_reports_a_warning_with_its_severity_and_code() {
-    let sandbox = Sandbox::admitted("eval_json_warning").with_file("pick.knv", UNREACHABLE_ARM);
-    let eval = sandbox.compiler(&["eval", "--json", "pick.knv", "(do)"]);
+    let sandbox = Sandbox::admitted("eval_json_warning").with_file("shows.knv", SECOND_TRAIT_PATH);
+    let eval = sandbox.compiler(&["eval", "--json", "shows.knv", "(do)"]);
     let replies = eval.assert_silent_success().json_replies();
     let warning = &replies[0]["diagnostics"][0];
     assert_eq!(warning["severity"], "warning");
@@ -154,9 +154,9 @@ fn eval_json_ends_with_status_2_for_a_program_that_cannot_start() {
 #[test]
 fn eval_json_ends_with_status_2_without_rustc() {
     let sandbox = Sandbox::admitted("eval_json_missing_rustc")
-        .with_file("pick.knv", UNREACHABLE_ARM)
+        .with_file("shows.knv", SECOND_TRAIT_PATH)
         .with_executable("tools/rustfmt", PASSTHROUGH_RUSTFMT);
-    let eval = sandbox.compiler_with_path("tools", &["eval", "--json", "pick.knv", "(pick 1)"]);
+    let eval = sandbox.compiler_with_path("tools", &["eval", "--json", "shows.knv", "1"]);
     let replies = eval.assert_exit_code(2).json_replies();
     assert_eq!(replies[0]["diagnostics"][0]["severity"], "warning");
     assert_eq!(replies[1], json!({"status": "done", "exit": 2}));

@@ -5,5 +5,8 @@ mod linted_files;
 mod needless_derive;
 mod needless_type;
 mod needless_type_project;
+mod path_scope;
 mod program;
 mod project;
+mod test_placement;
+mod unmatched_links;

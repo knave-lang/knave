@@ -10,6 +10,13 @@ impl PlacedTestsFixture {
             .expect("the sandbox accepts symbolic links");
     }
 
+    pub fn with_valid_entries(name: &str) -> Sandbox {
+        Sandbox::admitted(name)
+            .with_fixture_tree("placed-tests")
+            .without_directory("stock/shared")
+            .without_directory("stock/shelf")
+    }
+
     pub fn at_level(name: &str, level: &str) -> Sandbox {
         Sandbox::admitted(name)
             .with_fixture_tree("placed-tests")

@@ -3,7 +3,6 @@ mod documents;
 mod edited_session;
 mod history;
 mod interrupts;
-mod lint_levels;
 mod project;
 mod prompt_colors;
 mod redefinition;

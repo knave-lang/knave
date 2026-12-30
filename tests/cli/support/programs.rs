@@ -10,6 +10,7 @@ pub const UNUSED_BINDING: &str = "(defn main ()\n  (let (unused 1)\n    (println
 pub const AREA_OF_A_STRING: &str = "(defn area (w h) (* w h))\n(defn report () (area 2 \"3\"))\n";
 pub const UNREACHABLE_ARM: &str = "(defn pick (x) (match x (_ 1) (_ 2)))\n";
 pub const PROMPT_DEFINITIONS: &str = "(defn square (n) (* n n))\n(defstruct point :x i64 :y i64)\n(->point (square 2) 3)\n(println \"side \" (square 3))\n";
+pub const SECOND_TRAIT_PATH: &str = include_str!("../../fixtures/check/second_trait_path.knv");
 pub const UNCLOSED: &str = "(defn main ()\n  (println 1)\n";
 pub const LOOP_SHAPE: &str = "(use prelude/macros header-shape)\n\n(export dotimes)\n\n(defrule dotimes ((binding body ...) (do body ...)))\n\n(header-shape (dotimes binding))\n";
 pub const LOOPING_LIBRARY_ROOT: &str = "(use shapes/loops dotimes)\n\n(export dotimes)\n";

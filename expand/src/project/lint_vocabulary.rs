@@ -29,6 +29,13 @@ impl LintVocabulary {
         written.or_else(|| self.defaults.setting_of(code).threshold)
     }
 
+    pub(super) fn reporting_level_of(&self, code: &DiagnosticCode) -> LintLevel {
+        match self.level_of(code, None) {
+            LintLevel::Allow => LintLevel::Warn,
+            reporting => reporting,
+        }
+    }
+
     pub(super) fn level_named(&self, word: &str) -> Option<LintLevel> {
         self.words.level_named(word)
     }

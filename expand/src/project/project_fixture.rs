@@ -9,7 +9,8 @@ use crate::source::{SourceMap, Span};
 pub struct ProjectFixture;
 
 impl ProjectFixture {
-    const LINT_DEFAULTS: &str = "(needless-type allow 15) (unreachable-arm deny 9)";
+    const LINT_DEFAULTS: &str =
+        "(needless-type allow 15) (needless-derive allow) (unreachable-arm deny 9)";
 
     pub fn read(text: &str) -> Result<Project, Diagnostics> {
         let mut sources = SourceMap::default();

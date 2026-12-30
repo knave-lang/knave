@@ -15,7 +15,7 @@ pub mod heavy_run;
 pub mod keys;
 pub mod lending_libraries;
 pub mod library_project;
-pub mod lints_fixture;
+pub mod lints;
 pub mod outcome;
 pub mod panicking_program;
 pub mod placed_tests_fixture;

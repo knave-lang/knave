@@ -1,0 +1,33 @@
+(defstruct two
+  :l (ref (vec int))
+  :r int)
+
+(def boom
+  (rust "panic!()"
+    (where (result) (fn () result))))
+
+(defn in-a-struct (n)
+  (local a (vec 1))
+  (local b (vec 1))
+  (local x (->two :l (ref b) :r 1))
+  (println (len (:l x)))
+  (set! x
+        (->two :l (ref a)
+               :r (if (> n 5) (do (push! a 2) (boom)) 1)))
+  (println (len (:l x))))
+
+(defn in-a-vector (n)
+  (local a (vec 1))
+  (local b (vec 1))
+  (local x (vec (ref b)))
+  (println (len x))
+  (set! x
+        (vec (ref a)
+             (if (> n 5)
+               (do (push! a 2) (boom))
+               (ref b))))
+  (println (len x)))
+
+(defn main ()
+  (in-a-struct 1)
+  (in-a-vector 1))

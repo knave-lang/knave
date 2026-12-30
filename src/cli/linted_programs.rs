@@ -2,9 +2,10 @@ use super::embedded_prelude::EmbeddedPrelude;
 use super::exit_status::ExitStatus;
 use super::folder_lint::FolderLint;
 use super::loaded_programs::LoadedPrograms;
+use super::path_scope::PathScope;
 use super::probe_mode::ProbeMode;
 use super::program_file::ProgramFile;
-use super::project_program::ProjectProgram;
+use super::project_program::{ProgramRefusal, ProjectProgram};
 use super::project_roles::ProjectRoles;
 use super::terminal::Terminal;
 use super::trial_runs::TrialRuns;
@@ -15,6 +16,7 @@ use crate::lint::{
     LintedProgram, Linter, ProgramWarnings, ProjectFiles, ProjectReads, ProjectWarnings,
     RuleFailure, RuleProgram, TestOnlyExports, TrialLintLevels, TrialLints,
 };
+use crate::ownership::EnforcedOwnership;
 use crate::types::TypedProgram;
 
 pub struct LintedPrograms {
@@ -32,10 +34,10 @@ struct CheckedProgram {
 }
 
 impl LintedPrograms {
-    pub fn checked(terminal: &mut Terminal, mut loaded: LoadedPrograms) -> Self {
+    pub fn checked(terminal: &mut Terminal, mut loaded: LoadedPrograms, scope: &PathScope) -> Self {
         let roles = loaded.take_roles();
         let walked = loaded.take_walked_files();
-        let (checked, failure) = loaded.passing(|program| Self::check(terminal, program));
+        let (checked, failure) = loaded.passing(|program| Self::check(terminal, scope, program));
         Self {
             checked,
             failure,
@@ -46,9 +48,23 @@ impl LintedPrograms {
 
     fn check(
         terminal: &mut Terminal,
-        ProjectProgram { file, program }: ProjectProgram,
+        scope: &PathScope,
+        loaded: Result<ProjectProgram, ProgramRefusal>,
     ) -> Result<CheckedProgram, ExitStatus> {
-        let mut typed = terminal.checking().check_keeping_warnings(&program)?;
+        loaded
+            .and_then(|program| Self::check_loaded(terminal, program))
+            .map_err(|refusal| {
+                refusal.reported_by(|refusal| Self::report_refusal(terminal, scope, refusal))
+            })
+    }
+
+    fn check_loaded(
+        terminal: &mut Terminal,
+        ProjectProgram { file, program }: ProjectProgram,
+    ) -> Result<CheckedProgram, ProgramRefusal> {
+        let mut typed = terminal
+            .checking()
+            .check_unreported::<EnforcedOwnership>(&program)?;
         let warnings = std::mem::take(&mut typed.warnings);
         Ok(CheckedProgram {
             file,
@@ -56,6 +72,12 @@ impl LintedPrograms {
             typed,
             warnings,
         })
+    }
+
+    fn report_refusal(terminal: &Terminal, scope: &PathScope, refusal: Diagnostics) -> ExitStatus {
+        let report = terminal.source_report();
+        let shown = scope.without_outside_lints(report.sources(), refusal);
+        report.lints().print(&shown)
     }
 
     pub fn failure(&self) -> Option<ExitStatus> {

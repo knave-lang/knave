@@ -16,14 +16,16 @@ use super::moved_definition_problems::MovedDefinitionProblems;
 use super::moved_place::MovedPlace;
 use super::moved_use::MovedUse;
 use super::moved_use_help::MovedUseHelp;
-use super::moved_value_problems::MovedValueProblems;
-use super::moved_values::{FieldPath, MoveSite, MovedField, MovedValues};
+use super::moved_values::call_refills::CallRefills;
+use super::moved_values::first_value_moves::FirstValueMoves;
+use super::moved_values::immediate_call::ImmediateCall;
+use super::moved_values::refills::Refills;
+use super::moved_values::{MoveSite, MovedField, MovedValues};
 use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
 use super::owned_bindings::OwnedBindings;
 use super::pending_diagnostic::PendingDiagnostic;
 use super::repeats::{NextPass, RepeatingBody};
-use super::stored_definitions::StoredDefinitions;
 use super::undivided_values::UndividedValues;
 use super::update_bases::UpdateBases;
 use super::update_order::StructUpdateOrder;
@@ -31,10 +33,9 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    AccessPath, ArgumentUsage, CopyRules, FieldPlace, PassedCall, Pipelines, ReadUsage,
-    TemplateBorrows, Type, TypedArgument, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram,
-    TypedStructExpr,
+    AccessPath, CopyRules, FieldPlace, PassedCall, ReadUsage, Type, TypedArgument, TypedAssignment,
+    TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub struct MoveChecker<'a> {
@@ -42,8 +43,7 @@ pub struct MoveChecker<'a> {
     copy: CopyRules<'a>,
     undivided: &'a UndividedValues<'a>,
     bindings: &'a BindingArena,
-    template_borrows: &'a TemplateBorrows,
-    stored_definitions: &'a StoredDefinitions,
+    definition_problems: MovedDefinitionProblems<'a>,
     changed: ChangedValues,
     moved: MovedValues,
     repeating: Option<RepeatingBody>,
@@ -65,8 +65,7 @@ impl<'a> MoveChecker<'a> {
             copy: CopyRules::new(&program.declarations, &program.generics),
             undivided: &rules.undivided,
             bindings: &program.bindings,
-            template_borrows: &program.templates.borrows,
-            stored_definitions: &rules.stored_definitions,
+            definition_problems: MovedDefinitionProblems::new(program, &rules.stored_definitions),
             changed: ChangedValues::default(),
             moved: MovedValues::default(),
             repeating: None,
@@ -108,7 +107,7 @@ impl<'a> MoveChecker<'a> {
             {
                 self.refill(&place, assignment)
             }
-            _ if let Some(call) = PassedCall::of(expr) => self.call(call.callee, call.arguments),
+            _ if let Some(call) = PassedCall::of(expr) => self.call(&call),
             TypedExprKind::Control(control) => self.control(control, usage),
             TypedExprKind::Struct(structure) => self.structure(expr, structure, usage),
             other => self.nested_expr(expr, other),
@@ -117,10 +116,9 @@ impl<'a> MoveChecker<'a> {
 
     fn refill(&mut self, place: &FieldPlace, assignment: &TypedAssignment) {
         let (position, value) = (assignment.value_position(), assignment.value());
-        let usage = self.argument_usage(&assignment.template, position, value);
+        let usage = (self.closure_kinds).argument_usage(&assignment.template, position, value);
         self.expr(&value.value, usage);
-        self.moved
-            .retain(|root, field| root != place.root || !MovedField::is_refilled_by(field, place));
+        self.moved = Refills::at(place).end_moves(std::mem::take(&mut self.moved));
         if place.reads_field() {
             self.expr(&assignment.place().value, ReadUsage::Borrow);
         }
@@ -162,22 +160,11 @@ impl<'a> MoveChecker<'a> {
         match leaf {
             TypedLeaf::Local(binding) => self.local(*binding, expr, usage),
             TypedLeaf::Global(binding, _) if usage == ReadUsage::Move => {
-                self.stored_definition(*binding, expr)
+                let moved = self.definition_problems.moved(*binding, expr);
+                self.diagnostics.extend(moved.map(PendingDiagnostic::from));
             }
             _ => {}
         }
-    }
-
-    fn stored_definition(&mut self, binding: BindingId, expr: &TypedExpr) {
-        let moves_stored_value = self.stored_definitions.contains(binding)
-            && !self.copy.is_copy(&expr.ty)
-            && !matches!(expr.ty, Type::Function(..));
-        if !moves_stored_value {
-            return;
-        }
-        let pipelines = Pipelines::new(self.undivided.types().rust_types());
-        let problems = MovedDefinitionProblems::new(pipelines, self.bindings);
-        self.diagnostics.push(problems.moved(binding, expr).into());
     }
 
     fn written(&mut self, expr: &TypedExpr) {
@@ -205,7 +192,7 @@ impl<'a> MoveChecker<'a> {
                 let bases = UpdateBases::new(self.undivided.types().structs(), &self.copy);
                 let unlisted = bases.unlisted_fields(&update.ty, fields);
                 let moved = bases.moved_fields(&unlisted);
-                self.unlisted_read(&place, Self::root_span(base), &unlisted);
+                self.unlisted_read(&place, MovingRead::root_span(base), &unlisted);
                 self.move_fields(&place, MovingRead::of(base), moved);
             }
             StructUpdateOrder::BaseFirst => {
@@ -225,7 +212,7 @@ impl<'a> MoveChecker<'a> {
         let Some(place) = read.field_place() else {
             return self.expr(owner, ReadUsage::Borrow);
         };
-        self.place_read(&place, Self::root_span(read));
+        self.place_read(&place, MovingRead::root_span(read));
         self.record_place_use(&place, read, usage);
     }
 
@@ -253,19 +240,11 @@ impl<'a> MoveChecker<'a> {
         }
     }
 
-    fn root_span(read: &TypedExpr) -> Span {
-        match &read.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => Self::root_span(owner),
-            _ => read.span,
-        }
-    }
-
     fn move_fields(&mut self, place: &FieldPlace, read: MovingRead, moving: Vec<Rc<str>>) {
         let moved = MovedPlace::of(place, self.bindings).owned();
         let site = MoveSite::Field { read, place: moved };
         for field in moving {
-            let mut path = Self::field_path(place);
-            path.push(field);
+            let path = MovedField::path_within(place, field);
             self.moved.move_field(place.root, path, site.clone());
         }
     }
@@ -280,11 +259,7 @@ impl<'a> MoveChecker<'a> {
         let moved = MovedPlace::of(place, self.bindings);
         let site = self.bound_field_moves.field_site(read, moved);
         self.moved
-            .move_field(place.root, Self::field_path(place), site);
-    }
-
-    fn field_path(place: &FieldPlace) -> FieldPath {
-        place.path.iter().map(|label| label.name.clone()).collect()
+            .move_field(place.root, MovedField::path_of(place), site);
     }
 
     fn control(&mut self, control: &TypedControl, usage: ReadUsage) {
@@ -302,9 +277,7 @@ impl<'a> MoveChecker<'a> {
                     arm_moves.push(self.moved.clone());
                 }
                 self.moved = before;
-                for moved in arm_moves {
-                    self.moved.merge(moved);
-                }
+                (arm_moves.into_iter()).for_each(|moved| self.moved.merge(moved));
             }
         }
     }
@@ -319,7 +292,7 @@ impl<'a> MoveChecker<'a> {
         };
         let parts = MatchedPlace::of(matched, self.undivided.types()).read();
         match self.moved.site_matched(&place, &parts) {
-            Some(site) => self.use_after_move(&place, Self::root_span(value), &site),
+            Some(site) => self.use_after_move(&place, MovingRead::root_span(value), &site),
             None => self.record_place_use(&place, value, usage),
         }
     }
@@ -364,46 +337,78 @@ impl<'a> MoveChecker<'a> {
         let enclosing = self.deferred_locals.enter(lambda);
         self.closure(lambda);
         self.deferred_locals.leave(enclosing);
+        self.moved.merge(self.moves_of_captures(lambda));
+    }
+
+    fn moves_of_captures(&self, lambda: &TypedLambda) -> MovedValues {
         let captures = MovedCaptures::new(&self.copy, self.undivided);
+        let mut moved = MovedValues::default();
         for captured in self.closure_kinds.moved_into(lambda, captures) {
             let (root, site) = (captured.root(), captured.site(self.bindings));
-            self.moved.move_field(root, captured.into_path(), site);
+            moved.move_field(root, captured.into_path(), site);
         }
+        moved
     }
 
-    fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
-        match &callee.kind {
-            TypedExprKind::Fn(lambda) => self.closure(lambda),
+    fn call(&mut self, call: &PassedCall) {
+        if let Some(immediate) = ImmediateCall::of(call) {
+            return self.immediate_call(&immediate);
+        }
+        match &call.callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_)) => {}
             _ => {
-                let usage = self.callee_usage(callee);
-                self.expr(callee, usage);
+                let usage = self.closure_kinds.callee_usage(call.callee);
+                self.expr(call.callee, usage);
             }
         }
-        for (position, argument) in arguments.iter().enumerate() {
-            let usage = self.argument_usage(callee, position, argument);
+        self.arguments(call);
+    }
+
+    fn immediate_call(&mut self, call: &ImmediateCall) {
+        let refills = CallRefills::new(call, self.deferred_locals.innermost());
+        let before_call = std::mem::take(&mut self.moved);
+        let before_first_values = refills.before_first_values(before_call.clone());
+        let first_values = self.check_first_values(&call.passed, before_first_values);
+        let before_body =
+            refills.before_body(before_call, |closure| self.moves_of_captures(closure));
+        let after_body = self.check_body(call.lambda, before_body, &first_values);
+        self.moved = refills.after_call(first_values.into_moved(), after_body);
+    }
+
+    fn check_first_values<'e>(
+        &mut self,
+        call: &PassedCall<'e>,
+        before: MovedValues,
+    ) -> FirstValueMoves<'e> {
+        let after = self.check_from(before, |checker| checker.arguments(call));
+        FirstValueMoves::new(call.arguments, after)
+    }
+
+    fn check_body(
+        &mut self,
+        body: &TypedLambda,
+        mut before: MovedValues,
+        first_values: &FirstValueMoves,
+    ) -> MovedValues {
+        let after = self.check_from(before.clone(), |checker| checker.closure(body));
+        let repeated = first_values.repeated_by(&after.moved_since(&before));
+        if repeated.is_empty() {
+            return after;
+        }
+        before.merge(repeated);
+        self.check_from(before, |checker| checker.closure(body))
+    }
+
+    fn check_from(&mut self, before: MovedValues, check: impl FnOnce(&mut Self)) -> MovedValues {
+        self.moved = before;
+        check(self);
+        std::mem::take(&mut self.moved)
+    }
+
+    fn arguments(&mut self, call: &PassedCall) {
+        for (position, argument) in call.arguments.iter().enumerate() {
+            let usage = (self.closure_kinds).argument_usage(call.callee, position, argument);
             self.expr(&argument.value, usage);
-        }
-    }
-
-    fn callee_usage(&self, callee: &TypedExpr) -> ReadUsage {
-        if self.closure_kinds.is_moved_by_call(callee) {
-            ReadUsage::Move
-        } else {
-            ReadUsage::Borrow
-        }
-    }
-
-    fn argument_usage(
-        &self,
-        callee: &TypedExpr,
-        position: usize,
-        argument: &TypedArgument,
-    ) -> ReadUsage {
-        if (self.closure_kinds).may_lend(&argument.value, callee, position) {
-            ReadUsage::Borrow
-        } else {
-            ArgumentUsage::new(self.template_borrows).of(callee, position, argument)
         }
     }
 
@@ -469,16 +474,7 @@ impl<'a> MoveChecker<'a> {
 
     fn use_after_move_diagnostic(&self, moved_use: &MovedUse) -> Diagnostic {
         MovedUseHelp::new(self.program, &self.parameters, &self.changed)
-            .explained(moved_use, self.moved_value(moved_use))
-    }
-
-    fn moved_value(&self, moved_use: &MovedUse) -> Diagnostic {
-        let moved_place = moved_use.moved_place(self.bindings);
-        if moved_use.moved_by(&self.moved_by_earlier_pass) {
-            MovedValueProblems::use_after_earlier_pass_move(moved_place, moved_use.spans())
-        } else {
-            MovedValueProblems::use_after_move(moved_place, moved_use.spans())
-        }
+            .explained(moved_use, &self.moved_by_earlier_pass)
     }
 
     fn record_use(&mut self, binding: BindingId, read: &TypedExpr, usage: ReadUsage) {

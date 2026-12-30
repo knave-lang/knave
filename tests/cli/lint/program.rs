@@ -2,14 +2,13 @@ use knave::language::Language;
 
 use crate::lint::needless_type_project::NeedlessTypeProject;
 use crate::support::programs::{
-    AREA_OF_A_STRING, GREETING, MISSING_BANG, UNREACHABLE_ARM, UNUSED_BINDING,
+    AREA_OF_A_STRING, GREETING, MISSING_BANG, SECOND_TRAIT_PATH, UNREACHABLE_ARM, UNUSED_BINDING,
 };
 use crate::support::projects::DOCUMENTED_PROJECT;
 use crate::support::sandbox::Sandbox;
 use crate::support::snapshots::assert_snapshot;
 use crate::support::whole_project::WholeProject;
 
-const SECOND_TRAIT_PATH: &str = include_str!("../../fixtures/check/second_trait_path.knv");
 const UNREACHABLE_ARM_AND_UNUSED_BINDING: &str = "(defn pick (x) (match x (_ 1) (_ 2)))\n\n(defn main ()\n  (let (unused 1)\n    (println (pick 2))))\n";
 const LIBRARY_WITH_UNUSED_BINDING: &str =
     "(export helper)\n\n(defn helper ()\n  (let (unread 1)\n    2))\n";

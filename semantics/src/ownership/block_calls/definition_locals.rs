@@ -2,13 +2,11 @@ use rustc_hash::FxHashSet;
 
 use super::borrowed_functions::BorrowedFunctions;
 use super::call_form::CallForm;
-use super::conflicting_arguments::ConflictingArguments;
 use super::mutable_bindings::MutableBindings;
 use super::mutable_locals::MutableLocals;
 use super::reused_locals::ReusedLocals;
-use super::trait_method_callee::TraitMethodCallee;
 use crate::core::BindingId;
-use crate::types::{PassedCall, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
+use crate::types::{PassedCall, TypedBinder, TypedExpr, TypedProgram};
 
 pub struct DefinitionLocals<'p> {
     program: &'p TypedProgram,
@@ -67,18 +65,14 @@ impl<'p> DefinitionLocals<'p> {
         call: PassedCall<'e>,
         template_of: impl FnOnce(&'e TypedExpr) -> Option<T>,
     ) -> CallForm<'e, T> {
-        if let Some(lambda) = TypedLambda::inlinable_literal(call.callee) {
-            return CallForm::InlinedLiteral(lambda);
-        }
-        if let Some(method) = TraitMethodCallee::method(self.program, call.callee) {
-            return CallForm::TraitMethod(method);
-        }
-        if let Some(template) = template_of(call.callee) {
-            return CallForm::Template(template);
-        }
-        match ConflictingArguments::of(call).last(&self.mutable) {
-            Some(last) => CallForm::BlockOfArguments { last },
-            None => CallForm::Plain,
-        }
+        CallForm::of((self.program, call), template_of, |local| {
+            self.mutable_bindings().contain(local)
+        })
+    }
+}
+
+impl From<DefinitionLocals<'_>> for FxHashSet<BindingId> {
+    fn from(locals: DefinitionLocals<'_>) -> Self {
+        locals.mutable
     }
 }

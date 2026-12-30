@@ -30,6 +30,15 @@ impl LiteralKind {
         (self.default_primitive()).map_or("&str", |primitive| primitive.names().shown())
     }
 
+    pub fn described(self) -> &'static str {
+        match self {
+            LiteralKind::Integer => "an integer",
+            LiteralKind::Float => "a float",
+            LiteralKind::Text => "a string",
+            LiteralKind::Boolean => "a boolean",
+        }
+    }
+
     pub fn defaulting_to(default: PrimitiveType) -> Option<Self> {
         [Self::Integer, Self::Float]
             .into_iter()

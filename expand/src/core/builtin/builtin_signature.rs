@@ -17,6 +17,22 @@ enum FurtherArguments {
     Any,
 }
 
+impl FurtherArguments {
+    fn of(builtin: Builtin) -> Self {
+        match builtin {
+            Builtin::List
+            | Builtin::Concat
+            | Builtin::MakeString
+            | Builtin::MakeSymbol
+            | Builtin::DefinitionSymbol
+            | Builtin::TypeDefinitionSymbol => Self::Any,
+            Builtin::Warn => Self::UpTo(1),
+            Builtin::Fail => Self::UpTo(2),
+            _ => Self::None,
+        }
+    }
+}
+
 impl BuiltinSignature {
     const FORM: PrimitiveType = PrimitiveType::Form;
     const BOOL: PrimitiveType = PrimitiveType::Bool;
@@ -24,59 +40,39 @@ impl BuiltinSignature {
     const NEVER: PrimitiveType = PrimitiveType::Never;
 
     pub fn of(builtin: Builtin) -> Self {
+        Self {
+            parameters: Self::required_parameters(builtin),
+            further: FurtherArguments::of(builtin),
+            result: Self::result_of(builtin),
+        }
+    }
+
+    fn required_parameters(builtin: Builtin) -> &'static [PrimitiveType] {
         match builtin {
             Builtin::CurrentModule
             | Builtin::LanguageName
             | Builtin::ProgramModules
             | Builtin::ProjectFileName
-            | Builtin::ProjectModules => Self::new(&[], Self::FORM),
-            Builtin::List | Builtin::Concat | Builtin::MakeString => {
-                Self::new(&[], Self::FORM).taking(FurtherArguments::Any)
-            }
-            Builtin::MakeSymbol | Builtin::DefinitionSymbol | Builtin::TypeDefinitionSymbol => {
-                Self::new(&[Self::FORM], Self::FORM).taking(FurtherArguments::Any)
-            }
-            Builtin::Prepend
-            | Builtin::Nth
-            | Builtin::Take
-            | Builtin::Drop
-            | Builtin::ClosestName
-            | Builtin::NumberAdd
-            | Builtin::NumberSub
-            | Builtin::StringStripSuffix
-            | Builtin::StringStripPrefix
-            | Builtin::StringDrop
-            | Builtin::ModuleNotes
-            | Builtin::PinnedAt
-            | Builtin::Located => Self::new(&[Self::FORM; 2], Self::FORM),
-            Builtin::ReadForm => Self::new(&[Self::FORM; 3], Self::FORM),
-            Builtin::IsEmpty
+            | Builtin::ProjectModules
+            | Builtin::List
+            | Builtin::Concat
+            | Builtin::MakeString => &[],
+            Builtin::BoolNot => &[Self::BOOL],
+            Builtin::MakeSymbol
+            | Builtin::DefinitionSymbol
+            | Builtin::TypeDefinitionSymbol
+            | Builtin::IsEmpty
             | Builtin::IsSymbol
             | Builtin::IsKeyword
             | Builtin::IsList
             | Builtin::IsString
             | Builtin::IsNumber
             | Builtin::IsPatternHead
-            | Builtin::SetMacroStepLimit => Self::new(&[Self::FORM], Self::BOOL),
-            Builtin::SameBinding
-            | Builtin::NumberLt
-            | Builtin::NumberLe
-            | Builtin::NumberGt
-            | Builtin::NumberGe
-            | Builtin::ValueEq
-            | Builtin::StringContains => Self::new(&[Self::FORM; 2], Self::BOOL),
-            Builtin::BoolNot => Self::new(&[Self::BOOL], Self::BOOL),
-            Builtin::DeclareDefinition
+            | Builtin::SetMacroStepLimit
+            | Builtin::DeclareDefinition
             | Builtin::DeclareTypeDefinition
-            | Builtin::DeclareMacroDefinition => Self::new(&[Self::FORM], Self::UNIT),
-            Builtin::AddModuleNote => Self::new(&[Self::FORM; 2], Self::UNIT),
-            Builtin::Warn => {
-                Self::new(&[Self::FORM; 3], Self::UNIT).taking(FurtherArguments::UpTo(1))
-            }
-            Builtin::Fail => {
-                Self::new(&[Self::FORM; 2], Self::NEVER).taking(FurtherArguments::UpTo(2))
-            }
-            Builtin::First
+            | Builtin::DeclareMacroDefinition
+            | Builtin::First
             | Builtin::Rest
             | Builtin::Len
             | Builtin::SymbolName
@@ -103,20 +99,59 @@ impl BuiltinSignature {
             | Builtin::ModuleDefinitions
             | Builtin::ModuleSymbol
             | Builtin::RequireModule
-            | Builtin::IntroducingMacro => Self::new(&[Self::FORM], Self::FORM),
+            | Builtin::IntroducingMacro => &[Self::FORM],
+            Builtin::Prepend
+            | Builtin::Nth
+            | Builtin::Take
+            | Builtin::Drop
+            | Builtin::ClosestName
+            | Builtin::NumberAdd
+            | Builtin::NumberSub
+            | Builtin::StringStripSuffix
+            | Builtin::StringStripPrefix
+            | Builtin::StringDrop
+            | Builtin::ModuleNotes
+            | Builtin::PinnedAt
+            | Builtin::Located
+            | Builtin::SameBinding
+            | Builtin::NumberLt
+            | Builtin::NumberLe
+            | Builtin::NumberGt
+            | Builtin::NumberGe
+            | Builtin::ValueEq
+            | Builtin::StringContains
+            | Builtin::AddModuleNote
+            | Builtin::Fail => &[Self::FORM; 2],
+            Builtin::ReadForm | Builtin::Warn => &[Self::FORM; 3],
         }
     }
 
-    const fn new(parameters: &'static [PrimitiveType], result: PrimitiveType) -> Self {
-        Self {
-            parameters,
-            further: FurtherArguments::None,
-            result,
+    fn result_of(builtin: Builtin) -> PrimitiveType {
+        match builtin {
+            Builtin::IsEmpty
+            | Builtin::IsSymbol
+            | Builtin::IsKeyword
+            | Builtin::IsList
+            | Builtin::IsString
+            | Builtin::IsNumber
+            | Builtin::IsPatternHead
+            | Builtin::SetMacroStepLimit
+            | Builtin::SameBinding
+            | Builtin::NumberLt
+            | Builtin::NumberLe
+            | Builtin::NumberGt
+            | Builtin::NumberGe
+            | Builtin::ValueEq
+            | Builtin::StringContains
+            | Builtin::BoolNot => Self::BOOL,
+            Builtin::DeclareDefinition
+            | Builtin::DeclareTypeDefinition
+            | Builtin::DeclareMacroDefinition
+            | Builtin::AddModuleNote
+            | Builtin::Warn => Self::UNIT,
+            Builtin::Fail => Self::NEVER,
+            _ => Self::FORM,
         }
-    }
-
-    const fn taking(self, further: FurtherArguments) -> Self {
-        Self { further, ..self }
     }
 
     pub fn result(&self) -> PrimitiveType {

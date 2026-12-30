@@ -129,7 +129,7 @@ fn a_macro_is_defined_in_the_module_that_writes_it() {
 
 #[test]
 fn well_typed_macro_code_checks() {
-    const ACCEPTED: [&str; 14] = [
+    const ACCEPTED: [&str; 15] = [
         "(def literals (fn (form) (list \"text\" 1 1.5 true (quote name) form)))",
         "(def text-or-form (fn (form) (if (empty? form) \"none\" form)))",
         "(def form-or-text (fn (form) (if (empty? form) form \"none\")))",
@@ -146,6 +146,7 @@ fn well_typed_macro_code_checks() {
          (def variadic (fn (form) (applied form symbol)))",
         "(def wanted \"text\")
          (def named (fn () (string wanted)))",
+        "(def size (rust \"1 + 1\" i64))",
         "(def unwritten-macro (macro (form) form))",
     ];
     for accepted in ACCEPTED {

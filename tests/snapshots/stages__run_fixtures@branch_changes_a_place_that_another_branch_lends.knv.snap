@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branch_changes_a_place_that_another_branch_lends.knv
+---
+1
+6
+1
+2
+3
+6 3

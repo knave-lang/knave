@@ -1,0 +1,42 @@
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (left right item)
+  (push! left item)
+  (push! right item)
+  item)
+
+(type change-in-one-branch!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn change-in-one-branch! (w k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (if (> n 5)
+           (do (push! w 1) k)
+           ((fn ((q (mut (vec int)))) q) w))
+         n))
+
+(type give-back-in-each-branch!
+  (fn ((mut (vec int)) int) int))
+
+(defn give-back-in-each-branch! (w n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (match n
+           (1 w)
+           (2 ((fn ((q (mut (vec int)))) q) w))
+           (_ w))
+         n))
+
+(defn main ()
+  (local w (vec 1))
+  (local k (vec 1 2))
+  (println (change-in-one-branch! (mut w) (mut k) 1))
+  (println (change-in-one-branch! (mut w) (mut k) 6))
+  (println (give-back-in-each-branch! (mut w) 1))
+  (println (give-back-in-each-branch! (mut w) 2))
+  (println (give-back-in-each-branch! (mut w) 3))
+  (println (len w) " " (len k)))

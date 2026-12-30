@@ -13,7 +13,7 @@ pub struct DeferredArguments {
 impl DeferredArguments {
     pub fn of(template: &RustTemplate) -> Self {
         let parsed: Vec<ParsedTemplate> = template
-            .texts()
+            .value_texts()
             .filter_map(|text| ParsedTemplate::parse(text).ok())
             .collect();
         Self::of_pieces(parsed.iter().map(ParsedTemplate::pieces))

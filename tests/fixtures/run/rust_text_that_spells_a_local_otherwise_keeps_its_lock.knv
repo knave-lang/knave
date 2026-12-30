@@ -1,0 +1,53 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def as-text
+  (rust "format!(\"{{\\u{{73}}een:?}}\").len() > 0"
+    (fn () bool)))
+
+(defn by-an-escape ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "by an escape"
+               (free? c)
+               (rust "format!(\"{{\\x73een:?}}\").len() > 0" bool)))))
+
+(defn by-a-global-template ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "by a global template" (free? c) (as-text)))))
+
+(defn by-a-broken-line ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "by a broken line"
+               (free? c)
+               (rust "format!(\"{{se\\\n  en:?}}\").len() > 0" bool)))))
+
+(defn by-a-combining-mark ()
+  (let (c (new-cell))
+    (let (é (peek (lock-it c)))
+      (println "by a combining mark" (free? c) (rust "**é" i64)))))
+
+(defn main ()
+  (by-an-escape)
+  (by-a-global-template)
+  (by-a-broken-line)
+  (by-a-combining-mark))

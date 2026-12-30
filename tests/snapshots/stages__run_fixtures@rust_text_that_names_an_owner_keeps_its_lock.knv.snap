@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/rust_text_that_names_an_owner_keeps_its_lock.knv
+---
+inlinefalse7
+definedfalse7
+defined in a localfalse7
+in a lent clausefalse9

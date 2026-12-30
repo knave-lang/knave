@@ -1,0 +1,100 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def numbers
+  (rust "vec![1i64, 2]"
+    (fn () (vec i64))
+    (lent (ref (slice i64)) "&[**seen, 2]")))
+
+(def numbers-now
+  (rust "vec![1i64, 2]"
+    (vec i64)
+    (lent (ref (slice i64)) "&[**seen, 2]")))
+
+(type total
+  (fn ((ref (slice i64))) i64))
+
+(defn total (xs) (sum xs))
+
+(def beside-kept
+  (rust "({0}, 8i64)"
+    (where ('a)
+      (fn ((ref 'a guard))
+        (pair (ref 'a guard) i64)))
+    (lent (ref (pair (ref 'a guard) i64))
+          "&({0}, kept + 1)")))
+
+(type first-of
+  (where ('a)
+    (fn ((ref (pair (ref 'a guard) i64)))
+      (ref 'a guard))))
+
+(defn first-of (p) (first p))
+
+(defn defined ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "defined"
+               (free? c)
+               (total (numbers))))))
+
+(defn inline ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "inline"
+               (free? c)
+               (total ((rust "vec![1i64, 2]"
+                         (fn () (vec i64))
+                         (lent (ref (slice i64)) "&[**seen, 2]"))))))))
+
+(defn defined-in-a-local ()
+  (let (c (new-cell))
+    (local seen (peek (lock-it c)))
+    (println "defined in a local"
+             (free? c)
+             (total (numbers)))))
+
+(defn inline-in-a-local ()
+  (let (c (new-cell))
+    (local seen (peek (lock-it c)))
+    (println "inline in a local"
+             (free? c)
+             (total ((rust "vec![1i64, 2]"
+                       (fn () (vec i64))
+                       (lent (ref (slice i64)) "&[**seen, 2]")))))))
+
+(defn read ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "read" (free? c) (total numbers-now)))))
+
+(defn on-the-way ()
+  (let (kept 7)
+    (let (c (new-cell))
+      (let (x (first-of (beside-kept (peek (lock-it c)))))
+        (println "on the way" (free? c) kept)))))
+
+(defn main ()
+  (defined)
+  (inline)
+  (defined-in-a-local)
+  (inline-in-a-local)
+  (read)
+  (on-the-way))

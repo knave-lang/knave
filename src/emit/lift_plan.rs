@@ -9,7 +9,7 @@ pub struct LiftPlan {
 }
 
 impl LiftPlan {
-    const OWNER: &'static str = "owner";
+    pub const OWNER: &'static str = "owner";
 
     pub fn of(binders: Vec<KeptBinder>, lifts: Vec<Box<dyn LiftPlacement>>) -> Option<Self> {
         let lifts_something = !binders.is_empty() || !lifts.is_empty();

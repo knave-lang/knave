@@ -13,7 +13,10 @@ impl TemplateCallLayout {
     const NO_PLACES: &'static [bool] = &[];
 
     pub fn of(template: &RustTemplate, judged: &JudgedTemplates) -> Self {
-        let texts: Vec<Template> = template.texts().map(|text| judged.template(text)).collect();
+        let texts: Vec<Template> = template
+            .value_texts()
+            .map(|text| judged.template(text))
+            .collect();
         Self {
             binds_arguments: texts
                 .iter()

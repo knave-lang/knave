@@ -31,7 +31,9 @@ impl<'p> EarlyRelease<'p> {
     }
 
     pub fn admits(&self, binder: &TypedBinder, value: &TypedExpr) -> bool {
-        self.lets_go_of_an_effect(binder, value) && !self.mentions().include(binder)
+        self.lets_go_of_an_effect(binder, value)
+            && !self.mentions().include(binder)
+            && !self.mentions().include_an_owner()
     }
 
     fn mentions(&self) -> &Mentions<'p> {
@@ -197,6 +199,7 @@ mod tests {
             (defn stored-below-a-call (refs) (local x (same (stashed (open)))) 1)
             (defn stored-nowhere (others) (local x (stashed (open))) 1)
             (defn named-off-the-way (refs) (local x (beside (open) (rust \"refs\" i64))) 1)
+            (defn read-through-the-owner () (local x (same (open))) (rust \"owner.metadata().is_ok()\" bool))
             (defn read-after () (local x (same (open))) (same x) 1)
             (defn main ())";
 
@@ -291,6 +294,11 @@ mod tests {
     #[test]
     fn refuses_a_name_that_the_definition_reads() {
         ReleaseFixture::assert_refused(&["read-after"]);
+    }
+
+    #[test]
+    fn refuses_a_name_whose_temporary_rust_text_names() {
+        ReleaseFixture::assert_refused(&["read-through-the-owner"]);
     }
 
     #[test]

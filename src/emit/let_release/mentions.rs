@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::rust_words::RustWords;
 use crate::core::{BindingId, RustTemplate};
+use crate::emit::lift_plan::LiftPlan;
 use crate::emit::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
 use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
@@ -32,6 +33,10 @@ impl<'a> Mentions<'a> {
 
     pub fn include(&self, local: &TypedBinder) -> bool {
         self.read_locals.contains(&local.binding) || self.rust_words.include(&self.rust_word(local))
+    }
+
+    pub fn include_an_owner(&self) -> bool {
+        self.rust_words.include(LiftPlan::OWNER)
     }
 
     pub fn bind_a_name_in(&self, template: &RustTemplate) -> bool {
@@ -73,6 +78,10 @@ mod tests {
             (def read-kept (rust \"kept + 1\" (fn () i64)))
             (def kept-now (rust \"kept\" i64))
             (def shown (rust \"1\" (where (t) (fn (t) i64)) (string \"kept + 1\")))
+            (def lending (rust \"vec![1i64]\" (fn () (vec i64)) (lent (ref (slice i64)) \"&[kept]\")))
+            (type total (fn ((ref (slice i64))) i64))
+            (defn total (items) (sum items))
+            (def read-owner (rust \"*owner\" (fn () i64)))
             (defn run (f) (f))
             (defn read-by-code () (local kept 1) (println kept))
             (defn read-by-an-inner-function () (local kept 1) (fn () kept))
@@ -82,9 +91,16 @@ mod tests {
             (defn passed () (local kept 1) (println (run read-kept)))
             (defn read-as-a-value () (local kept 1) (println kept-now))
             (defn written-in-a-clause () (local kept 1) (println (shown \"a\")))
+            (defn written-in-a-lent-clause () (local kept 1) (println (total (lending))))
+            (defn written-in-an-inline-lent-clause ()
+              (local kept 1)
+              (println (total (rust \"vec![1i64]\" (vec i64) (lent (ref (slice i64)) \"&[kept]\")))))
+            (defn owner-written () (local kept 1) (println (read-owner)))
+            (defn owner-bound () (local owner 1) (println owner))
             (defn unmentioned () (local kept 1) (println \"kept\"))
             (defn written-by-the-prelude () (local length 1) (println (len \"kept\")))
             (def stash (rust \"kept.push({0})\" (fn (int) unit)))
+            (def lent-stash (rust \"vec![{0}]\" (fn (int) (vec int)) (lent (ref (slice int)) \"&[{0}, kept + 1]\")))
             (defn binds-a-parameter (kept) (stash 1))
             (defn binds-a-local () (local kept 1) (stash 1))
             (defn binds-in-a-pattern (n) (match n ((some kept) (stash 1)) (none (stash 2))))
@@ -111,18 +127,24 @@ mod tests {
             Mentions::within(definition, self.program.program(), &plan).include(local)
         }
 
-        fn binding_a_name_of_the_stash<'f>(&self, functions: &[&'f str]) -> Vec<&'f str> {
+        fn mentions_an_owner(&self, function: &str) -> bool {
             let plan = self.program.plan();
-            let TypedExprKind::Leaf(TypedLeaf::Rust(stash)) =
-                &self.program.definition_value("stash").kind
+            let definition = self.program.definition_value(function);
+            Mentions::within(definition, self.program.program(), &plan).include_an_owner()
+        }
+
+        fn binding_a_name_of<'f>(&self, template: &str, functions: &[&'f str]) -> Vec<&'f str> {
+            let plan = self.program.plan();
+            let TypedExprKind::Leaf(TypedLeaf::Rust(template)) =
+                &self.program.definition_value(template).kind
             else {
-                panic!("the stash is a template");
+                panic!("the definition is a template");
             };
             (functions.iter().copied())
                 .filter(|function| {
                     let definition = self.program.definition_value(function);
                     Mentions::within(definition, self.program.program(), &plan)
-                        .bind_a_name_in(stash)
+                        .bind_a_name_in(template)
                 })
                 .collect()
         }
@@ -150,6 +172,8 @@ mod tests {
             "passed",
             "read-as-a-value",
             "written-in-a-clause",
+            "written-in-a-lent-clause",
+            "written-in-an-inline-lent-clause",
         ];
         assert_eq!(
             MentionFixture::new().mentioning_among(&functions),
@@ -165,16 +189,25 @@ mod tests {
             "binds-in-a-pattern",
             "binds-in-an-inner-function",
         ];
-        assert_eq!(
-            MentionFixture::new().binding_a_name_of_the_stash(&functions),
-            functions
-        );
+        for template in ["stash", "lent-stash"] {
+            assert_eq!(
+                MentionFixture::new().binding_a_name_of(template, &functions),
+                functions
+            );
+        }
     }
 
     #[test]
     fn a_definition_without_the_name_binds_none_in_a_template() {
-        let binding = MentionFixture::new().binding_a_name_of_the_stash(&["binds-another-name"]);
+        let binding = MentionFixture::new().binding_a_name_of("stash", &["binds-another-name"]);
         assert_eq!(binding, Vec::<&str>::new());
+    }
+
+    #[test]
+    fn only_rust_text_mentions_an_owner() {
+        let fixture = MentionFixture::new();
+        assert!(fixture.mentions_an_owner("owner-written"));
+        assert!(!fixture.mentions_an_owner("owner-bound"));
     }
 
     #[test]

@@ -42,11 +42,25 @@ impl RustTemplate {
     }
 
     pub fn keeps_temporaries(&self) -> bool {
-        self.texts().all(|text| TemplateTemporaries::last_in(text))
+        self.value_texts()
+            .all(|text| TemplateTemporaries::last_in(text))
     }
 
-    pub fn texts(&self) -> impl Iterator<Item = &Rc<str>> {
+    pub fn value_texts(&self) -> impl Iterator<Item = &Rc<str>> {
         std::iter::once(&self.template).chain(self.clauses.iter().map(|clause| &clause.template))
+    }
+
+    pub fn emitted_texts(&self) -> impl Iterator<Item = &Rc<str>> {
+        let Self {
+            template,
+            type_expr: _,
+            clauses,
+            lent,
+            native: _,
+            origin: _,
+        } = self;
+        let clauses = clauses.iter().chain(lent.as_deref());
+        std::iter::once(template).chain(clauses.map(|clause| &clause.template))
     }
 
     pub fn stated_clauses(&self) -> impl Iterator<Item = &RustClause> {

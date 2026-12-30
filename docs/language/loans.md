@@ -107,9 +107,10 @@ Any lifetime or aliasing error that slips past these checks, such as one through
   - One of the temporaries that the statement keeps has an effect, and the drop of the name's own type has none.
   - The way from the statement to each `owner` passes only through calls, structs, cases, fields, written `ref`s, `try` and the branches of an `if`.
   - Each callee on the way is a definition, a trait method or a `rust` template, and not a local.
-  - No `rust` template that the program writes is a callee on the way while its text or a type clause mentions a local of the definition. A local is each binding of the definition, such as a parameter, a name in a pattern or a name of an inner function, in scope or not.
+  - No `rust` template that the program writes is a callee on the way while its text, a type clause or its `lent` clause mentions a local of the definition. A local is each binding of the definition, such as a parameter, a name in a pattern or a name of an inner function, in scope or not.
   - No temporary holds a borrow, and no other argument or part on the way can store one.
   - Each field read and each written `ref` on the way is inside an argument of a call.
+  - No Rust text of the definition mentions `owner`, because Rust text can read the temporary through its emitted name.
 
   An argument or a part can store the borrow when it is passed as `mut`, or when its type holds a reference, a function, a trait object or a Rust type without `(drop none)`.
 
@@ -121,7 +122,9 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   Rust text mentions a name when it holds the emitted name as a word, as `(rust "**xyz" i64)` mentions `xyz`. The word counts with or without the `r#` of a keyword and the number that shadowing adds, so `xyz_2` mentions each `xyz` of the definition.
 
-  Rust text is each text of a `rust` template that the program writes in the definition, or that a `def` of the program names and the definition uses.
+  Rust text mentions every name when it holds a character outside ASCII, a `\u` or `\x` escape, or a backslash at the end of a line, because each of them can spell a name in another way.
+
+  Rust text is each text of a `rust` template that the program writes in the definition, or that a `def` of the program names and the definition uses. The texts of a template are the template itself, each type clause and the `lent` clause.
 
   A template that a macro of the program writes counts, and so does a template of a program's own module under a `prelude/` directory. The templates of the prelude do not count, and a string literal is no Rust text.
 

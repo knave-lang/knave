@@ -185,6 +185,17 @@ mod tests {
                  (println count (area shape)))
                (ref tile)
                3))
+            (type given-to-a-method (fn (string) bool))
+            (defn given-to-a-method (name)
+              (the bool ((rust "{0}.matches({1})" _)
+                         (let (size (len "fig")) (println size) name)
+                         3)))
+            (type put-into-a-map
+              (fn ((hash-map string (option int))) (hash-map string (option int))))
+            (defn put-into-a-map (counts)
+              (assoc (let (size (len "fig")) (println size) counts)
+                     (str "a")
+                     (some 3)))
             (defn type-argument-that-a-row-fixes ()
               (println (+ (the int 1) (raised (shrunk (the i32 2))))))
             (defn type-argument-that-two-rows-leave-open ()
@@ -205,6 +216,8 @@ mod tests {
               (println (result-of-an-unnamed-template true))
               (prn (result-of-rows-that-a-suffix-decides))
               (given-to-a-called-closure (box (->square 2)))
+              (println (given-to-a-method (str "a")))
+              (println (len (put-into-a-map (hash-map))))
               (type-argument-that-a-row-fixes)
               (type-argument-that-two-rows-leave-open))"#;
 
@@ -320,6 +333,13 @@ mod tests {
                 .suffixed_literals("given-to-a-called-closure")
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn the_result_of_a_block_types_the_literals_beside_it() {
+        let suffixes = SuffixesFixture::new();
+        assert!(suffixes.suffixed_literals("given-to-a-method").is_empty());
+        assert!(suffixes.suffixed_literals("put-into-a-map").is_empty());
     }
 
     #[test]

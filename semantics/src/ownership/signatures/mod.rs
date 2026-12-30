@@ -2,6 +2,7 @@ mod declared_signature;
 mod declared_signatures;
 mod implemented_methods;
 mod method_elisions;
+mod method_lenders;
 mod method_signature;
 mod opaque_borrows;
 mod result_tie;
@@ -14,8 +15,8 @@ mod untied_implementors;
 
 pub use declared_signature::DeclaredSignature;
 pub use declared_signatures::DeclaredSignatures;
-pub use implemented_methods::ImplementedMethods;
 pub use method_elisions::MethodElisions;
+pub use method_lenders::MethodLenders;
 pub use method_signature::MethodSignature;
 pub use opaque_borrows::OpaqueBorrows;
 pub use result_tie::ResultTie;

@@ -1,0 +1,10 @@
+(defn latest! (best next)
+  (when (> next best) (set! best next))
+  best)
+
+(defn main ()
+  (for-each (vec 3 9)
+    (fn (size) (println (latest! size 4))))
+  (println (latest! "x" "y"))
+  (let (ratio 1.5)
+    (println (latest! ratio 2.5))))

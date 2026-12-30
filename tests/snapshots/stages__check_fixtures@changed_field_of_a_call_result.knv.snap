@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/changed_field_of_a_call_result.knv
+---
+error[L0404]: `(own str)` does not implement `copy`
+  --> check/changed_field_of_a_call_result.knv:15:34
+   |
+11 |   (put! (:item (make-tin (same value)))
+   |         ------------------------------- this copies the borrowed value
+...
+15 |   (let (name (str "new")) (fill! name)))
+   |                                  ^^^^ this needs `copy`
+   |
+   = note: `copy` is implemented for: bool, char, unit, i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, duration, instant, (where (a) (ref a)), (where ((a copy)) (option a)), (where ((a copy) (b copy)) (result a b)), (where ((a copy) (b copy)) (pair a b)), (where ((a copy)) (tin a))
+   = help: to copy a value that is not `copy`, write `(clone ...)` around it
+   = note: run `knave doc L0404` for an explanation

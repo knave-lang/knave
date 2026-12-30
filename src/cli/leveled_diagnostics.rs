@@ -26,22 +26,6 @@ impl<'d> LeveledDiagnostics<'d> {
         )
     }
 
-    pub fn denied(&self) -> Option<Diagnostics> {
-        if self.levels.is_empty() {
-            return None;
-        }
-        let denied: Diagnostics = self
-            .input
-            .into_iter()
-            .filter(|diagnostic| {
-                self.behavior_of(diagnostic)
-                    .is_some_and(|behavior| behavior.denied)
-            })
-            .cloned()
-            .collect();
-        (!denied.is_empty()).then_some(denied)
-    }
-
     pub fn fails_lint(&self) -> bool {
         self.input.into_iter().any(|diagnostic| {
             self.behavior_of(diagnostic)
@@ -157,40 +141,6 @@ mod tests {
         assert_eq!(
             LevelsFixture::shown(&unleveled, &warnings),
             (vec![Severity::Warning], false)
-        );
-    }
-
-    #[test]
-    fn deny_hands_back_the_denied_lints() {
-        let mut warnings = LevelsFixture::warnings(DiagnosticCode::UNUSED_BINDING);
-        warnings.extend(LevelsFixture::warnings(DiagnosticCode::INPUT_SET_ASIDE));
-        let levels = LevelsFixture::levels(LintLevel::Deny);
-        let denied = LeveledDiagnostics::new(&warnings, &levels)
-            .denied()
-            .unwrap_or_default();
-        let codes: Vec<&str> = denied
-            .into_iter()
-            .filter_map(Diagnostic::code)
-            .map(DiagnosticCode::as_str)
-            .collect();
-        assert_eq!(codes, ["L0801"]);
-    }
-
-    #[test]
-    fn every_other_level_denies_nothing() {
-        let warnings = LevelsFixture::warnings(DiagnosticCode::UNUSED_BINDING);
-        for level in [LintLevel::Warn, LintLevel::Allow] {
-            let levels = LevelsFixture::levels(level);
-            assert!(
-                LeveledDiagnostics::new(&warnings, &levels)
-                    .denied()
-                    .is_none()
-            );
-        }
-        assert!(
-            LeveledDiagnostics::new(&warnings, &LintLevels::default())
-                .denied()
-                .is_none()
         );
     }
 

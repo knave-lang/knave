@@ -4,11 +4,11 @@ use super::destroyed_holder::DestroyedHolder;
 use super::destroyed_holders::DestroyedHolders;
 use super::destructor_rules::DestructorRules;
 use super::map_field::MapField;
+use super::moving_read::MovingRead;
 use super::update_bases::UpdateBases;
 use super::update_fix::UpdateFix;
 use super::update_move::UpdateMove;
 use crate::core::{BindingId, FieldLabel};
-use crate::source::Span;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr, WrittenRoot};
 
 pub struct UpdateMoves<'r, 'p> {
@@ -142,13 +142,7 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
 
     fn written_place(&self, update: &TypedExpr, base: &TypedExpr) -> Option<String> {
         let place = base.field_place()?;
-        (Self::root_span(base) != update.span).then(|| place.written(&self.rules.program.bindings))
-    }
-
-    fn root_span(place: &TypedExpr) -> Span {
-        match &place.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => Self::root_span(owner),
-            _ => place.span,
-        }
+        (MovingRead::root_span(base) != update.span)
+            .then(|| place.written(&self.rules.program.bindings))
     }
 }

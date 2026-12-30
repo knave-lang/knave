@@ -1,0 +1,22 @@
+(defstruct (tin a)
+  :item a)
+
+(defstruct jar
+  :tin (tin string)
+  :label (ref str))
+
+(defn make-label ()
+  (:label (->jar (->tin (str "fig")) "jam")))
+
+(type same
+  (fn ((ref (tin string)))
+    (ref (tin string))))
+
+(defn same (tin) tin)
+
+(defn lent-item ((tin (ref (tin string))))
+  (:item (same tin)))
+
+(defn main ()
+  (let (tin (->tin (str "fig")))
+    (prn (make-label) (lent-item tin))))

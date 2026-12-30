@@ -1,0 +1,18 @@
+(defstruct (tin a)
+  :item a)
+
+(defn keep (value) value)
+
+(defn relabel! (tin)
+  (set! (:item tin) "c"))
+
+(defn refill! (tin next)
+  (prn (keep next))
+  (set! next tin)
+  (prn next))
+
+(defn main ()
+  (let (tin (->tin "a")
+        next (->tin "b"))
+    (relabel! tin)
+    (refill! tin next)))

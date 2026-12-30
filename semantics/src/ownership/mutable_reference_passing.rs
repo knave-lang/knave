@@ -29,7 +29,6 @@ impl<'t> MutableReferencePassing<'t> {
             Type::Mut(_, changed) if matches!(**changed, Type::Generic(_) | Type::Ref(..))
         );
         may_change_a_reference
-            && argument.borrow == Borrow::None
             && matches!(&argument.value.ty, Type::Ref(_, held) if held.is_held_as_view())
     }
 

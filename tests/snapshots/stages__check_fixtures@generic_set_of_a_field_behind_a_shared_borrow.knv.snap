@@ -1,0 +1,52 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_of_a_field_behind_a_shared_borrow.knv
+---
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+  --> check/generic_set_of_a_field_behind_a_shared_borrow.knv:19:18
+   |
+ 3 |     (set! place next)
+   |     ----------------- `keep-and-set!` changes its parameter here
+...
+19 |   (keep-and-set! (:item tin) 3))
+   |                  ^^^^^^^^^^^ this value is borrowed, not passed as a place
+   |
+   = help: change it in place with `set!`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+  --> check/generic_set_of_a_field_behind_a_shared_borrow.knv:22:18
+   |
+ 3 |     (set! place next)
+   |     ----------------- `keep-and-set!` changes its parameter here
+...
+22 |   (keep-and-set! (:count lent) next))
+   |                  ^^^^^^^^^^^^^ this value is borrowed, not passed as a place
+   |
+   = help: change it in place with `set!`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+  --> check/generic_set_of_a_field_behind_a_shared_borrow.knv:25:18
+   |
+ 3 |     (set! place next)
+   |     ----------------- `keep-and-set!` changes its parameter here
+...
+25 |   (keep-and-set! (:item (:tin lent)) 4))
+   |                  ^^^^^^^^^^^^^^^^^^^ this value is borrowed, not passed as a place
+   |
+   = help: change it in place with `set!`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+  --> check/generic_set_of_a_field_behind_a_shared_borrow.knv:30:18
+   |
+ 3 |     (set! place next)
+   |     ----------------- `keep-and-set!` changes its parameter here
+...
+30 |   (keep-and-set! (:item (:tin shelf)) 6))
+   |                  ^^^^^^^^^^^^^^^^^^^^ this value is borrowed, not passed as a place
+   |
+   = help: change it in place with `set!`
+   = note: run `knave doc L0514` for an explanation

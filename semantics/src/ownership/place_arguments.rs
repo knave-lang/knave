@@ -1,4 +1,8 @@
+mod shared_borrow_places;
+
 use rustc_hash::FxHashMap;
+
+use shared_borrow_places::SharedBorrowPlaces;
 
 use super::functions::{FunctionInfo, FunctionTable};
 use super::problems::{ChangeSite, OwnershipProblems};
@@ -6,7 +10,7 @@ use super::whole_value_changes::WholeValueChanges;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
-    Borrow, CopyRules, PassedCall, ProgramDefinitions, TailCalls, Type, TypedArgument, TypedExpr,
+    CopyRules, PassedCall, ProgramDefinitions, TailCalls, Type, TypedArgument, TypedExpr,
     TypedExprKind, TypedLeaf, TypedProgram,
 };
 
@@ -81,34 +85,36 @@ impl<'a> PlaceArguments<'a> {
         for ((slot, param), argument) in info.params.iter().zip(params).zip(arguments) {
             if let Type::Mut(_, changed) = param
                 && slot.inferable
-                && (!Self::can_change(argument)
-                    || Self::replaces_a_shared_borrow(changed, argument))
             {
-                let change = self.change_site(function, info, slot.binding);
-                diagnostics.push(self.copy_argument(&argument.value, change));
+                let change = || self.change_site(function, info, slot.binding);
+                if let Some(diagnostic) = self.unchangeable(changed, &argument.value, change) {
+                    diagnostics.push(diagnostic);
+                }
             }
         }
     }
 
-    fn can_change(argument: &TypedArgument) -> bool {
-        let value = &argument.value;
-        (value.is_place() && !Self::is_read_through_a_shared_borrow(argument))
-            || matches!(value.kind, TypedExprKind::Borrow(..))
+    fn unchangeable(
+        &self,
+        changed: &Type,
+        value: &TypedExpr,
+        change: impl FnOnce() -> Option<ChangeSite>,
+    ) -> Option<Diagnostic> {
+        if self.is_behind_a_shared_borrow(changed, value) {
+            Some(OwnershipProblems::inferred_mut_of_shared_borrow(
+                value.span,
+                change(),
+            ))
+        } else if value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..)) {
+            None
+        } else {
+            Some(self.copy_argument(value, change()))
+        }
     }
 
-    fn is_read_through_a_shared_borrow(argument: &TypedArgument) -> bool {
-        matches!(argument.value.ty, Type::Ref(..))
-            && matches!(argument.borrow, Borrow::Deref(_) | Borrow::Passthrough)
-    }
-
-    fn replaces_a_shared_borrow(changed: &Type, argument: &TypedArgument) -> bool {
-        let is_a_local = matches!(
-            argument.value.kind,
-            TypedExprKind::Leaf(TypedLeaf::Local(_))
-        );
-        is_a_local
-            && matches!(changed, Type::Generic(_))
-            && matches!(&argument.value.ty, Type::Ref(_, held) if !held.is_held_as_view())
+    fn is_behind_a_shared_borrow(&self, changed: &Type, value: &TypedExpr) -> bool {
+        let borrowed = SharedBorrowPlaces::new(self.program);
+        borrowed.own(value) || (matches!(changed, Type::Generic(_)) && borrowed.hold(value))
     }
 
     fn change_site(

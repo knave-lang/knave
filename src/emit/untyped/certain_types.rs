@@ -67,13 +67,14 @@ impl<'a> CertainTypes<'a> {
         match &value.kind {
             TypedExprKind::Leaf(leaf) => self.include_leaf(leaf, value),
             TypedExprKind::Call(callee, arguments) => self.include_result(callee, arguments),
-            TypedExprKind::Borrow(_, value) | TypedExprKind::Deref(value) => self.include(value),
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.include(owner),
+            TypedExprKind::Borrow(_, inner)
+            | TypedExprKind::Deref(inner)
+            | TypedExprKind::Try { value: inner, .. }
+            | TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => self.include(inner),
             TypedExprKind::Struct(_) | TypedExprKind::Variant(..) => {
                 matches!(&value.ty, Type::Named(_, arguments) if arguments.is_empty())
             }
             TypedExprKind::Control(control) => self.include_result_of(control),
-            TypedExprKind::Try { value, .. } => self.include(value),
             TypedExprKind::Fn(_)
             | TypedExprKind::Recur(_)
             | TypedExprKind::Infer(_)

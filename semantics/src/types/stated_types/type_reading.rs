@@ -18,7 +18,9 @@ use super::stating_rules::StatingRules;
 use crate::core::{BindingId, ClosureKind, Literal};
 use crate::source::Span;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::typed::{
+    TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+};
 
 pub(super) struct TypeReading<'r, R> {
     state: ReadingState<'r, R>,
@@ -120,11 +122,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
                 ConstructionReading::new(self).changed(owner, &path, value)
             }
             TypedExprKind::Assign(assignment) => {
-                let path = assignment
-                    .path
-                    .map_keys(|key| &assignment.arguments[*key].value);
-                let (place, value) = (&assignment.place().value, &assignment.value().value);
-                ConstructionReading::new(self).changed(place, &path, value);
+                self.assignment(assignment);
                 expr.ty.clone()
             }
             TypedExprKind::TraitObject(value, _) => {
@@ -138,6 +136,14 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
             | TypedExprKind::Control(_)
             | TypedExprKind::Struct(_) => expr.ty.clone(),
         }
+    }
+
+    fn assignment(&mut self, assignment: &TypedAssignment) {
+        let path = assignment
+            .path
+            .map_keys(|key| &assignment.arguments[*key].value);
+        let (place, value) = (&assignment.place().value, &assignment.value().value);
+        ConstructionReading::new(self).changed(place, &path, value);
     }
 
     fn leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr) -> Type {

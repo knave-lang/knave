@@ -58,11 +58,15 @@ A field of a type parameter that a struct fills with a reference gives back that
 
 So with `(defstruct (sides left right) :left left :right right)`, a function that returns `(:left entry)` for a local `entry` bound to `(->sides :left (ref name) :right (ref years))` returns the borrow of `name`.
 
-That holds where the function returns the read itself, by a `let` name or from every branch of an `if` or a `match`.
+In a function with no `type` signature, that holds where the result is the read itself, a `let` name of it, or the same read in every branch of an `if` or a `match`.
 
-A read that reaches the result through another value, as in `(first (pair (:left entry) 1))`, is the error at the read.
+It holds too where the read is of a pair or a struct that the function builds around it, so `(first (pair (:left entry) 1))` returns the borrow of `name`.
 
-A `type` signature decides how many references the result has. When it leaves out the reference that the read adds, the function runs: `(first (pair (:left entry) 1))` runs with the result `(ref 'a string)`, and is the error with the result `(ref 'a (ref 'a string))`.
+A `(ref name)` whose `name` holds a shared borrow follows the same rule: with `(name (ref string))`, `(first (pair (ref name) (ref years)))` returns the borrow that `name` holds.
+
+A field read that reaches the result of a `match` over the pair is the error at the read.
+
+A `type` signature decides how many references the result has. When it leaves out the reference that the read or the `ref` adds, the function runs: `(first (pair (:left entry) 1))` runs with the result `(ref 'a string)`, and is the error with the result `(ref 'a (ref 'a string))`.
 
 A program function's result borrows each argument whose parameter its result borrows, so with `(defn title-of (b) (:title b))`, returning `(title-of u)` for a local `u` is the error.
 

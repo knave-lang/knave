@@ -1,0 +1,79 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn pair-of-string ((name (ref string)))
+  (local years (vec 1998 2003))
+  (first (pair (ref name) (ref years))))
+
+(defn swapped-pair-of-string ((name (ref string)))
+  (local years (vec 1998 2003))
+  (second (pair (ref years) (ref name))))
+
+(defn struct-of-string ((name (ref string)))
+  (local years (vec 1998 2003))
+  (:left (->sides :left (ref name) :right (ref years))))
+
+(defn swapped-struct-of-string ((name (ref string)))
+  (local years (vec 1998 2003))
+  (:right (->sides :left (ref years) :right (ref name))))
+
+(defn local-struct-of-string ((name (ref string)))
+  (local years (vec 1998 2003))
+  (local entry
+    (->sides :left (ref name) :right (ref years)))
+  (:left entry))
+
+(defn pair-of-str ((name (ref str)))
+  (local years (vec 1998 2003))
+  (first (pair (ref name) (ref years))))
+
+(defn swapped-pair-of-str ((name (ref str)))
+  (local years (vec 1998 2003))
+  (second (pair (ref years) (ref name))))
+
+(defn struct-of-str ((name (ref str)))
+  (local years (vec 1998 2003))
+  (:left (->sides :left (ref name) :right (ref years))))
+
+(defn swapped-struct-of-str ((name (ref str)))
+  (local years (vec 1998 2003))
+  (:right (->sides :left (ref years) :right (ref name))))
+
+(defn local-struct-of-str ((name (ref str)))
+  (local years (vec 1998 2003))
+  (local entry
+    (->sides :left (ref name) :right (ref years)))
+  (:left entry))
+
+(defn beside-an-inferred-parameter ((name (ref string)) years)
+  (local entry
+    (->sides :left (ref name) :right (len years)))
+  (:left entry))
+
+(defn half-of-a-half (name)
+  (local years (vec 1998 2003))
+  (:left (->sides :left (:right (->sides :left 1 :right (ref name)))
+                  :right (ref years))))
+
+(defn half-inside-a-pair (name)
+  (local years (vec 1998 2003))
+  (local entry
+    (->sides :left (ref name) :right (ref years)))
+  (first (pair (:left entry) 1)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (println (pair-of-string (ref text)))
+  (println (swapped-pair-of-string (ref text)))
+  (println (struct-of-string (ref text)))
+  (println (swapped-struct-of-string (ref text)))
+  (println (local-struct-of-string (ref text)))
+  (println (pair-of-str "stem"))
+  (println (swapped-pair-of-str "stem"))
+  (println (struct-of-str "stem"))
+  (println (swapped-struct-of-str "stem"))
+  (println (local-struct-of-str "stem"))
+  (println (beside-an-inferred-parameter (ref text) (vec 1)))
+  (println (half-of-a-half (str "root")))
+  (println (half-inside-a-pair (str "seed"))))

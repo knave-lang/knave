@@ -5,7 +5,9 @@ use crate::core::TypeExpr;
 use crate::source::Span;
 
 mod expected_origin;
+mod shared_layers;
 pub(super) use expected_origin::ExpectedOrigin;
+pub(super) use shared_layers::SharedLayers;
 
 pub(super) struct Expectation<'a> {
     pub(super) expected: &'a Type,
@@ -30,7 +32,7 @@ impl<'a> Expectation<'a> {
 
     pub(super) fn of_definition(expected: &'a Type, signature: Option<&(TypeExpr, Span)>) -> Self {
         let Some((text, signature)) = signature else {
-            return Self::plain(expected);
+            return Self::of_an_earlier_round(expected);
         };
         Self {
             expected,
@@ -39,6 +41,13 @@ impl<'a> Expectation<'a> {
             },
             origin: ExpectedOrigin::Signature,
             extent: WrittenExtent::of_text(text),
+        }
+    }
+
+    fn of_an_earlier_round(expected: &'a Type) -> Self {
+        Self {
+            origin: ExpectedOrigin::EarlierRound,
+            ..Self::plain(expected)
         }
     }
 

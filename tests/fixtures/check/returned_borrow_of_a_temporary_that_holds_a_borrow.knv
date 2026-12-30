@@ -26,12 +26,6 @@
       item
       (recur (+ count 1) item))))
 
-(defn half-inside-a-pair (name)
-  (local years (vec 1998 2003))
-  (local entry
-    (->sides :left (ref name) :right (ref years)))
-  (first (pair (:left entry) 1)))
-
 (defn read-by-a-closure (name)
   (let (item (fn (i) (at (vec (ref name)) i)))
     (println (item 0))))
@@ -84,7 +78,6 @@
   (println (last-of-a-vector (str "stem")))
   (println (matched-in-a-vector (str "root")))
   (println (named-in-a-loop (str "bark")))
-  (println (half-inside-a-pair (str "seed")))
   (read-by-a-closure (str "twig"))
   (println (len (field-of-a-built-struct (str "cone"))))
   (println (item-of-a-built-field (str "moss")))

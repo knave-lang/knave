@@ -21,6 +21,8 @@ impl<'e> ExpectedChild<'e> {
         let value = context.type_child_guided_by(self.child, &self.expectation)?;
         let value = if self.expectation.writes_function() {
             context.copy_bound_function(value)
+        } else if self.expectation.origin.is_an_earlier_round() {
+            context.fit_result_of_an_earlier_round(value, self.expectation.expected)
         } else {
             context.fit_borrow(value, self.expectation.expected)
         };
@@ -105,6 +107,14 @@ mod tests {
                 ty: expected.clone(),
                 ..value
             }
+        }
+
+        fn fit_result_of_an_earlier_round(
+            &mut self,
+            _value: TypedExpr,
+            _expected: &Type,
+        ) -> TypedExpr {
+            unreachable!("a signature is no earlier round")
         }
     }
 

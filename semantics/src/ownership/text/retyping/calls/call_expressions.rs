@@ -127,6 +127,14 @@ impl<'c, 'g> CallExpressions<'c, 'g> {
             let checked = std::mem::replace(&mut callee.ty, settled);
             return self.settled_call((checked, &callee.ty), arguments, result.1);
         }
+        self.function_call((callee, arguments), result);
+    }
+
+    fn function_call(
+        &self,
+        (callee, arguments): (&mut TypedExpr, &mut [PassedText<'_>]),
+        result: (Site, &mut Type),
+    ) {
         let inline;
         let (written, decided) = match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {

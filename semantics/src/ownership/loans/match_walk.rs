@@ -1,6 +1,8 @@
+use super::access::Move;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::loan_place::LoanPlace;
+use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::walked::Walked;
 use super::walks::{PathEnds, ScopeWalk};
@@ -27,7 +29,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
                     let mut lender = self.walk.builder().lender(bound);
                     match arm.pattern.kind {
                         TypedPatternKind::Bind(_) => lender.move_out(place, matched.value.span),
-                        _ => lender.move_part_out(place, matched.value.span),
+                        _ => lender.access(PlaceAccess::new(place, &Move, matched.value.span)),
                     }
                 }
                 self.bind(&arm.pattern, (&matched.value.ty, &value.held), bound);
@@ -79,7 +81,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
     }
 
     fn takes_a_value(&self, arm: &TypedArm) -> bool {
-        let rules = self.walk.rules();
-        (arm.pattern.binders().into_iter()).any(|binder| rules.moves(&binder.ty))
+        let owned = self.walk.rules().owned_types();
+        (arm.pattern.binders().into_iter()).any(|binder| owned.move_when_read(&binder.ty))
     }
 }

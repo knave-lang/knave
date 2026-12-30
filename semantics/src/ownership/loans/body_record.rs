@@ -1,9 +1,12 @@
+use rustc_hash::FxHashSet;
+
 use super::closure::Closure;
-use super::drops::ValueEvents;
 use super::holdings::Holdings;
-use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
+use super::locals::RecordedDefinitions;
 use super::outlived_binder::OutlivedBinder;
+use super::pending::PendingOperands;
+use super::scope::RestoredLoans;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
@@ -11,10 +14,18 @@ use crate::core::BindingId;
 pub struct BodyRecord<'w> {
     pub loans: LoanTable,
     pub regions: ValueRegions,
-    pub restored: Vec<(BindingId, LoanId)>,
-    pub events: ValueEvents,
-    pub regions_at_drops: Option<ValueRegions>,
+    pub regions_without_replacements: Option<Box<ValueRegions>>,
+    pub definitions: RecordedDefinitions,
+    pub restored: RestoredLoans,
     pub returned: Holdings,
+    pub unseen_holders: FxHashSet<BindingId>,
+    pub pending: PendingOperands,
     pub closures: Vec<Closure<'w>>,
     pub outlived: Vec<OutlivedBinder<'w>>,
+}
+
+impl BodyRecord<'_> {
+    pub fn regions_without_replacements(&self) -> &ValueRegions {
+        (self.regions_without_replacements.as_deref()).unwrap_or(&self.regions)
+    }
 }

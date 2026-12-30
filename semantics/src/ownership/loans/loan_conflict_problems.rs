@@ -56,21 +56,15 @@ impl LoanConflictProblems {
         Self { parts }
     }
 
-    fn holder(&self) -> String {
-        match &self.parts.holder {
-            NamedHolder::Value(name) | NamedHolder::Dropped { name, .. } => format!("`{name}`"),
-            NamedHolder::Call => "the call".to_string(),
-            NamedHolder::Result => "the result".to_string(),
-        }
-    }
-
     fn help(&self, acting: &str) -> String {
         let finishing = self.finishing_help(acting);
         match &self.parts.holder {
-            NamedHolder::Value(_) | NamedHolder::Dropped { .. } => format!(
-                "{finishing}, or copy what you need out of `{}` first",
-                self.parts.lent_place
-            ),
+            NamedHolder::Value(_) | NamedHolder::EarlierPass(_) | NamedHolder::Dropped { .. } => {
+                format!(
+                    "{finishing}, or copy what you need out of `{}` first",
+                    self.parts.lent_place
+                )
+            }
             NamedHolder::Call | NamedHolder::Result => finishing,
         }
     }
@@ -78,7 +72,7 @@ impl LoanConflictProblems {
     fn finishing_help(&self, acting: &str) -> String {
         let (place, lent) = (&self.parts.place, &self.parts.lent_place);
         match &self.parts.holder {
-            NamedHolder::Value(_) => {
+            NamedHolder::Value(_) | NamedHolder::EarlierPass(_) => {
                 format!("finish using {} before {acting} `{place}`", self.holder())
             }
             NamedHolder::Dropped { .. } => format!(
@@ -95,10 +89,7 @@ impl LoanConflictProblems {
     }
 
     fn labeled(&self, diagnostic: Diagnostic, conflicting: &str) -> Diagnostic {
-        let lent = Label::new(
-            self.parts.lent_span,
-            format!("{} borrows `{}` here", self.holder(), self.parts.lent_place),
-        );
+        let lent = Label::new(self.parts.lent_span, self.lent());
         let diagnostic = self.dropped(diagnostic.with_label(lent), conflicting);
         match self.parts.later_use {
             Some(span) => diagnostic.with_label(Label::new(
@@ -138,6 +129,27 @@ impl LoanConflictProblems {
         match label {
             Some((span, wording)) => explained.with_label(Label::new(span, wording)),
             None => explained,
+        }
+    }
+
+    fn lent(&self) -> String {
+        let lent = format!("{} borrows `{}` here", self.holder(), self.parts.lent_place);
+        match &self.parts.holder {
+            NamedHolder::EarlierPass(_) => format!("{lent}, on an earlier pass of the loop"),
+            NamedHolder::Value(_)
+            | NamedHolder::Dropped { .. }
+            | NamedHolder::Call
+            | NamedHolder::Result => lent,
+        }
+    }
+
+    fn holder(&self) -> String {
+        match &self.parts.holder {
+            NamedHolder::Value(name)
+            | NamedHolder::EarlierPass(name)
+            | NamedHolder::Dropped { name, .. } => format!("`{name}`"),
+            NamedHolder::Call => "the call".to_string(),
+            NamedHolder::Result => "the result".to_string(),
         }
     }
 }

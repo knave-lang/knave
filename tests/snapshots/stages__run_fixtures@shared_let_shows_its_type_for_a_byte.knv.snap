@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/shared_let_shows_its_type_for_a_byte.knv
+---
+0
+1
+1
+23

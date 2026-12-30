@@ -4,6 +4,7 @@ use super::body_facts::BodyFacts;
 use super::body_record::BodyRecord;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
+use super::drops::RecordedDrops;
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::lent_place::LentPlace;
@@ -13,20 +14,27 @@ use super::lost_lenders::LostLenders;
 use super::lost_loans::LostLoans;
 use super::lost_slots::LostSlots;
 use super::lost_values::LostValues;
+use super::scope::RestoredLoans;
 use crate::core::BindingId;
 
 pub struct FinishedBody<'w> {
     graph: ControlFlowGraph,
     record: BodyRecord<'w>,
     losses: Losses<'w>,
+    drops: RecordedDrops,
 }
 
 impl<'w> FinishedBody<'w> {
-    pub fn new(graph: ControlFlowGraph, record: BodyRecord<'w>, losses: Losses<'w>) -> Self {
+    pub fn new(
+        graph: ControlFlowGraph,
+        (record, drops): (BodyRecord<'w>, RecordedDrops),
+        losses: Losses<'w>,
+    ) -> Self {
         Self {
             graph,
             record,
             losses,
+            drops,
         }
     }
 
@@ -37,7 +45,7 @@ impl<'w> FinishedBody<'w> {
     }
 
     pub fn facts(self) -> BodyFacts<'w> {
-        BodyFacts::new(self.graph.finished(), self.record)
+        BodyFacts::new(self.graph.finished(), self.record, self.drops)
     }
 
     pub fn lost_lenders(&self) -> Option<LostLenders> {
@@ -63,12 +71,14 @@ impl<'w> FinishedBody<'w> {
     }
 
     pub fn restoring(mut self, lost: &LostLoans<'_>) -> Self {
-        let values = LostValues::within(&self.record.regions, self.lost_slots());
-        self.record.restored = (values.bindings())
-            .flat_map(|binding| {
-                (lost.held_by(binding).into_iter()).map(move |loan| (binding, loan))
-            })
-            .collect();
+        let values = LostValues::within(
+            self.record.regions_without_replacements(),
+            self.lost_slots(),
+        );
+        let held = values.bindings().flat_map(|binding| {
+            (lost.held_by(binding).into_iter()).map(move |loan| (binding, loan))
+        });
+        self.record.restored = RestoredLoans::new(held, lost.lenders().bindings().clone());
         if values.reach(&self.record.returned) {
             self.record.returned = self.record.returned.merged(lost.returned());
         }
@@ -103,6 +113,7 @@ mod tests {
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::body_record::BodyRecord;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+    use crate::ownership::loans::drops::ValueDrops;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lending::Lending;
     use crate::ownership::loans::loan_id::LoanId;
@@ -149,7 +160,7 @@ mod tests {
                 loans,
                 ..BodyRecord::default()
             };
-            FinishedBody::new(graph, record, losses)
+            FinishedBody::new(graph, (record, ValueDrops::default().into()), losses)
         }
 
         fn received(divided: FinishedBody<'_>, whole: &FinishedBody<'_>) -> Vec<(PointId, LoanId)> {

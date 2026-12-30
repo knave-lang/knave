@@ -1,0 +1,9 @@
+(defn main ()
+  (local y (str "a"))
+  (local x (vec "p"))
+  (local change
+    (fn ()
+      (set! x (vec (as-str y)))
+      (println (len x) y)))
+  (change)
+  (println (len x)))

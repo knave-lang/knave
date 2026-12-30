@@ -1,0 +1,10 @@
+(defn bump! ((numbers (mut (vec int))) (added int))
+  (push! numbers added)
+  (len numbers))
+
+(defn main ()
+  (local a (vec 1))
+  (local x 0)
+  (set! x
+        (bump! (mut a) (do (push! a 2) 1)))
+  (println x (len a)))

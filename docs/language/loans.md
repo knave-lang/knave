@@ -58,17 +58,30 @@ If the compiler cannot tell which part of such a value holds a borrow, the drop 
 
 A borrow read out of a name after a `set!` of the whole name holds none of the old value's loans at that drop.
 
-A `set!` of the whole value drops the old value there, so it ends the old value's loans.
-
 If a `let` that a name binds gives out a borrow of one of its own locals, that local drops with the name's block instead of with the `let`.
 
 While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.
+
+A `mut` loan also conflicts with itself when a loop makes it again while a value still holds it from an earlier pass. So a loop that runs `(local t (vec (mut a)))`, then `(println (len k))`, then `(set! k t)` is `L0518`.
+
+A loan from an earlier pass does not conflict with the new one when the local it lends was declared, or got a new value, since the loan began. So a loop can walk down nested values with `(recur (next-of cur))`, where `cur` holds a `mut` reference.
+
+This rule covers only the loans that a `set!` or a `recur` can end.
+
+A pass that ends in `recur` never reaches the code after the loop, so a loan it makes lives there only if a later pass keeps it.
+
+A `set!` of a whole local ends the loans that only the old value held; [replaced-values.md](replaced-values.md) lists each case that keeps them.
 
 A read by value never moves a parameter that is Copy by the rule for type parameters in `docs/language/closure-kinds.md`.
 
 So `(defn clamp (low high) (local floor (fn () low)) (if (> low high) high (floor)))` accepts `(clamp 1 5)`.
 
-A call's `mut` borrow begins after its other arguments are read, so `(push! v (len v))` is allowed.
+A call's `mut` borrow of a place begins after its other arguments are read, so `(push! v (len v))` is allowed. A written `(mut v)` argument follows the same rule, except in two positions where Rust makes the borrow at the argument:
+
+- at a parameter of a Rust template whose written type is not a `mut` reference, as in `(pair (mut v) 1)` or `(vec (mut v))`
+- at a parameter of a trait method that is not its receiver
+
+A written `(mut v)` also conflicts with a later argument that reads another value that holds a loan of `v`, such as `(len r)` after `(local r (vec (ref v)))`, unless the callee is a function and that argument or a later one also reads `v`. To correct `(bump! (mut v) (len r))`, read `r` into a `local` first: `(local n (len r))`, then `(bump! (mut v) n)`.
 
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.
 

@@ -189,6 +189,6 @@ The check stays silent for each of these, and where Rust cannot join the two fun
 - such a value beside one from a call that takes a borrow or from a call of a function value
 - the result of a call of a closure that an earlier choice gives, such as `(make 1)` with `make` bound to `(if flag (fn (k) (adder k)) (fn (k) (adder 4)))`, where `adder` returns a closure
 - two calls that pass different functions to a function that returns a closure, where each passed function captures nothing or is a `fn` pointer, because a binding with a written type can make those one type
-- a function that comes out of a local with no written type before a later `set!` fills the local, beside a plain function, because rustc gives the local the type of that one function and refuses the `set!`
+- a function that comes out of a local with no written type before a later `set!` fills the local with one function, beside a plain function, because rustc gives the local the type of the plain function and refuses the `set!`, while a second different function that `set!` puts there gives the local [a `fn` type](shared-functions.md)
 - a `let` that binds a `pair` holding a capturing closure `f`, both as `(pair 1 f)` and as `(if flag (pair 1 f) (pair 2 f))`, because the emitted `let` has a type with a `fn` pointer
 - a `let` with a written function type whose value is a closure that captures, as in `(let ((f (fn () int)) (fn () n)) f)`, or a choice that gives such a closure or one that a call returns

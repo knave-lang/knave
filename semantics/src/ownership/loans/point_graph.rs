@@ -7,7 +7,6 @@ use super::indexed_points::IndexedPoints;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
 use crate::core::BindingId;
-use crate::source::Span;
 
 pub struct PointGraph {
     facts: IndexedPoints,
@@ -22,15 +21,6 @@ impl PointGraph {
         (0..self.facts.successors.points()).map(|index| {
             let point = PointId::new(index);
             (point, self.facts(point))
-        })
-    }
-
-    pub fn first_use_after(&self, start: PointId, binding: BindingId) -> Option<Span> {
-        self.first_met_from(self.facts(start).successors(), |point| {
-            match self.facts(point).use_of(binding) {
-                Some(span) => ControlFlow::Break(Some(span)),
-                None => ControlFlow::Continue(()),
-            }
         })
     }
 
@@ -58,8 +48,8 @@ impl PointGraph {
         self.facts.defined.at(point).contains(&binding)
     }
 
-    pub fn used_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
-        self.facts.used.at(point).iter().map(|used| used.binding)
+    pub fn defined_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
+        self.facts.defined.at(point).iter().copied()
     }
 
     pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {
@@ -73,7 +63,7 @@ impl PointGraph {
         reached
     }
 
-    fn facts(&self, point: PointId) -> PointFacts<'_> {
+    pub fn facts(&self, point: PointId) -> PointFacts<'_> {
         PointFacts::new(&self.facts, point)
     }
 }

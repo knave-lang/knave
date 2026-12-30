@@ -4,8 +4,9 @@ use super::function_result::FunctionResult;
 use super::signature_links::{ElidedLifetimes, Signature, SignatureLinks};
 use super::slot_links::SlotLinks;
 use super::type_slots::TypeSlots;
+use crate::ownership::block_calls::DeclaredCallee;
 use crate::types::{
-    DefinitionTable, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    DefinitionTable, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
     TypedProgram,
 };
 
@@ -99,7 +100,8 @@ impl<'p> CalleeSignatures<'p> {
                 .into_iter()
                 .collect();
         }
-        let declared = self.declared_types(callee);
+        let definition = self.definition(callee);
+        let declared = DeclaredCallee::new(self.program, callee, definition).types();
         if declared.is_empty() {
             return Signature::of_template(&callee.ty).into_iter().collect();
         }
@@ -122,20 +124,5 @@ impl<'p> CalleeSignatures<'p> {
             result: FunctionResult::of(definition).tying(lambda)?,
             elided: ElidedLifetimes::AreOne,
         })
-    }
-
-    fn declared_types(&self, callee: &TypedExpr) -> Vec<&'p Type> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                let templates = self.program.templates.borrows.inline();
-                let signatures = templates.signatures(template).iter();
-                signatures.map(|scheme| &scheme.body).collect()
-            }
-            _ => self
-                .definition(callee)
-                .map(|definition| &definition.scheme.body)
-                .into_iter()
-                .collect(),
-        }
     }
 }

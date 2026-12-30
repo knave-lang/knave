@@ -41,7 +41,7 @@ impl ValueEvents {
         &self.emptied
     }
 
-    pub(super) fn doubted(&self) -> &[PointId] {
+    pub fn doubted(&self) -> &[PointId] {
         &self.doubted
     }
 

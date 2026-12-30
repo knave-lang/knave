@@ -53,6 +53,14 @@ impl PassedHoldings {
     }
 }
 
+impl From<&[PassedHoldings]> for Holdings {
+    fn from(passed: &[PassedHoldings]) -> Self {
+        (passed.iter())
+            .map(|passed| passed.received().into_owned())
+            .fold(Self::default(), Self::merged)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Holdings, PassedHoldings};

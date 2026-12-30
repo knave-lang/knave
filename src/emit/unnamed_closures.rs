@@ -4,6 +4,7 @@ use super::held_closures::HeldClosures;
 use super::let_annotation::LetAnnotation;
 use super::let_binder::LetBinder;
 use super::plan::EmitPlan;
+use super::shared_functions::SharedLets;
 use super::written_closures::WrittenClosures;
 use crate::types::{
     TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
@@ -15,6 +16,7 @@ pub(super) struct UnnamedClosures<'a> {
     plan: &'a EmitPlan<'a>,
     unsearched: Option<&'a TypedExpr>,
     holds: ClosureHolds<'a>,
+    shared_lets: SharedLets,
 }
 
 impl<'a> UnnamedClosures<'a> {
@@ -24,6 +26,7 @@ impl<'a> UnnamedClosures<'a> {
             plan,
             unsearched: None,
             holds: ClosureHolds::new(program, plan),
+            shared_lets: SharedLets::default(),
         }
     }
 
@@ -39,13 +42,29 @@ impl<'a> UnnamedClosures<'a> {
         if !value.ty.holds_function() {
             return binder;
         }
-        if let Some(definition) = self.unsearched.take() {
-            self.record_locals(definition);
-        }
-        TypedBinder {
-            ty: WrittenClosures::new(self.holds.of(value.let_block_value().unwrap_or(value)))
-                .in_type(&binder.ty),
+        self.search_definition();
+        let held = self.holds.of(value.let_block_value().unwrap_or(value));
+        self.with_shared_places(TypedBinder {
+            ty: WrittenClosures::new(held).in_type(&binder.ty),
             ..binder
+        })
+    }
+
+    pub(super) fn shared(&mut self, binder: &TypedBinder) -> TypedBinder {
+        if binder.ty.holds_function() {
+            self.search_definition();
+        }
+        self.with_shared_places(binder.clone())
+    }
+
+    fn with_shared_places(&self, binder: TypedBinder) -> TypedBinder {
+        (self.shared_lets).annotated(binder, &LetAnnotation::new(self.program))
+    }
+
+    fn search_definition(&mut self) {
+        if let Some(definition) = self.unsearched.take() {
+            self.shared_lets = SharedLets::of(self.program, self.plan, definition);
+            self.record_locals(definition);
         }
     }
 
@@ -75,7 +94,7 @@ impl<'a> UnnamedClosures<'a> {
         if LetAnnotation::new(self.program).is_emitted(&binder) {
             HeldClosures::all(&binder.ty, ClosureHold::Settled)
         } else {
-            self.holds.of(value)
+            (self.shared_lets).settled(binder.binding, self.holds.of(value))
         }
     }
 

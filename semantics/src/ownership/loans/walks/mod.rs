@@ -1,3 +1,4 @@
+mod assignment_drop;
 mod assignment_walk;
 mod block_scope;
 mod loan_types;

@@ -1,0 +1,13 @@
+(defn print-and-clear! (kept)
+  (match kept
+    ((some text) (println text))
+    (none (println "nothing")))
+  (set! kept none))
+
+(defn main ()
+  (let (note (some (str "milk"))
+        count (some 3))
+    (print-and-clear! note)
+    (print-and-clear! note)
+    (print-and-clear! count)
+    (print-and-clear! count)))

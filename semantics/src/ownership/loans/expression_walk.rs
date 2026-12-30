@@ -19,7 +19,7 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
     fn held_by_a_lost_borrow(&self) -> &Holdings;
 
     fn bind(&mut self, at: PointId, binder: &'w TypedBinder, held: &Holdings) {
-        self.builder().define(at, binder, held);
+        self.builder().define(at, binder.into(), held);
         let reads = &self.rules().types().destructor_reads;
         if reads.follow_the_scope_of(binder) {
             let read = reads.slots_of(&binder.ty);
@@ -30,7 +30,8 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
 
     fn taken(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.expr(value, at);
-        if LoanPlace::of(value).is_some() && self.rules().moves(&value.ty) {
+        let is_moved = self.rules().owned_types().move_when_read(&value.ty);
+        if LoanPlace::of(value).is_some() && is_moved {
             self.moved_after(read, value)
         } else {
             read
@@ -38,11 +39,11 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
     }
 
     fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
-        let rules = self.rules();
-        let point = self.builder().join(&[read.end]);
-        if let Some(place) = LoanPlace::of(value).filter(|_| rules.moves(&value.ty)) {
-            self.builder().lender(point).move_out(place, value.span);
+        let owned = self.rules().owned_types();
+        let read = read.stepped(self.builder());
+        if let Some(place) = LoanPlace::of(value).filter(|_| owned.move_when_read(&value.ty)) {
+            self.builder().lender(read.end).move_out(place, value.span);
         }
-        Walked::holding(point, read.held)
+        read
     }
 }

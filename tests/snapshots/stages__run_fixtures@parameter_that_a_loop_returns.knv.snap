@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parameter_that_a_loop_returns.knv
+---
+(some "bea")

@@ -1,0 +1,15 @@
+(type spin
+  (where ('a)
+    (fn ((vec (ref 'a (vec int)))) int)))
+
+(defn spin (x)
+  (local y (vec 1))
+  (loop (turn 0)
+    (when (< turn 3)
+      (push! y 2)
+      (println (len x))
+      (set! x (vec (ref y)))
+      (recur (+ turn 1))))
+  1)
+
+(defn main () (println (spin (vec))))

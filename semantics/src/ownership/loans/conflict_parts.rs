@@ -8,6 +8,7 @@ pub enum NamedHolder {
         bound: Option<Span>,
         place: Option<DropPlace>,
     },
+    EarlierPass(String),
     Call,
     Result,
 }

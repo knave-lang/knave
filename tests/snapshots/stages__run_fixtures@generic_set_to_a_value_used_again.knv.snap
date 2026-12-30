@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_to_a_value_used_again.knv
+---
+2
+2
+false
+false
+2
+2
+2
+false
+false
+false

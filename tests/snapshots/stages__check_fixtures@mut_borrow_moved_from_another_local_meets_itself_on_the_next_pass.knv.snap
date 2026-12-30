@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/mut_borrow_moved_from_another_local_meets_itself_on_the_next_pass.knv
+---
+error[L0518]: `a` changes while `k` still borrows it
+ --> check/mut_borrow_moved_from_another_local_meets_itself_on_the_next_pass.knv:7:26
+  |
+7 |       (local t (vec (mut a)))
+  |                          ^
+  |                          |
+  |                          `a` changes here
+  |                          `k` borrows `a` here, on an earlier pass of the loop
+8 |       (println (len k))
+  |                     - `k` is used here, after the change
+  |
+  = help: finish using `k` before changing `a`, or copy what you need out of `a` first
+  = note: run `knave doc L0518` for an explanation

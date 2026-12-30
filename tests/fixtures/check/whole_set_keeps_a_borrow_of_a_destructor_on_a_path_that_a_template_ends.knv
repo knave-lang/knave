@@ -1,0 +1,53 @@
+(defstruct view
+  :shown (ref (vec int)))
+
+(impl destructor view
+  (drop (self)
+    (println (len (:shown self)))))
+
+(defstruct two
+  :l view
+  :r int)
+
+(defstruct shown-by
+  :l (ref view)
+  :r int)
+
+(def boom
+  (rust "panic!()"
+    (where (result) (fn () result))))
+
+(defn first-of (kept n)
+  (println n)
+  kept)
+
+(defn in-a-call (n)
+  (local a (vec 1))
+  (local b (vec 1))
+  (local x (->view :shown (ref b)))
+  (set! x
+        (first-of (->view :shown (ref a))
+                  (if (> n 5) (do (push! a 2) (boom)) 1)))
+  (println (len (:shown x))))
+
+(defn in-a-struct (n)
+  (local a (vec 1))
+  (local b (vec 1))
+  (local x (->two :l (->view :shown (ref b)) :r 1))
+  (set! x
+        (->two :l (->view :shown (ref a))
+               :r (if (> n 5) (do (push! a 2) (boom)) 1)))
+  (println (:r x)))
+
+(defn in-a-reference (n)
+  (local a (vec 1))
+  (local total 0)
+  (set! total
+        (:r (->shown-by :l (ref (->view :shown (ref a)))
+                        :r (if (> n 5) (do (push! a 2) (boom)) 1))))
+  (println total))
+
+(defn main ()
+  (in-a-call 1)
+  (in-a-struct 1)
+  (in-a-reference 1))

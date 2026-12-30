@@ -73,6 +73,9 @@ impl<'b> LoanConflict<'b> {
                     bound: bindings.get(value).span(),
                     place: self.later_drop,
                 },
+                LoanHolder::EarlierPass(value) => {
+                    NamedHolder::EarlierPass(bindings.get(value).name().to_string())
+                }
                 LoanHolder::Call => NamedHolder::Call,
                 LoanHolder::Result => NamedHolder::Result,
             },

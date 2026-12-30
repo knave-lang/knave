@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/changed_field_of_a_new_struct.knv
+---
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+ --> check/changed_field_of_a_new_struct.knv:7:9
+  |
+4 | (defn put! (place value) (set! place value))
+  |                          ------------------ `put!` changes its parameter here
+...
+7 |   (put! (:item (->tin value)) value))
+  |         ^^^^^^^^^^^^^^^^^^^^^ this value is borrowed, not passed as a place
+  |
+  = help: change it in place with `set!`
+  = note: run `knave doc L0514` for an explanation

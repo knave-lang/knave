@@ -11,10 +11,13 @@ impl HiddenReferences {
     }
 
     pub fn links_out(&self) -> SlotLinks {
-        let out_of_one = SlotLinks::from_iter([SlotMove::ONTO_THE_TOP, SlotMove::TO_THE_REFERENT]);
         (0..self.count).fold(SlotMove::STAY.into(), |links: SlotLinks, _| {
-            links.then(&out_of_one)
+            links.then(&Self::out_of_one())
         })
+    }
+
+    fn out_of_one() -> SlotLinks {
+        SlotLinks::from_iter([SlotMove::ONTO_THE_TOP, SlotMove::TO_THE_REFERENT])
     }
 }
 

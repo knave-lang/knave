@@ -42,7 +42,7 @@ impl PointTransfer {
 impl FactTransfer for PointTransfer {
     fn transfer(&self, point: PointId, facts: &mut FactRow) {
         if let Some(ended) = self.ended.get(&point) {
-            facts.leave_out(ended);
+            facts.remove(ended);
         }
         if let Some(started) = self.started.get(&point) {
             facts.absorb(started);

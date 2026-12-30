@@ -1,20 +1,43 @@
-use crate::core::BindingId;
-use crate::ownership::loan_slots::{SlotLinks, SlotMove, TracedPart};
-use crate::ownership::loans::built_value_walk::BuiltValueWalk;
+use super::assignment_drop::AssignmentDrop;
+use crate::ownership::loans::argument_values::ArgumentValues;
 use crate::ownership::loans::call_site::CallSite;
 use crate::ownership::loans::call_walk::CallWalk;
-use crate::ownership::loans::destructors::DestructorReads;
-use crate::ownership::loans::drops::{DropPlace, Fill, ValueEvent};
 use crate::ownership::loans::expression_walk::ExpressionWalk;
+use crate::ownership::loans::fitted_passing::FittedPassing;
+use crate::ownership::loans::held_value::HeldValue;
 use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::lending::Lending;
+use crate::ownership::loans::loan_kind::MutableLoan;
 use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::locals::{DefinedLocal, DefinitionKind};
+use crate::ownership::loans::outlived_borrows::OutlivedBorrows;
+use crate::ownership::loans::passed_holdings::PassedHoldings;
+use crate::ownership::loans::pending::PendingLoans;
 use crate::ownership::loans::point_id::PointId;
-use crate::ownership::loans::walked::Walked;
-use crate::types::{PassedCall, TypedAssignment, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::ownership::loans::taken_parameter::TakenParameter;
+use crate::ownership::loans::value_use::ValueUse;
+
+use crate::core::BindingId;
+use crate::types::{PassedCall, TypedAssignment, TypedExpr, WholeWrite};
 
 pub struct AssignmentWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
     assignment: &'w TypedAssignment,
+}
+
+struct ReplacedLocal<'w> {
+    local: &'w TypedExpr,
+    place: LoanPlace,
+}
+
+impl<'w> ReplacedLocal<'w> {
+    fn defined(&self) -> DefinedLocal<'w> {
+        DefinedLocal {
+            binding: self.place.root(),
+            ty: &self.local.ty,
+            kind: DefinitionKind::Replaced,
+        }
+    }
 }
 
 impl<'c, 'w> AssignmentWalk<'c, 'w> {
@@ -22,85 +45,99 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
         Self { walk, assignment }
     }
 
-    pub fn walk(mut self, at: PointId) -> Walked {
-        let site = CallSite::new(PassedCall {
+    pub fn walk(mut self, at: PointId) -> PointId {
+        let (assigned, written) = match self.replaced_local() {
+            Some(replaced) => self.replaced(replaced, at),
+            None => self.called(at),
+        };
+        AssignmentDrop::new(self.walk, self.assignment).after(assigned, written)
+    }
+
+    fn called(&mut self, at: PointId) -> (PointId, Holdings) {
+        let site = self.site();
+        let (called, passed) = CallWalk::new(self.walk, site).passed(at);
+        let written = passed[self.assignment.value_position()].received();
+        (called.end, written.into_owned())
+    }
+
+    fn replaced_local(&mut self) -> Option<ReplacedLocal<'w>> {
+        let local = WholeWrite::of(self.assignment)?.replaced_local()?;
+        let place = LoanPlace::of(local)?;
+        let is_owned = (self.walk.builder().locals().owned()).include(place.root());
+        is_owned.then_some(ReplacedLocal { local, place })
+    }
+
+    fn replaced(&mut self, replaced: ReplacedLocal<'w>, at: PointId) -> (PointId, Holdings) {
+        let local = replaced.defined();
+        let (point, passed) = self.passed_to(replaced, at);
+        let losses = self.walk.builder().losses();
+        losses.receive((&self.assignment.template, point), &passed);
+        let written = Holdings::from(passed.as_slice());
+        for passed in passed {
+            self.define(point, local, passed);
+        }
+        (point, written)
+    }
+
+    fn passed_to(
+        &mut self,
+        replaced: ReplacedLocal<'w>,
+        at: PointId,
+    ) -> (PointId, Vec<PassedHoldings>) {
+        let value = self.value();
+        self.pending_loans().open_replacement();
+        let evaluated = value.evaluate(self.walk, at);
+        let point = self.overwritten(replaced, evaluated.end);
+        let owned = self.walk.rules().owned_types();
+        let passed = value.pass(evaluated.operands, (self.walk.builder(), point), owned);
+        self.pending_loans().close_replacement();
+        (point, passed)
+    }
+
+    fn pending_loans(&mut self) -> &mut PendingLoans {
+        self.walk.builder().locals().pending().loans_mut()
+    }
+
+    fn overwritten(&mut self, replaced: ReplacedLocal<'w>, at: PointId) -> PointId {
+        let dropped = self.dropped((replaced.place.root(), replaced.local), at);
+        let point = self.walk.builder().join(&[dropped]);
+        (self.walk.builder().lender(point)).lend(Lending::new(
+            replaced.place,
+            &MutableLoan,
+            replaced.local.span,
+        ));
+        point
+    }
+
+    fn define(&mut self, point: PointId, local: DefinedLocal<'w>, passed: PassedHoldings) {
+        let held = OutlivedBorrows::new(self.walk.rules()).kept_as(local.ty, passed.all());
+        self.walk.builder().define(point, local, &held);
+    }
+
+    fn value(&self) -> ArgumentValues<'w> {
+        let rules = self.walk.rules();
+        let position = self.assignment.value_position();
+        let value = self.assignment.value();
+        let site = self.site();
+        let parameter = TakenParameter::of_call(&site, position, rules);
+        ArgumentValues::new(vec![FittedPassing::new(value, &parameter, rules)])
+    }
+
+    fn dropped(&mut self, (root, local): (BindingId, &'w TypedExpr), at: PointId) -> PointId {
+        if self.walk.rules().owned_types().drop_plainly(&local.ty) {
+            return at;
+        }
+        let point = self.walk.builder().join(&[at]);
+        let old = HeldValue::of(root);
+        let dropped = ValueUse::dropped(old, local.span);
+        self.walk.builder().lender(point).use_value(dropped);
+        point
+    }
+
+    fn site(&self) -> CallSite<'w> {
+        CallSite::new(PassedCall {
             callee: &self.assignment.template,
             arguments: &self.assignment.arguments,
-        });
-        let (called, passed) = CallWalk::new(self.walk, site).passed(at);
-        let Some(place) = LoanPlace::of(&self.assignment.place().value) else {
-            return Walked::at(called.end);
-        };
-        let written = passed[self.assignment.value_position()]
-            .received()
-            .into_owned();
-        let end = self.walk.builder().join(&[called.end]);
-        self.fill(&place, end, written);
-        Walked::at(end)
-    }
-
-    fn fill(&mut self, place: &LoanPlace, at: PointId, written: Holdings) {
-        if !self.reads().can_happen() {
-            return;
-        }
-        let whole = (place.whole_value()).filter(|_| self.assignment.path.is_the_whole_place());
-        match whole {
-            Some(value) => self.replace(value, at, written),
-            None => self.fill_a_part(place.root(), at, written),
-        }
-    }
-
-    fn replace(&mut self, value: BindingId, at: PointId, written: Holdings) {
-        let place = &self.assignment.place().value;
-        let replaced = &place.ty;
-        let read =
-            (self.reads().follow_the_drop_of(replaced)).then(|| self.reads().slots_of(replaced));
-        let drops = &mut self.walk.builder().exits().drops;
-        if let Some(read) = read {
-            let dropped = ValueEvent::Dropped(DropPlace::Assignment(place.span));
-            drops.events.record(value, dropped, at);
-            drops.record_fill(Fill::whole(value, at, (written, read)));
-        }
-        drops.replaced.replace(value);
-    }
-
-    fn fill_a_part(&mut self, root: BindingId, at: PointId, written: Holdings) {
-        let place = &self.assignment.place().value;
-        let holder = Self::holder_of(place);
-        if !self.reads().follow_the_drop_of(&holder.ty) {
-            return;
-        }
-        let moved = written.moved(&self.links_into_the_holder_of(place));
-        let filled = (moved, self.reads().slots_of(&holder.ty));
-        let drops = &mut self.walk.builder().exits().drops;
-        drops.record_fill(Fill::part(root, at, filled));
-    }
-
-    fn holder_of(place: &TypedExpr) -> &TypedExpr {
-        match &place.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => Self::holder_of(owner),
-            _ => place,
-        }
-    }
-
-    fn links_into_the_holder_of(&self, place: &TypedExpr) -> SlotLinks {
-        let values = self.walk.rules().values();
-        if (values.fields()).reads_through_a_stored_reference(place) {
-            return SlotLinks::everywhere();
-        }
-        let into_place = BuiltValueWalk::into_item(place.ty.referent(), &self.assignment.path);
-        into_place.then(&self.links_out_of(place))
-    }
-
-    fn links_out_of(&self, place: &TypedExpr) -> SlotLinks {
-        let TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) = &place.kind else {
-            return SlotMove::STAY.into();
-        };
-        let field = (self.walk.rules().values()).moves_of(TracedPart::FieldOf(&owner.ty, label));
-        field.built().then(&self.links_out_of(owner))
-    }
-
-    fn reads(&self) -> &'w DestructorReads<'w> {
-        &self.walk.rules().types().destructor_reads
+        })
     }
 }

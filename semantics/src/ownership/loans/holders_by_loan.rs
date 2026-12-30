@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use super::loan_id::LoanId;
 use crate::core::BindingId;
 
+#[derive(Default)]
 pub struct HoldersByLoan {
     holders: FxHashMap<LoanId, BTreeSet<BindingId>>,
 }

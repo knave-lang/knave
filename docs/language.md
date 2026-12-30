@@ -39,6 +39,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [type-arguments](language/type-arguments.md) | when a call writes the type argument of a type parameter that only its result names |
 | [growing-types](language/growing-types.md) | generic code whose types grow without end, `L0473` |
 | [closure-kinds](language/closure-kinds.md) | whether a closure is `Fn`, `FnMut` or `FnOnce`, and the type that a `let` writes for a value that holds one |
+| [shared-functions](language/shared-functions.md) | the `fn` type that a `let` gets when `set!`, `push!` or `assoc` puts a second function into it, and the shapes that get none |
 | [closure-captures](language/closure-captures.md) | what a returned closure moves, copies or borrows |
 | [closure-results](language/closure-results.md) | the form of a `local` closure whose result borrows from its parameters, and the calls it refuses, `L0512` |
 | [closure-parameters](language/closure-parameters.md) | how a function-typed parameter is emitted, and the closures it accepts, `L0509`, `L0511` and `L0512` |
@@ -46,6 +47,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [lifetimes](language/lifetimes.md) | the lifetimes in an emitted signature or type |
 | [borrows-of-locals](language/borrows-of-locals.md) | which returned borrow of a local or a temporary is `L0510` |
 | [loans](language/loans.md) | how long a borrow lasts, and temporaries and `owner` bindings |
+| [replaced-values](language/replaced-values.md) | the loans that a whole `set!` ends, and the ones that an old value or an operand keeps |
 | [loans-beneath-references](language/loans-beneath-references.md) | which loans a borrow keeps from behind its reference, and what a reference to a reference lends |
 | [lost-borrows](language/lost-borrows.md) | what a value lends after a call or a store that hides which borrow it takes, and the loans of a replaced field |
 | [moves-and-updates](language/moves-and-updates.md) | moves, field reads, `set!`, `assoc` and `update` |

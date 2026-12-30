@@ -1,3 +1,5 @@
+use std::ops::ControlFlow;
+
 use super::drop_place::DropPlace;
 use super::drop_search::DropSearch;
 use super::dropped_loans::DroppedLoans;
@@ -29,7 +31,11 @@ impl<'b> LaterUses<'b> {
     }
 
     pub fn first_use_after(&self, point: PointId, value: BindingId) -> Option<Span> {
-        self.graph.first_use_after(point, value)
+        let after = self.graph.facts(point).successors();
+        (self.graph).first_met_from(after, |point| match self.graph.facts(point).use_of(value) {
+            Some(span) => ControlFlow::Break(Some(span)),
+            None => ControlFlow::Continue(()),
+        })
     }
 
     pub fn first_drop_from(&self, point: PointId, value: BindingId) -> Option<DropPlace> {

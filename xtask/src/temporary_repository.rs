@@ -63,6 +63,11 @@ impl TemporaryRepository {
         self.git(&[&Self::AUTHOR[..], &["commit", "--quiet", "-m", message]].concat());
     }
 
+    pub fn merge(&self, branch: &str) {
+        let merge = ["merge", "--quiet", "--no-ff", "--no-edit", branch];
+        self.git(&[&Self::AUTHOR[..], &merge].concat());
+    }
+
     pub fn git(&self, arguments: &[&str]) {
         let status = Command::new("git")
             .args(arguments)

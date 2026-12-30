@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::defined_local::{DefinedLocal, DefinitionKind};
+use super::defined_local::DefinedLocal;
+use super::definition_kind::DefinitionKind;
 use super::owned_locals::OwnedLocals;
 use super::owned_types::OwnedTypes;
 use super::recorded_definitions::RecordedDefinitions;

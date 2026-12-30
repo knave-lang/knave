@@ -1,16 +1,11 @@
 use super::held_value::HeldValue;
+use super::locals::UseKind;
 use crate::source::Span;
 
 pub struct ValueUse {
     pub value: HeldValue,
     pub span: Span,
     pub kind: UseKind,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum UseKind {
-    Read,
-    Received,
 }
 
 impl ValueUse {

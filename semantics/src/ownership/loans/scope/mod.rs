@@ -1,4 +1,5 @@
 mod fact_row;
+mod fact_transfer;
 mod forward_facts;
 mod lasting_loans;
 mod lenders_out_of_sight;

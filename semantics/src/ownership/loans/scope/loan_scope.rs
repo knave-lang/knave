@@ -3,7 +3,8 @@ use std::collections::BTreeMap;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::fact_row::FactRow;
-use super::forward_facts::{FactTransfer, ForwardFacts};
+use super::fact_transfer::FactTransfer;
+use super::forward_facts::ForwardFacts;
 use super::live_ranges::LiveRanges;
 use crate::core::BindingId;
 use crate::ownership::loans::body_record::BodyRecord;
@@ -11,10 +12,9 @@ use crate::ownership::loans::held_value::HeldValue;
 use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::loan_id::LoanId;
 use crate::ownership::loans::loan_table::LoanTable;
-use crate::ownership::loans::locals::RecordedDefinitions;
+use crate::ownership::loans::locals::{RecordedDefinitions, UseKind};
 use crate::ownership::loans::point_graph::PointGraph;
 use crate::ownership::loans::point_id::PointId;
-use crate::ownership::loans::value_use::UseKind;
 
 #[derive(Default)]
 pub struct LoanScope {

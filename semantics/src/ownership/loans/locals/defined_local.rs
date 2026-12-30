@@ -1,3 +1,4 @@
+use super::definition_kind::DefinitionKind;
 use crate::core::BindingId;
 use crate::types::{Type, TypedBinder};
 
@@ -6,12 +7,6 @@ pub struct DefinedLocal<'w> {
     pub binding: BindingId,
     pub ty: &'w Type,
     pub kind: DefinitionKind,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum DefinitionKind {
-    Bound,
-    Replaced,
 }
 
 impl<'w> From<&'w TypedBinder> for DefinedLocal<'w> {

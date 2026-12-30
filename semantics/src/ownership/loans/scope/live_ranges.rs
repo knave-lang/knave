@@ -1,10 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
-use crate::ownership::loans::locals::RecordedDefinitions;
+use crate::ownership::loans::locals::{RecordedDefinitions, UseKind};
 use crate::ownership::loans::point_graph::PointGraph;
 use crate::ownership::loans::point_id::PointId;
-use crate::ownership::loans::value_use::UseKind;
 
 pub struct LiveRanges<'g> {
     graph: &'g PointGraph,

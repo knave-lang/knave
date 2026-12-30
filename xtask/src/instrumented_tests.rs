@@ -103,10 +103,16 @@ impl<'a> InstrumentedTests<'a> {
     ) -> Result<Vec<Result<TestTimings, TaskFailure>>, TaskFailure> {
         let integration_tests = CargoWorkspace::read(self.root)?.integration_test_names();
         self.forget_previous_runs()?;
-        Ok(shards
-            .iter()
-            .map(|shard| self.run_shard(*shard, &integration_tests))
-            .collect())
+        Ok(Self::run_each(shards, |shard| {
+            self.run_shard(shard, &integration_tests)
+        }))
+    }
+
+    fn run_each<Measured>(
+        shards: &[TestShard],
+        run: impl FnMut(TestShard) -> Result<Measured, TaskFailure>,
+    ) -> Vec<Result<Measured, TaskFailure>> {
+        shards.iter().copied().map(run).collect()
     }
 
     fn run_shard(
@@ -216,6 +222,7 @@ mod tests {
     use super::InstrumentedTests;
     use crate::failure::TaskFailure;
     use crate::test_selection::TestRun;
+    use crate::test_shard::TestShard;
 
     struct ShardCheckout {
         root: PathBuf,
@@ -342,6 +349,20 @@ mod tests {
         let tests = InstrumentedTests::new(Path::new("/nonexistent/workspace"));
         let report = tests.run_selected(&[]).expect("nothing runs");
         assert_eq!(report.total().percent(), 0.0);
+    }
+
+    #[test]
+    fn a_failed_shard_stops_no_later_shard() {
+        let results =
+            InstrumentedTests::run_each(
+                &[TestShard::Expand, TestShard::Emit],
+                |shard| match shard {
+                    TestShard::Expand => Err(TaskFailure::new("a test failed".to_string())),
+                    later => Ok(later.report_file()),
+                },
+            );
+        let reports: Vec<_> = results.into_iter().map(Result::ok).collect();
+        assert_eq!(reports, [None, Some("emit.info".to_string())]);
     }
 
     #[test]

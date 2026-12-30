@@ -17,15 +17,18 @@ pub struct CoverageShardsTask {
 impl CoverageShardsTask {
     pub fn run(&self, root: &Path) -> Result<ExitCode, TaskFailure> {
         let results = InstrumentedTests::new(root).run_shards(&self.shards)?;
-        results.iter().for_each(Self::print);
+        print!("{}", Self::summary(&results));
         Ok(Self::verdict(&results))
     }
 
-    fn print(result: &Result<TestTimings, TaskFailure>) {
-        match result {
-            Ok(timings) => print!("{timings}"),
-            Err(failure) => eprintln!("error: {failure}"),
-        }
+    fn summary(results: &[Result<TestTimings, TaskFailure>]) -> String {
+        results
+            .iter()
+            .map(|result| match result {
+                Ok(timings) => timings.to_string(),
+                Err(failure) => format!("error: {failure}\n"),
+            })
+            .collect()
     }
 
     fn verdict(results: &[Result<TestTimings, TaskFailure>]) -> ExitCode {
@@ -52,13 +55,22 @@ mod tests {
             Ok(TestTimings::read(&Output {
                 status: ExitStatus::default(),
                 stdout: Vec::new(),
-                stderr: Vec::new(),
+                stderr: b"    Finished `test` profile in 2m 47s\n".to_vec(),
             }))
         }
 
         fn failed() -> Result<TestTimings, TaskFailure> {
             Err(TaskFailure::new("a test failed".to_string()))
         }
+    }
+
+    #[test]
+    fn the_summary_shows_the_result_of_each_shard_in_order() {
+        let results = [ShardResult::failed(), ShardResult::passed()];
+        assert_eq!(
+            CoverageShardsTask::summary(&results),
+            "error: a test failed\nbuilt the tests in 2m 47s\n"
+        );
     }
 
     #[test]

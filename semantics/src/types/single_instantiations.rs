@@ -36,3 +36,21 @@ impl SingleInstantiations {
         self.undecided.contains(&generic)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::{FxHashMap, FxHashSet};
+
+    use super::SingleInstantiations;
+    use crate::types::{GenericId, Type};
+
+    #[test]
+    fn only_a_type_that_mentions_an_undecided_variable_is_left_undecided() {
+        let [undecided, other] = [0, 1].map(GenericId::new);
+        let instantiations =
+            SingleInstantiations::new(FxHashMap::default(), FxHashSet::from_iter([undecided]));
+        let left = [undecided, other]
+            .map(|generic| instantiations.leave_undecided(&Type::Generic(generic)));
+        assert_eq!(left, [true, false]);
+    }
+}

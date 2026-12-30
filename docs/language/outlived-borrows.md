@@ -113,6 +113,8 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow of a value built only from literals that a closure bound by a `local` gives to another `local`, as in `(local kept (id-in (->held :id 1)))`, when the block does not give `kept` to the code around it
 - a borrow stored through a `local` that holds a `mut` borrow
 - a borrow of a temporary or of another `local`, when a template that binds its arguments takes the borrow and gives its result to a closure bound by a `local`, as in `(g (longer (as-str (str "Zoe")) "z"))` with `(local g (fn ((s (ref str))) s))`
+- a borrow of a `local` of an inner block, when a `local` holds the borrow and a closure bound by a `local` takes it, as in `(g k)` with `(local k (do (local own (str "Zoe")) (as-str own)))` and the same `g`
+- a borrow that the result of a trait method gives back, as in `(push! seen (naming-of counter (as-str own)))`
 - a borrow of a temporary in a `local` with a written type, when the value calls a template that binds its arguments and whose text ends in a method call without arguments, such as `{1}.trim_start_matches({0}).trim()`, and a block gives that `local` to the code around it
 - a borrow that `collect` puts in the vector it builds
 - a borrow that a struct in a `local` held before a `set!` replaced the struct, which rustc still counts

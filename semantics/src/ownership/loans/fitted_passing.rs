@@ -1,9 +1,11 @@
 use super::argument_passing::{PassedArgument, Passing};
+use super::body_builder::BodyBuilder;
 use super::lender::Lender;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::passing::WrittenBorrow;
 use super::place_holdings::PlaceHoldings;
+use super::point_id::PointId;
 use super::taken_parameter::TakenParameter;
 use crate::ownership::loan_slots::SlotLinks;
 use crate::types::{TypedArgument, TypedExpr};
@@ -45,7 +47,21 @@ impl<'w> FittedPassing<'w> {
     }
 
     pub fn takes_the_place(&self) -> bool {
-        self.lent_at_the_call.is_some() || self.passing.takes_the_place()
+        self.is_lent_at_the_call() || self.passing.takes_the_place()
+    }
+
+    pub fn is_lent_at_the_call(&self) -> bool {
+        self.lent_at_the_call.is_some()
+    }
+
+    pub fn claimed(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> PointId {
+        let lending = (self.lent_at_the_call.as_ref()).and_then(WrittenBorrow::lending);
+        let Some(lending) = lending else {
+            return at;
+        };
+        let claimed = builder.join(&[at]);
+        builder.lender(claimed).access(lending.access());
+        claimed
     }
 
     pub fn pass(&self, held: PlaceHoldings, lender: &mut Lender<'_>) -> PassedHoldings {

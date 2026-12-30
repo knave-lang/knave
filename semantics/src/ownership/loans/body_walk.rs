@@ -1,3 +1,4 @@
+use super::access::Borrowing;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::bound_local::BoundLocal;
@@ -20,6 +21,7 @@ use super::lost_borrows::LostBorrows;
 use super::match_walk::MatchWalk;
 use super::outlived_borrows::OutlivedBorrows;
 use super::passing::WrittenBorrow;
+use super::place_access::PlaceAccess;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
@@ -204,7 +206,8 @@ impl<'w> BodyWalk<'w> {
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
         let read = read.stepped(&mut self.builder);
-        self.builder.lender(read.end).read(place, span);
+        let borrowing = PlaceAccess::new(place, &Borrowing, span);
+        self.builder.lender(read.end).access(borrowing);
         read
     }
 

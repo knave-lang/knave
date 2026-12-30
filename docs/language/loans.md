@@ -84,6 +84,8 @@ A call's `mut` borrow of a place begins after its other arguments are read, so `
 - at a parameter of a Rust template whose written type is not a `mut` reference, as in `(pair (mut v) 1)` or `(vec (mut v))`
 - at a parameter of a trait method that is not its receiver
 
+A written `(mut v)` also conflicts with a later argument that reads another value that holds a loan of `v`, such as `(len r)` after `(local r (vec (ref v)))`, unless the callee is a function and that argument or a later one also reads `v`. To correct `(bump! (mut v) (len r))`, read `r` into a `local` first: `(local n (len r))`, then `(bump! (mut v) n)`.
+
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.
 
 The closure value keeps those loans wherever it goes, through a `local` alias, a branch of an `if` or a value that holds it, such as `(some (fn () base))`, and a call's result keeps them only when it can hold a closure, such as the iterator `filter` returns, `(defn same (f) f)` or `(defn wrap (f) (fn () (f)))`.

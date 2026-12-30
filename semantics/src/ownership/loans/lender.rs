@@ -1,4 +1,4 @@
-use super::access::{Borrowing, Move};
+use super::access::Move;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -36,15 +36,11 @@ impl<'l> Lender<'l> {
         Holdings::from((slot, self.loans.record_captured(lending, self.point)))
     }
 
-    pub fn read(&mut self, place: LoanPlace, span: Span) {
-        self.access(PlaceAccess::new(place, &Borrowing, span));
-    }
-
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
         self.access(PlaceAccess::new(place, &Move, span));
     }
 
-    fn access(&mut self, access: PlaceAccess) {
+    pub fn access(&mut self, access: PlaceAccess) {
         self.graph.access(self.point, access);
     }
 

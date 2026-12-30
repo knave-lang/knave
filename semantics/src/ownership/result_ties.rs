@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::block_calls::DeclaredCallee;
+use super::block_calls::{DeclaredCallee, EmittedOrder};
 use super::call_ties::CallTies;
 use super::kept_by_result::KeptByResult;
 use super::loan_slots::{
@@ -21,6 +21,7 @@ pub struct ResultTies<'p> {
     program: &'p TypedProgram,
     callees: CalleeSignatures<'p>,
     pipelines: Pipelines<'p>,
+    order: EmittedOrder<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
     links_by_parameter: RefCell<FxHashMap<(BindingId, usize), Rc<SlotLinks>>>,
     links_by_template: TemplateLinks,
@@ -57,6 +58,10 @@ impl CallTies for ResultTies<'_> {
             .lends_a_written_mut_at_the_call(position)
     }
 
+    fn emitted_order(&self, call: PassedCall<'_>) -> Vec<usize> {
+        self.order.positions(call)
+    }
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::Arguments(self.opaque_result_captures(callee))
     }
@@ -68,6 +73,7 @@ impl<'p> ResultTies<'p> {
             program,
             callees: CalleeSignatures::new(program),
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
+            order: EmittedOrder::new(program),
             ties_by_function: RefCell::default(),
             links_by_parameter: RefCell::default(),
             links_by_template: TemplateLinks::default(),

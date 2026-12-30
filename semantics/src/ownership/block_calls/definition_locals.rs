@@ -70,3 +70,9 @@ impl<'p> DefinitionLocals<'p> {
         })
     }
 }
+
+impl From<DefinitionLocals<'_>> for FxHashSet<BindingId> {
+    fn from(locals: DefinitionLocals<'_>) -> Self {
+        locals.mutable
+    }
+}

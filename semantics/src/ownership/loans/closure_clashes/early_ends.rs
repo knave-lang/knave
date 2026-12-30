@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use crate::core::PrimitiveType;
 use crate::types::{
     StructDefinition, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, ValuelessTypes,
 };
@@ -70,7 +71,9 @@ impl EarlyEnds<'_> {
 
     fn may_end_at(path: &str) -> bool {
         let segments: Vec<_> = path.trim_matches(':').split("::").collect();
-        let is_known = segments.len() == 1 || Self::KNOWN_CRATES.contains(&segments[0]);
+        let is_known = segments.len() == 1
+            || Self::KNOWN_CRATES.contains(&segments[0])
+            || PrimitiveType::named_in_rust(segments[0]).is_some();
         !is_known || (segments.last()).is_some_and(|name| Self::ENDING_NAMES.contains(name))
     }
 }

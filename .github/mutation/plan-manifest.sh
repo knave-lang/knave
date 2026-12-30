@@ -5,6 +5,7 @@ readonly MANIFEST_FILE=$RUNNER_TEMP/manifest.json
 readonly COMMIT_PATTERN='^[0-9a-f]{40}$'
 readonly WHOLE_SECONDS_PATTERN='^[1-9][0-9]*$'
 readonly AGENT_JOB_SLOTS=10
+readonly MOST_MUTANTS=20
 
 main() {
   require_inputs
@@ -12,6 +13,7 @@ main() {
   require_commit_of_pull_request
   decode_manifest
   require_complete_entries
+  require_mutants_within_limit
   write_mutants
   echo "shards=$(shard_list)" >> "$GITHUB_OUTPUT"
   echo "slots=$(slot_of_each_shard)" >> "$GITHUB_OUTPUT"
@@ -62,6 +64,13 @@ require_complete_entries() {
   incomplete=$(jq -r --from-file <(incomplete_entries_program) "$MANIFEST_FILE")
   [[ -z $incomplete ]] || fail "These manifest entries break the manifest format in docs/pull-requests.md: $incomplete"
   [[ $(jq length "$MANIFEST_FILE") != 0 ]] || fail "The manifest holds no mutant."
+}
+
+require_mutants_within_limit() {
+  local count
+  count=$(jq length "$MANIFEST_FILE")
+  ((count <= MOST_MUTANTS)) ||
+    fail "The manifest holds $count mutants, but a pull request has at most $MOST_MUTANTS. Pick them as the Mutants section of docs/pull-requests.md says."
 }
 
 incomplete_entries_program() {

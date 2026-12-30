@@ -133,7 +133,7 @@ The exceptions are:
 - That workflow does not replace the revert: a test that pins existing behavior passes on the merge base, and the workflow skips unit tests.
 - A test MUST reach every condition and match arm that a change adds.
 - Before you merge, test the pull request's mutants on GitHub's runners:
-  1. Write a manifest with one mutant per new condition, negated, and one per new match arm, emptied.
+  1. Write a manifest with one mutant per new condition, negated, and one per new match arm, emptied. A pull request has at most 20 mutants, counted over all its runs. If it adds more than 20 new conditions and match arms, pick 20 as the Mutants section of `docs/pull-requests.md` says.
   2. When the Mutants section of `docs/pull-requests.md` says to, dispatch and watch the run.
   3. Act on each verdict, per that section's verdict table. The run fails on a `missed`, `unapplied` or `invalid` verdict. For each `missed` mutant, add a test that fails on it, or show that the mutant does not change behavior.
 - A slow input is an input that runs longer than one second in a debug build.

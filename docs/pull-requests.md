@@ -485,6 +485,21 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **Run the hand-written mutants of a pull request with the `Pull request mutants` workflow.** The workflow tests each mutant on GitHub's runners and reports a verdict for each.
 
+### Which mutants to write
+
+**If the pull request adds more than 20 new conditions and match arms, pick 20 in this order:**
+
+1. those that decide whether the compiler accepts or refuses a program
+2. those that decide what Rust the compiler emits
+3. those that decide what a diagnostic says
+4. every other one
+
+**Within one group of that order, take one from each function before you take a second from any function.**
+
+**After the first run, NEVER swap a mutant that you picked for another.** If a fix adds conditions or match arms, add their mutants in the same order until the pull request has 20. Write no mutant for the others. Test each of the others as the Tests section of `AGENTS.md` says.
+
+**A mutant counts once, even if you rewrite it or dispatch it again.** If a fix deletes the condition or the match arm of a mutant, that mutant needs no further verdict. Leave it out of later manifests. It still counts toward the 20.
+
 ### When to test the mutants
 
 **Dispatch the pull request's whole manifest once, on the head that is otherwise ready to merge.** A head is otherwise ready to merge when all of these conditions hold:
@@ -566,6 +581,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 - `test-seconds` is less than 1.
 - The manifest is not a gzip compressed, base64 encoded JSON array.
 - The manifest is empty, or an entry breaks the manifest format.
+- The manifest holds more than 20 mutants.
 
 **If GitHub cancelled the run or a shard, follow the Agent job slots section.**
 

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+case "$*" in
+  *"/commits?per_page=100"*) echo "$COMMIT" ;;
+  *) echo '{"head": {"ref": "topic", "repo": {"full_name": "a/b"}}, "base": {"repo": {"full_name": "a/b"}}}' ;;
+esac

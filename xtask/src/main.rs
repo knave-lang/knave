@@ -34,6 +34,8 @@ mod limit_guard;
 mod loosened_limit;
 mod outlook;
 mod parsed_source;
+#[cfg(test)]
+mod planned_mutants;
 mod prepush;
 mod production_lines;
 mod production_sources;

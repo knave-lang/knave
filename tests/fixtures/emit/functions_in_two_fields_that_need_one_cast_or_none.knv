@@ -19,6 +19,8 @@
   (rust "Vec::<fn() -> i64>::new()"
     (fn () (vec (fn () int)))))
 
+(def six (rust "3 + 3" (fn () int)))
+
 (defrule seven-and-eight
   (() (->duo seven eight)))
 
@@ -64,6 +66,11 @@
     ((crew :lead lead :others others)
      (println (lead) (len others)))))
 
+(defn template-before-an-array ()
+  (match (->crew six (vec seven eight))
+    ((crew :lead lead :others others)
+     (println (lead) (len others)))))
+
 (defn beside-an-unknown-function ()
   (let (local seven)
     (match (->crew (fn () 1)
@@ -83,4 +90,5 @@
   (typed-by-the-first)
   (written-by-a-macro)
   (literal)
+  (template-before-an-array)
   (beside-an-unknown-function))

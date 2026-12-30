@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use super::borrowed_functions::BorrowedFunctions;
 use super::call_form::CallForm;
 use super::conflicting_arguments::ConflictingArguments;
+use super::mutable_bindings::MutableBindings;
 use super::mutable_locals::MutableLocals;
 use super::reused_locals::ReusedLocals;
 use super::trait_method_callee::TraitMethodCallee;
@@ -42,13 +43,12 @@ impl<'p> DefinitionLocals<'p> {
         }
     }
 
-    pub fn is_mutable(&self, local: BindingId) -> bool {
-        self.mutable.contains(&local)
+    pub fn mutable_bindings(&self) -> MutableBindings<'_> {
+        MutableBindings::new(&self.mutable)
     }
 
     pub fn changes_in_place(&self, param: &TypedBinder) -> bool {
-        self.is_mutable(param.binding)
-            && !param.ty.is_reference()
+        self.mutable_bindings().hold_the_value_of(param)
             && (self.borrowed_functions())
                 .parameter_borrow(param.binding)
                 .is_none()

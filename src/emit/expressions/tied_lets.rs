@@ -11,7 +11,8 @@ impl TiedLetWriter for ExpressionEmitter<'_> {
     fn annotated_binding(&mut self, binder: &TypedBinder) -> String {
         let name = self.bind_name(binder);
         let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
-        let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
+        let bindings = self.definition_locals.mutable_bindings();
+        let mutability = Self::mutability(bindings.contain(binder.binding));
         format!("{mutability}{name}{annotation}")
     }
 

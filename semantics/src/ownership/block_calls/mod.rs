@@ -2,6 +2,7 @@ mod borrowed_functions;
 mod call_form;
 mod conflicting_arguments;
 mod definition_locals;
+mod mutable_bindings;
 mod mutable_locals;
 mod reused_locals;
 mod tail_loop;

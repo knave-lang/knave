@@ -725,11 +725,9 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn pattern_binding(&mut self, binder: &TypedBinder) -> String {
         let name = self.bind_name(binder);
-        if self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
-            format!("mut {name}")
-        } else {
-            name
-        }
+        let bindings = self.definition_locals.mutable_bindings();
+        let mutability = Self::mutability(bindings.hold_the_value_of(binder));
+        format!("{mutability}{name}")
     }
 
     fn boxed_shape(&mut self, pattern: &TypedPattern, place: PatternPlace<'_>) -> PatternShape {
@@ -750,15 +748,12 @@ impl<'a> ExpressionEmitter<'a> {
         }
         let name = self.bind_name(binder);
         let expression = place.hidden(&name).unboxed();
-        let peeled =
-            match self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
-                true => format!("mut {name}"),
-                false => name.clone(),
-            };
+        let bindings = self.definition_locals.mutable_bindings();
+        let mutability = Self::mutability(bindings.hold_the_value_of(binder));
         PatternShape {
             prologue: vec![Prologue::Peel {
                 binding: binder.binding,
-                statement: format!("let {peeled} = {expression};"),
+                statement: format!("let {mutability}{name} = {expression};"),
                 expression,
             }],
             ..PatternShape::bound(Code::atom(name))

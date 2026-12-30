@@ -47,4 +47,6 @@
     ((mix :one one :two two) (println (one) ((first two)))))
   (match (->table (row/full seven eight) seven)
     ((table :top _ :last last) (println (last))))
+  (match (->table row/empty eight)
+    ((table :top _ :last last) (println (last))))
   (call (unwrap (some (->duo seven eight)))))

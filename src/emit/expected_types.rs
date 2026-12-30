@@ -61,3 +61,229 @@ impl<'a> ExpectedTypes<'a> {
         self.slice_coercions.as_ref()?.template(template, call)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ExpectedTypes;
+    use crate::core::Literal;
+    use crate::emit::generic_callees::GenericCallees;
+    use crate::emit::test_program::TestProgram;
+    use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+
+    struct TraitRowsFixture {
+        program: TestProgram,
+    }
+
+    impl TraitRowsFixture {
+        const SOURCE: &str = r#"
+            (deftrait grows (rust "Grows")
+              (where () (with i32 int))
+              (where () (with i32 u8)))
+            (deftrait moves (rust "Moves")
+              (where () (with int int))
+              (where () (with int u8)))
+            (deftrait packs (rust "Packs")
+              (where (a) (with (option a) u8)))
+            (deftrait lifts (rust "Lifts")
+              (where () (with string u8))
+              (where () (with int int)))
+            (deftrait chains (rust "Chains")
+              (where () (with i32 int))
+              (where () (with int u8))
+              (where () (with u8 i32)))
+            (deftrait links (rust "Links")
+              (where () (with i32 int))
+              (where () (with int int))
+              (where () (with u8 int)))
+            (deftrait holds (rust "Holds")
+              (where () (with int (option int))))
+            (deftrait shrinks (rust "Shrinks")
+              (where () (with i32 int)))
+
+            (type grown? (where ((a (grows step)) step) (fn (a step) bool)))
+            (defn grown? (size step) true)
+            (type moved? (where ((a (moves step)) step) (fn (a step) bool)))
+            (defn moved? (size step) true)
+            (type packed? (where ((a (packs step)) step) (fn (a step) bool)))
+            (defn packed? (size step) true)
+            (type lifted? (where ((a (lifts step)) step) (fn ((ref a) step) bool)))
+            (defn lifted? (size step) true)
+            (type chained?
+              (where ((b (chains c)) (a (chains b)) c) (fn (a b c) bool)))
+            (defn chained? (first second third) true)
+            (def held?
+              (rust "{0}.held({1})"
+                (where ((a (holds (option b))) b) (fn (a (option b)) bool))))
+            (def grown-by
+              (rust "{0}.grown_by({1})"
+                (where ((a (grows step)) step) (fn (a step) bool))))
+            (type bounded? (where ((a (grows int))) (fn (a) bool)))
+            (defn bounded? (size) (grown-by size 3))
+
+            (type both (where (a) (fn (a a) (vec a))))
+            (defn both (first second) (vec first second))
+            (type packed (where ((a (packs step)) step) (fn (a step) a)))
+            (defn packed (size step) size)
+            (type linked
+              (where ((b (links c)) (a (links b)) c)
+                (fn (a (option b) (option c)) (option b))))
+            (defn linked (first second third) second)
+            (def held
+              (rust "{0}.held({1})"
+                (where ((a (holds (option b))) b)
+                  (fn (a (option b)) (option b)))))
+            (def shrunk
+              (rust "{0}.shrunk()"
+                (where ((a (shrinks step)) step) (fn (a) (option step)))))
+            (def widened
+              (rust "{0}.widened()"
+                (where ((a (grows step)) step) (fn (a) (option step)))))
+            (type raised (where ((a number)) (fn ((option a)) a)))
+            (defn raised (total) (+ (unwrap-or total 2) 1))
+
+            (defn beside-two-rows () (grown? (the i32 2) 3))
+            (defn beside-rows-of-unequal-numbers () (moved? (len "fig") 3))
+            (defn beside-a-row-with-a-type-parameter ()
+              (packed? (some 3) (the u8 4)))
+            (defn beside-one-row-of-a-number () (lifted? (ref 3) 4))
+            (defn beside-a-chain-of-rows () (chained? (the i32 2) 3 (the u8 4)))
+            (defn beside-a-row-of-a-nested-type () (held? 3 (some 4)))
+            (defn beside-an-untyped-method ()
+              (the bool ((rust "{0}.matches({1})" _) (pair 1 2) (len "fig"))))
+
+            (defn result-of-a-row-with-a-type-parameter (ready)
+              (len (both none (packed (if ready none (some 3)) (the u8 4)))))
+            (defn result-of-a-chain-of-rows (ready)
+              (len (both none
+                         (linked (the i32 2)
+                                 (if ready (some 3) none)
+                                 (if ready (some 4) none)))))
+            (defn result-of-a-row-of-a-nested-type (ready)
+              (len (both none (held (len "fig") (if ready (some 4) none)))))
+            (defn result-of-an-unnamed-template (ready)
+              (len (both none
+                         ((rust "{0}.held({1})"
+                            (where ((a (holds (option b))) b)
+                              (fn (a (option b)) (option b))))
+                          (len "fig")
+                          (if ready (some 4) none)))))
+            (defn type-argument-that-a-row-fixes ()
+              (println (+ (the int 1) (raised (shrunk (the i32 2))))))
+            (defn type-argument-that-two-rows-leave-open ()
+              (println (+ (the int 1) (raised (widened (the i32 2))))))
+
+            (defn main ()
+              (println (beside-two-rows))
+              (println (beside-rows-of-unequal-numbers))
+              (println (beside-a-row-with-a-type-parameter))
+              (println (beside-one-row-of-a-number))
+              (println (beside-a-chain-of-rows))
+              (println (beside-a-row-of-a-nested-type))
+              (println (beside-an-untyped-method))
+              (println (bounded? (the i32 2)))
+              (println (result-of-a-row-with-a-type-parameter true))
+              (println (result-of-a-chain-of-rows true))
+              (println (result-of-a-row-of-a-nested-type true))
+              (println (result-of-an-unnamed-template true))
+              (type-argument-that-a-row-fixes)
+              (type-argument-that-two-rows-leave-open))"#;
+
+        fn new() -> Self {
+            Self {
+                program: TestProgram::new(Self::SOURCE),
+            }
+        }
+
+        fn suffixed_literals(&self, function: &str) -> Vec<&str> {
+            let item = self.program.definition_value(function);
+            self.expected_types(item, |expected| {
+                (Self::expressions(item).into_iter())
+                    .filter(|expr| {
+                        Self::is_a_number(expr) && expected.literal_suffixes.contain(expr)
+                    })
+                    .map(|literal| self.program.text(literal))
+                    .collect()
+            })
+        }
+
+        fn writes_a_type_argument(&self, function: &str) -> bool {
+            let item = self.program.definition_value(function);
+            self.expected_types(item, |expected| {
+                (Self::expressions(item).into_iter())
+                    .any(|expr| expected.open_instantiation(expr.span).is_some())
+            })
+        }
+
+        fn expected_types<T>(&self, item: &TypedExpr, read: impl FnOnce(&ExpectedTypes) -> T) -> T {
+            let plan = self.program.plan();
+            let program = self.program.program();
+            let callees = GenericCallees::new(program, &plan);
+            read(&ExpectedTypes::of(program, &callees, item))
+        }
+
+        fn is_a_number(expr: &TypedExpr) -> bool {
+            matches!(
+                &expr.kind,
+                TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(_)))
+            )
+        }
+
+        fn expressions(expr: &TypedExpr) -> Vec<&TypedExpr> {
+            let within = expr.children().into_iter().flat_map(Self::expressions);
+            std::iter::once(expr).chain(within).collect()
+        }
+    }
+
+    #[test]
+    fn a_literal_takes_a_suffix_where_no_single_row_types_it() {
+        let rows = TraitRowsFixture::new();
+        assert_eq!(rows.suffixed_literals("beside-two-rows"), ["3"]);
+        assert_eq!(
+            rows.suffixed_literals("beside-rows-of-unequal-numbers"),
+            ["3"]
+        );
+        assert_eq!(
+            rows.suffixed_literals("beside-a-row-with-a-type-parameter"),
+            ["3"]
+        );
+        assert_eq!(
+            rows.suffixed_literals("beside-an-untyped-method"),
+            ["1", "2"]
+        );
+    }
+
+    #[test]
+    fn a_literal_that_a_row_types_takes_no_suffix() {
+        let rows = TraitRowsFixture::new();
+        assert_eq!(rows.suffixed_literals("beside-one-row-of-a-number"), ["3"]);
+        assert_eq!(rows.suffixed_literals("beside-a-chain-of-rows"), ["4"]);
+        assert_eq!(
+            rows.suffixed_literals("beside-a-row-of-a-nested-type"),
+            ["4"]
+        );
+        assert!(rows.suffixed_literals("bounded?").is_empty());
+    }
+
+    #[test]
+    fn a_row_types_a_literal_in_the_result_of_its_call() {
+        let rows = TraitRowsFixture::new();
+        assert_eq!(
+            rows.suffixed_literals("result-of-a-row-with-a-type-parameter"),
+            ["3"]
+        );
+        for typed_by_a_row in [
+            "result-of-a-chain-of-rows",
+            "result-of-a-row-of-a-nested-type",
+            "result-of-an-unnamed-template",
+        ] {
+            assert!(rows.suffixed_literals(typed_by_a_row).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_row_types_the_argument_of_a_generic_function() {
+        let rows = TraitRowsFixture::new();
+        assert!(rows.writes_a_type_argument("type-argument-that-two-rows-leave-open"));
+        assert!(!rows.writes_a_type_argument("type-argument-that-a-row-fixes"));
+    }
+}

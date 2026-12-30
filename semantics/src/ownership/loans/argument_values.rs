@@ -3,7 +3,7 @@ use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
 use super::passed_holdings::PassedHoldings;
-use super::pending::PointRange;
+use super::pending::PendingPoints;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
@@ -58,7 +58,7 @@ impl<'w> ArgumentValues<'w> {
         (self.passings.iter().zip(operands))
             .map(|(passing, operand)| {
                 let passed = passing.pass(operand.held, &mut builder.lender(point));
-                let pending = PointRange::new(operand.end, point);
+                let pending = PendingPoints::until_the_call(operand.end, point);
                 let span = passing.argument().value.span;
                 Self::receive(&passed.received(), pending, (builder, span));
                 passed
@@ -68,13 +68,13 @@ impl<'w> ArgumentValues<'w> {
 
     fn receive(
         received: &Holdings,
-        pending: PointRange,
+        pending: PendingPoints,
         (builder, span): (&mut BodyBuilder<'_>, Span),
     ) {
         if received.is_empty() {
             return;
         }
-        (builder.lender(pending.last())).receive(received, span);
+        (builder.lender(pending.of_values().last())).receive(received, span);
         (builder.locals().pending()).hold(received, pending);
     }
 }

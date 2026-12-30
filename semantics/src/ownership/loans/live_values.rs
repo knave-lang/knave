@@ -62,7 +62,7 @@ mod tests {
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
-    use crate::ownership::loans::pending::{PendingOperands, PointRange};
+    use crate::ownership::loans::pending::{PendingOperands, PendingPoints};
     use crate::ownership::loans::point_id::PointId;
     use crate::ownership::loans::scope::LiveRanges;
     use crate::ownership::loans::value_use::ValueUse;
@@ -166,7 +166,7 @@ mod tests {
         let later_operand = fixture.joined(&[joined]);
         let call = fixture.joined(&[later_operand]);
         fixture.received_at(call);
-        let pending = PointRange::new(joined, call);
+        let pending = PendingPoints::until_the_call(joined, call);
         (fixture.pending).hold(&Holdings::from(HeldValue::of(VALUE)), pending);
         let live = fixture.live();
         assert!(live.holds_before(read, VALUE));

@@ -1,4 +1,5 @@
 use super::pending_loans::PendingLoans;
+use super::pending_points::PendingPoints;
 use super::point_range::PointRange;
 use crate::ownership::loans::held_value::HeldValue;
 use crate::ownership::loans::holdings::Holdings;
@@ -24,13 +25,13 @@ impl PendingOperands {
             .extend(held.known().values().map(|value| (value, carried)));
     }
 
-    pub fn hold(&mut self, held: &Holdings, pending: PointRange) {
+    pub fn hold(&mut self, held: &Holdings, pending: PendingPoints) {
+        let of_values = pending.of_values();
         self.values
-            .extend(held.known().values().map(|value| (value, pending)));
-        let after_the_operand = pending.after_its_first_point();
-        if !after_the_operand.is_one_point() {
+            .extend(held.known().values().map(|value| (value, of_values)));
+        if let Some(of_loans) = pending.of_loans() {
             for (_, loan) in held.loans() {
-                self.loans.hold(loan, after_the_operand);
+                self.loans.hold(loan, of_loans);
             }
         }
     }
@@ -51,7 +52,7 @@ mod tests {
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::loan_id::LoanId;
-    use crate::ownership::loans::pending::PointRange;
+    use crate::ownership::loans::pending::{PendingPoints, PointRange};
     use crate::ownership::loans::point_id::PointId;
 
     const LOAN: LoanId = LoanId::Lent(0);
@@ -59,8 +60,8 @@ mod tests {
     struct PendingFixture;
 
     impl PendingFixture {
-        fn pending() -> PointRange {
-            PointRange::new(PointId::new(1), PointId::new(3))
+        fn pending() -> PendingPoints {
+            PendingPoints::until_the_call(PointId::new(1), PointId::new(3))
         }
 
         fn points_that_hold(operands: &PendingOperands) -> Vec<PointId> {
@@ -99,7 +100,7 @@ mod tests {
     #[test]
     fn a_loan_of_the_last_operand_is_not_pending() {
         let mut operands = PendingOperands::default();
-        let last = PointRange::new(PointId::new(2), PointId::new(3));
+        let last = PendingPoints::until_the_call(PointId::new(2), PointId::new(3));
         operands.hold(&Holdings::from(LOAN), last);
         assert!(operands.loans().outside_replacements().is_empty());
     }
@@ -108,7 +109,7 @@ mod tests {
     fn a_carried_value_is_in_transit_and_not_pending() {
         let value = HeldValue::of(BindingId::from_index(1));
         let mut operands = PendingOperands::default();
-        operands.carry(&Holdings::from(value), PendingFixture::pending());
+        operands.carry(&Holdings::from(value), PointRange::at(PointId::ENTRY));
         assert!(operands.values().is_empty());
         assert_eq!(operands.values_in_transit().count(), 1);
     }

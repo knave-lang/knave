@@ -2,7 +2,7 @@ use super::body_builder::BodyBuilder;
 use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::loan_place::LoanPlace;
-use super::pending::PointRange;
+use super::pending::PendingPoints;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::types::{TypedBlock, TypedExpr};
@@ -18,7 +18,7 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
 
     fn expr_beside(&mut self, held: &Holdings, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr(expr, at);
-        let pending = PointRange::new(at, walked.end).after_its_first_point();
+        let pending = PendingPoints::through_a_later_part(at, walked.end);
         self.builder().locals().pending().hold(held, pending);
         walked
     }

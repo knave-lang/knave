@@ -215,7 +215,7 @@ mod tests {
     use crate::ownership::loans::loan_place::LoanPlace;
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::locals::{DefinedLocal, DefinitionKind, RecordedDefinitions};
-    use crate::ownership::loans::pending::{PendingOperands, PointRange};
+    use crate::ownership::loans::pending::{PendingOperands, PendingPoints, PointRange};
     use crate::ownership::loans::point_id::PointId;
     use crate::ownership::loans::scope::LiveRanges;
     use crate::ownership::loans::value_regions::ValueRegions;
@@ -378,7 +378,7 @@ mod tests {
         let call = fixture.joined(&[changed]);
         let after_call = fixture.joined(&[call]);
         let past_the_call = fixture.joined(&[after_call]);
-        let pending = PointRange::new(operand, call);
+        let pending = PendingPoints::until_the_call(operand, call);
         (fixture.pending).hold(&Holdings::from(HeldValue::of(VALUE)), pending);
         let scope = fixture.scope();
         assert!(scope.includes(LOAN, changed));

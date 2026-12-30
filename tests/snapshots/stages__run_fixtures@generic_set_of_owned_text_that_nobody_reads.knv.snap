@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_of_owned_text_that_nobody_reads.knv
+---
+replaced
+b
+2

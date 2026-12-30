@@ -3,9 +3,9 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::function_types::FunctionTypes;
-use super::open_functions::OpenFunction;
 use super::type_arguments::TypeArguments;
 use super::types::RustTypes;
+use super::untyped::OpenFunction;
 use crate::types::GenericId;
 
 pub(super) struct OpenInstantiation {

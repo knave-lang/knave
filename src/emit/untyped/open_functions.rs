@@ -2,27 +2,27 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::plan::EmitPlan;
-use super::runtime_supertraits::RuntimeSupertraits;
 use crate::core::{BindingId, NumberTrait};
+use crate::emit::plan::EmitPlan;
+use crate::emit::runtime_supertraits::RuntimeSupertraits;
 use crate::types::{
     GenericId, GenericParam, Scheme, SchemeBindings, TraitTable, Type, TypedArgument, TypedExpr,
     TypedExprKind, TypedProgram,
 };
 
 #[derive(Default)]
-pub(super) struct OpenFunctions {
+pub(in crate::emit) struct OpenFunctions {
     functions: FxHashMap<BindingId, Rc<OpenFunction>>,
 }
 
-pub(super) struct OpenFunction {
+pub(in crate::emit) struct OpenFunction {
     scheme: Scheme,
     in_result_only: FxHashSet<GenericId>,
     in_larger_arguments: FxHashSet<GenericId>,
 }
 
 impl OpenFunctions {
-    pub(super) fn of(program: &TypedProgram, plan: &EmitPlan) -> Self {
+    pub(in crate::emit) fn of(program: &TypedProgram, plan: &EmitPlan) -> Self {
         let functions = plan
             .reached()
             .iter()
@@ -34,11 +34,11 @@ impl OpenFunctions {
         Self { functions }
     }
 
-    pub(super) fn get(&self, function: BindingId) -> Option<&Rc<OpenFunction>> {
+    pub(in crate::emit) fn get(&self, function: BindingId) -> Option<&Rc<OpenFunction>> {
         self.functions.get(&function)
     }
 
-    pub(super) fn is_empty(&self) -> bool {
+    pub(in crate::emit) fn is_empty(&self) -> bool {
         self.functions.is_empty()
     }
 }
@@ -92,7 +92,7 @@ impl OpenFunction {
         RuntimeSupertraits::cover(NumberTrait::PATH, &paths)
     }
 
-    pub(super) fn open_beside_a_stated_result(
+    pub(in crate::emit) fn open_beside_a_stated_result(
         &self,
         arguments: &[TypedArgument],
         is_untyped: impl Fn(&TypedExpr) -> bool,
@@ -102,7 +102,7 @@ impl OpenFunction {
         open
     }
 
-    pub(super) fn open_beside_an_open_result(
+    pub(in crate::emit) fn open_beside_an_open_result(
         &self,
         arguments: &[TypedArgument],
         is_untyped: impl Fn(&TypedExpr) -> bool,
@@ -134,7 +134,7 @@ impl OpenFunction {
         matches!(&self.scheme.body, Type::Function(_, _, result) if result.mentions(id))
     }
 
-    pub(super) fn scheme(&self) -> &Scheme {
+    pub(in crate::emit) fn scheme(&self) -> &Scheme {
         &self.scheme
     }
 
@@ -165,13 +165,13 @@ impl OpenFunction {
             .collect()
     }
 
-    pub(super) fn hold_a_function(&self, instantiated: &Type) -> bool {
+    pub(in crate::emit) fn hold_a_function(&self, instantiated: &Type) -> bool {
         let bindings = SchemeBindings::new(&self.scheme).by_generic(instantiated);
         (self.in_result_only.iter())
             .any(|parameter| bindings.get(parameter).is_some_and(Type::holds_function))
     }
 
-    pub(super) fn are_the_whole_result(&self) -> bool {
+    pub(in crate::emit) fn are_the_whole_result(&self) -> bool {
         matches!(&self.scheme.body, Type::Function(_, _, result) if matches!(**result, Type::Generic(_)))
     }
 }

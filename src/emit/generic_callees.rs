@@ -3,8 +3,8 @@ use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use super::generic_positions::GenericPositions;
-use super::open_functions::OpenFunctions;
 use super::plan::EmitPlan;
+use super::untyped::OpenFunctions;
 use crate::core::BindingId;
 use crate::types::TypedProgram;
 

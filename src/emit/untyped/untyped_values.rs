@@ -1,19 +1,19 @@
-use super::plan::EmitPlan;
 use crate::core::TypeExprKind;
+use crate::emit::plan::EmitPlan;
 use crate::types::{
     TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
 };
 
-pub(super) struct UntypedValues<'a> {
+pub(in crate::emit) struct UntypedValues<'a> {
     plan: &'a EmitPlan<'a>,
 }
 
 impl<'a> UntypedValues<'a> {
-    pub(super) fn new(plan: &'a EmitPlan<'a>) -> Self {
+    pub(in crate::emit) fn new(plan: &'a EmitPlan<'a>) -> Self {
         Self { plan }
     }
 
-    pub(super) fn include(&self, value: &TypedExpr) -> bool {
+    pub(in crate::emit) fn include(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Variant(_, payloads, _) => self.include_each(payloads.iter()),
             TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {

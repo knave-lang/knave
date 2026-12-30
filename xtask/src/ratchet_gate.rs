@@ -151,7 +151,7 @@ mod tests {
 
     impl Branch {
         const BASE: &str = "base";
-        const HEAD: &str = "head";
+        const PULL_REQUEST: &str = "pull-request";
         const FIRST_PARENT: &str = "HEAD^1";
 
         fn forked_with(name: &str, counts: &str) -> Self {
@@ -175,9 +175,9 @@ mod tests {
         }
 
         fn merge_into_base(&self) {
-            self.repository.git(&["branch", Self::HEAD]);
+            self.repository.git(&["branch", Self::PULL_REQUEST]);
             self.repository.git(&["checkout", "--quiet", Self::BASE]);
-            self.repository.merge(Self::HEAD);
+            self.repository.merge(Self::PULL_REQUEST);
         }
 
         fn details(&self) -> Vec<String> {

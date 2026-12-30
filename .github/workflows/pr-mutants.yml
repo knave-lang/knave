@@ -31,7 +31,7 @@ permissions:
 env:
   CACHIX_CACHE: rslisp
   INSTA_UPDATE: "no"
-  SHARDS: 6
+  SHARDS: 3
   TOOLS: ${{ github.workspace }}/mutation-tools
 
 jobs:

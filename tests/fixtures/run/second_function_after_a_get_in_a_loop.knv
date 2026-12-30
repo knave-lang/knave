@@ -1,0 +1,13 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (let (actions (vec))
+    (loop (turn 0)
+      (when (< turn 2)
+        (println (some? (get actions 0)))
+        (push! actions seven)
+        (push! actions eight)
+        (recur (+ turn 1))))
+    (println (len actions))))

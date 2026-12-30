@@ -1,0 +1,6 @@
+(defn main ()
+  (println (loop (n 0
+                  sum 0)
+             (if (< n 3000000)
+               (recur (+ n 1) (+ sum n))
+               sum))))

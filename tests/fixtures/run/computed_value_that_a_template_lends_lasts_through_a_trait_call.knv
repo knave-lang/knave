@@ -1,0 +1,48 @@
+(deftrait shaped
+  (show!
+    (fn ((mut self) (ref str) int) int))
+
+  (fill!
+    (fn ((mut self) (mut (vec int)) int)
+      int)))
+
+(impl shaped (vec int)
+  (show! (c text n)
+    (push! c n)
+    (+ n (len text)))
+
+  (fill! (c other n)
+    (push! c n)
+    (push! other n)
+    (+ n (len other))))
+
+(type numbers (fn (int) (vec int)))
+
+(defn numbers (n) (vec n 2))
+
+(type padded-name (fn () string))
+
+(defn padded-name () (str " abc "))
+
+(def lent
+  (rust "{0}.as_mut()"
+    (fn ((vec int)) (mut (vec int)))))
+
+(def trimmed
+  (rust "{0}.trim()"
+    (fn (string) (ref str))))
+
+(def view-of-owned
+  (rust "std::convert::AsRef::<str>::as_ref(&{0})"
+    (fn (string) (ref str))))
+
+(defn main ()
+  (local c (vec 1 2))
+  (println (fill! c (lent (numbers 1)) (len c)))
+  (println (show! c
+                  (trimmed (padded-name))
+                  (len c)))
+  (println (show! c
+                  (view-of-owned (padded-name))
+                  (len c)))
+  (println (len c)))

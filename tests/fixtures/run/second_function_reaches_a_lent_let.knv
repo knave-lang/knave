@@ -1,0 +1,18 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn lends-text-beside-the-function ()
+  (let (lent (let (held (pair seven (str "ada")))
+               (println ((first held)))
+               (set! held (pair eight (str "grace")))
+               (ref (second held))))
+    (println lent)))
+
+(defn main ()
+  (lends-text-beside-the-function)
+  (let (lent (let (actions (vec))
+               (push! actions seven)
+               (push! actions eight)
+               (ref actions)))
+    (println (len lent))))

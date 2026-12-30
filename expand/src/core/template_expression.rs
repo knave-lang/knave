@@ -1,10 +1,12 @@
 pub use self::unpromoted_calls::UnpromotedCalls;
+pub use self::vector_template::VectorTemplate;
 pub use super::expression_tree::{TemplateExpression, TemplateLiteral};
 use super::lexeme::Lexeme;
 use super::template_parser::TemplateParser;
 use super::template_tokens::Unsupported;
 
 mod unpromoted_calls;
+mod vector_template;
 
 impl<'t> TemplateExpression<'t> {
     pub fn parse(lexemes: &[Lexeme<'t>]) -> Result<Self, Unsupported> {

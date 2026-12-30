@@ -1,0 +1,47 @@
+(deftrait grown
+  (size (fn ((ref self)) int))
+
+  (grow! (fn ((mut self) int) unit))
+
+  (extend!
+    (fn ((mut self) int) unit))
+
+  (max!
+    (fn ((mut self) (ref str) int)
+      (ref str))))
+
+(defstruct crate
+  :weight int)
+
+(impl grown crate
+  (size (c) (:weight c))
+
+  (grow! (c n) (set! (:weight c) n))
+
+  (extend! (c n) (set! (:weight c) n))
+
+  (max! (c text n)
+    (set! (:weight c) n)
+    text))
+
+(type boxed-grown!
+  (fn ((mut (box grown))) unit))
+
+(defn boxed-grown! (b)
+  (grow! b (size b))
+  (grow! b 1))
+
+(type lent-extend!
+  (fn ((mut crate)) unit))
+
+(defn lent-extend! (c)
+  (extend! c (size c)))
+
+(defn main ()
+  (local c (->crate :weight 5))
+  (grow! c (size c))
+  (extend! c (size c))
+  (println (max! c "kept" (size c)))
+  (lent-extend! (mut c))
+  (local b (the (box grown) (box c)))
+  (boxed-grown! (mut b)))

@@ -56,22 +56,6 @@ impl ValueRegions {
             .chain(held.known().values().flat_map(|value| self.placed(value)))
     }
 
-    fn slots_of(&self, binding: BindingId) -> impl Iterator<Item = (Slot, LoanId)> + '_ {
-        self.loans
-            .get(&binding)
-            .into_iter()
-            .flat_map(SlottedLoans::loans)
-    }
-
-    fn placed(&self, value: HeldValue) -> impl Iterator<Item = (Slot, LoanId)> + '_ {
-        Some(value.binding())
-            .filter(|_| value.role() == HeldRole::Value)
-            .into_iter()
-            .flat_map(|binding| self.slots_of(binding))
-            .filter(move |(_, loan)| self.captures.keeps(value.kept_captures(), *loan))
-            .filter_map(move |(slot, loan)| Some((value.placement().carry(slot)?, loan)))
-    }
-
     fn grow(&mut self) -> bool {
         let regions: &Self = self;
         let additions: Vec<(BindingId, Slot, LoanId)> = regions
@@ -100,6 +84,22 @@ impl ValueRegions {
             .map(move |(slot, loan)| (binding, slot, loan))
     }
 
+    fn placed(&self, value: HeldValue) -> impl Iterator<Item = (Slot, LoanId)> + '_ {
+        Some(value.binding())
+            .filter(|_| value.role() == HeldRole::Value)
+            .into_iter()
+            .flat_map(|binding| self.slots_of(binding))
+            .filter(move |(_, loan)| self.captures.keeps(value.kept_captures(), *loan))
+            .filter_map(move |(slot, loan)| Some((value.placement().carry(slot)?, loan)))
+    }
+
+    fn slots_of(&self, binding: BindingId) -> impl Iterator<Item = (Slot, LoanId)> + '_ {
+        self.loans
+            .get(&binding)
+            .into_iter()
+            .flat_map(SlottedLoans::loans)
+    }
+
     fn holds(&self, binding: BindingId, slot: Slot, loan: LoanId) -> bool {
         self.loans
             .get(&binding)
@@ -122,10 +122,6 @@ mod tests {
     struct RegionFixture;
 
     impl RegionFixture {
-        fn value(index: u32) -> BindingId {
-            BindingId::from_index(index)
-        }
-
         fn loans_of(regions: &ValueRegions, index: u32) -> Vec<LoanId> {
             let loans: BTreeSet<LoanId> = regions
                 .held()
@@ -133,6 +129,10 @@ mod tests {
                 .map(|(_, loan)| loan)
                 .collect();
             loans.into_iter().collect()
+        }
+
+        fn value(index: u32) -> BindingId {
+            BindingId::from_index(index)
         }
     }
 

@@ -36,10 +36,6 @@ impl<'l> Lender<'l> {
         Holdings::from((slot, self.loans.record_captured(lending, self.point)))
     }
 
-    pub fn use_value(&mut self, used: ValueUse) {
-        self.graph.using(self.point, used);
-    }
-
     pub fn read(&mut self, place: LoanPlace, span: Span) {
         self.access(PlaceAccess::new(place, &Borrowing, span));
     }
@@ -59,5 +55,9 @@ impl<'l> Lender<'l> {
         for value in passed.known().values() {
             self.use_value(ValueUse::received(value, span));
         }
+    }
+
+    pub fn use_value(&mut self, used: ValueUse) {
+        self.graph.using(self.point, used);
     }
 }

@@ -40,6 +40,25 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         Walked::holding(called.end, held)
     }
 
+    pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
+        let rules = self.walk.rules();
+        let called = self.walk.expr(self.site.callee(), at);
+        let passings = (self.site.arguments().iter().enumerate())
+            .map(|(position, argument)| {
+                let parameter = TakenParameter::of_call(&self.site, position, rules);
+                FittedPassing::new(argument, &parameter, rules)
+            })
+            .collect();
+        let values = ArgumentValues::new(passings);
+        let evaluated = values.evaluate(self.walk, called.end);
+        let point = self.walk.builder().join(&[evaluated.end]);
+        let passed = values.pass(evaluated.operands, (self.walk.builder(), point));
+        self.record_losses(point, &called.held, &passed);
+        let carried = PointRange::new(called.end, point);
+        (self.walk.builder().locals().pending()).carry(&called.held, carried);
+        (Walked::holding(point, called.held), passed)
+    }
+
     fn lost_borrow(&self, called: &Holdings, flows: Option<&PassedFlows<'_>>) -> Holdings {
         let held = self.walk.held_by_a_lost_borrow();
         if held.is_empty() {
@@ -89,24 +108,5 @@ impl<'c, 'w> CallWalk<'c, 'w> {
                 held: received,
             });
         }
-    }
-
-    pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
-        let rules = self.walk.rules();
-        let called = self.walk.expr(self.site.callee(), at);
-        let passings = (self.site.arguments().iter().enumerate())
-            .map(|(position, argument)| {
-                let parameter = TakenParameter::of_call(&self.site, position, rules);
-                FittedPassing::new(argument, &parameter, rules)
-            })
-            .collect();
-        let values = ArgumentValues::new(passings);
-        let evaluated = values.evaluate(self.walk, called.end);
-        let point = self.walk.builder().join(&[evaluated.end]);
-        let passed = values.pass(evaluated.operands, (self.walk.builder(), point));
-        self.record_losses(point, &called.held, &passed);
-        let carried = PointRange::new(called.end, point);
-        (self.walk.builder().locals().pending()).carry(&called.held, carried);
-        (Walked::holding(point, called.held), passed)
     }
 }

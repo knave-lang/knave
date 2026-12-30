@@ -53,36 +53,10 @@ mod tests {
     impl WholeFixture {
         const LOCAL: BindingId = BindingId::from_index(7);
 
-        fn local(ty: Type) -> TypedExpr {
-            TypedExpr {
-                kind: TypedExprKind::Leaf(TypedLeaf::Local(Self::LOCAL)),
-                ty,
-                span: WholeFixture::span(),
-            }
-        }
-
-        fn written_mut(ty: Type) -> TypedExpr {
-            let place = Self::local(ty.clone());
-            TypedExpr {
-                kind: TypedExprKind::Borrow(ReferenceKind::Mutable, Box::new(place)),
-                ty: Type::mutable(ty),
-                span: WholeFixture::span(),
-            }
-        }
-
-        fn span() -> Span {
-            Span::new(SourceId::new(0), 0..1)
-        }
-
-        fn item() -> TypedArgument {
-            TypedArgument {
-                value: TypedExpr {
-                    kind: TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(true))),
-                    ty: Type::bool(),
-                    span: Self::span(),
-                },
-                borrow: Borrow::None,
-            }
+        fn replaced(place: TypedExpr, borrow: Borrow) -> Option<BindingId> {
+            let assignment = Self::assignment(AccessPath::default(), place, borrow);
+            let replaced = WholeWrite::of(&assignment)?.replaced_place()?;
+            (!replaced.reads_field()).then_some(replaced.root)
         }
 
         fn assignment(
@@ -100,10 +74,36 @@ mod tests {
             TypedAssignment::new(path, template, vec![place, WholeFixture::item()])
         }
 
-        fn replaced(place: TypedExpr, borrow: Borrow) -> Option<BindingId> {
-            let assignment = Self::assignment(AccessPath::default(), place, borrow);
-            let replaced = WholeWrite::of(&assignment)?.replaced_place()?;
-            (!replaced.reads_field()).then_some(replaced.root)
+        fn item() -> TypedArgument {
+            TypedArgument {
+                value: TypedExpr {
+                    kind: TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(true))),
+                    ty: Type::bool(),
+                    span: Self::span(),
+                },
+                borrow: Borrow::None,
+            }
+        }
+
+        fn written_mut(ty: Type) -> TypedExpr {
+            let place = Self::local(ty.clone());
+            TypedExpr {
+                kind: TypedExprKind::Borrow(ReferenceKind::Mutable, Box::new(place)),
+                ty: Type::mutable(ty),
+                span: WholeFixture::span(),
+            }
+        }
+
+        fn local(ty: Type) -> TypedExpr {
+            TypedExpr {
+                kind: TypedExprKind::Leaf(TypedLeaf::Local(Self::LOCAL)),
+                ty,
+                span: WholeFixture::span(),
+            }
+        }
+
+        fn span() -> Span {
+            Span::new(SourceId::new(0), 0..1)
         }
     }
 

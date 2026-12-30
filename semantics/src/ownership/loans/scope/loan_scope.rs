@@ -237,10 +237,6 @@ mod tests {
     }
 
     impl ScopeFixture {
-        fn after(&mut self, point: PointId) -> PointId {
-            self.graph.join(&[point])
-        }
-
         fn lent_after(&mut self, point: PointId, kind: ReferenceKind) -> PointId {
             let made = self.after(point);
             let lending = Lending::new(Self::lender(), <dyn LoanKind>::of(kind), Self::span());
@@ -282,6 +278,10 @@ mod tests {
             let used = ValueUse::read(HeldValue::of(VALUE), Self::span());
             self.graph.using(read, used);
             read
+        }
+
+        fn after(&mut self, point: PointId) -> PointId {
+            self.graph.join(&[point])
         }
 
         fn span() -> Span {

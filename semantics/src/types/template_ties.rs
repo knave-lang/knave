@@ -32,6 +32,20 @@ impl TemplateTies {
         }
     }
 
+    pub fn of_method(
+        scheme: &Scheme,
+        pipelines: Pipelines,
+        author: TemplateAuthor,
+    ) -> Option<Self> {
+        let names_each_lender = match &scheme.body {
+            Type::Function(_, parameters, result) => {
+                LifetimeTies::name_each_lender(parameters, result)
+            }
+            _ => true,
+        };
+        names_each_lender.then(|| Self::of(scheme, pipelines, author))
+    }
+
     pub fn of(scheme: &Scheme, pipelines: Pipelines, author: TemplateAuthor) -> Self {
         let Type::Function(_, parameters, result) = &scheme.body else {
             return Self::default();
@@ -53,20 +67,6 @@ impl TemplateTies {
             beneath,
             outermost: TiedPositions::default(),
         }
-    }
-
-    pub fn of_method(
-        scheme: &Scheme,
-        pipelines: Pipelines,
-        author: TemplateAuthor,
-    ) -> Option<Self> {
-        let names_each_lender = match &scheme.body {
-            Type::Function(_, parameters, result) => {
-                LifetimeTies::name_each_lender(parameters, result)
-            }
-            _ => true,
-        };
-        names_each_lender.then(|| Self::of(scheme, pipelines, author))
     }
 
     pub fn holding(parameters: &[Type], positions: Vec<usize>) -> Self {
@@ -241,14 +241,6 @@ mod tests {
             Type::Generic(GenericId::new(1))
         }
 
-        fn param(index: usize, name: &str) -> GenericParam {
-            GenericParam {
-                id: GenericId::new(index),
-                name: Rc::from(name),
-                bounds: Vec::new(),
-            }
-        }
-
         fn ties(parameters: Vec<Type>, result: Type) -> TemplateTies {
             let scheme = Scheme {
                 lifetimes: Vec::new(),
@@ -260,6 +252,14 @@ mod tests {
                 Pipelines::new(&RustTypeTable::default()),
                 TemplateAuthor::Prelude,
             )
+        }
+
+        fn param(index: usize, name: &str) -> GenericParam {
+            GenericParam {
+                id: GenericId::new(index),
+                name: Rc::from(name),
+                bounds: Vec::new(),
+            }
         }
     }
 

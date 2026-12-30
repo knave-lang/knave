@@ -12,10 +12,6 @@ impl PlaceHoldings {
         &self.root
     }
 
-    fn is_empty(&self) -> bool {
-        self.root.is_empty()
-    }
-
     pub fn referent(self, crossed: ReferenceKind) -> Self {
         self.linked(|links| links.referent(crossed))
     }
@@ -37,6 +33,10 @@ impl PlaceHoldings {
             part: Some(Box::new(link(place))),
             ..self
         }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.root.is_empty()
     }
 
     pub fn read(self) -> Holdings {

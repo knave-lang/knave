@@ -117,6 +117,10 @@ mod tests {
     struct InlineFixture;
 
     impl InlineFixture {
+        fn written(text: &str) -> Rc<RustTemplate> {
+            Self::template(text, TypeExprKind::Primitive(PrimitiveType::I64))
+        }
+
         fn template(text: &str, kind: TypeExprKind) -> Rc<RustTemplate> {
             Rc::new(RustTemplate {
                 template: Rc::from(text),
@@ -126,10 +130,6 @@ mod tests {
                 native: None,
                 origin: TextOrigin::Written,
             })
-        }
-
-        fn written(text: &str) -> Rc<RustTemplate> {
-            Self::template(text, TypeExprKind::Primitive(PrimitiveType::I64))
         }
 
         fn scheme() -> Scheme {

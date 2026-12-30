@@ -29,10 +29,6 @@ impl RecordedDefinitions {
         &mut self.locals
     }
 
-    pub fn replace_no_local(&self) -> bool {
-        self.locals.none_is_replaced()
-    }
-
     pub fn ended_by_a_definition(
         &self,
         held: impl Iterator<Item = (BindingId, LoanId)>,
@@ -43,6 +39,10 @@ impl RecordedDefinitions {
         held.filter(|(binding, _)| self.locals.is_replaced(*binding))
             .map(|(_, loan)| loan)
             .collect()
+    }
+
+    pub fn replace_no_local(&self) -> bool {
+        self.locals.none_is_replaced()
     }
 
     pub fn replacements_of(&self, value: BindingId) -> impl Iterator<Item = PointId> + '_ {
@@ -77,21 +77,6 @@ mod tests {
     impl DefinitionsFixture {
         const TYPE: Type = Type::Primitive(PrimitiveType::Unit);
 
-        fn bound(binding: BindingId) -> DefinedLocal<'static> {
-            DefinedLocal {
-                binding,
-                ty: &Self::TYPE,
-                kind: DefinitionKind::Bound,
-            }
-        }
-
-        fn replaced(binding: BindingId) -> DefinedLocal<'static> {
-            DefinedLocal {
-                kind: DefinitionKind::Replaced,
-                ..Self::bound(binding)
-            }
-        }
-
         fn with_a_parameter_and_a_local() -> RecordedDefinitions {
             let mut definitions = RecordedDefinitions::default();
             definitions.locals().bind(PARAMETER);
@@ -105,6 +90,21 @@ mod tests {
 
         fn ended(definitions: &RecordedDefinitions) -> FxHashSet<LoanId> {
             definitions.ended_by_a_definition([(PARAMETER, REPLACED), (LOCAL, KEPT)].into_iter())
+        }
+
+        fn replaced(binding: BindingId) -> DefinedLocal<'static> {
+            DefinedLocal {
+                kind: DefinitionKind::Replaced,
+                ..Self::bound(binding)
+            }
+        }
+
+        fn bound(binding: BindingId) -> DefinedLocal<'static> {
+            DefinedLocal {
+                binding,
+                ty: &Self::TYPE,
+                kind: DefinitionKind::Bound,
+            }
         }
     }
 

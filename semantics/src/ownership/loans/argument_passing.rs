@@ -146,14 +146,6 @@ impl<'a> PassedArgument<'a> {
         }
     }
 
-    fn place(&self) -> Option<LoanPlace> {
-        LoanPlace::of(&self.argument.value)
-    }
-
-    fn span(&self) -> Span {
-        self.argument.value.span
-    }
-
     fn lent(
         self,
         kind: &'static dyn LoanKind,
@@ -165,6 +157,14 @@ impl<'a> PassedArgument<'a> {
             .map(|lending| lender.lend(lending))
             .unwrap_or_default();
         (self.held, lent)
+    }
+
+    fn place(&self) -> Option<LoanPlace> {
+        LoanPlace::of(&self.argument.value)
+    }
+
+    fn span(&self) -> Span {
+        self.argument.value.span
     }
 
     fn behind(passed: &Type, layers: usize, held: PlaceHoldings) -> PlaceHoldings {
@@ -287,13 +287,6 @@ mod tests {
             behind.loans().map(|(_, loan)| loan).collect()
         }
 
-        fn binding_of(argument: &TypedArgument) -> BindingId {
-            match argument.value.kind {
-                TypedExprKind::Leaf(TypedLeaf::Local(binding)) => binding,
-                _ => unreachable!("the fixture passes locals"),
-            }
-        }
-
         const SOURCE: &str = "(defn main ()\n  (local v (vec 1))\n  (local n 1)\n  (local r (ref v))\n  (println n (len v) (len r)))";
 
         fn new() -> Self {
@@ -302,22 +295,6 @@ mod tests {
             Self {
                 source: LambdaSource::new(Self::SOURCE),
                 sources,
-            }
-        }
-
-        fn rules(&self) -> LoanRules<'_> {
-            LoanSource::rules(self.source.program())
-        }
-
-        fn argument(&self, local: &str, borrow: Borrow) -> TypedArgument {
-            let binder = self.source.binder(local);
-            TypedArgument {
-                value: TypedExpr {
-                    kind: TypedExprKind::Leaf(TypedLeaf::Local(binder.binding)),
-                    ty: binder.ty.clone(),
-                    span: binder.span,
-                },
-                borrow,
             }
         }
 
@@ -370,6 +347,29 @@ mod tests {
                 accesses,
                 passes_a_loan: passed.received().loans().next().is_some(),
                 passes_its_own_holdings: passed.received().known().values().next().is_some(),
+            }
+        }
+
+        fn argument(&self, local: &str, borrow: Borrow) -> TypedArgument {
+            let binder = self.source.binder(local);
+            TypedArgument {
+                value: TypedExpr {
+                    kind: TypedExprKind::Leaf(TypedLeaf::Local(binder.binding)),
+                    ty: binder.ty.clone(),
+                    span: binder.span,
+                },
+                borrow,
+            }
+        }
+
+        fn rules(&self) -> LoanRules<'_> {
+            LoanSource::rules(self.source.program())
+        }
+
+        fn binding_of(argument: &TypedArgument) -> BindingId {
+            match argument.value.kind {
+                TypedExprKind::Leaf(TypedLeaf::Local(binding)) => binding,
+                _ => unreachable!("the fixture passes locals"),
             }
         }
     }

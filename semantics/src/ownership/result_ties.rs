@@ -77,20 +77,6 @@ impl<'p> ResultTies<'p> {
         Some((ties, &definition.value.ty))
     }
 
-    pub fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
-                self.function_links((*function, position), callee)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
-                let parameter = (Rc::clone(&template.template), position);
-                let find = || self.callees.links(callee, position);
-                (self.links_by_template).remembered(parameter, &callee.ty, find)
-            }
-            _ => Rc::new(self.callees.links(callee, position)),
-        }
-    }
-
     pub fn links_through(
         &self,
         callee: &TypedExpr,
@@ -105,6 +91,20 @@ impl<'p> ResultTies<'p> {
             self.links(callee, position)
         } else {
             Rc::new(SlotMove::STAY.into())
+        }
+    }
+
+    pub fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
+                self.function_links((*function, position), callee)
+            }
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
+                let parameter = (Rc::clone(&template.template), position);
+                let find = || self.callees.links(callee, position);
+                (self.links_by_template).remembered(parameter, &callee.ty, find)
+            }
+            _ => Rc::new(self.callees.links(callee, position)),
         }
     }
 

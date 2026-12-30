@@ -15,15 +15,6 @@ pub struct RegisteredTemplate {
 }
 
 impl RegisteredTemplate {
-    pub fn declared(text: &Rc<str>, ties: Option<TemplateTies>) -> Self {
-        Self {
-            text: Rc::clone(text),
-            ties,
-            signatures: Vec::new(),
-            parsed: OnceCell::new(),
-        }
-    }
-
     pub fn synthetic(text: &Rc<str>) -> Self {
         Self::declared(
             text,
@@ -35,6 +26,15 @@ impl RegisteredTemplate {
         let mut template = Self::declared(text, Some(ties));
         template.keep_signature(scheme);
         template
+    }
+
+    pub fn declared(text: &Rc<str>, ties: Option<TemplateTies>) -> Self {
+        Self {
+            text: Rc::clone(text),
+            ties,
+            signatures: Vec::new(),
+            parsed: OnceCell::new(),
+        }
     }
 
     pub fn widen(&mut self, scheme: &Scheme, ties: TemplateTies) {

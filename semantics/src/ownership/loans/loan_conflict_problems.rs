@@ -55,14 +55,6 @@ impl LoanConflictProblems {
         Self { parts }
     }
 
-    fn holder(&self) -> String {
-        match &self.parts.holder {
-            NamedHolder::Value(name) | NamedHolder::EarlierPass(name) => format!("`{name}`"),
-            NamedHolder::Call => "the call".to_string(),
-            NamedHolder::Result => "the result".to_string(),
-        }
-    }
-
     fn help(&self, acting: &str) -> String {
         let finishing = self.finishing_help(acting);
         match &self.parts.holder {
@@ -89,14 +81,6 @@ impl LoanConflictProblems {
         }
     }
 
-    fn lent(&self) -> String {
-        let lent = format!("{} borrows `{}` here", self.holder(), self.parts.lent_place);
-        match &self.parts.holder {
-            NamedHolder::EarlierPass(_) => format!("{lent}, on an earlier pass of the loop"),
-            NamedHolder::Value(_) | NamedHolder::Call | NamedHolder::Result => lent,
-        }
-    }
-
     fn labeled(&self, diagnostic: Diagnostic, conflicting: &str) -> Diagnostic {
         let diagnostic = diagnostic.with_label(Label::new(self.parts.lent_span, self.lent()));
         match self.parts.later_use {
@@ -105,6 +89,22 @@ impl LoanConflictProblems {
                 format!("{} is used here, after {conflicting}", self.holder()),
             )),
             None => diagnostic,
+        }
+    }
+
+    fn lent(&self) -> String {
+        let lent = format!("{} borrows `{}` here", self.holder(), self.parts.lent_place);
+        match &self.parts.holder {
+            NamedHolder::EarlierPass(_) => format!("{lent}, on an earlier pass of the loop"),
+            NamedHolder::Value(_) | NamedHolder::Call | NamedHolder::Result => lent,
+        }
+    }
+
+    fn holder(&self) -> String {
+        match &self.parts.holder {
+            NamedHolder::Value(name) | NamedHolder::EarlierPass(name) => format!("`{name}`"),
+            NamedHolder::Call => "the call".to_string(),
+            NamedHolder::Result => "the result".to_string(),
         }
     }
 }

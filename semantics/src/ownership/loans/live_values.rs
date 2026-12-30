@@ -77,10 +77,6 @@ mod tests {
     }
 
     impl LiveFixture {
-        fn joined(&mut self, before: &[PointId]) -> PointId {
-            self.graph.join(before)
-        }
-
         fn defined_after(&mut self, before: PointId) -> PointId {
             let defined = self.joined(&[before]);
             self.graph.define(defined, VALUE);
@@ -95,6 +91,10 @@ mod tests {
         fn received_at(&mut self, point: PointId) {
             let received = ValueUse::received(HeldValue::of(VALUE), Self::span());
             self.graph.using(point, received);
+        }
+
+        fn joined(&mut self, before: &[PointId]) -> PointId {
+            self.graph.join(before)
         }
 
         fn span() -> Span {

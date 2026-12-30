@@ -1,6 +1,7 @@
 use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
+use crate::core::{RustTemplate, TextOrigin};
 use crate::emit::template::Identifier;
 
 #[derive(Default)]
@@ -13,7 +14,13 @@ impl<'t> RustWords<'t> {
     const RAW_MARK: &'static str = "r#";
     const SEPARATOR: char = '_';
 
-    pub fn read(&mut self, rust: &'t str) {
+    pub fn read_template(&mut self, template: &'t RustTemplate) {
+        if template.origin == TextOrigin::Written {
+            template.texts().for_each(|text| self.read(text));
+        }
+    }
+
+    fn read(&mut self, rust: &'t str) {
         let words = Identifier::all_in(rust).filter(|word| *word != Self::WILDCARD);
         for word in words {
             self.words.insert(word);
@@ -27,10 +34,18 @@ impl<'t> RustWords<'t> {
         is_number.then_some(name)
     }
 
-    pub fn may_name(&self, local: &str) -> bool {
+    pub fn naming(local: &str) -> String {
         let rust_name = NameMangler::local(local);
-        let word = rust_name.strip_prefix(Self::RAW_MARK).unwrap_or(&rust_name);
+        let word = rust_name.strip_prefix(Self::RAW_MARK);
+        word.unwrap_or(&rust_name).to_string()
+    }
+
+    pub fn include(&self, word: &str) -> bool {
         self.words.contains(word)
+    }
+
+    pub fn include_any_of(&self, words: &FxHashSet<String>) -> bool {
+        self.words.iter().any(|word| words.contains(*word))
     }
 }
 
@@ -44,7 +59,7 @@ mod tests {
         fn may_name(rust: &str, local: &str) -> bool {
             let mut words = RustWords::default();
             words.read(rust);
-            words.may_name(local)
+            words.include(&RustWords::naming(local))
         }
     }
 

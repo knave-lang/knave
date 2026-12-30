@@ -107,10 +107,13 @@ Any lifetime or aliasing error that slips past these checks, such as one through
   - One of the temporaries that the statement keeps has an effect, and the drop of the name's own type has none.
   - The way from the statement to each `owner` passes only through calls, structs, cases, fields, written `ref`s, `try` and the branches of an `if`.
   - Each callee on the way is a definition, a trait method or a `rust` template, and not a local.
+  - No `rust` template that the program writes is a callee on the way while its text or a type clause mentions a local of the definition. A local is each binding of the definition, such as a parameter, a name in a pattern or a name of an inner function, in scope or not.
   - No temporary holds a borrow, and no other argument or part on the way can store one.
   - Each field read and each written `ref` on the way is inside an argument of a call.
 
   An argument or a part can store the borrow when it is passed as `mut`, or when its type holds a reference, a function, a trait object or a Rust type without `(drop none)`.
+
+  A template that mentions a local can store the borrow in it, as `(rust "{{ refs.push({0}); {0} }}" ...)` stores it in `refs`.
 
   A temporary holds a borrow when its type holds a reference, a function, a trait object, an iterator or a Rust type whose text names a reference or a lifetime other than `'static`.
 

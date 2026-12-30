@@ -1,7 +1,4 @@
-use std::cell::OnceCell;
-
 use super::early_release::EarlyRelease;
-use super::mentions::Mentions;
 use crate::emit::fragment::{Code, Fragment};
 use crate::emit::plan::EmitPlan;
 use crate::emit::template::PrecededCode;
@@ -11,10 +8,8 @@ use crate::types::{TypedBinder, TypedExpr, TypedProgram};
 pub struct DefinitionLets<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
-    definition: Option<&'a TypedExpr>,
-    mentions: OnceCell<Mentions<'a>>,
     closures: UnnamedClosures<'a>,
-    early_release: EarlyRelease<'a>,
+    early_release: Option<EarlyRelease<'a>>,
 }
 
 impl<'a> DefinitionLets<'a> {
@@ -22,18 +17,15 @@ impl<'a> DefinitionLets<'a> {
         Self {
             program,
             plan,
-            definition: None,
-            mentions: OnceCell::new(),
             closures: UnnamedClosures::new(program, plan),
-            early_release: EarlyRelease::new(program, plan),
+            early_release: None,
         }
     }
 
     pub fn within(self, definition: &'a TypedExpr) -> Self {
         Self {
-            definition: Some(definition),
-            mentions: OnceCell::new(),
             closures: self.closures.within(definition),
+            early_release: Some(EarlyRelease::new(definition, self.program, self.plan)),
             ..self
         }
     }
@@ -53,21 +45,12 @@ impl<'a> DefinitionLets<'a> {
         binding: &str,
     ) -> Code {
         let releases_owners = bound.has_statements()
-            && self.early_release.admits(&binder.ty, value)
-            && self.is_never_mentioned(binder);
+            && (self.early_release.as_ref()).is_some_and(|release| release.admits(binder, value));
         let statement = bound.bind(binding);
         Code::block(if releases_owners {
             Fragment::braced_statement(statement)
         } else {
             statement
-        })
-    }
-
-    fn is_never_mentioned(&self, binder: &TypedBinder) -> bool {
-        let name = self.program.bindings.get(binder.binding).name();
-        self.definition.is_some_and(|definition| {
-            let mentions = (self.mentions).get_or_init(|| Mentions::within(definition, self.plan));
-            !mentions.include(binder.binding, name)
         })
     }
 }

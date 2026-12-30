@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_template_that_names_a_local_keeps_the_lock_it_takes.knv
+---
+inline in a vecfalse2
+defined in a vecfalse2
+inline in a localfalse2
+defined in a localfalse2
+inline in a slotfalse7
+defined in a slotfalse7

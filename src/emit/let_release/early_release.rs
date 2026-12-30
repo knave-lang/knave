@@ -1,24 +1,46 @@
-use crate::emit::plan::EmitPlan;
+use std::cell::OnceCell;
+
+use super::mentions::Mentions;
+use crate::emit::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
 use crate::emit::temporary_search::TemporarySearch;
 use crate::types::owners::{PlainDrop, PossibleBorrows};
 use crate::types::{
-    Borrow, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-    TypedStructExpr,
+    Borrow, TypedArgument, TypedBinder, TypedControl, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram, TypedStructExpr,
 };
 
 pub struct EarlyRelease<'p> {
+    definition: &'p TypedExpr,
     program: &'p TypedProgram,
     plan: &'p EmitPlan<'p>,
+    mentions: OnceCell<Mentions<'p>>,
 }
 
 impl<'p> EarlyRelease<'p> {
-    pub fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
-        Self { program, plan }
+    pub fn new(
+        definition: &'p TypedExpr,
+        program: &'p TypedProgram,
+        plan: &'p EmitPlan<'p>,
+    ) -> Self {
+        Self {
+            definition,
+            program,
+            plan,
+            mentions: OnceCell::new(),
+        }
     }
 
-    pub fn admits(&self, name_type: &Type, value: &TypedExpr) -> bool {
+    pub fn admits(&self, binder: &TypedBinder, value: &TypedExpr) -> bool {
+        self.lets_go_of_an_effect(binder, value) && !self.mentions().include(binder)
+    }
+
+    fn mentions(&self) -> &Mentions<'p> {
+        (self.mentions).get_or_init(|| Mentions::within(self.definition, self.program, self.plan))
+    }
+
+    fn lets_go_of_an_effect(&self, binder: &TypedBinder, value: &TypedExpr) -> bool {
         let plain_drop = PlainDrop::new(self.program);
-        if !plain_drop.is_plain(name_type) {
+        if !plain_drop.is_plain(&binder.ty) {
             return false;
         }
         let value = value.let_block_value().unwrap_or(value);
@@ -58,7 +80,7 @@ impl<'p> EarlyRelease<'p> {
     fn keeps_no_borrow(&self, parent: &TypedExpr, lent: &TypedExpr) -> bool {
         match &parent.kind {
             TypedExprKind::Call(callee, arguments) => {
-                Self::is_defined_outside_the_body(callee)
+                self.reaches_no_local(callee)
                     && (arguments.iter())
                         .filter(|argument| !std::ptr::eq(&argument.value, lent))
                         .all(|argument| self.stores_nothing(argument))
@@ -75,11 +97,13 @@ impl<'p> EarlyRelease<'p> {
         }
     }
 
-    fn is_defined_outside_the_body(callee: &TypedExpr) -> bool {
-        matches!(
-            callee.kind,
-            TypedExprKind::Leaf(TypedLeaf::Global(..) | TypedLeaf::Rust(_))
-        )
+    fn reaches_no_local(&self, callee: &TypedExpr) -> bool {
+        match CalleeDefinitions::new(self.plan).of(callee) {
+            CalleeDefinition::Template { template, .. } => {
+                !self.mentions().bind_a_name_in(template)
+            }
+            _ => matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(..))),
+        }
     }
 
     fn stores_nothing(&self, argument: &TypedArgument) -> bool {
@@ -102,6 +126,7 @@ impl<'p> EarlyRelease<'p> {
 #[cfg(test)]
 mod tests {
     use super::EarlyRelease;
+    use crate::emit::plan::EmitPlan;
     use crate::emit::test_program::TestProgram;
 
     struct ReleaseFixture {
@@ -164,6 +189,15 @@ mod tests {
             (defn read-field () (local x (:file (->opened :file (same (open)) :count 1))) 1)
             (defn matched (n) (local x (match n (1 (same (open))) (_ (same (open))))) 1)
             (defn name-with-an-effect () (local x (reading (same (open)))) 1)
+            (def stashed (rust \"{{ refs.push({0}); {0} }}\" (where ('a) (fn ((ref 'a file)) (ref 'a file)))))
+            (defn stored-by-a-definition (refs) (local x (stashed (open))) 1)
+            (defn stored-by-a-text (refs)
+              (local x ((rust \"{{ refs.push({0}); {0} }}\" (where ('a) (fn ((ref 'a file)) (ref 'a file)))) (open)))
+              1)
+            (defn stored-below-a-call (refs) (local x (same (stashed (open)))) 1)
+            (defn stored-nowhere (others) (local x (stashed (open))) 1)
+            (defn named-off-the-way (refs) (local x (beside (open) (rust \"refs\" i64))) 1)
+            (defn read-after () (local x (same (open))) (same x) 1)
             (defn main ())";
 
         fn new() -> Self {
@@ -174,13 +208,17 @@ mod tests {
 
         fn admitted_among<'f>(&self, functions: &[&'f str]) -> Vec<&'f str> {
             let plan = self.program.plan();
-            let release = EarlyRelease::new(self.program.program(), &plan);
             (functions.iter().copied())
-                .filter(|function| {
-                    let value = self.program.last_let_value(function);
-                    release.admits(&value.ty, value)
-                })
+                .filter(|function| self.admits_the_last_let(function, &plan))
                 .collect()
+        }
+
+        fn admits_the_last_let(&self, function: &str, plan: &EmitPlan) -> bool {
+            let definition = self.program.definition_value(function);
+            let binders = definition.binders();
+            let name = binders.last().expect("the function binds a local");
+            let value = self.program.last_let_value(function);
+            EarlyRelease::new(definition, self.program.program(), plan).admits(name, value)
         }
 
         fn assert_admitted(functions: &[&str]) {
@@ -234,6 +272,25 @@ mod tests {
             "beside-a-changed-text",
             "called-local",
         ]);
+    }
+
+    #[test]
+    fn refuses_a_template_that_names_a_local() {
+        ReleaseFixture::assert_refused(&[
+            "stored-by-a-definition",
+            "stored-by-a-text",
+            "stored-below-a-call",
+        ]);
+    }
+
+    #[test]
+    fn admits_a_template_that_names_no_local_or_that_takes_no_borrow() {
+        ReleaseFixture::assert_admitted(&["stored-nowhere", "named-off-the-way"]);
+    }
+
+    #[test]
+    fn refuses_a_name_that_the_definition_reads() {
+        ReleaseFixture::assert_refused(&["read-after"]);
     }
 
     #[test]

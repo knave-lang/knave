@@ -1,44 +1,59 @@
 use rustc_hash::FxHashSet;
 
 use super::rust_words::RustWords;
-use crate::core::{BindingId, RustTemplate, TextOrigin};
+use crate::core::{BindingId, RustTemplate};
 use crate::emit::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct Mentions<'a> {
+    program: &'a TypedProgram,
     definitions: CalleeDefinitions<'a>,
-    locals: FxHashSet<BindingId>,
+    local_words: FxHashSet<String>,
+    read_locals: FxHashSet<BindingId>,
     rust_words: RustWords<'a>,
 }
 
 impl<'a> Mentions<'a> {
-    pub fn within(definition: &'a TypedExpr, plan: &'a EmitPlan<'a>) -> Self {
+    pub fn within(
+        definition: &'a TypedExpr,
+        program: &'a TypedProgram,
+        plan: &'a EmitPlan<'a>,
+    ) -> Self {
         let mut mentions = Self {
+            program,
             definitions: CalleeDefinitions::new(plan),
-            locals: FxHashSet::default(),
+            local_words: FxHashSet::default(),
+            read_locals: FxHashSet::default(),
             rust_words: RustWords::default(),
         };
         mentions.collect(definition);
         mentions
     }
 
-    pub fn include(&self, local: BindingId, name: &str) -> bool {
-        self.locals.contains(&local) || self.rust_words.may_name(name)
+    pub fn include(&self, local: &TypedBinder) -> bool {
+        self.read_locals.contains(&local.binding) || self.rust_words.include(&self.rust_word(local))
+    }
+
+    pub fn bind_a_name_in(&self, template: &RustTemplate) -> bool {
+        let mut words = RustWords::default();
+        words.read_template(template);
+        words.include_any_of(&self.local_words)
+    }
+
+    fn rust_word(&self, local: &TypedBinder) -> String {
+        RustWords::naming(self.program.bindings.get(local.binding).name())
     }
 
     fn collect(&mut self, expr: &'a TypedExpr) {
+        for local in expr.binders() {
+            self.local_words.insert(self.rust_word(local));
+        }
         if let TypedExprKind::Leaf(TypedLeaf::Local(local)) = expr.kind {
-            self.locals.insert(local);
+            self.read_locals.insert(local);
         } else if let CalleeDefinition::Template { template, .. } = self.definitions.of(expr) {
-            self.read(template);
+            self.rust_words.read_template(template);
         } else {
             (expr.children().into_iter()).for_each(|child| self.collect(child));
-        }
-    }
-
-    fn read(&mut self, template: &'a RustTemplate) {
-        if template.origin == TextOrigin::Written {
-            (template.texts()).for_each(|text| self.rust_words.read(text));
         }
     }
 }
@@ -47,7 +62,7 @@ impl<'a> Mentions<'a> {
 mod tests {
     use super::Mentions;
     use crate::emit::test_program::TestProgram;
-    use crate::types::{TypedBinder, TypedExpr};
+    use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedLeaf};
 
     struct MentionFixture {
         program: TestProgram,
@@ -69,6 +84,12 @@ mod tests {
             (defn written-in-a-clause () (local kept 1) (println (shown \"a\")))
             (defn unmentioned () (local kept 1) (println \"kept\"))
             (defn written-by-the-prelude () (local length 1) (println (len \"kept\")))
+            (def stash (rust \"kept.push({0})\" (fn (int) unit)))
+            (defn binds-a-parameter (kept) (stash 1))
+            (defn binds-a-local () (local kept 1) (stash 1))
+            (defn binds-in-a-pattern (n) (match n ((some kept) (stash 1)) (none (stash 2))))
+            (defn binds-in-an-inner-function () (local f (fn (kept) (+ kept 1))) (stash (f 1)))
+            (defn binds-another-name (other) (stash other))
             (defn main ())";
 
         fn new() -> Self {
@@ -85,19 +106,25 @@ mod tests {
 
         fn mentions_its_local(&self, function: &str) -> bool {
             let plan = self.program.plan();
-            let definition = self.definition(function);
+            let definition = self.program.definition_value(function);
             let local = Self::local_of(definition);
-            let name = self.program.program().bindings.get(local.binding).name();
-            Mentions::within(definition, &plan).include(local.binding, name)
+            Mentions::within(definition, self.program.program(), &plan).include(local)
         }
 
-        fn definition(&self, function: &str) -> &TypedExpr {
-            let program = self.program.program();
-            (program.modules.iter())
-                .flat_map(|module| &module.definitions)
-                .find(|definition| program.bindings.get(definition.binding).name() == function)
-                .map(|definition| &definition.value)
-                .expect("the source defines the function")
+        fn binding_a_name_of_the_stash<'f>(&self, functions: &[&'f str]) -> Vec<&'f str> {
+            let plan = self.program.plan();
+            let TypedExprKind::Leaf(TypedLeaf::Rust(stash)) =
+                &self.program.definition_value("stash").kind
+            else {
+                panic!("the stash is a template");
+            };
+            (functions.iter().copied())
+                .filter(|function| {
+                    let definition = self.program.definition_value(function);
+                    Mentions::within(definition, self.program.program(), &plan)
+                        .bind_a_name_in(stash)
+                })
+                .collect()
         }
 
         fn local_of(definition: &TypedExpr) -> &TypedBinder {
@@ -128,6 +155,26 @@ mod tests {
             MentionFixture::new().mentioning_among(&functions),
             functions
         );
+    }
+
+    #[test]
+    fn each_binding_of_a_definition_binds_a_name_in_a_template() {
+        let functions = [
+            "binds-a-parameter",
+            "binds-a-local",
+            "binds-in-a-pattern",
+            "binds-in-an-inner-function",
+        ];
+        assert_eq!(
+            MentionFixture::new().binding_a_name_of_the_stash(&functions),
+            functions
+        );
+    }
+
+    #[test]
+    fn a_definition_without_the_name_binds_none_in_a_template() {
+        let binding = MentionFixture::new().binding_a_name_of_the_stash(&["binds-another-name"]);
+        assert_eq!(binding, Vec::<&str>::new());
     }
 
     #[test]

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_template_that_names_no_local_releases_its_lock.knv
+---
+definedtrue2
+inlinetrue2
+localtrue2

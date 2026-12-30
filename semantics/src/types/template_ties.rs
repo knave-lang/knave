@@ -43,20 +43,6 @@ impl TemplateTies {
         }
     }
 
-    pub fn of_method(
-        scheme: &Scheme,
-        pipelines: Pipelines,
-        author: TemplateAuthor,
-    ) -> Option<Self> {
-        let names_each_lender = match &scheme.body {
-            Type::Function(_, parameters, result) => {
-                LifetimeTies::name_each_lender(parameters, result)
-            }
-            _ => true,
-        };
-        names_each_lender.then(|| Self::of(scheme, pipelines, author))
-    }
-
     pub fn of(scheme: &Scheme, pipelines: Pipelines, author: TemplateAuthor) -> Self {
         let Type::Function(_, parameters, result) = &scheme.body else {
             return Self::default();
@@ -434,20 +420,5 @@ mod tests {
         let ties = TiesFixture::ties(vec![source], adapted);
         assert_eq!(ties.tie_at(0), Some(PositionTie::Held));
         assert!(!ties.may_tie_only_part_of(0));
-    }
-
-    #[test]
-    fn a_method_whose_type_is_no_function_ties_nothing() {
-        let scheme = Scheme {
-            lifetimes: Vec::new(),
-            params: Vec::new(),
-            body: TiesFixture::generic(),
-        };
-        let ties = TemplateTies::of_method(
-            &scheme,
-            Pipelines::new(&RustTypeTable::default()),
-            TemplateAuthor::Prelude,
-        );
-        assert_eq!(ties, Some(TemplateTies::default()));
     }
 }

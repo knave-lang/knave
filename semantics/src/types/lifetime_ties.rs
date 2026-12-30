@@ -16,6 +16,13 @@ impl LifetimeTies {
         tied.into_iter().collect()
     }
 
+    pub fn signature_names_each_lender(signature: &Type) -> bool {
+        match signature {
+            Type::Function(_, parameters, result) => Self::name_each_lender(parameters, result),
+            _ => true,
+        }
+    }
+
     pub fn name_each_lender<P: Borrow<Type>>(parameters: &[P], result: &Type) -> bool {
         let outputs = TypeLifetimes::of(result).all();
         !outputs.contains(&Lifetime::Elided) || Self::inputs(parameters).len() == 1
@@ -38,7 +45,7 @@ impl LifetimeTies {
 #[cfg(test)]
 mod tests {
     use super::LifetimeTies;
-    use crate::core::{BindingId, PrimitiveType};
+    use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::types::ty::{Lifetime, Type};
 
     struct LentText;
@@ -85,5 +92,17 @@ mod tests {
             &[LentText::written(1), LentText::written(2)],
             &LentText::written(2)
         ));
+    }
+
+    #[test]
+    fn a_signature_that_is_no_function_leaves_no_lender_unnamed() {
+        assert!(LifetimeTies::signature_names_each_lender(&Type::str_ref()));
+    }
+
+    #[test]
+    fn a_signature_with_two_texts_that_may_lend_its_result_leaves_them_unnamed() {
+        let parameters = vec![Type::str_ref(), Type::str_ref()];
+        let signature = Type::Function(ClosureKind::Fn, parameters, Box::new(Type::str_ref()));
+        assert!(!LifetimeTies::signature_names_each_lender(&signature));
     }
 }

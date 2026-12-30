@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use super::closure_carriage::ClosureCarriage;
 use super::declarations::Declarations;
 use super::inline_templates::InlineTemplates;
+use super::lifetime_ties::LifetimeTies;
 use super::pipelines::Pipelines;
 use super::registered_template::RegisteredTemplate;
 use super::rust_types::RustTypeTable;
@@ -76,7 +77,8 @@ impl TemplateBorrows {
                 self.declare(binding, RegisteredTemplate::declared(text, Some(ties)));
             }
             TemplateName::Method(binding, text, _) => {
-                let ties = TemplateTies::of_method(scheme, pipelines, author);
+                let ties = LifetimeTies::signature_names_each_lender(&scheme.body)
+                    .then(|| TemplateTies::of(scheme, pipelines, author));
                 self.declare(binding, RegisteredTemplate::declared(text, ties));
             }
             TemplateName::Inline(template, carried) => {

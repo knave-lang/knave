@@ -1,4 +1,4 @@
-use crate::types::{PassedCall, TypedExprKind, TypedLambda};
+use crate::types::{PassedCall, TypedArgument, TypedExprKind, TypedLambda};
 
 pub(in crate::ownership) struct ImmediateCall<'e> {
     pub passed: PassedCall<'e>,
@@ -13,10 +13,15 @@ impl<'e> ImmediateCall<'e> {
         })
     }
 
-    pub(super) fn closure_first_values(&self) -> impl Iterator<Item = &'e TypedLambda> + use<'e> {
-        (self.passed.arguments.iter()).filter_map(|first_value| match &first_value.value.kind {
-            TypedExprKind::Fn(closure) => Some(&**closure),
-            _ => None,
+    pub(super) fn closures_and_later_first_values(
+        &self,
+    ) -> impl Iterator<Item = (&'e TypedLambda, &'e [TypedArgument])> + use<'e> {
+        let first_values = self.passed.arguments;
+        (first_values.iter().enumerate()).filter_map(|(position, first_value)| {
+            match &first_value.value.kind {
+                TypedExprKind::Fn(closure) => Some((&**closure, &first_values[position + 1..])),
+                _ => None,
+            }
         })
     }
 }

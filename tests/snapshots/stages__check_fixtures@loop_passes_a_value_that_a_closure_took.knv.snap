@@ -79,3 +79,54 @@ help: clone the value if both places need it
 40 +     (loop (kept (clone names)
    |
    = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `items`
+  --> check/loop_passes_a_value_that_a_closure_took.knv:52:29
+   |
+49 |            made (fn () (len items))
+   |                             ----- value moved here
+...
+52 |         (recur (+ step (len items))
+   |                             ^^^^^ value used here after it moved
+   |
+   = note: the closure that uses `items` first leaves the function with its result, so it takes `items` when it is made
+   = help: use `items` in only one closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `items`
+  --> check/loop_passes_a_value_that_a_closure_took.knv:60:34
+   |
+60 |        (do (println (+ step (len items))) made))
+   |                                  ^^^^^ value used here after it moved
+61 |      (do (set! items (vec 4)) 1)
+62 |      (fn () (len items)))))
+   |                  ----- value moved here
+   |
+   = note: the closure that uses `items` first leaves the function with its result, so it takes `items` when it is made
+   = help: use `items` in only one closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `items`
+  --> check/loop_passes_a_value_that_a_closure_took.knv:67:34
+   |
+67 |        (do (println (+ step (len items))) made))
+   |                                  ^^^^^ value used here after it moved
+68 |      (fn () (len items))
+   |                  ----- value moved here
+   |
+   = note: the closure that uses `items` first leaves the function with its result, so it takes `items` when it is made
+   = help: use `items` in only one closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `items`
+  --> check/loop_passes_a_value_that_a_closure_took.knv:75:32
+   |
+75 |          (println (+ step (len items)))
+   |                                ^^^^^ value used here after it moved
+...
+80 |      (fn () (len items)))))
+   |                  ----- value moved here
+   |
+   = note: the closure that uses `items` first leaves the function with its result, so it takes `items` when it is made
+   = help: use `items` in only one closure
+   = note: run `knave doc L0501` for an explanation

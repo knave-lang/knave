@@ -36,8 +36,9 @@ impl<'c, 'e> CallRefills<'c, 'e> {
         moves_of_captures: impl Fn(&TypedLambda) -> MovedValues,
     ) -> MovedValues {
         let mut before_body = self.without_moves_ended_by_first_value_sets(before_call);
-        for closure in self.call.closure_first_values() {
-            before_body.merge(moves_of_captures(closure));
+        for (closure, later) in self.call.closures_and_later_first_values() {
+            let captured = moves_of_captures(closure);
+            before_body.merge(self.without_moves_ended_by_sets_in(later, captured));
         }
         before_body
     }
@@ -67,6 +68,14 @@ impl<'c, 'e> CallRefills<'c, 'e> {
         Self::unless_empty(moved, |moved| {
             (self.by_first_values()).end_moves_unless_read_before_set(moved)
         })
+    }
+
+    fn without_moves_ended_by_sets_in(
+        &self,
+        first_values: &'e [TypedArgument],
+        moved: MovedValues,
+    ) -> MovedValues {
+        Self::unless_empty(moved, |moved| self.among(first_values).end_moves(moved))
     }
 
     fn unless_empty(

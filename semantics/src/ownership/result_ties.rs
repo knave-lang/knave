@@ -50,6 +50,10 @@ impl CallTies for ResultTies<'_> {
             .map_or(0, |parameter| parameter.ty.depth_of_references_and_muts())
     }
 
+    fn lends_a_written_mut_at_the_call(&self, callee: &TypedExpr, position: usize) -> bool {
+        (self.callees).lends_a_written_mut_at_the_call(callee, position)
+    }
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::Arguments(self.opaque_result_captures(callee))
     }

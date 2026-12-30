@@ -19,6 +19,7 @@ use super::loop_walk::LoopWalk;
 use super::lost_borrows::LostBorrows;
 use super::match_walk::MatchWalk;
 use super::outlived_borrows::OutlivedBorrows;
+use super::passing::WrittenBorrow;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
@@ -114,7 +115,9 @@ impl<'w> BodyWalk<'w> {
     fn expr_holding(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => self.value(expr, at),
-            TypedExprKind::Borrow(kind, inner) => self.borrowed((*kind, &expr.ty), inner, at),
+            TypedExprKind::Borrow(kind, inner) => {
+                self.borrowed(WrittenBorrow::new((*kind, &expr.ty), inner), at)
+            }
             TypedExprKind::Deref(reference) => self.dereferenced(reference, at),
             TypedExprKind::Struct(TypedStructExpr::Field(..)) => self.field_read(expr, at),
             _ => {
@@ -158,26 +161,11 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    fn borrowed(
-        &mut self,
-        (kind, borrow): (ReferenceKind, &Type),
-        inner: &'w TypedExpr,
-        at: PointId,
-    ) -> Walked {
-        let read = PlaceWalk::new(self).walk(inner, at);
-        let held = Walked::holding(
-            read.end,
-            if inner.ty == *borrow {
-                read.held.reference()
-            } else {
-                read.held.borrowed()
-            },
-        );
-        match LoanPlace::of(inner) {
-            Some(place) => self.lend_after(
-                held,
-                Lending::new(place, <dyn LoanKind>::of(kind), inner.span),
-            ),
+    fn borrowed(&mut self, borrow: WrittenBorrow<'w>, at: PointId) -> Walked {
+        let read = PlaceWalk::new(self).walk(borrow.place(), at);
+        let held = Walked::holding(read.end, borrow.holdings(read.held));
+        match borrow.lending() {
+            Some(lending) => self.lend_after(held, lending),
             None => held,
         }
     }

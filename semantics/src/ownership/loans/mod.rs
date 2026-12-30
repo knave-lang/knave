@@ -82,6 +82,7 @@ mod outlived_binder;
 mod outlived_borrows;
 mod passed_flows;
 mod passed_holdings;
+mod passing;
 mod pending;
 mod place_access;
 mod place_holdings;

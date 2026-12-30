@@ -4,6 +4,8 @@ use super::function_result::FunctionResult;
 use super::signature_links::{ElidedLifetimes, Signature, SignatureLinks};
 use super::slot_links::SlotLinks;
 use super::type_slots::TypeSlots;
+use crate::core::BindingId;
+use crate::ownership::block_calls::TraitMethodCallee;
 use crate::types::{
     DefinitionTable, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
     TypedProgram,
@@ -38,6 +40,25 @@ impl<'p> CalleeSignatures<'p> {
         let signatures = self.signatures(callee);
         !signatures.is_empty()
             && (signatures.iter()).all(|signature| self.resolved(signature).leave_out(position))
+    }
+
+    pub fn lends_a_written_mut_at_the_call(&self, callee: &TypedExpr, position: usize) -> bool {
+        if let Some(method) = TraitMethodCallee::method(self.program, callee) {
+            return self.is_receiver(method, position);
+        }
+        !self.program.templates.borrows.is_template(callee)
+            || self.is_declared_mut(callee, position)
+    }
+
+    fn is_receiver(&self, method: BindingId, position: usize) -> bool {
+        let methods = self.program.declarations.traits().methods();
+        let has_a_receiver = (methods.get(&method)).is_some_and(|info| info.receiver.is_some());
+        position == 0 && has_a_receiver
+    }
+
+    fn is_declared_mut(&self, template: &TypedExpr, position: usize) -> bool {
+        (self.signatures(template).iter())
+            .all(|signature| matches!(signature.parameters.get(position), Some(Type::Mut(..))))
     }
 
     pub fn function_ties_only_part_of(&self, callee: &TypedExpr, position: usize) -> bool {

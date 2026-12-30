@@ -65,6 +65,12 @@ An operand that reads a local keeps the loans of the value it read until the cal
 
 Inside the new value of a whole `set!`, a borrow that an operand takes also lives until the call or the built value takes it. So `(set! x (vec (as-str y) (do (push! y (char "b")) "r")))` is `L0518`.
 
+The `mut` borrow of a call argument is the exception: it begins at the call, by the rule for `(push! v (len v))` below. So `(set! x (bump! (mut v) (len v)))` is allowed.
+
+The check reads the written type of a Rust template and not its text, so a template whose text is done with a borrow before a later argument changes the place is still `L0518`. To correct it, bind the later argument to a `local` first: `(local added (do (push! a 2) 0))`, then `(set! x (size-plus a added))`.
+
+A change in a later operand is `L0518` even on a path that a template such as `panic!()` ends, because the check does not see that the path never returns. The same correction applies: compute the later operand in a `local` first.
+
 A value that one arm of an `if` or a `match` reads is live on that arm and not on the others. So in `(set! x (if long (do (push! y (char "c")) (vec "r")) (clone x)))`, `y` can change on the first arm.
 
 A `set!` of a local whose value has a destructor, or may have one, also uses the old value, because Rust drops the old value there. The check counts this use even when the old value has moved out.
@@ -73,7 +79,10 @@ A read by value never moves a parameter that is Copy by the rule for type parame
 
 So `(defn clamp (low high) (local floor (fn () low)) (if (> low high) high (floor)))` accepts `(clamp 1 5)`.
 
-A call's `mut` borrow begins after its other arguments are read, so `(push! v (len v))` is allowed.
+A call's `mut` borrow of a place begins after its other arguments are read, so `(push! v (len v))` is allowed. A written `(mut v)` argument follows the same rule, except in two positions where Rust makes the borrow at the argument:
+
+- at a parameter of a Rust template whose written type is not a `mut` reference, as in `(pair (mut v) 1)` or `(vec (mut v))`
+- at a parameter of a trait method that is not its receiver
 
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.
 

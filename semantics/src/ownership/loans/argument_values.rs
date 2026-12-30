@@ -30,7 +30,7 @@ impl<'w> ArgumentValues<'w> {
             operands: Vec::with_capacity(self.passings.len()),
         };
         for passing in &self.passings {
-            let value = &passing.argument().value;
+            let value = passing.evaluated_value();
             let walked = if passing.takes_the_place() {
                 PlaceWalk::new(walk).walk(value, evaluated.end)
             } else {

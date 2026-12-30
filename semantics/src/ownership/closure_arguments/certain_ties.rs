@@ -55,6 +55,10 @@ impl CallTies for CertainTies<'_> {
         self.ties.references_declared(callee, position)
     }
 
+    fn lends_a_written_mut_at_the_call(&self, callee: &TypedExpr, position: usize) -> bool {
+        (self.ties).lends_a_written_mut_at_the_call(callee, position)
+    }
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::ResultsOf(self.closures_traced_through(callee))
     }

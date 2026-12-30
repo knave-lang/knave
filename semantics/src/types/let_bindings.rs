@@ -72,3 +72,22 @@ impl<'e> Iterator for LetBindings<'e> {
         None
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::typed_fixtures::TypedProgramFixture;
+
+    #[test]
+    fn a_walk_yields_the_bindings_of_the_arguments_of_a_call_in_order() {
+        let fixture = TypedProgramFixture::new(
+            "(defn total (n)
+               (+ (do (local first (* n 2)) (println first) first)
+                  (do (local second (* n 3)) (println second) second)))",
+        );
+        let starts: Vec<_> = (fixture.lambda("total").body.let_bindings())
+            .map(|(binder, _)| binder.span.start())
+            .collect();
+        assert_eq!(starts.len(), 2);
+        assert!(starts.is_sorted());
+    }
+}

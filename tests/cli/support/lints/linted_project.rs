@@ -39,6 +39,8 @@ impl LintedProject {
     const TEST: &str =
         "(use shapes name-of)\n\n(deftest names-many (assert (= (name-of 7) \"many\")))\n";
     const TASK: &str = "(use shapes name-of)\n\n(deftask show () (println (name-of 2)))\n";
+    const MISTYPED_TASK: &str =
+        "(use shapes name-of)\n\n(deftask show () (println (name-of \"one\")))\n";
     const TWICE_COVERED_NAMES: &str = "(export name-of)
 
 (defn name-of (n) (match n (1 \"one\") (1 \"uno\") (_ \"many\")))
@@ -69,6 +71,11 @@ impl LintedProject {
         Self::of(name, section)
             .with_file(Self::SHAPES, Self::TWICE_COVERED_NAMES)
             .with_file("src/main.knv", Self::NAMING_MAIN)
+    }
+
+    pub fn with_a_failing_task(name: &str, section: &str) -> Sandbox {
+        Self::with_an_unreachable_arm(name, section)
+            .with_file("tasks/show.knv", Self::MISTYPED_TASK)
     }
 
     fn of(name: &str, section: &str) -> Sandbox {

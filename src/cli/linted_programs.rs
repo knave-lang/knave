@@ -5,7 +5,7 @@ use super::loaded_programs::LoadedPrograms;
 use super::path_scope::PathScope;
 use super::probe_mode::ProbeMode;
 use super::program_file::ProgramFile;
-use super::project_program::ProjectProgram;
+use super::project_program::{ProgramRefusal, ProjectProgram};
 use super::project_roles::ProjectRoles;
 use super::terminal::Terminal;
 use super::trial_runs::TrialRuns;
@@ -49,12 +49,22 @@ impl LintedPrograms {
     fn check(
         terminal: &mut Terminal,
         scope: &PathScope,
-        ProjectProgram { file, program }: ProjectProgram,
+        loaded: Result<ProjectProgram, ProgramRefusal>,
     ) -> Result<CheckedProgram, ExitStatus> {
+        loaded
+            .and_then(|program| Self::check_loaded(terminal, program))
+            .map_err(|refusal| {
+                refusal.reported_by(|refusal| Self::report_refusal(terminal, scope, refusal))
+            })
+    }
+
+    fn check_loaded(
+        terminal: &mut Terminal,
+        ProjectProgram { file, program }: ProjectProgram,
+    ) -> Result<CheckedProgram, ProgramRefusal> {
         let mut typed = terminal
             .checking()
-            .check_unreported::<EnforcedOwnership>(&program)
-            .map_err(|refusal| Self::report_refusal(terminal, scope, refusal))?;
+            .check_unreported::<EnforcedOwnership>(&program)?;
         let warnings = std::mem::take(&mut typed.warnings);
         Ok(CheckedProgram {
             file,

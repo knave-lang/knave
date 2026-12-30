@@ -48,6 +48,15 @@ fn task_prints_no_lint() {
 }
 
 #[test]
+fn task_prints_no_lint_beside_an_error() {
+    let sandbox = LintedProject::with_a_failing_task("task_error", "");
+    let task = sandbox.compiler(&["task", "show"]);
+    let stderr = task.assert_exit_code(1).stderr();
+    assert!(stderr.contains("error[L0401]"), "{stderr}");
+    assert!(!stderr.contains("[L08"), "{stderr}");
+}
+
+#[test]
 fn the_listing_of_tasks_prints_no_lint() {
     LintedProject::assert_silent_at_every_level("tasks", |sandbox| sandbox.compiler(&["task"]));
 }

@@ -24,7 +24,7 @@ The path limits no error of those programs. A warning that is no lint, such as `
 
 A warning on a module that several programs reach prints once, and only when every program that reaches the module reports it, so a definition that the test program leaves unused but the entry uses stays silent.
 
-A program with an error prints its errors and the lints that its check finds in the files that `knave lint` was asked for, and runs no rule. An error in a form of the task program prints without the lints of that program. In each case the other programs are still linted, and `knave lint` exits as `knave check` does, so an error anywhere in the project fails a lint of any file or directory of it.
+A program with an error prints its errors and the lints that its check finds in the files that `knave lint` was asked for, and runs no rule. In each case the other programs are still linted, and `knave lint` exits as `knave check` does, so an error anywhere in the project fails a lint of any file or directory of it.
 
 While any program fails, `needless-type` tries no declaration and `needless-derive` tries no form, because only every program together can show one needless, and `exported-for-tests` reports nothing, because the failed program can hold a reader.
 

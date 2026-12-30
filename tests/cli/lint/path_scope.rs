@@ -46,10 +46,7 @@ fn lint_prints_a_lint_of_a_module_that_only_a_task_loads() {
 
 #[test]
 fn lint_of_a_path_fails_on_a_task_error_and_prints_no_lint_from_outside_the_path() {
-    let sandbox = LintedProject::with_an_unreachable_arm("path_task_error", DENIED).with_file(
-        "tasks/show.knv",
-        "(use shapes name-of)\n\n(deftask show () (println (name-of \"one\")))\n",
-    );
+    let sandbox = LintedProject::with_a_failing_task("path_task_error", DENIED);
     let stderr = sandbox
         .compiler(&["lint", "tests"])
         .assert_exit_code(1)
@@ -86,4 +83,30 @@ fn lint_of_a_path_prints_a_warning_that_is_no_lint_of_a_failing_program_outside_
         .stderr();
     assert!(stderr.contains("error[L0401]"), "{stderr}");
     assert!(stderr.contains("warning[L0217]"), "{stderr}");
+}
+
+#[test]
+fn lint_prints_the_lints_of_a_module_that_only_a_failing_task_loads_under_the_path_alone() {
+    let sandbox = LintedProject::with_a_failing_task("path_failing_task", "")
+        .with_file("src/main.knv", "(defn main () (println 1))\n")
+        .without_directory("tests");
+    for (arguments, lints) in [
+        (&["lint"][..], 1),
+        (&["lint", "src"], 1),
+        (&["lint", "src/main.knv"], 0),
+    ] {
+        let stderr = sandbox.compiler(arguments).assert_exit_code(1).stderr();
+        assert_eq!(stderr.matches("error[L0401]").count(), 1, "{stderr}");
+        assert_eq!(stderr.matches("warning[L0803]").count(), lints, "{stderr}");
+    }
+}
+
+#[test]
+fn lint_prints_a_lint_once_of_a_module_that_a_failing_task_and_another_program_load() {
+    let stderr = LintedProject::with_a_failing_task("path_failing_task_shared", "")
+        .compiler(&["lint"])
+        .assert_exit_code(1)
+        .stderr();
+    assert_eq!(stderr.matches("error[L0401]").count(), 1, "{stderr}");
+    assert_eq!(stderr.matches("warning[L0803]").count(), 1, "{stderr}");
 }

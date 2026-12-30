@@ -1,0 +1,59 @@
+(deftype bell (rust "stop::Bell"))
+
+(defenum kind
+  (rust "stop::Kind")
+  on
+  off)
+
+(deftrait halting
+  (rust "stop::Halt")
+  i64 int
+  (method halt (fn ((ref self)) int)))
+
+(def stop
+  (rust "stop::stop()" (fn () int)))
+
+(def make-bell
+  (rust "stop::bell()" (fn () bell)))
+
+(def ring
+  (rust "{0}.ring()"
+    (fn ((ref bell)) int)))
+
+(def ring-kind
+  (rust "{0}.ring()"
+    (fn ((ref kind)) int)))
+
+(defn beside (f n) (+ (f) n))
+
+(defn after-a-function (start)
+  (local total start)
+  (println (stop))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-a-method-of-a-type (start (alarm (ref bell)))
+  (local total start)
+  (println (ring alarm))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-a-method-of-an-enum (start)
+  (local total start)
+  (local chosen kind/on)
+  (println (ring-kind chosen))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-a-method-of-a-trait (start)
+  (local total start)
+  (local number (len "abc"))
+  (println (the int (halt number)))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn main ()
+  (println (after-a-function 1)
+           (after-a-method-of-a-type 1 (make-bell))
+           (after-a-method-of-an-enum 1)
+           (after-a-method-of-a-trait 1)))

@@ -398,7 +398,7 @@ pub use definition_lookup::DefinitionLookup;
 pub use definition_table::DefinitionTable;
 pub use destructors::Destructors;
 pub use display::{NameDisplay, TextSpelling, TypeDisplay};
-pub use endless_instantiation::EndlessInstantiationCheck;
+pub use endless_instantiation::{EndlessInstantiationCheck, ValuelessTypes};
 pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
 pub use field_copies::{FieldCopies, JudgedDefinitions, PlacedCopies, PlacedCopy};

@@ -102,4 +102,4 @@ use sought_uses::SoughtUses;
 use template_bounds::TemplateBounds;
 use template_signature::TemplateSignature;
 use type_shape::TypeShape;
-use valueless_types::ValuelessTypes;
+pub use valueless_types::ValuelessTypes;

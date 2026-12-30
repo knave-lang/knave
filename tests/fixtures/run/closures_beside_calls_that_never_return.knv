@@ -1,0 +1,168 @@
+(deftype static-text (rust "&'static str"))
+
+(defenum nothing)
+
+(defstruct sealed
+  :never infallible
+  :size int)
+
+(defstruct sign
+  :text static-text)
+
+(def throw
+  (rust "std::panic::panic_any({0})" (fn (int) int)))
+
+(def throw-each
+  (rust "Some(1).map(std::panic::panic_any::<i64>).unwrap()"
+    (fn () int)))
+
+(def throw-again
+  (rust "std::panic::resume_unwind(Box::new({0}))"
+    (fn (int) int)))
+
+(def run-out-of-memory
+  (rust "std::alloc::handle_alloc_error(std::alloc::Layout::new::<i64>())"
+    (fn () int)))
+
+(def give-up
+  (rust "std::process::abort()" (fn () int)))
+
+(def leave
+  (rust "std::process::exit(0)" (fn () infallible)))
+
+(def leave-with-nothing
+  (rust "std::process::exit(0)" (fn () nothing)))
+
+(def leave-with-a-seal
+  (rust "std::process::exit(0)" (fn () sealed)))
+
+(def unwrap-nothing
+  (rust "(None::<std::convert::Infallible>.unwrap(), 1).1"
+    (fn () int)))
+
+(def no-value
+  (rust "None"
+    (fn () (option infallible))))
+
+(def unwrap-value
+  (rust "({0}.unwrap(), 1).1"
+    (fn ((option infallible)) int)))
+
+(def static-word
+  (rust "\"abc\"" (fn () static-text)))
+
+(def size-of-text
+  (rust "{0}.len() as i64"
+    (fn ((ref static-text)) int)))
+
+(defn call-once (f) (f))
+
+(defn same (f) f)
+
+(defn beside (f n) (+ (f) n))
+
+(defn stops () (leave))
+
+(defn stops-with-nothing () (leave-with-nothing))
+
+(defn stops-with-a-seal () (leave-with-a-seal))
+
+(defn after-a-thrown-value (start)
+  (local total start)
+  (println (throw 1))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn thrown-operand (start)
+  (local total start)
+  (beside (fn () (set! total 4) total)
+          (throw total)))
+
+(defn after-a-thrown-item (start)
+  (local total start)
+  (println (throw-each))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-a-value-thrown-again (start)
+  (local total start)
+  (println (throw-again 1))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-running-out-of-memory (start)
+  (local total start)
+  (println (run-out-of-memory))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-giving-up (start)
+  (local total start)
+  (println (give-up))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-a-function-that-stops (start)
+  (local total start)
+  (stops)
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-an-empty-enum (start)
+  (local total start)
+  (local left (stops-with-nothing))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-a-sealed-struct (start)
+  (local total start)
+  (local left (stops-with-a-seal))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-a-text-without-a-value (start)
+  (local total start)
+  (println (unwrap-nothing))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-an-option-without-a-value (start)
+  (local total start)
+  (local none-left
+    (the (option infallible) (no-value)))
+  (println (unwrap-value none-left))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn static-word-outlives-its-block ()
+  (call-once (let (word (static-word))
+               (fn () (size-of-text word)))))
+
+(defn static-field-outlives-its-block ()
+  (call-once (let (made (->sign (static-word)))
+               (fn () (size-of-text (:text made))))))
+
+(defn static-parameter-outlives-its-turn ((turns int) (word static-text))
+  (local size
+    (same (fn () (size-of-text word))))
+  (if (< turns 1)
+    (size)
+    (static-parameter-outlives-its-turn (- turns 1)
+                                        (static-word))))
+
+(defn main ()
+  (println (static-word-outlives-its-block)
+           (static-field-outlives-its-block)
+           (static-parameter-outlives-its-turn 2 (static-word)))
+  (when (< (len (vec 1)) 0)
+    (println (after-a-thrown-value 1)
+             (thrown-operand 1)
+             (after-a-thrown-item 1)
+             (after-a-value-thrown-again 1)
+             (after-running-out-of-memory 1)
+             (after-giving-up 1))
+    (println (after-an-empty-enum 1)
+             (after-a-sealed-struct 1)
+             (after-a-text-without-a-value 1)
+             (after-an-option-without-a-value 1)))
+  (println (after-a-function-that-stops 1)))

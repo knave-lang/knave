@@ -1,3 +1,4 @@
+use super::early_ends::EarlyEnds;
 use crate::core::TemplateExpression;
 use crate::ownership::loans::loan_place::LoanPlace;
 use crate::types::{
@@ -12,7 +13,6 @@ pub struct PlainForms<'p> {
 
 impl<'p> PlainForms<'p> {
     const READING_MACROS: [&'static str; 4] = ["format", "print", "println", "vec"];
-    const ENDING_FUNCTIONS: [&'static str; 2] = ["abort", "exit"];
     const WILDCARD: &'static str = "_";
 
     pub fn new(program: &'p TypedProgram) -> Self {
@@ -39,7 +39,9 @@ impl<'p> PlainForms<'p> {
             }
             _ => true,
         };
-        is_plain && (value.children().into_iter()).all(|part| self.include(part))
+        is_plain
+            && !EarlyEnds(self.program).may_occur_at(value)
+            && (value.children().into_iter()).all(|part| self.include(part))
     }
 
     fn discards_a_place(&self, item: &TypedBodyItem) -> bool {
@@ -59,7 +61,8 @@ impl<'p> PlainForms<'p> {
         let operands = call.arguments.len();
         (self.clauses).read_selected_template(call.callee, true, |template| {
             (template.operation().expression()).is_ok_and(|text| {
-                !Self::has(text, &Self::may_skip_an_operand)
+                !EarlyEnds::may_occur_in(template.text())
+                    && !Self::has(text, &Self::may_skip_an_operand)
                     && (0..operands).all(|position| {
                         Self::has(text, &|part| part.placeholder() == Some(position))
                     })
@@ -80,7 +83,6 @@ impl<'p> PlainForms<'p> {
             TemplateExpression::Macro(path, operands) => {
                 operands.is_err() || !Self::ends_with(path, &Self::READING_MACROS)
             }
-            TemplateExpression::Path(path) => Self::ends_with(path, &Self::ENDING_FUNCTIONS),
             _ => matches!(
                 text,
                 TemplateExpression::Assignment(..)

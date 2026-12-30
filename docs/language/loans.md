@@ -94,6 +94,8 @@ After every other check passes, `check` looks for clashes of a closure that rust
 
 When it is not sure, it reports nothing, and rustc checks the program. It reports nothing in a function that holds a call that may never return, such as `(exit 1)`, or a template that may skip an operand.
 
+Nor does it report in a function that holds a value of a Rust type that the program declares with `deftype`, or a call into a crate other than Rust's own.
+
 - In a call of a function and in a `pair`, when one argument is a written closure that changes a place, a later argument cannot use that place, `L0518`. `(two (fn () (push! m 1) 1) (fn () (len m)))` is an error.
 - A closure that returns a captured value takes the value, so a named closure that borrows the value cannot be used after it in the same block, `L0519`.
 - A local holds a closure that a function returned, such as `(same (fn () a))`, until its block ends. A tail call cannot give the borrowed parameter `a` a new value before then, `L0518`.

@@ -7,7 +7,7 @@ use super::body_walks::BodyWalks;
 use super::borrow_holding_types::BorrowHoldingTypes;
 use super::divided_values::DividedValues;
 use super::finished_body::FinishedBody;
-use super::generic_results::{CheckedBody, GenericResultTies};
+use super::generic_results::{CheckedBody, GenericResultTies, OwnedCapturesKept};
 use super::holders::{OnPaths, WhileLive};
 use super::kept_reads::KeptReads;
 use super::loan_rules::LoanRules;
@@ -61,10 +61,11 @@ impl<'p> BodyLoans<'p> {
 
     fn with_generic_results<'w>(&'w self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
         let rules = self.generic.get_or_init(|| {
+            let program = self.ties.program();
             LoanRules::new(
                 DividedValues::new(Rc::clone(&self.ties)),
                 GenericResultTies::beside(Rc::clone(&self.ties)),
-                KeptReads::new(self.ties.program(), EveryBorrowKept),
+                KeptReads::new(program, OwnedCapturesKept::new(program)),
             )
         });
         BodyWalk::new(rules).finished(lambda).facts(&OnPaths)

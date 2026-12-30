@@ -1,0 +1,14 @@
+(defn first-of (a b) a)
+
+(defn same (a) a)
+
+(defn main ()
+  (println (first-of 1 2) (same 1))
+  (local one (str "a"))
+  (local two (str "b"))
+  (local label (same (as-str one)))
+  (local other (same (as-str two)))
+  (local show
+    (first-of (fn () (len label)) 1))
+  (set! label other)
+  (println (show) label))

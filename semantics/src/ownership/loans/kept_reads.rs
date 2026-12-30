@@ -32,6 +32,10 @@ impl<'p> KeptReads<'p> {
         self.kept.part_keeps_every_borrow(part, whole)
     }
 
+    pub fn capture_keeps_a_borrow_of(&self, local: &Type) -> bool {
+        self.kept.capture_keeps_a_borrow_of(local)
+    }
+
     pub fn layers_coerced_away(&self, read: &TypedExpr) -> usize {
         if !read.ty.is_reference() {
             return 0;

@@ -29,8 +29,8 @@ impl<'w> ClosureCaptures<'w> {
         let (kept, others) = self.uses_split_by_result_captures();
         let stores = Self::may_store_a_borrow(kept.iter().chain(&others), rules);
         let loans = CaptureLoans {
-            result_captures: Self::lend_all(builder, point, Self::lendings(&kept)),
-            others: Self::lend_all(builder, point, Self::lendings(&others)),
+            result_captures: Self::lend_all(builder, point, Self::lendings(&kept, rules)),
+            others: Self::lend_all(builder, point, Self::lendings(&others, rules)),
         };
         let held = Holdings::from(loans);
         if stores {
@@ -71,10 +71,12 @@ impl<'w> ClosureCaptures<'w> {
         }
     }
 
-    fn lendings(uses: &[CaptureUse<'_>]) -> Vec<Lending> {
+    fn lendings(uses: &[CaptureUse<'_>], rules: &LoanRules<'_>) -> Vec<Lending> {
         let mut lent: Vec<&LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
-        for captured in uses {
+        let keeps =
+            |used: &&CaptureUse<'_>| rules.kept_reads().capture_keeps_a_borrow_of(used.local);
+        for captured in uses.iter().filter(keeps) {
             if !lent.contains(&&captured.place) {
                 lent.push(&captured.place);
                 let kind = Self::strongest_kind(uses, &captured.place);

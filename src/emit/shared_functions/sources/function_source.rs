@@ -7,4 +7,5 @@ pub(in crate::emit::shared_functions) enum FunctionSource {
     Named(BindingId),
     Closure(LambdaAddress),
     TemplateClosure(ExpressionAddress),
+    ParameterType,
 }

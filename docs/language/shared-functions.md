@@ -53,13 +53,24 @@ The place can be in each of these, also when a `defn` returns the expression:
 
 The emitted Rust writes the `fn` type again where rustc does not carry it over:
 
-- **Each branch** of an `if` or a `match` takes a cast: `(if c (some seven) (some eight))` emits `if c { Some(seven as fn() -> i64) } else { Some(eight as fn() -> i64) }`. If the `if` or the `match` is the result of a `defn`, the first branch alone takes it.
+- **Each branch** of an `if` or a `match` takes a cast: `(if c (some seven) (some eight))` emits `if c { Some(seven as fn() -> i64) } else { Some(eight as fn() -> i64) }`. If the `if` or the `match` is the result of a `defn` or follows an element without a function, the first branch alone takes it.
 - **A `let` that ends in its own name** takes a cast in its value, as in `(vec (some nine) (let (a (some seven)) a))`.
 - **Each map** takes a cast in its first item, as in `(vec (hash-map "a" seven) (hash-map "a" eight))`.
-- **Each closure argument** takes a cast in its body, if no receiver or earlier argument holds a function there, as in `(vec (some seven) (unwrap-or-else none (fn () (some eight))))`.
-- **Each argument** of a call or of a constructor without labels takes a cast in the result of a `defn`, if the functions stand inside a `some` or another value: `(defn both () (crate/packed (some seven) (some eight)))`.
+- **The first closure argument** of a call takes a cast in its body, if no receiver or earlier argument gives the place its type, as in `(vec (some seven) (unwrap-or-else none (fn () (some eight))))`.
+- **Each argument** of a call or of a constructor without labels takes a cast, if the functions stand inside a `some` or another value and rustc already knows that value but not its function.
 
-No cast goes where rustc joins the functions without one, as in `(vec seven eight)` and `(if c seven eight)`, or where only one function reaches the place. If one element of a `vec` is an `if`, a `do` or a call, rustc needs the cast on the first element: `(vec nine (if c seven eight))` emits `vec![nine as fn() -> i64, if c { seven } else { eight }]`.
+rustc knows a value without its function in two places:
+
+- in the result of a `defn`, as in `(defn both () (crate/packed (some seven) (some eight)))`
+- after an element without a function, as in `(vec (crate/packed none none) (crate/packed (some seven) (some eight)))`
+
+A `let`, a map or a closure argument also takes this cast for one function, if the place has a written `fn` type that does not reach the function. `(let ((x (option (fn () int))) (unwrap-or-else none (fn () (some eight)))) ...)` emits `None.unwrap_or_else(|| Some(eight as fn() -> i64))`.
+
+The first element and the first closure both take a cast in `(vec seven (made (fn () eight) (fn () 2)))` with `(type made (where (a) (fn ((fn () a) a) a)))`.
+
+No cast goes where rustc joins the functions without one, as in `(vec seven eight)`, `(let (v (vec seven eight)) v)` and `(if c seven eight)`. Apart from the case above, no cast goes where only one function reaches the place.
+
+If one element of a `vec` is an `if`, a `do` or a call, rustc needs the cast on the first element: `(vec nine (if c seven eight))` emits `vec![nine as fn() -> i64, if c { seven } else { eight }]`.
 
 If the result of the function holds a borrow, the cast writes `_` for the result, as the type on a `let` does.
 
@@ -96,6 +107,8 @@ rustc reports a second function in each of these cases, unless another part of t
 - **A function that takes or returns a function.**
 - **A second function in a `vec` that a call borrows**, as in `(both (vec (some seven)) (vec (some eight)))` with two `(ref (vec a))` parameters, because the emitted parameter is a slice.
 - **A second function that `recur` passes to a `loop`**, as in `(recur (some eight))` in a `loop` that starts with `(some seven)`.
-- **A `reduce` that starts with a function and gives back the same function**, as in `(reduce (range 0 2) seven (fn (held turn) seven))`.
+- **A `reduce` that starts with a function and gives back what its closure receives**, as in `(reduce (range 0 2) seven (fn (held turn) held))`.
 - **A function read from a field or an element**, beside a second function in a `vec`, a `hash-map` or a positional constructor, as in `(let (x (->shelf seven 1)) (vec (:item x) eight))`.
+- **Two functions that a call gives to a struct field or to a parameter whose whole type is a function**, as in `(->shelf (either seven eight) 1)` or `(run-it (either seven eight))`, with `(type either (where (a) (fn (a a) a)))` and `(defn run-it ((action (fn () int))) (action))`.
+- **One function in a map, if a `let` that ends in its own name holds the map or stands beside it**, as in `(let (m (hash-map 1 nine)) m)`, also inside a `box`, and in `(vec (let (m (hash-map)) m) (hash-map 1 nine))`.
 - **An `assoc` on the call of a constructor**, as in `(assoc (->shelf seven 1) :item eight)`.

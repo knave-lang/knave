@@ -36,11 +36,6 @@ impl<'e> Application<'e> {
         self.form
     }
 
-    pub(in crate::emit) fn repeats_cast_at(&self, place: &[usize]) -> bool {
-        let is_within_a_holder = place.len() > 1;
-        self.form == ApplicationForm::Call && is_within_a_holder
-    }
-
     pub(in crate::emit) fn passes_result_type_to(&self, position: usize) -> bool {
         let is_receiver = self.form == ApplicationForm::Method && position == 0;
         let is_closure = matches!(self.parts[position].declared, Type::Function(..));

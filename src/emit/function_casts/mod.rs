@@ -92,7 +92,7 @@ impl<'a> FunctionCasts<'a> {
     fn expected_places(&self) -> ExpectedPlaces {
         let item = self.plan.item(self.definition.binding);
         match item.map(|item| item.kind) {
-            Some(ItemKind::Function) => ExpectedPlaces::opaque(),
+            Some(ItemKind::Function) => ExpectedPlaces::of_opaque_result(&self.definition.value.ty),
             _ => ExpectedPlaces::from(Expectation::Fixed),
         }
     }

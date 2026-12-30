@@ -16,10 +16,14 @@ enum HeldForm {
 
 impl From<FunctionSource> for HeldFunction {
     fn from(source: FunctionSource) -> Self {
+        let form = match source {
+            FunctionSource::ParameterType => HeldForm::Pointer,
+            _ => HeldForm::Item,
+        };
         Self {
             place: Vec::new(),
             source,
-            form: HeldForm::Item,
+            form,
         }
     }
 }

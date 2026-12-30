@@ -14,6 +14,10 @@
            ((unwrap-or-else (some nine)
               (fn () (println "none") seven)))))
 
+(defn returned-again-by-a-closure ()
+  (println ((reduce (range 0 2) seven
+              (fn (held turn) seven)))))
+
 (defn in-a-written-box ()
   (match (nest/held seven
                     (box (nest/held eight (box nest/bare))))
@@ -22,4 +26,5 @@
 
 (defn main ()
   (returned-by-a-closure)
+  (returned-again-by-a-closure)
   (in-a-written-box))

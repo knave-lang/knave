@@ -4,6 +4,7 @@ use std::iter;
 use rustc_hash::FxHashMap;
 
 use super::applications::{Application, ApplicationForm, ApplicationPart, ApplicationReader};
+use super::function_places::FunctionPlaces;
 use super::held_functions::HeldFunctions;
 use super::sources::{ExpressionAddress, FunctionSources};
 use crate::emit::plan::EmitPlan;
@@ -70,8 +71,10 @@ impl<'a> WrittenFunctions<'a> {
     }
 
     fn of_application(&self, application: &Application, built: &Type) -> Option<HeldFunctions> {
-        let held = self.of_parts(application)?;
+        let mut held = self.of_parts(application)?;
         let result = application.result_places(built);
+        let undecided = result.open_generics().collect::<Vec<_>>();
+        held.extend(FunctionPlaces::from(undecided).into());
         let held = if self.are_typed_by_parts(application) {
             held.typed_by_arguments()
         } else {
@@ -126,15 +129,25 @@ impl<'a> WrittenFunctions<'a> {
         call: &Application,
         built: &Type,
     ) -> Option<HeldFunctions> {
-        if self.are_typed_by_parts(call) {
+        if self.expects_nothing_as_first(call) {
             return Some(HeldFunctions::default());
         }
         let result = call.result_places(built);
-        let held = self.of_parts(call)?;
+        let expected = (call.parts_in_checking_order())
+            .skip_while(|(position, _)| !call.passes_result_type_to(*position));
+        let held = HeldFunctions::joined(expected.map(|(_, part)| self.of_part(call, part)))?;
         Some(held.moved(|place| result.within_part(place)))
     }
 
-    pub(in crate::emit) fn are_typed_by_parts(&self, application: &Application) -> bool {
+    fn expects_nothing_as_first(&self, call: &Application) -> bool {
+        match call.form() {
+            ApplicationForm::WrittenTemplate => true,
+            ApplicationForm::Method => self.holds_a_function(call, &call.parts()[0]),
+            _ => false,
+        }
+    }
+
+    fn are_typed_by_parts(&self, application: &Application) -> bool {
         match application.form() {
             ApplicationForm::Block | ApplicationForm::WrittenTemplate => true,
             ApplicationForm::Array | ApplicationForm::Fields => false,
@@ -171,14 +184,17 @@ impl<'a> WrittenFunctions<'a> {
             return Some(HeldFunctions::default());
         }
         let held = match (&part.declared, &part.value.kind) {
-            (Type::Function(..), TypedExprKind::Fn(lambda)) => self.of_result(lambda),
+            (Type::Function(..), TypedExprKind::Fn(lambda)) => self.of_declared_closure(lambda),
             (Type::Function(..), _) => None,
             _ => self.of(part.value),
         };
         held.map(|held| held.moved(|place| places.among_generics(place)))
     }
 
-    fn of_result(&self, lambda: &TypedLambda) -> Option<HeldFunctions> {
-        (self.of_block(&lambda.body)).map(|held| held.within(lambda.params.len()))
+    fn of_declared_closure(&self, lambda: &TypedLambda) -> Option<HeldFunctions> {
+        let result = self.of_block(&lambda.body)?;
+        let mut held = result.within(lambda.params.len());
+        held.extend(FunctionSources::of_parameter_types(lambda));
+        Some(held)
     }
 }

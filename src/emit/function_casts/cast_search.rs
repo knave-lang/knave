@@ -1,5 +1,5 @@
 use super::expectation::Expectation;
-use super::expected_places::{ExpectedPlaces, SiblingPlaces};
+use super::expected_places::{ArgumentPlaces, BranchPlaces, ExpectedPlaces};
 use super::found_casts::FoundCasts;
 use crate::emit::let_annotation::LetAnnotation;
 use crate::emit::plan::EmitPlan;
@@ -124,23 +124,15 @@ impl<'a> CastSearch<'a> {
         application: &Application<'_>,
         expected: &ExpectedPlaces,
     ) {
-        let mut places = if self.functions.are_typed_by_parts(application) {
-            SiblingPlaces::of_typing_parts(application, &value.ty, expected)
-        } else {
-            SiblingPlaces::of_parts(application, &value.ty, expected)
-        };
+        let mut places = ArgumentPlaces::of(application, &value.ty, expected);
         if let Some(held) = self.functions.of_parts(application) {
             places.cast_clashes_of(&held);
         }
         for (position, part) in application.parts_in_checking_order() {
-            let part_places = application.part_places(part);
             let held = self.functions.of_part(application, part);
-            let mut expected = places.expected_by(held.as_ref()).within_part(&part_places);
-            if !application.passes_result_type_to(position) {
-                expected = expected.without_opaque_type();
-            }
+            let expected = places.expected_by((position, part), held.as_ref());
             self.expr(part.value, &expected);
-            places.fix_part(&part_places, held.as_ref());
+            places.learn_from((position, part), held.as_ref());
         }
     }
 
@@ -163,7 +155,9 @@ impl<'a> CastSearch<'a> {
         match control {
             TypedControl::Block(block) => match value.let_block_value() {
                 Some(bound) if !value.holds_written_type() => {
-                    self.expr(bound, &expected.before_a_binding());
+                    let held = self.functions.of(bound);
+                    let expected = expected.before_a_binding();
+                    self.expr(bound, &expected.cast_only_first_items_of(held.as_ref()));
                 }
                 _ => self.block(block, expected),
             },
@@ -185,21 +179,21 @@ impl<'a> CastSearch<'a> {
         expected: &ExpectedPlaces,
     ) {
         let held = self.functions.of(value);
-        let mut places = SiblingPlaces::of_branches(expected, held.as_ref());
+        let mut places = BranchPlaces::of(expected, held.as_ref());
         for branch in branches {
             let held = self.functions.of(branch);
             self.expr(branch, &places.expected_by(held.as_ref()));
-            places.fix_branch(held.as_ref());
+            places.fix(held.as_ref());
         }
     }
 
     fn arms(&mut self, value: &TypedExpr, matched: &TypedMatch, expected: &ExpectedPlaces) {
         let held = self.functions.of(value);
-        let mut places = SiblingPlaces::of_branches(expected, held.as_ref());
+        let mut places = BranchPlaces::of(expected, held.as_ref());
         for arm in &matched.arms {
             let held = self.functions.of_block(&arm.body);
             self.block(&arm.body, &places.expected_by(held.as_ref()));
-            places.fix_branch(held.as_ref());
+            places.fix(held.as_ref());
         }
     }
 
@@ -256,8 +250,10 @@ mod tests {
             let program = TestProgram::checked(source.leak());
             let definition = program.definition_value("main");
             let plan = program.plan();
-            let casts = CastSearch::new(program.program(), &plan, definition)
-                .casts(definition, &ExpectedPlaces::opaque());
+            let casts = CastSearch::new(program.program(), &plan, definition).casts(
+                definition,
+                &ExpectedPlaces::of_opaque_result(&definition.ty),
+            );
             (Subtree::of(definition).into_iter())
                 .filter(|value| casts.contain(value))
                 .count()

@@ -1,0 +1,65 @@
+(defenum (crate a)
+  (packed a a)
+  empty)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(type both (where (a) (fn (a a) a)))
+
+(defn both (one other) one)
+
+(type later
+  (where (a) (fn (a (fn () a)) a)))
+
+(defn later (one make) one)
+
+(type made
+  (where (a) (fn ((fn () a) a) a)))
+
+(defn made (make other) (make))
+
+(defn after-an-element-without-a-function ()
+  (println (len (vec (crate/packed none none)
+                     (crate/packed (some seven) (some eight)))))
+  (println (len (vec none
+                     (both (some eight) (some nine)))))
+  (println (len (hash-map 1 none 2
+                          (both (some eight) (some nine)))))
+  (println (len (vec none
+                     (both (some seven) (some seven))
+                     (some eight)))))
+
+(defn after-an-argument-without-a-function ()
+  (println (len (vec (some none)
+                     (later none
+                       (fn ()
+                         (some (both (some seven) (some eight)))))))))
+
+(defn after-an-element-that-leaves-the-argument-open ()
+  (println (len (vec crate/empty
+                     (crate/packed (some seven) (some eight)))))
+  (println (len (vec none (some (both seven eight)))))
+  (println (len (vec none
+                     (if (> (nine) 7)
+                       (some seven)
+                       (some eight))))))
+
+(defn in-the-first-closure ()
+  (println (len (vec seven
+                     (made (fn () eight) (fn () 2)))))
+  (println (len (vec seven (made (fn () eight) nine)))))
+
+(defn in-one-branch (first?)
+  (println ((both (if first? eight (do (println "second") eight))
+                  seven))))
+
+(defn main ()
+  (after-an-element-without-a-function)
+  (after-an-argument-without-a-function)
+  (after-an-element-that-leaves-the-argument-open)
+  (in-the-first-closure)
+  (in-one-branch true))

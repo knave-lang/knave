@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_functions_after_an_element_without_one.knv
+---
+truetrue
+2
+2
+2
+2
+2
+2
+2
+true

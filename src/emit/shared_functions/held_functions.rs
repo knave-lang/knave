@@ -1,3 +1,4 @@
+use super::function_places::FunctionPlaces;
 use super::held_function::HeldFunction;
 use super::held_places::HeldPlaces;
 use super::sources::FunctionSource;
@@ -5,12 +6,23 @@ use super::sources::FunctionSource;
 #[derive(Clone, Default)]
 pub(in crate::emit) struct HeldFunctions {
     functions: Vec<HeldFunction>,
+    undecided: FunctionPlaces,
 }
 
 impl From<FunctionSource> for HeldFunctions {
     fn from(source: FunctionSource) -> Self {
         Self {
             functions: vec![source.into()],
+            undecided: FunctionPlaces::default(),
+        }
+    }
+}
+
+impl From<FunctionPlaces> for HeldFunctions {
+    fn from(undecided: FunctionPlaces) -> Self {
+        Self {
+            functions: Vec::new(),
+            undecided,
         }
     }
 }
@@ -30,6 +42,7 @@ impl HeldFunctions {
                 self.functions.push(held);
             }
         }
+        self.undecided.extend(part.undecided);
     }
 
     fn are_changed_by(&self, later: &HeldFunction) -> bool {
@@ -43,6 +56,7 @@ impl HeldFunctions {
 
     pub(super) fn extend(&mut self, other: Self) {
         self.functions.extend(other.functions);
+        self.undecided.extend(other.undecided);
     }
 
     pub(super) fn within(self, part: usize) -> Self {
@@ -55,6 +69,7 @@ impl HeldFunctions {
         });
         Self {
             functions: functions.collect(),
+            undecided: self.undecided.moved(moved_places),
         }
     }
 
@@ -73,10 +88,11 @@ impl HeldFunctions {
     fn map(self, change: impl Fn(HeldFunction) -> HeldFunction) -> Self {
         Self {
             functions: self.functions.into_iter().map(change).collect(),
+            ..self
         }
     }
 
     pub(in crate::emit) fn places(&self) -> HeldPlaces<'_> {
-        HeldPlaces::of(&self.functions)
+        HeldPlaces::from((self.functions.as_slice(), &self.undecided))
     }
 }

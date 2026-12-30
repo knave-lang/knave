@@ -1,4 +1,5 @@
 mod applications;
+mod function_places;
 mod held_function;
 mod held_functions;
 mod held_places;
@@ -12,7 +13,10 @@ mod sources;
 mod type_places;
 mod written_functions;
 
-pub(super) use applications::{Application, ApplicationForm, ApplicationReader, PartPlaces};
+pub(super) use applications::{
+    Application, ApplicationForm, ApplicationPart, ApplicationReader, PartPlaces,
+};
+pub(super) use function_places::FunctionPlaces;
 pub(super) use held_functions::HeldFunctions;
 pub(super) use shared_annotations::SharedAnnotations;
 pub(super) use shared_lets::SharedLets;

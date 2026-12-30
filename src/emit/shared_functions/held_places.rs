@@ -1,14 +1,25 @@
+use super::function_places::FunctionPlaces;
 use super::held_function::HeldFunction;
 use super::shared_places::SharedPlaces;
 
 #[derive(Clone, Copy)]
 pub(in crate::emit) struct HeldPlaces<'h> {
     functions: &'h [HeldFunction],
+    undecided: &'h FunctionPlaces,
+}
+
+impl<'h> From<(&'h [HeldFunction], &'h FunctionPlaces)> for HeldPlaces<'h> {
+    fn from((functions, undecided): (&'h [HeldFunction], &'h FunctionPlaces)) -> Self {
+        Self {
+            functions,
+            undecided,
+        }
+    }
 }
 
 impl<'h> HeldPlaces<'h> {
-    pub(super) fn of(functions: &'h [HeldFunction]) -> Self {
-        Self { functions }
+    pub(in crate::emit) fn undecided(self) -> &'h FunctionPlaces {
+        self.undecided
     }
 
     pub(in crate::emit) fn all(self) -> impl Iterator<Item = &'h [usize]> {

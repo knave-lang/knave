@@ -1,0 +1,105 @@
+use knave_expand::mangle::NameMangler;
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::rust_method_words::RustMethodWords;
+use crate::core::{BindingId, ModuleId, ModulePath};
+use crate::emit::trait_method::TraitMethod;
+use crate::types::{FieldGetterName, TypedProgram, TypedTrait};
+
+pub(super) struct NewNames<'p> {
+    program: &'p TypedProgram,
+}
+
+impl<'p> NewNames<'p> {
+    const WORD_SEPARATOR: char = '_';
+    const FIRST_SUFFIX: usize = 2;
+
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self { program }
+    }
+
+    pub fn of(&self, methods: &[(&TypedTrait, BindingId)]) -> FxHashMap<BindingId, String> {
+        let short: Vec<String> = (methods.iter())
+            .map(|(definition, method)| self.with_the_trait(definition, *method))
+            .collect();
+        let mut taken: FxHashSet<String> = short.iter().cloned().collect();
+        let mut names = FxHashMap::default();
+        for ((definition, method), name) in methods.iter().zip(&short) {
+            let is_shared = short.iter().filter(|other| *other == name).count() > 1;
+            let name = if is_shared || self.may_be_another_method(name) {
+                self.unused(self.with_the_module(definition.module, name), &taken)
+            } else {
+                name.clone()
+            };
+            taken.insert(name.clone());
+            names.insert(*method, name);
+        }
+        names
+    }
+
+    fn with_the_trait(&self, definition: &TypedTrait, method: BindingId) -> String {
+        let bindings = &self.program.bindings;
+        let trait_words = Self::words(bindings.get(definition.binding).name());
+        let method_words = Self::words(bindings.get(method).name());
+        format!("{trait_words}{}{method_words}", Self::WORD_SEPARATOR)
+    }
+
+    fn with_the_module(&self, module: ModuleId, name: &str) -> String {
+        let modules = &mut self.program.modules.iter();
+        let module = modules
+            .find(|candidate| candidate.id == module)
+            .expect("a trait has a module");
+        let path = module.path.as_str();
+        let last_segment = path.rsplit(ModulePath::SEPARATOR).next().unwrap_or(path);
+        format!(
+            "{}{}{name}",
+            Self::words(last_segment),
+            Self::WORD_SEPARATOR
+        )
+    }
+
+    fn words(name: &str) -> String {
+        let name = NameMangler::value_name(name);
+        name.words()
+            .trim_start_matches(Self::WORD_SEPARATOR)
+            .to_string()
+    }
+
+    fn may_be_another_method(&self, name: &str) -> bool {
+        RustMethodWords::begin(name) || self.is_written(name)
+    }
+
+    fn is_written(&self, name: &str) -> bool {
+        self.is_a_trait_method(name) || self.is_a_field_getter(name)
+    }
+
+    fn is_a_trait_method(&self, name: &str) -> bool {
+        let mut methods = self
+            .program
+            .declarations
+            .traits()
+            .methods()
+            .method_bindings();
+        methods.any(|method| {
+            TraitMethod::of(self.program, method).is_some_and(|method| method.rust_name() == name)
+        })
+    }
+
+    fn is_a_field_getter(&self, name: &str) -> bool {
+        let rust_paths = self.program.declarations.traits().rust_paths();
+        let mut fields = rust_paths.field_traits().bindings().iter();
+        fields.any(|(field, _)| FieldGetterName::of(field) == name)
+    }
+
+    fn unused(&self, name: String, taken: &FxHashSet<String>) -> String {
+        let is_free =
+            |candidate: &String| !self.is_written(candidate) && !taken.contains(candidate);
+        if is_free(&name) && !RustMethodWords::begin(&name) {
+            return name;
+        }
+        (Self::FIRST_SUFFIX..)
+            .map(|suffix| format!("{name}{}{suffix}", Self::WORD_SEPARATOR))
+            .find(is_free)
+            .expect("an unbounded range holds a free name")
+    }
+}

@@ -1,0 +1,25 @@
+(deftrait pushing
+  (push!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl pushing (vec int)
+  (push! (xs shorten n)
+    (+ n (len (shorten " abc ")))))
+
+(type push-local! (fn ((ref str)) int))
+
+(defn push-local! (text)
+  (local xs (vec 1 2))
+  (push! xs
+         (do
+           (local r text)
+           (fn ((s (ref str)))
+             (println (len r))
+             (trim s)))
+         (len xs)))
+
+(defn main ()
+  (println (push-local! "outer")))

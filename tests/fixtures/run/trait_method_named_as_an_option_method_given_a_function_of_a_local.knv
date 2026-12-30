@@ -1,0 +1,62 @@
+(deftrait mapped
+  (map-or!
+    (fn ((mut self)
+         (ref str)
+         (fn ((ref str)) (ref str)))
+      unit)))
+
+(impl mapped (option (ref str))
+  (map-or! (o fallback shorten)
+    (println "trait" fallback (len (shorten " abc ")))
+    (set! o none)))
+
+(type map-local! (fn ((ref str)) unit))
+
+(defn map-local! (text)
+  (local o
+    (the (option (ref str)) (some "in")))
+  (map-or! o "default"
+           (do
+             (local r text)
+             (prn o)
+             (fn ((x (ref str)))
+               (println (len r))
+               (trim x))))
+  (prn o))
+
+(defstruct (labeled 'a)
+  :label (option (ref 'a str)))
+
+(type map-field! (fn ((ref str)) unit))
+
+(defn map-field! (text)
+  (local b (->labeled :label (some "in")))
+  (map-or! (:label b)
+           "default"
+           (do
+             (local r text)
+             (prn (:label b))
+             (fn ((x (ref str)))
+               (println (len r))
+               (trim x))))
+  (prn (:label b)))
+
+(type map-local-beside-a-match!
+  (fn ((ref str)) unit))
+
+(defn map-local-beside-a-match! (text)
+  (local o
+    (the (option (ref str)) (some "in")))
+  (map-or! o "default"
+           (match (pair text 1)
+             ((pair r n)
+              (prn o n)
+              (fn ((x (ref str)))
+                (println (len r))
+                (trim x)))))
+  (prn o))
+
+(defn main ()
+  (map-local! "outer")
+  (map-field! "outer")
+  (map-local-beside-a-match! "outer"))

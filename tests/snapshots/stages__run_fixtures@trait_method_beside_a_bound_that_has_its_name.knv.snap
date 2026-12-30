@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_beside_a_bound_that_has_its_name.knv
+---
+15

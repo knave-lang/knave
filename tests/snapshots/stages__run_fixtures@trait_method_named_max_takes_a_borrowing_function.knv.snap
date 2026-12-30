@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_named_max_takes_a_borrowing_function.knv
+---
+3
+8

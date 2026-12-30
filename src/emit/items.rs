@@ -382,7 +382,7 @@ impl<'a> ItemEmitter<'a> {
                 )
             )
         };
-        let name = NameMangler::value(self.program.bindings.get(method.binding).name());
+        let name = self.plan.traits().method_names().of(method.binding);
         declared.extend(opaque_lifetimes.issued());
         let generics = Self::with_lifetimes(&declared, String::new());
         let header = |rendered: &[String]| {
@@ -572,7 +572,7 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn use_lines(&self, module: ModuleId) -> Vec<Fragment> {
-        let scope = self.plan.trait_scope(module);
+        let scope = self.plan.traits().scope(module);
         let mut paths: Vec<String> = (scope.imported())
             .map(|binding| self.plan.trait_path(binding, module))
             .collect();
@@ -685,7 +685,7 @@ impl<'a> ItemEmitter<'a> {
         };
         let body = emitter.function_body(&lambda.body);
         self.absorb(emitter);
-        let name = NameMangler::value(self.program.bindings.get(binding).name());
+        let name = (self.plan.traits().method_names()).of_body(implemented.binding, binding);
         declared.extend(opaque_lifetimes.issued());
         let generics = Self::with_lifetimes(&declared, String::new());
         vec![Fragment::Spanned(

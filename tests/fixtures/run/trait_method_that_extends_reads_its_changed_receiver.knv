@@ -1,0 +1,24 @@
+(deftrait showing
+  (extend! (fn ((mut self) int) int))
+
+  (max!
+    (fn ((mut self) (ref str) int)
+      (ref str))))
+
+(impl showing (vec int)
+  (extend! (xs n)
+    (push! xs n)
+    (+ 100 n))
+
+  (max! (xs text n)
+    (push! xs n)
+    text))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (local same (fn ((s (ref str))) s))
+  (println (extend! xs (len xs)))
+  (println (max! xs
+                 (same (as-str (str "kept")))
+                 (len xs)))
+  (println (len xs)))

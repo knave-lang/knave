@@ -149,6 +149,7 @@ mod tied_signature;
 mod tied_signature_builder;
 mod trait_call;
 mod trait_method;
+mod trait_names;
 mod trait_paths;
 mod trait_receiver;
 mod trait_scope;
@@ -177,6 +178,7 @@ mod written_types;
 
 pub use runtime::RuntimeModule;
 pub use rust_prelude_methods::RustPreludeMethods;
+pub use trait_names::RustMethodWords;
 pub use writer::SpanMap;
 
 use crate::diagnostic::Diagnostics;

@@ -1,0 +1,14 @@
+(export fitted)
+
+(deftrait to
+  (fit! (fn ((mut self)) unit)))
+
+(impl to (vec int)
+  (fit! (xs) (push! xs 9)))
+
+(type fitted (fn () int))
+
+(defn fitted ()
+  (local xs (vec 1))
+  (fit! xs)
+  (len xs))

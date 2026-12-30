@@ -1,0 +1,19 @@
+(deftrait showing
+  (grow! (fn ((mut self) int) int))
+
+  (showing-grow (fn (int) self)))
+
+(impl showing int
+  (grow! (x n)
+    (set! x (+ (deref x) n))
+    (deref x))
+
+  (showing-grow (n) n))
+
+(type made (fn (int) int))
+
+(defn made (n) (showing-grow n))
+
+(defn main ()
+  (local x 1)
+  (println (grow! x 4) (made 5)))

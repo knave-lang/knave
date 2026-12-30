@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_whose_new_name_is_a_function_of_its_trait.knv
+---
+55

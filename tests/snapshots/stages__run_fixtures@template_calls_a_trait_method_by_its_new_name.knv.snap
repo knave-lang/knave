@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_calls_a_trait_method_by_its_new_name.knv
+---
+2
+3

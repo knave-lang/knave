@@ -1,0 +1,19 @@
+(export ->crate crate graded viewed)
+
+(defstruct crate
+  :weight int)
+
+(deftrait graded
+  (grade!
+    (fn ((ref self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl graded crate (grade! (c f n) 999))
+
+(deftrait (viewed (graded))
+  (size (fn ((ref self)) int)))
+
+(impl viewed crate
+  (size (c) (:weight c)))

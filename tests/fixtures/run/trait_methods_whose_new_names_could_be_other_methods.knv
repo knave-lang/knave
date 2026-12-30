@@ -1,0 +1,47 @@
+(deftrait push
+  (str! (fn ((mut self) int) int)))
+
+(impl push string
+  (str! (text n)
+    (push! text "!")
+    (+ n (len text))))
+
+(deftrait tall
+  (stack-grow! (fn ((mut self)) int)))
+
+(deftrait tall-stack
+  (grow! (fn ((mut self)) int)))
+
+(impl tall (vec int)
+  (stack-grow! (xs)
+    (push! xs 1)
+    10))
+
+(impl tall-stack (vec int)
+  (grow! (xs)
+    (push! xs 1)
+    20))
+
+(deftrait showing
+  (extend! (fn ((mut self)) int)))
+
+(impl showing (vec int)
+  (extend! (xs)
+    (push! xs 1)
+    30))
+
+(deftrait written
+  (showing-extend
+    (fn ((ref self)) int)))
+
+(impl written (vec int)
+  (showing-extend (xs) (len xs)))
+
+(defn main ()
+  (local text (str "abc"))
+  (println (str! text 1))
+  (local xs (vec 1))
+  (println (stack-grow! xs)
+           (grow! xs)
+           (extend! xs)
+           (showing-extend xs)))

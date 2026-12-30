@@ -53,7 +53,7 @@ impl<'w, 'a> TraitCall<'w, 'a> {
     pub(super) fn code(mut self, program: &TypedProgram, arguments: &[TypedArgument]) -> Code {
         let method =
             TraitMethod::of(program, self.method).expect("a trait method call names a method");
-        let name = method.rust_name();
+        let name = self.paths.method_name(self.method);
         let Some(kind) = method.info().receiver else {
             let path = self.paths.path(method.info());
             return self.applied(format!("{path}::{name}"), Vec::new(), arguments);

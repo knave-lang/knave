@@ -1,0 +1,25 @@
+(deftrait doubling
+  (max! (fn ((mut self) int) int))
+
+  (min! (fn ((mut self)) int)
+    (+ (max! self 2) (max! self 3))))
+
+(impl doubling int
+  (max! (n more)
+    (set! n (+ more (deref n)))
+    (deref n)))
+
+(type apply!
+  (where ((a doubling))
+    (fn ((mut a) (fn ((mut a) int) int))
+      int)))
+
+(defn apply! (x change) (change x 1))
+
+(defn main ()
+  (local n 1)
+  (println (min! n))
+  (println (apply! (mut n) max!))
+  (local b
+    (the (box doubling) (box (the int 4))))
+  (println (min! b)))

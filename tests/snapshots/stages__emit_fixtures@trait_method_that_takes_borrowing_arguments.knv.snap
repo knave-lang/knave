@@ -15,7 +15,7 @@ struct Shelf {
 }
 
 fn fill_box(b: &mut Box<dyn Grown>, xs: &mut Vec<i64>) -> i64 {
-    b.fill(pushed(xs, b.weigh()), 3)
+    b.grown_fill(pushed(xs, b.weigh()), 3)
 }
 
 fn main() {
@@ -23,16 +23,18 @@ fn main() {
     crate::rt::PanicReport::install();
     let mut n: i64 = 5;
     let mut xs: Vec<i64> = vec![1_i64];
-    println!("{}", n.fill(pushed(&mut xs, n.weigh()), 3));
-    println!("{}", n.fill(&mut xs, n.weigh()));
-    println!("{}", n.extend(n.weigh().to_string()));
+    println!("{}", n.grown_fill(pushed(&mut xs, n.weigh()), 3));
+    println!("{}", n.grown_fill(&mut xs, n.weigh()));
+    println!("{}", n.reshaped_extend(n.weigh().to_string()));
     let mut shelf = Shelf {
         count: 7,
         items: vec![1_i64],
     };
     println!(
         "{}",
-        shelf.count.fill(&mut shelf.items, shelf.count.weigh())
+        shelf
+            .count
+            .grown_fill(&mut shelf.items, shelf.count.weigh())
     );
     let mut b: Box<dyn Grown> = Box::new(4_i64);
     println!("{}", fill_box(&mut b, &mut xs))
@@ -40,18 +42,18 @@ fn main() {
 
 trait Grown {
     fn weigh(&self) -> i64;
-    fn fill(&mut self, _: &mut Vec<i64>, _: i64) -> i64;
+    fn grown_fill(&mut self, _: &mut Vec<i64>, _: i64) -> i64;
 }
 
 trait Reshaped {
-    fn extend(&mut self, _: String) -> String;
+    fn reshaped_extend(&mut self, _: String) -> String;
 }
 
 impl Grown for i64 {
     fn weigh(&self) -> i64 {
         *self
     }
-    fn fill(&mut self, xs: &mut Vec<i64>, more: i64) -> i64 {
+    fn grown_fill(&mut self, xs: &mut Vec<i64>, more: i64) -> i64 {
         xs.push(more);
         *self = more;
         crate::rt::length(xs.len())
@@ -59,7 +61,7 @@ impl Grown for i64 {
 }
 
 impl Reshaped for i64 {
-    fn extend(&mut self, text: String) -> String {
+    fn reshaped_extend(&mut self, text: String) -> String {
         *self = crate::rt::length(text.len());
         text
     }
@@ -240,4 +242,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_that_takes_borrowing_arguments.knv"]; const ENCODED: &'static str = r"'$#(*#B-'##01#B0###(2#B&'$#(*#C$&'$&$%#A$'&#$0#E$/'$#/2#F$-'$#/7#G$-''#()#N$-'##/5#N$0'##68#N$8'##:;#N$B###:C$#N$;'##/D$#N$/'##F$G$#N$F$###(H$#N$&'$%$%#M$$'(#9:#Q$/'$#D$I$#R$5'##?J$#R$0'$#78#S$6'##>D$#S$9'##J$L$#S$A'##E$L$#S$A'##N$O$#S$K$###N$W$#S$D$'##>X$#S$8'##Z$[$#S$O$###7\$#S$/'##(]$#S$&'$#78#T$6'##>E$#T$8'##G$H$#T$H$###G$P$#T$A###7Q$#T$/'##(R$#T$&'$#78#U$8'##@A#U$F$###@I$#U$?###@U$#U$:###7V$#U$/'##(W$#U$&'%#34#V$C$'$#8=#V$Q$'##3>#V$L$'$&8)#V$3'&#,7#W$6'##=M$#X$6'##O$Z$#Y$=###O$b$#Y$6#$$,(#W$/'#&()#W$&'$#M$R$#[$>'##D$S$#[$9'$#7?#\$0'##@F$#\$:'##H$O$#\$B'##7P$#\$/'##(Q$#\$&'$5$%#P$$'0#,1#,1'$%()#,&'%#,.#//'##48#/2###,9#/('$#-1#0.'##48#00'##,8#0('$#>@#1-'##,G$#1('$'()#.&'(#-1#:.'##F$J$#:5'##4Q$#:0'##,Q$#:('$#,0#;('$&()#9&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_that_takes_borrowing_arguments.knv"]; const ENCODED: &'static str = r"'$#(*#B-'##01#B0###(2#B&'$#(*#C$&'$&$%#A$'&#$0#E$/'$#/2#F$-'$#/7#G$-''#()#N$-'##5;#N$0'##<>#N$8'##@A#N$B###@I$#N$;'##5J$#N$/'##L$M$#N$F$###(N$#N$&'$%$%#M$$'(#9:#Q$/'$#D$I$#R$5'##?J$#R$0'$#78#S$6'##D$J$#S$9'##P$R$#S$A'##K$R$#S$A'##T$U$#S$K$###T$]$#S$D$'##D$^$#S$8'##`$a$#S$O$###7b$#S$/'##(C%#S$&'$#78#T$6'##D$K$#T$8'##M$N$#T$H$###M$V$#T$A###7W$#T$/'##(X$#T$&'$#78#U$8'##I$J$#U$F$###I$R$#U$?###I$^$#U$:###7_$#U$/'##(`$#U$&'%#34#V$C$'$#8=#V$Q$'##3>#V$L$'$&8)#V$3'(%,0#W$6'##<L$#X$6'##N$Y$#Y$=###N$a$#Y$6#$&,(#W$/'#(()#W$&'$#M$R$#[$>'##D$S$#[$9'$#7?#\$0'##@F$#\$:'##H$O$#\$B'##7P$#\$/'##(Q$#\$&'$7$%#P$$'0#,1#,1'$%()#,&'%#,.#//'##48#/2###,9#/('$#-1#0.'##48#00'##,8#0('$#>@#1-'##,G$#1('$'()#.&'(#-1#:.'##F$J$#:5'##4Q$#:0'##,Q$#:('$#,0#;('$&()#9&"; }

@@ -10,6 +10,7 @@ use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::losses::Losses;
 use super::point_id::PointId;
+use super::scope::RestoredLoans;
 
 #[derive(Default)]
 pub struct BodyBuilder<'w> {
@@ -62,9 +63,10 @@ impl<'w> From<(BodyBuilder<'w>, &OwnedTypes<'_>)> for FinishedBody<'w> {
             loans: built.loans,
             regions: locals.regions,
             definitions: locals.definitions,
-            lasting: locals.lasting,
+            regions_without_replacements: locals.regions_without_replacements,
+            unseen_holders: locals.unseen_holders,
             pending: locals.pending,
-            restored: Vec::new(),
+            restored: RestoredLoans::default(),
             returned: Holdings::default(),
             closures: Vec::new(),
         };

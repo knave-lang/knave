@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::lenders_out_of_sight::LendersOutOfSight;
 use super::live_ranges::LiveRanges;
 use crate::core::BindingId;
 use crate::ownership::loans::body_record::BodyRecord;
@@ -25,12 +26,12 @@ struct ReplacedLoans<'b> {
 impl LastingLoans {
     pub fn of(ranges: &LiveRanges<'_>, record: &BodyRecord<'_>) -> Self {
         let replaced = ReplacedLoans::of(record);
-        let restored = record.restored.iter().map(|(_, loan)| *loan);
+        let restored = record.restored.held().map(|(_, loan)| loan);
         let lasting: FxHashSet<LoanId> = restored.chain(replaced.lent_out_of_sight()).collect();
         let beside_operands = replaced.beside_operands();
         let holders = HoldersByLoan::of(
             (record.regions_without_replacements().held())
-                .chain(record.restored.iter().copied())
+                .chain(record.restored.held())
                 .filter(|(_, loan)| lasting.contains(loan) || beside_operands.include(*loan)),
         );
         Self {
@@ -65,19 +66,9 @@ impl<'b> ReplacedLoans<'b> {
     }
 
     fn lent_out_of_sight(&self) -> impl Iterator<Item = LoanId> + '_ {
-        let lent_unseen = self.lenders_of_unseen_holders();
-        self.loans.iter().copied().filter(move |loan| {
-            let lender = self.record.loans.lender_of(*loan);
-            lent_unseen.contains(&lender) || self.record.lasting.lost_lenders.contains(&lender)
-        })
-    }
-
-    fn lenders_of_unseen_holders(&self) -> FxHashSet<BindingId> {
-        let unseen_holders = &self.record.lasting.unseen_holders;
-        (self.record.regions.held())
-            .filter(|(binding, _)| unseen_holders.contains(binding))
-            .map(|(_, loan)| self.record.loans.lender_of(loan))
-            .collect()
+        let out_of_sight = LendersOutOfSight::of(self.record);
+        (self.loans.iter().copied())
+            .filter(move |loan| out_of_sight.include(self.record.loans.lender_of(*loan)))
     }
 
     fn beside_operands(&self) -> LoanRanges {

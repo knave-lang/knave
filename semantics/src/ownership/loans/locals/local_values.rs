@@ -1,7 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::defined_local::{DefinedLocal, DefinitionKind};
-use super::lasting_values::LastingValues;
 use super::owned_locals::OwnedLocals;
 use super::owned_types::OwnedTypes;
 use super::recorded_definitions::RecordedDefinitions;
@@ -26,7 +25,8 @@ pub struct LocalValues<'w> {
 
 pub struct ResolvedLocals {
     pub regions: ValueRegions,
-    pub lasting: LastingValues,
+    pub regions_without_replacements: Option<Box<ValueRegions>>,
+    pub unseen_holders: FxHashSet<BindingId>,
     pub definitions: RecordedDefinitions,
     pub lost: FxHashMap<BindingId, LostSlots>,
     pub pending: PendingOperands,
@@ -63,33 +63,34 @@ impl<'w> LocalValues<'w> {
     }
 
     pub fn resolved(self, types: &OwnedTypes<'_>) -> ResolvedLocals {
-        let lasting = self.lasting(types);
+        let regions_without_replacements = self.regions_without_replacements();
+        let unseen_holders = self.unseen_holders(types);
         let mut regions = self.regions;
         for (binding, held) in &self.replacing {
             regions.flow_into(*binding, held);
         }
         ResolvedLocals {
             regions: regions.resolved(),
-            lasting,
+            regions_without_replacements,
+            unseen_holders,
             definitions: self.definitions,
             lost: self.lost,
             pending: self.pending,
         }
     }
 
-    fn lasting(&self, types: &OwnedTypes<'_>) -> LastingValues {
+    fn regions_without_replacements(&self) -> Option<Box<ValueRegions>> {
+        (!self.replacing.is_empty()).then(|| Box::new(self.regions.clone().resolved()))
+    }
+
+    fn unseen_holders(&self, types: &OwnedTypes<'_>) -> FxHashSet<BindingId> {
         if self.holding.is_empty() || self.definitions.replace_no_local() {
-            return LastingValues::default();
+            return FxHashSet::default();
         }
-        LastingValues {
-            unseen_holders: (self.holding.iter())
-                .filter(|(_, ty)| !types.drop_plainly(ty))
-                .map(|(binding, _)| *binding)
-                .chain(self.captured.iter().copied())
-                .collect(),
-            lost_lenders: FxHashSet::default(),
-            regions_without_replacements: (!self.replacing.is_empty())
-                .then(|| Box::new(self.regions.clone().resolved())),
-        }
+        (self.holding.iter())
+            .filter(|(_, ty)| !types.drop_plainly(ty))
+            .map(|(binding, _)| *binding)
+            .chain(self.captured.iter().copied())
+            .collect()
     }
 }

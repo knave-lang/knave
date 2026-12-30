@@ -13,6 +13,7 @@ use super::lost_lenders::LostLenders;
 use super::lost_loans::LostLoans;
 use super::lost_slots::LostSlots;
 use super::lost_values::LostValues;
+use super::scope::RestoredLoans;
 use crate::core::BindingId;
 
 pub struct FinishedBody<'w> {
@@ -67,12 +68,10 @@ impl<'w> FinishedBody<'w> {
             self.record.regions_without_replacements(),
             self.lost_slots(),
         );
-        self.record.restored = (values.bindings())
-            .flat_map(|binding| {
-                (lost.held_by(binding).into_iter()).map(move |loan| (binding, loan))
-            })
-            .collect();
-        self.record.lasting.lost_lenders = lost.lenders().bindings().clone();
+        let held = values.bindings().flat_map(|binding| {
+            (lost.held_by(binding).into_iter()).map(move |loan| (binding, loan))
+        });
+        self.record.restored = RestoredLoans::new(held, lost.lenders().bindings().clone());
         if values.reach(&self.record.returned) {
             self.record.returned = self.record.returned.merged(lost.returned());
         }

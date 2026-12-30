@@ -1,8 +1,8 @@
 use rustc_hash::FxHashSet;
 
-use super::held_borrows::HeldBorrows;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::kept_borrows::KeptBorrows;
+use crate::ownership::loans::type_variables::HeldBorrows;
 use crate::types::{DefinitionTable, Lifetime, Type, TypeLifetimes, TypedExpr, TypedProgram};
 
 pub struct SurelyKeptBorrows<'p> {

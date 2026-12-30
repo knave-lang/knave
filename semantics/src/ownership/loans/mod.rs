@@ -98,6 +98,7 @@ mod stored_borrows;
 mod struct_update;
 mod taken_parameter;
 mod type_memo;
+pub mod type_variables;
 mod value_detail;
 mod value_origins;
 mod value_regions;

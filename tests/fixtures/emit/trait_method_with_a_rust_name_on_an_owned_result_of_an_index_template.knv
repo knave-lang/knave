@@ -12,6 +12,11 @@
   (rust "&{0}[{1}]"
     (fn ((ref (vec circle)) usize) circle)))
 
+(type circles (fn () (vec circle)))
+
+(defn circles ()
+  (vec (->circle :radius 2.0)))
+
 (defn main ()
-  (local v (vec (->circle :radius 2.0)))
+  (local v (circles))
   (println (max (pick v (the usize 0)))))

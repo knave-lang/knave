@@ -8,10 +8,14 @@ struct Circle {
     radius: f64,
 }
 
+fn circles() -> Vec<Circle> {
+    vec![Circle { radius: 2.0 }]
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    let v = vec![Circle { radius: 2.0 }];
+    let v = circles();
     println!("{}", Shape::max(&v[0_usize]))
 }
 
@@ -184,4 +188,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_with_a_rust_name_on_an_owned_result_of_an_index_template.knv"]; const ENCODED: &'static str = r"'$#$1#$/'$#03#%.')#F$I$#3F$'##5K$#34'##0L$#3/'$#C$D$#4:'##E$L$#4<%##C$M$#44'##BM$#44'##7N$#4/'##(O$#4&'$($%#2$'+#,/#,+'##2=#,/$##,=#,('##@K$#,;$##,K$#,('$%()#+&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_with_a_rust_name_on_an_owned_result_of_an_index_template.knv"]; const ENCODED: &'static str = r"'$#$1#$/'$#03#%.''#>A#5='##-C$#5+'##(D$#5&'$%$%#4$'(#07#80'##09#8/'$#C$D$#9:'##E$L$#9<%##C$M$#94'##BM$#94'##7N$#9/'##(O$#9&'$($%#7$'+#,/#,+'##2=#,/$##,=#,('##@K$#,;$##,K$#,('$%()#+&"; }

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_reads_through_a_borrow_in_a_field_of_a_dropped_local.knv
+---
+field
+6
+nested
+6
+half
+6

@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_borrows_a_field_of_a_dropped_local.knv
+---
+error[L0525]: `held` is dropped while a borrow of it is still in use
+  --> check/closure_borrows_a_field_of_a_dropped_local.knv:26:29
+   |
+24 |                (local held (->outer :inner (->plain :text text) :count 1))
+   |                       ---- this local is dropped at the end of its block
+25 |                (println "number")
+26 |                (fn (n) (+ n (:count held))))))
+   |                             ^^^^^^^^^^^^^ this borrows `held`
+   |
+   = help: bind `held` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `held` is dropped while a borrow of it is still in use
+  --> check/closure_borrows_a_field_of_a_dropped_local.knv:35:34
+   |
+33 |                (local held (->owned :text (str text)))
+   |                       ---- this local is dropped at the end of its block
+34 |                (println "owned")
+35 |                (fn (n) (+ n (len (:text held)))))))
+   |                                  ^^^^^^^^^^^^ this borrows `held`
+   |
+   = help: bind `held` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `held` is dropped while a borrow of it is still in use
+  --> check/closure_borrows_a_field_of_a_dropped_local.knv:44:36
+   |
+42 |                (local held (->plain :text text))
+   |                       ---- this local is dropped at the end of its block
+43 |                (println "whole")
+44 |                (fn (n) (+ n (shown held))))))
+   |                                    ^^^^ this borrows `held`
+   |
+   = help: bind `held` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

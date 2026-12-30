@@ -40,8 +40,7 @@ impl<'l> LentPlace<'l> {
     }
 
     pub fn ends_with(&self, local: &TypedBinder) -> bool {
-        let is_read_through = self.extent == LentExtent::Capture && local.ty.is_reference();
-        self.needs(local) && !is_read_through
+        self.extent != LentExtent::CaptureThroughAReference && self.needs(local)
     }
 
     pub fn is_exclusive(&self) -> bool {

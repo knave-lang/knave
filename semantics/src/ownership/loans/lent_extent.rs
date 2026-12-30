@@ -5,7 +5,7 @@ use crate::types::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedStructE
 pub enum LentExtent {
     Place,
     Referent,
-    Capture,
+    CaptureThroughAReference,
 }
 
 impl LentExtent {
@@ -13,6 +13,14 @@ impl LentExtent {
         match argument.borrow {
             Borrow::Passthrough | Borrow::Reborrow => Self::Referent,
             _ => Self::of(&argument.value, fields),
+        }
+    }
+
+    pub fn of_capture(read: &TypedExpr, fields: &FieldReads<'_>) -> Self {
+        if fields.reads_through_a_stored_reference(read) {
+            Self::CaptureThroughAReference
+        } else {
+            Self::Place
         }
     }
 

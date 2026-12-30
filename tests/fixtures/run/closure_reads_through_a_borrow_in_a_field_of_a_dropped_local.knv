@@ -1,0 +1,45 @@
+(defstruct plain
+  :text (ref str))
+
+(defstruct outer
+  :inner plain
+  :count int)
+
+(type call-with
+  (fn ((fn (int) int)) int))
+
+(defn call-with (f) (f 1))
+
+(type through-a-field
+  (fn ((ref str)) int))
+
+(defn through-a-field (text)
+  (call-with (do
+               (local held (->plain :text text))
+               (println "field")
+               (fn (n) (+ n (len (:text held)))))))
+
+(type through-a-nested-field
+  (fn ((ref str)) int))
+
+(defn through-a-nested-field (text)
+  (call-with (do
+               (local held (->outer :inner (->plain :text text) :count 1))
+               (println "nested")
+               (fn (n)
+                 (+ n (len (:text (:inner held))))))))
+
+(type through-a-half
+  (fn ((ref str)) int))
+
+(defn through-a-half (text)
+  (call-with (do
+               (local held (pair text 1))
+               (println "half")
+               (fn (n) (+ n (len (first held)))))))
+
+(defn main ()
+  (local text (str "outer"))
+  (println (through-a-field (as-str text)))
+  (println (through-a-nested-field (as-str text)))
+  (println (through-a-half (as-str text))))

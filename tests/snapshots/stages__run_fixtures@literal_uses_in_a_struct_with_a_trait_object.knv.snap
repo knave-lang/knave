@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_uses_in_a_struct_with_a_trait_object.knv
+---
+4
+7
+9
+1.5

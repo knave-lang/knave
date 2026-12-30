@@ -1,0 +1,22 @@
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(impl shape square
+  (area (it) (* (:side it) (:side it))))
+
+(defstruct (drawn a)
+  :outline (box shape)
+  :scale (option a))
+
+(defn scale-of (held)
+  (match held
+    ((drawn :outline outline :scale scale)
+     (println (area outline))
+     (unwrap-or scale 7))))
+
+(defn main ()
+  (println (scale-of (->drawn (box (->square 2)) none)))
+  (println (scale-of (->drawn (box (->square 3)) (some 1.5)))))

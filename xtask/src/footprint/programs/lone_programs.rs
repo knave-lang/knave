@@ -4,11 +4,11 @@ use std::process::Command;
 use knave_expand::diagnostic::DiagnosticCode;
 use knave_expand::language::Language;
 
-use super::finished_process::FinishedProcess;
-use super::front_end::FrontEnd;
 use super::program_work::ProgramWork;
 use super::work_ratio::WorkRatio;
 use crate::failure::TaskFailure;
+use crate::footprint::finished_process::FinishedProcess;
+use crate::footprint::front_end::FrontEnd;
 
 pub struct LonePrograms<'a> {
     front_end: &'a FrontEnd,

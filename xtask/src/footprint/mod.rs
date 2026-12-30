@@ -1,28 +1,15 @@
 mod command_line;
-mod directory;
 #[cfg(test)]
 mod fake_front_end;
-mod file_copy;
+mod files;
 mod finished_process;
-mod footprint_files;
-mod footprint_measure;
 mod footprint_meter;
-mod footprint_row;
-mod footprint_table;
 mod front_end;
 mod front_ends;
-mod lone_programs;
-mod median;
-mod memory_samples;
-#[cfg(test)]
-mod process_files;
-mod process_tree;
 mod process_usage;
-mod program_work;
-mod sample_worktrees;
-mod session_batch;
-mod unit;
-mod work_ratio;
+mod programs;
+mod sessions;
+mod table;
 
 use std::fs;
 use std::io::ErrorKind;
@@ -33,12 +20,12 @@ use clap::Args;
 
 use crate::bench::PlacedCompilers;
 use crate::failure::TaskFailure;
-use footprint_files::FootprintFiles;
+use files::FootprintFiles;
 use footprint_meter::FootprintMeter;
-use footprint_table::FootprintTable;
 use front_end::FrontEnd;
 use front_ends::FrontEnds;
-use process_tree::ProcessTree;
+use sessions::ProcessTree;
+use table::FootprintTable;
 
 #[derive(Args)]
 pub struct FootprintTask {}
@@ -83,8 +70,7 @@ impl FootprintTask {
 
 #[cfg(test)]
 mod tests {
-    use super::footprint_measure::FootprintMeasure;
-    use super::footprint_row::FootprintRow;
+    use super::table::{FootprintMeasure, FootprintRow};
     use super::*;
     use crate::temporary_repository::TemporaryRepository;
 

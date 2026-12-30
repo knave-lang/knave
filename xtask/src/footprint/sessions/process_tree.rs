@@ -74,7 +74,7 @@ impl ProcessTree {
 
 #[cfg(test)]
 mod tests {
-    use crate::footprint::process_files::ProcessFiles;
+    use crate::footprint::sessions::ProcessFiles;
 
     #[test]
     fn adds_the_memory_of_each_descendant_to_the_child_it_runs_below() {

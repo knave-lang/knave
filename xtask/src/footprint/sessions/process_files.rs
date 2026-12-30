@@ -6,7 +6,7 @@ pub struct ProcessFiles {
 }
 
 impl ProcessFiles {
-    const MEMORY: &str = include_str!("../../fixtures/footprint/smaps_rollup.txt");
+    const MEMORY: &str = include_str!("../../../fixtures/footprint/smaps_rollup.txt");
     const RECORDED_SIZE: &str = "Pss:                 873 kB";
 
     pub fn new(name: &str) -> Self {

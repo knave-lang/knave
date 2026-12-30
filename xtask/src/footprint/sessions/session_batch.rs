@@ -2,13 +2,13 @@ use std::path::PathBuf;
 use std::thread::{self, ScopedJoinHandle};
 use std::time::Duration;
 
-use super::command_line::CommandLine;
-use super::front_end::FrontEnd;
 use super::median::Median;
 use super::memory_samples::MemorySamples;
 use super::process_tree::ProcessTree;
-use super::process_usage::ProcessUsage;
 use crate::failure::TaskFailure;
+use crate::footprint::command_line::CommandLine;
+use crate::footprint::front_end::FrontEnd;
+use crate::footprint::process_usage::ProcessUsage;
 
 type Session<'scope> = ScopedJoinHandle<'scope, Result<ProcessUsage, TaskFailure>>;
 
@@ -102,7 +102,7 @@ impl BatchFootprint {
 mod tests {
     use super::*;
     use crate::footprint::fake_front_end::FakeFrontEnd;
-    use crate::footprint::process_files::ProcessFiles;
+    use crate::footprint::sessions::ProcessFiles;
 
     struct BatchFixture {
         front_end: FakeFrontEnd,

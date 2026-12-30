@@ -1,6 +1,6 @@
 use serde_json::{Map, Value};
 
-use super::results::Counters;
+use crate::bench::results::Counters;
 
 pub struct CounterReport;
 

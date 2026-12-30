@@ -37,7 +37,7 @@ impl FootprintTable {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::footprint::footprint_measure::FootprintMeasure;
+    use crate::footprint::table::FootprintMeasure;
 
     struct TableFixture;
 

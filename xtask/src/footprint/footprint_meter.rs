@@ -1,13 +1,9 @@
 use super::command_line::CommandLine;
-use super::directory::Directory;
-use super::footprint_files::FootprintFiles;
-use super::footprint_measure::FootprintMeasure;
-use super::footprint_row::FootprintRow;
-use super::footprint_table::FootprintTable;
+use super::files::{Directory, FootprintFiles};
 use super::front_ends::FrontEnds;
-use super::lone_programs::LonePrograms;
-use super::process_tree::ProcessTree;
-use super::session_batch::SessionBatch;
+use super::programs::LonePrograms;
+use super::sessions::{ProcessTree, SessionBatch};
+use super::table::{FootprintMeasure, FootprintRow, FootprintTable};
 use crate::bench::{CounterReport, GatedCounters};
 use crate::failure::TaskFailure;
 
@@ -143,7 +139,7 @@ impl<'a> FootprintMeter<'a> {
 mod tests {
     use super::*;
     use crate::footprint::fake_front_end::FakeFrontEnd;
-    use crate::footprint::process_files::ProcessFiles;
+    use crate::footprint::sessions::ProcessFiles;
     use crate::workspace::WorkspaceFixture;
 
     #[test]

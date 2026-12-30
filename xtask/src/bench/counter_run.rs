@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
 use super::callgrind::Callgrind;
-use super::counter_report::CounterReport;
+use super::counters::CounterReport;
 use super::measured_run::MeasuredRun;
 use super::results::Counters;
 use super::run_outcome::RunOutcome;

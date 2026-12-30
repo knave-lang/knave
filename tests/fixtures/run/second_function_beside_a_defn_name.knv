@@ -1,0 +1,34 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn called-local ()
+  (let (action eight)
+    (println (action))
+    (set! action seven)
+    (println (action))))
+
+(defn called-vec ()
+  (let (actions (vec eight))
+    (push! actions seven)
+    (println (len actions)
+             ((unwrap (pop! actions)))
+             ((unwrap (pop! actions))))))
+
+(defn called-vec-with-a-closure ()
+  (let (actions (vec eight))
+    (push! actions (fn () 3))
+    (println (len actions)
+             ((unwrap (pop! actions)))
+             ((unwrap (pop! actions))))))
+
+(defn called-option ()
+  (let (slot (some eight))
+    (set! slot (some seven))
+    (println ((unwrap slot)))))
+
+(defn main ()
+  (called-local)
+  (called-vec)
+  (called-vec-with-a-closure)
+  (called-option))

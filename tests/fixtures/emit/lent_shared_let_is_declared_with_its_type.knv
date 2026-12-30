@@ -1,0 +1,10 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (let (lent (let (actions (vec))
+               (push! actions seven)
+               (push! actions eight)
+               (ref actions)))
+    (println (len lent))))

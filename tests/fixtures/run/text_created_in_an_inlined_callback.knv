@@ -1,0 +1,23 @@
+(defn tidy (s) (trim s))
+
+(def after-a-look
+  (rust "{0}.map(|value| ({1}(value), {2}).1)"
+    (where (a b c e)
+      (fn ((result a e) (fn-once (a) b) c)
+        (result c e)))))
+
+(defn after-an-inlined-callback ((s (ref str)) (n int))
+  (unwrap-ok (after-a-look (ok-or (some s) 1)
+                           (fn (_) (tidy (as-str (str "a" n))))
+                           s)))
+
+(defn in-a-closure ((s (ref str)) (n int))
+  (let (looked (fn (m)
+                 (unwrap-ok (after-a-look (ok-or (some s) 1)
+                                          (fn (_) (tidy (as-str (str "b" m))))
+                                          s))))
+    (looked n)))
+
+(defn main ()
+  (println (after-an-inlined-callback "z" 1))
+  (println (in-a-closure "y" 1)))

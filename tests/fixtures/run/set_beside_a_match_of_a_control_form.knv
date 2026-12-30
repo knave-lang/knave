@@ -1,0 +1,11 @@
+(defn look (value) (prn value))
+
+(defn look-and-add! (total amount first-branch?)
+  (match (if first-branch? total total)
+    (whole (look whole)))
+  (set! total (+ total amount)))
+
+(defn main ()
+  (let (year 1)
+    (look-and-add! year 8 true)
+    (prn year)))

@@ -1,0 +1,123 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(deftype (cell item) (rust "std::cell::RefCell<{0}>"))
+
+(def new-cell
+  (rust "std::cell::RefCell::new({0})"
+    (where (a) (fn (a) (cell a)))))
+
+(def stash
+  (rust "{0}.borrow_mut().push({1})"
+    (fn ((ref (cell (vec (ref str)))) (ref str))
+      unit)))
+
+(def stashed
+  (rust "{0}.borrow().len() as i64"
+    (fn ((ref (cell (vec (ref str))))) int)))
+
+(defstruct shelf
+  :views (vec (ref str)))
+
+(defn set-local (word)
+  (let (name (str word)
+        view word)
+    (set! view (as-str name))
+    (let (size (run-once (fn () (len name))))
+      (println view)
+      size)))
+
+(defn set-in-one-branch (word)
+  (let (name (str word)
+        view word)
+    (if (> (len word) 1)
+      (set! view (as-str name))
+      (do))
+    (let (size (run-once (fn () (len name))))
+      (println view)
+      size)))
+
+(defn set-option (word)
+  (let (name (str word)
+        held (some word))
+    (set! held (some (as-str name)))
+    (let (size (run-once (fn () (len name))))
+      (println (unwrap held))
+      size)))
+
+(defn set-item ()
+  (let (items (vec 1 2)
+        others (vec 9)
+        head (unwrap (first others)))
+    (set! head (unwrap (first items)))
+    (let (size (run-once (fn () (len items))))
+      (println head)
+      size)))
+
+(defn pushed (word)
+  (let (name (str word)
+        views (vec word))
+    (push! views (as-str name))
+    (let (size (run-once (fn () (len name))))
+      (println (len views))
+      size)))
+
+(defn add! (views view) (push! views view))
+
+(defn pushed-by-a-function (word)
+  (let (name (str word)
+        views (vec word))
+    (add! views (as-str name))
+    (let (size (run-once (fn () (len name))))
+      (println (len views))
+      size)))
+
+(defn pushed-to-a-field (word)
+  (let (name (str word)
+        shelf (->shelf :views (vec word)))
+    (push! (:views shelf) (as-str name))
+    (let (size (run-once (fn () (len name))))
+      (println (len (:views shelf)))
+      size)))
+
+(defn pushed-through-a-borrow (word)
+  (let (name (str word)
+        views (vec word)
+        lent (mut views))
+    (push! lent (as-str name))
+    (let (size (run-once (fn () (len name))))
+      (println (len views))
+      size)))
+
+(defn stored-by-a-shared-borrow (word)
+  (let (name (str word)
+        views (new-cell (vec word)))
+    (stash views (as-str name))
+    (let (size (run-once (fn () (len name))))
+      (println (stashed views))
+      size)))
+
+(defn set-local-is-captured (word)
+  (let (name (str word)
+        view word)
+    (set! view (as-str name))
+    (run-once (fn () (+ (len view) (len name))))))
+
+(defn main ()
+  (println (force (set-local "abc")))
+  (println (force (set-in-one-branch "abc")))
+  (println (force (set-option "abc")))
+  (println (force (set-item)))
+  (println (force (pushed "abc")))
+  (println (force (pushed-by-a-function "abc")))
+  (println (force (pushed-to-a-field "abc")))
+  (println (force (pushed-through-a-borrow "abc")))
+  (println (force (stored-by-a-shared-borrow "abc")))
+  (println (force (set-local-is-captured "abc"))))

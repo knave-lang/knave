@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_copies_of_created_text.knv
+---
+a1
+b2
+c3c3
+d4
+e5
+s
+g7
+fnone1
+h-h
+i
+j
+h+h
+h+h
+h+h

@@ -1,6 +1,6 @@
 use super::fragment::{Code, Fragment, Precedence};
 use super::nested_function::NestedFunction;
-use super::preceded_code::PrecededCode;
+use super::template::PrecededCode;
 use super::tied_let_writer::TiedLetWriter;
 use super::tied_signature::TiedSignature;
 use crate::types::{TiedClosure, TypedBinder};
@@ -57,6 +57,6 @@ impl<'l> TiedLet<'l> {
             vec![item, Fragment::Newline],
             Code::joined(call, Precedence::Atom),
         );
-        Code::block(value.bind(&writer.local_binding(self.binder)))
+        Code::block(value.bind(&writer.annotated_binding(self.binder)))
     }
 }

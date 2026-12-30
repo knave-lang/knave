@@ -128,6 +128,12 @@ A closure that captures takes `_`: `(local both (pair (fn () (len n)) 2))` emits
 
 In such a type, a named function and a closure that captures nothing take their `fn` type when the `let` puts them into a new holder, also when they come out of another holder or a call, so `(let (slot (pair (first both) 0)) ...)` accepts a second function through `set!` when `(first both)` captures nothing.
 
+A function that comes from a `let` that [two functions share](shared-functions.md) takes `_` instead when another `let` puts it into a new holder, because rustc infers the `fn` type from the shared `let`.
+
+So `(let (action (fn () 3) counted (pair action 1)) (set! action (fn () 4)) ...)` emits `let mut action: fn() -> i64 = || 3_i64;` and `let counted: (_, i64) = (action, 1);`.
+
+Here `counted` still accepts a second function through `set!`.
+
 A holder that is taken whole out of another holder keeps the closure's own type and takes `_`, as in `(let (inner (first outer)) ((first inner)))`.
 
 So does a borrow, as in `(pair (ref held) 1)`, because Rust does not turn a borrowed closure into a borrowed `fn`.

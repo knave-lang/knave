@@ -1,0 +1,17 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put! (place value) (set! place value))
+
+(defn fill! (tin value)
+  (put! (:item tin) value))
+
+(defn fill-from! (tin other)
+  (put! (:item tin) (:item other)))
+
+(defn main ()
+  (let (count (->tin 1))
+    (fill! count 2)
+    (prn count)
+    (fill-from! count (->tin 3))
+    (prn count)))

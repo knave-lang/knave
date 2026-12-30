@@ -1,6 +1,6 @@
 use super::fragment::Fragment;
-use super::let_statement::LetStatement;
 use super::lifted_statement_writer::LiftedStatementWriter;
+use super::template::LetStatement;
 use crate::core::BindingId;
 use crate::types::{RustLeaf, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf};
 

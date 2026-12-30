@@ -109,11 +109,27 @@ impl BaseComparison<'_> {
 }
 
 #[cfg(test)]
+pub struct RatchetGateFixture;
+
+#[cfg(test)]
+impl RatchetGateFixture {
+    pub fn refusals(root: &Path, census: &dyn Census) -> String {
+        let fork_point = ForkPoint::resolve(&Git::new(root), "HEAD").expect("HEAD resolves");
+        RatchetGate::new(root, fork_point)
+            .checks(&[census])
+            .expect("the gate measures")
+            .iter()
+            .map(|check| check.details())
+            .collect()
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use std::fs;
     use std::path::Path;
 
-    use super::{BaseComparison, RatchetGate};
+    use super::{BaseComparison, RatchetGate, RatchetGateFixture};
     use crate::census::Census;
     use crate::design::DesignRules;
     use crate::failure::TaskFailure;
@@ -264,15 +280,7 @@ mod tests {
         }
 
         fn refusals(&self, census: &dyn Census) -> String {
-            let root = self.repository.root();
-            let fork_point =
-                ForkPoint::resolve(&Git::new(root), "HEAD").expect("the base resolves");
-            RatchetGate::new(root, fork_point)
-                .checks(&[census])
-                .expect("the gate measures")
-                .iter()
-                .map(|check| check.details())
-                .collect()
+            RatchetGateFixture::refusals(self.repository.root(), census)
         }
     }
 

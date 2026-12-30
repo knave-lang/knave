@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_beside_a_holder_filled_again.knv
+---
+consume
+drop tagabc
+drop tagabc
+3
+consume
+drop tagabc
+drop tagabc
+3
+3
+3
+consume
+drop tagabc
+consume
+drop tagabc
+drop tagabc
+3
+drop tagabc
+3
+3
+3
+3
+drop tagabc
+3

@@ -13,6 +13,11 @@ pub struct SourceFile {
 impl SourceFile {
     pub const EXTENSION: &str = "rs";
 
+    pub fn is_rust(path: &Path) -> bool {
+        path.extension()
+            .is_some_and(|extension| extension == Self::EXTENSION)
+    }
+
     pub fn read(path: &Path, relative: String) -> Result<Self, TaskFailure> {
         let text =
             fs::read_to_string(path).map_err(|error| TaskFailure::unreadable(path, error))?;

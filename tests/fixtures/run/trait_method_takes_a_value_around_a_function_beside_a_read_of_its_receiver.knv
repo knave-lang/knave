@@ -1,0 +1,114 @@
+(defstruct (step a)
+  :change a
+  :size int)
+
+(defstruct rule
+  :change (fn (int) int)
+  :size int)
+
+(deftrait changed
+  (change-by!
+    (fn ((mut self) (option (fn (int) int)) int)
+      int))
+
+  (shorten-by!
+    (fn ((mut self)
+         (option (fn ((ref str)) (ref str)))
+         int)
+      int))
+
+  (lent-by!
+    (fn ((mut self)
+         (ref (option (fn (int) int)))
+         int)
+      int))
+
+  (pair-by!
+    (fn ((mut self)
+         (pair (fn (int) int) int)
+         int)
+      int))
+
+  (step-by!
+    (fn ((mut self) (step (fn (int) int)) int)
+      int))
+
+  (rule-by!
+    (fn ((mut self) rule int) int))
+
+  (grown-by!
+    (fn ((mut self)
+         (pair (fn (int) int) (ref (vec int)))
+         int)
+      (mut (vec int)))))
+
+(impl changed (vec int)
+  (change-by! (xs change n)
+    (push! xs
+           (match change ((some f) (f 1)) (none 0)))
+    (+ n (len xs)))
+
+  (shorten-by! (xs shorten n)
+    (push! xs
+           (match shorten
+             ((some f) (len (f " abc ")))
+             (none 0)))
+    (+ n (len xs)))
+
+  (lent-by! (xs change n)
+    (push! xs
+           (match change ((some _) 5) (none 0)))
+    (+ n (len xs)))
+
+  (pair-by! (xs change n)
+    (match change
+      ((pair f size) (push! xs (f size))))
+    (+ n (len xs)))
+
+  (step-by! (xs change n)
+    (push! xs (:size change))
+    (+ n (len xs)))
+
+  (rule-by! (xs change n)
+    (push! xs
+           ((:change change) (:size change)))
+    (+ n (len xs)))
+
+  (grown-by! (xs change n)
+    (match change
+      ((pair f more) (push! xs (+ (f n) (len more)))))
+    xs))
+
+(type inc (fn (int) int))
+
+(defn inc (x) (+ x 1))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (println (change-by! xs
+                       (some (fn (x) (+ x 1)))
+                       (len xs)))
+  (println (change-by! xs (some inc) (len xs)))
+  (println (shorten-by! xs (some trim) (len xs)))
+  (println (lent-by! xs (ref (some inc)) (len xs)))
+  (println (pair-by! xs
+                     (pair (fn (x) (+ x 1)) (len xs))
+                     (len xs)))
+  (println (step-by! xs
+                     (->step :change inc :size (len xs))
+                     (len xs)))
+  (println (rule-by! xs
+                     (->rule :change (fn (x) (+ x 1))
+                             :size (len xs))
+                     (len xs)))
+  (println (len (grown-by! xs
+                           (pair inc (ref (vec 1 2)))
+                           (len xs))))
+  (println (at xs 9))
+  (local named (the (fn (int) int) inc))
+  (println (change-by! xs (some named) (len xs)))
+  (println (at xs 2) (at xs 3) (at xs 4))
+  (println (at xs 5)
+           (at xs 6)
+           (at xs 7)
+           (at xs 8)))

@@ -1,0 +1,49 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/guard_inside_an_argument_of_a_trait_call_on_a_struct_drops_before_the_next_argument.knv
+---
+do
+grabstruct do
+dropstruct do
+many
+call
+5
+grabstruct if
+dropstruct if
+many
+call
+5
+match3
+grabstruct match
+dropstruct match
+many
+call
+5
+grabstruct held
+dropstruct held
+many
+call
+5
+do
+grabtype parameter do
+droptype parameter do
+many
+call
+5
+grabtype parameter if
+droptype parameter if
+many
+call
+5
+match3
+grabtype parameter match
+droptype parameter match
+many
+call
+5
+grabtype parameter held
+droptype parameter held
+many
+call
+5

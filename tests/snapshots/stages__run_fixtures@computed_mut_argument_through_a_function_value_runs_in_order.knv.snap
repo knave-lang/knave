@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/computed_mut_argument_through_a_function_value_runs_in_order.knv
+---
+11
+22
+33
+44
+55
+2
+2
+11

@@ -1,0 +1,73 @@
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (left right item)
+  (push! left item)
+  (push! right item)
+  item)
+
+(type kept!
+  (where ('a)
+    (fn ((mut 'a (vec int)) (ref 'a (vec int)))
+      (mut 'a (vec int)))))
+
+(defn kept! (xs ys)
+  (push! xs (len ys))
+  xs)
+
+(type ident (where (a) (fn (a) a)))
+
+(defn ident (x) x)
+
+(deftrait choosing
+  (other!
+    (fn ((ref self) (mut (vec int)))
+      (mut (vec int))))
+
+  (own!
+    (fn ((mut self) (mut (vec int)))
+      (mut (vec int))))
+
+  (given!
+    (fn ((mut self) (mut (vec int)))
+      (mut (vec int)))))
+
+(impl choosing (vec int)
+  (other! (_ xs) xs)
+
+  (own! (self _) self)
+
+  (given! (_ xs) xs))
+
+(defn main ()
+  (local v (vec 1))
+  (local w (vec 1))
+  (local k (vec 1))
+  (println (fill! (mut v)
+                  (other! k
+                          (kept! (mut w) (ref (vec (len k)))))
+                  (len v)))
+  (println (fill! (other! k
+                          (kept! (mut w) (ref (vec (len k)))))
+                  (mut v)
+                  (len v)))
+  (println (fill! (mut v)
+                  (own! (kept! (mut w) (ref (vec (len k))))
+                        (mut k))
+                  (len v)))
+  (println (fill! (mut v)
+                  (given! (mut k)
+                          (kept! (mut w) (ref (vec (len k)))))
+                  (len v)))
+  (println (fill! (mut v)
+                  (ident (kept! (mut w) (ref (vec (len k)))))
+                  (len v)))
+  (println (fill! (mut v)
+                  (unwrap (ident (some (kept! (mut w) (ref (vec (len k)))))))
+                  (len v)))
+  (println (fill! (mut v)
+                  (ident (kept! (ident (kept! (mut w) (ref (vec (len k)))))
+                                (ref (vec (len k) 2))))
+                  (len v)))
+  (println (len v) (len w) (len k)))

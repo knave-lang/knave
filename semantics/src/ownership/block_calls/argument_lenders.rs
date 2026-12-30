@@ -7,8 +7,8 @@ use crate::core::{BindingId, TextOrigin};
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    Borrow, DefinitionTable, PassedCall, ReceiverKind, Type, TypedArgument, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    Borrow, DefinitionTable, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct ArgumentLenders<'p> {
@@ -18,8 +18,6 @@ pub(super) struct ArgumentLenders<'p> {
 }
 
 impl<'p> ArgumentLenders<'p> {
-    const RECEIVER: usize = 0;
-
     pub(super) fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
@@ -43,35 +41,23 @@ impl<'p> ArgumentLenders<'p> {
                 .is_some_and(|template| template.origin == TextOrigin::Written)
     }
 
-    fn lent_positions(&self, call: PassedCall) -> Option<Vec<usize>> {
-        if self.lends_only_its_receiver(call.callee) {
-            return Some(vec![Self::RECEIVER]);
-        }
-        let ties = self.ties.of(call)?;
-        let lent = (0..call.arguments.len()).filter(|position| ties.tie_at(*position).is_some());
-        Some(lent.collect())
-    }
-
-    fn lends_only_its_receiver(&self, callee: &TypedExpr) -> bool {
-        (callee.ty.function_result()).is_some_and(Type::is_reference)
-            && self.borrows_its_receiver(callee)
-    }
-
-    fn borrows_its_receiver(&self, callee: &TypedExpr) -> bool {
-        let methods = self.program.declarations.traits().methods();
-        TraitMethodCallee::method(self.program, callee)
-            .and_then(|method| methods.get(&method)?.receiver)
-            .is_some_and(|receiver| receiver != ReceiverKind::Owned)
+    fn lent_arguments<'e>(
+        &'e self,
+        call: PassedCall<'e>,
+    ) -> impl Iterator<Item = &'e TypedArgument> {
+        (call.arguments.iter().enumerate())
+            .filter(move |(position, _)| self.ties.kept_until_the_call(call, *position).is_some())
+            .map(|(_, argument)| argument)
     }
 }
 
-struct LenderSearch<'s, 'p, 'e> {
-    lenders: &'s ArgumentLenders<'p>,
+struct LenderSearch<'p, 'e> {
+    lenders: &'e ArgumentLenders<'p>,
     sources: FxHashMap<BindingId, LocalSource<'e>>,
     followed: FxHashSet<BindingId>,
 }
 
-impl<'e> LenderSearch<'_, '_, 'e> {
+impl<'e> LenderSearch<'_, 'e> {
     fn value(&mut self, value: &'e TypedExpr) -> ArgumentLender {
         if !self.lenders.program.type_holds_borrow(&value.ty) {
             return ArgumentLender::Caller;
@@ -144,24 +130,8 @@ impl<'e> LenderSearch<'_, '_, 'e> {
         if self.lenders.may_lend_from_its_text(call.callee) {
             return ArgumentLender::Unknown;
         }
-        match self.lenders.lent_positions(call) {
-            Some(lent) => self.furthest_argument(lent.iter().map(|lent| &call.arguments[*lent])),
-            None => self.untraced_call(call),
-        }
-    }
-
-    fn untraced_call(&mut self, call: PassedCall<'e>) -> ArgumentLender {
-        match self.furthest_argument(call.arguments) {
-            ArgumentLender::Caller => ArgumentLender::Caller,
-            _ => ArgumentLender::Unknown,
-        }
-    }
-
-    fn furthest_argument(
-        &mut self,
-        arguments: impl IntoIterator<Item = &'e TypedArgument>,
-    ) -> ArgumentLender {
-        (arguments.into_iter())
+        let lenders = self.lenders;
+        (lenders.lent_arguments(call))
             .map(|argument| self.argument(argument))
             .max()
             .unwrap_or(ArgumentLender::Caller)
@@ -201,10 +171,18 @@ mod tests {
 (defn made (n) (->duo (vec n) (vec n)))
 (deftrait holding
   (hold-self! (fn ((mut self) (ref lease)) (mut (vec int))))
-  (into-lease (fn (self (ref (vec int))) lease)))
+  (into-lease (fn (self (ref (vec int))) lease))
+  (given! (fn ((ref self) (mut (vec int))) (mut (vec int)))))
 (impl holding (vec int)
   (hold-self! (xs l) (push! xs (len (:of l))) xs)
-  (into-lease (_ ys) (->lease :of ys)))
+  (into-lease (_ ys) (->lease :of ys))
+  (given! (_ ys) ys))
+(type same (where (a) (fn (a) a)))
+(defn same (x) x)
+(type holder-of (fn (int) (fn ((mut (vec int)) (ref lease)) (mut (vec int)))))
+(defn holder-of (_) hold-any!)
+(type hold-any! (fn ((mut (vec int)) (ref lease)) (mut (vec int))))
+(defn hold-any! (xs l) (push! xs (len (:of l))) xs)
 (def scratch (rust "vec![{0}].as_mut()" (fn (int) (mut (vec int)))))
 (def fixed (rust "&[1_i64][..]" (ref (slice int))))
 "#;
@@ -292,10 +270,37 @@ mod tests {
     }
 
     #[test]
-    fn a_call_of_a_literal_may_lend_a_temporary_that_it_takes() {
+    fn a_trait_method_lends_each_argument_that_its_signature_ties_to_the_result() {
+        LentArgument::assert_each(
+            ArgumentLender::Argument,
+            &["(given! zs (keep! (mut xs) (ref (leased (ref zs)))))"],
+        );
+        LentArgument::assert_each(ArgumentLender::Caller, &["(given! (vec 1) (mut xs))"]);
+    }
+
+    #[test]
+    fn a_generic_function_lends_what_its_result_takes() {
+        LentArgument::assert_each(
+            ArgumentLender::Argument,
+            &[
+                "(same (keep! (mut xs) (ref (leased (ref zs)))))",
+                "(unwrap (same (some (keep! (mut xs) (ref (leased (ref zs)))))))",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_function_value_may_lend_a_temporary_that_it_takes() {
+        LentArgument::assert_each(
+            ArgumentLender::Argument,
+            &[
+                "((fn ((l (ref lease))) (:of l)) (ref (leased (ref zs))))",
+                "((holder-of 1) (mut xs) (ref (leased (ref zs))))",
+            ],
+        );
         LentArgument::assert_each(
             ArgumentLender::Unknown,
-            &["((fn ((l (ref lease))) (:of l)) (ref (leased (ref zs))))"],
+            &["((holder-of 1) (scratch 1) (ref (leased (ref zs))))"],
         );
     }
 }

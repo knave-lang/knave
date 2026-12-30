@@ -1,0 +1,95 @@
+(type next! (fn ((mut int)) int))
+
+(defn next! (n)
+  (set! n (+ (deref n) 1))
+  (deref n))
+
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (left right item)
+  (push! left item)
+  (push! right item)
+  item)
+
+(type append!
+  (fn ((mut (vec int)) (ref (vec int)))
+    (mut (vec int))))
+
+(defn append! (xs ys)
+  (push! xs (len ys))
+  xs)
+
+(type ident (where (a) (fn (a) a)))
+
+(defn ident (x) x)
+
+(defstruct appender
+  :append (fn ((mut (vec int)) (ref (vec int)))
+            (mut (vec int))))
+
+(type appender-of
+  (fn (int)
+    (fn ((mut (vec int)) (ref (vec int)))
+      (mut (vec int)))))
+
+(defn appender-of (_) append!)
+
+(def append-again! append!)
+
+(type fill-through
+  (fn ((fn ((mut (vec int)) (ref (vec int)))
+         (mut (vec int))))
+    int))
+
+(defn fill-through (change!)
+  (local v (vec 1))
+  (local w (vec 1))
+  (local n 0)
+  (fill! (mut v)
+         (change! (mut w)
+                  (ref (vec (next! (mut n)))))
+         (+ (len v) (* 10 n))))
+
+(defn main ()
+  (local v (vec 1))
+  (local w (vec 1))
+  (local k (vec 1))
+  (local n 0)
+  (local change! append!)
+  (local held (->appender :append append!))
+  (println (fill! (mut v)
+                  (change! (mut w)
+                           (ref (vec (next! (mut n)))))
+                  (+ (len v) (* 10 n))))
+  (println (fill! (mut v)
+                  ((:append held)
+                   (mut w)
+                   (ref (vec (next! (mut n)))))
+                  (+ (len v) (* 10 n))))
+  (println (fill! (mut v)
+                  ((appender-of 1)
+                   (mut w)
+                   (ref (vec (next! (mut n)))))
+                  (+ (len v) (* 10 n))))
+  (println (fill! (mut v)
+                  (append-again! (mut w)
+                                 (ref (vec (next! (mut n)))))
+                  (+ (len v) (* 10 n))))
+  (println (fill! (mut v)
+                  ((fn ((xs (mut (vec int)))
+                        (ys (ref (vec int))))
+                     (push! xs (len ys))
+                     xs)
+                   (mut w)
+                   (ref (vec (next! (mut n)))))
+                  (+ (len v) (* 10 n))))
+  (println (fill! (mut v)
+                  (change! (mut w) (ref k))
+                  (do (push! k 1) (len k))))
+  (println (fill! (mut v)
+                  (change! (first (ident (pair (mut w) 1)))
+                           (ref (vec (len k))))
+                  (len k)))
+  (println (fill-through append!)))

@@ -20,14 +20,14 @@ impl<'p> GenericFlows<'p> {
     }
 
     pub fn through(&self, callee: &TypedExpr) -> Option<GenericFlow<'p>> {
-        if self.user_rust.implements(callee) {
-            return None;
-        }
         let definition = self.definitions.called_definition(callee)?;
         GenericFlow::through(definition, self.path)
     }
 
     pub fn given_back_whole(&self, call: PassedCall<'p>) -> Vec<&'p TypedExpr> {
+        if self.user_rust.implements(call.callee) {
+            return Vec::new();
+        }
         (self.through(call.callee)).map_or_else(Vec::new, |flow| flow.given_back_whole(call))
     }
 }

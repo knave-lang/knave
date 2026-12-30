@@ -40,7 +40,8 @@
 
 (def fixed-text
   (rust "{{ let _ = {0}; \"x\" }}"
-    (fn ((ref str)) (ref str))))
+    (where ('a 'b)
+      (fn ((ref 'a str)) (ref 'b str)))))
 
 (defn copied-items (n)
   (collect (map (vec (str "a" n)) clone)))

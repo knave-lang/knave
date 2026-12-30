@@ -1,0 +1,112 @@
+(def first-of
+  (rust "{{ let _ = {1}; {0} }}"
+    (where (a) (fn (a a) a))))
+
+(def last-of
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a) (fn (a a) a))))
+
+(def last-of-one-lifetime
+  (rust "{{ let _ = {0}; {1} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def after-call
+  (rust "{{ let _ = {1}({0}); {2} }}"
+    (where (a b) (fn (a (fn (a) b) b) b))))
+
+(def fixed
+  (rust "{{ let _ = {0}; \"x\" }}"
+    (fn ((ref str)) (ref str))))
+
+(def same
+  (rust "{0}" (fn ((ref str)) (ref str))))
+
+(defn tidy (s) (trim s))
+
+(defstruct label
+  :name string)
+
+(deftrait chooser
+  (last-in-a-method
+    (fn ((ref self) int) (ref str))))
+
+(impl chooser label
+  (last-in-a-method (self n)
+    (last-of (as-str (str n))
+             (as-str (:name self)))))
+
+(defn first-in-a-closure ((s (ref str)) (n int))
+  (let (g (fn (m) (first-of (as-str (str m)) s)))
+    (g n)))
+
+(defn last-in-a-closure ((s (ref str)) (n int))
+  (let (g (fn (m) (last-of (as-str (str m)) s)))
+    (g n)))
+
+(defn last-beside-any-value ((s (ref str)) (n int) x)
+  (println x)
+  (last-of (as-str (str n)) s))
+
+(defn last-of-one-lifetime-in-a-closure ((s (ref str)) (n int))
+  (let (g (fn (m)
+            (last-of-one-lifetime (as-str (str m)) s)))
+    (g n)))
+
+(defn after-a-dropped-callback ((s (ref str)) (n int))
+  (let (t (as-str (str n)))
+    (after-call n (fn (_) t) s)))
+
+(defn after-a-dropped-callback-in-a-closure ((s (ref str)) (n int))
+  (let (g (fn (m)
+            (let (t (as-str (str m)))
+              (after-call m (fn (_) t) s))))
+    (g n)))
+
+(defn fixed-in-a-closure ((n int))
+  (let (g (fn (m) (fixed (tidy (as-str (str m))))))
+    (g n)))
+
+(defn fixed-of-a-name-in-a-closure ((n int))
+  (let (g (fn (m)
+            (let (t (as-str (str m))) (fixed t))))
+    (g n)))
+
+(defn fixed-beside-any-value ((n int) x)
+  (println x)
+  (let (t (as-str (str n))) (fixed t)))
+
+(defn same-by-name ((n int))
+  (map-some (some (as-str (str n))) same))
+
+(defn fixed-by-name ((n int))
+  (map-some (some (as-str (str n))) fixed))
+
+(type apply-to
+  (where (a b) (fn (a (fn (a) b)) b)))
+
+(defn apply-to (value read) (read value))
+
+(defn fixed-by-name-in-a-closure ((n int))
+  (let (g (fn (m)
+            (apply-to (as-str (str "e" m)) fixed)))
+    (g n)))
+
+(defn main ()
+  (println (first-in-a-closure "z" 1))
+  (println (last-in-a-closure "z" 1))
+  (println (last-beside-any-value "z" 1 1))
+  (println (last-beside-any-value "z" 1 "y"))
+  (println (last-of-one-lifetime-in-a-closure "z" 1))
+  (println (after-a-dropped-callback "z" 1))
+  (println (after-a-dropped-callback-in-a-closure "z" 1))
+  (println (fixed-in-a-closure 1))
+  (println (fixed-of-a-name-in-a-closure 1))
+  (println (fixed-beside-any-value 1 1))
+  (println (fixed-beside-any-value 1 "y"))
+  (local tag (->label (str "z")))
+  (println (last-in-a-method tag 1))
+  (println (unwrap (same-by-name 1)))
+  (println (unwrap (fixed-by-name 1)))
+  (println (fixed-by-name-in-a-closure 1)))

@@ -12,21 +12,26 @@
 
 (def after-call
   (rust "{{ let _ = {1}({0}); {2} }}"
-    (where (a b) (fn (a (fn (a) b) b) b))))
+    (where (a b c) (fn (a (fn (a) c) b) b))))
 
 (def last-of
   (rust "{{ let _ = {0}; {1} }}"
-    (where (a) (fn (a a) a))))
+    (where (a b) (fn (a b) b))))
+
+(def first-of
+  (rust "{{ let _ = {1}; {0} }}"
+    (where (a b) (fn (a b) a))))
 
 (def fixed
   (rust "{{ let _ = {0}; \"x\" }}"
-    (fn ((ref str)) (ref str))))
+    (where ('a 'b)
+      (fn ((ref 'a str)) (ref 'b str)))))
 
-(def last-of-one-lifetime
+(def last-of-two-lifetimes
   (rust "{{ let _ = {0}; {1} }}"
-    (where ('a)
-      (fn ((ref 'a str) (ref 'a str))
-        (ref 'a str)))))
+    (where ('a 'b)
+      (fn ((ref 'a str) (ref 'b str))
+        (ref 'b str)))))
 
 (defstruct car
   :make string
@@ -49,7 +54,10 @@
     (fn ((ref self) int) string))
 
   (copy-first
-    (fn ((ref self) int) string)))
+    (fn ((ref self) int) string))
+
+  (last-in-a-method
+    (fn ((ref self) int) (ref str))))
 
 (impl copier car
   (copy-longer (self n)
@@ -61,7 +69,11 @@
                  (str "chosen" n)))
 
   (copy-first (self n)
-    (first-copy (:make self) (str "first" n))))
+    (first-copy (:make self) (str "first" n)))
+
+  (last-in-a-method (self n)
+    (last-of (as-str (str n))
+             (as-str (:make self)))))
 
 (defn tidy (s) (trim s))
 
@@ -133,13 +145,17 @@
               (after-call m (fn (_) t) s))))
     (g n)))
 
+(defn first-in-a-closure ((s (ref str)) (n int))
+  (let (g (fn (m) (first-of s (as-str (str m)))))
+    (g n)))
+
 (defn last-in-a-closure ((s (ref str)) (n int))
   (let (g (fn (m) (last-of (as-str (str m)) s)))
     (g n)))
 
-(defn last-of-one-lifetime-in-a-closure ((s (ref str)) (n int))
+(defn last-of-two-lifetimes-in-a-closure ((s (ref str)) (n int))
   (let (g (fn (m)
-            (last-of-one-lifetime (as-str (str m)) s)))
+            (last-of-two-lifetimes (as-str (str m)) s)))
     (g n)))
 
 (defn fixed-in-a-closure ((n int))
@@ -154,6 +170,13 @@
 (defn fixed-beside-any-value ((n int) x)
   (println x)
   (let (t (as-str (str n))) (fixed t)))
+
+(defn last-beside-any-value ((s (ref str)) (n int) x)
+  (println x)
+  (last-of (as-str (str n)) s))
+
+(defn fixed-by-name ((n int))
+  (map-some (some (as-str (str n))) fixed))
 
 (defn makes-that-a-template-lends ((c (ref car)))
   (the (vec (ref str))
@@ -189,11 +212,16 @@
   (println (copy-first c 1))
   (println (after-a-dropped-callback "z" 1))
   (println (after-a-dropped-callback-in-a-closure "z" 1))
+  (println (first-in-a-closure "z" 1))
   (println (last-in-a-closure "z" 1))
-  (println (last-of-one-lifetime-in-a-closure "z" 1))
+  (println (last-beside-any-value "z" 1 1))
+  (println (last-beside-any-value "z" 1 "y"))
+  (println (last-in-a-method c 1))
+  (println (last-of-two-lifetimes-in-a-closure "z" 1))
   (println (fixed-in-a-closure 1))
   (println (fixed-of-a-name-in-a-closure 1))
   (println (fixed-beside-any-value 1 1))
   (println (fixed-beside-any-value 1 "y"))
+  (println (unwrap (fixed-by-name 1)))
   (println (join (makes-that-a-template-lends c) "-"))
   (println (join (makes-that-a-rust-trait-lends c) "-")))

@@ -74,15 +74,15 @@ A callback's parameter that owns its value is a local, so `(map-some (some (->ta
 
 The check follows a value into a call only when the value's type holds one borrow, or borrows nested in each other, as `(vec (ref str))` does. A pair of texts holds two borrows side by side, and its type does not say which one the call returns.
 
-The type of a `rust` template that the program writes does not say whether its Rust keeps a borrow, so the check follows no argument, callback or text into a call of one, whether the program calls it or passes it as a callback.
+The written type of a `rust` template says what its result borrows, as the type of a function does, whether the program calls the template or passes it as a callback. The check does not compare the type with the Rust.
 
-With `(def last-of (rust "{{ let _ = {0}; {1} }}" (where (a) (fn (a a) a))))`, a closure that returns `(last-of (as-str (str n)) s)` runs when `s` is a borrowed parameter.
+With `(def last-of (rust "{{ let _ = {0}; {1} }}" (where (a) (fn (a a) a))))`, a function or a closure that returns `(last-of (as-str (str n)) s)` is the error, because the type gives both arguments and the result the one type `a`.
 
-A method of a Rust trait that the program declares is such a call too. The check follows a call of a prelude template.
+A template whose Rust drops an argument runs when its type keeps that argument apart from the result. Two type parameters do so, as in `(where (a b) (fn (a b) b))`, and so do two lifetimes, as in `(where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (ref 'b str)))`.
 
-A function with no type parameter is different: its result must not be such a call that borrows a temporary by the type that the template writes, so `(last-of (as-str (str n)) s)` as its result is the error.
+A template whose result holds no borrow gives no argument back. So a template that clones one of two `string` values runs with a created text, also with the type `(where ((a clone)) (fn (a a) a))`.
 
-A type parameter of any other callee carries a borrow out of a call only when the type that it stands for holds one. So `(clone (at (vec (str n)) 0))` runs, because `clone` takes a `(ref a)` and returns an `a`, which is a `string` here.
+A type parameter of a callee carries a borrow out of a call only when the type that it stands for holds one. So `(clone (at (vec (str n)) 0))` runs, because `clone` takes a `(ref a)` and returns an `a`, which is a `string` here.
 
 A call can consume one type parameter of an argument and return another. `map-ok` takes a `(result a e)` and returns a `(result b e)`, so `(map-ok (ok-or (some (as-str (str n))) 1) (fn (_) s))` runs when `s` is a borrowed parameter: the created text sits in `a`, and only `e` returns. With the callback `(fn (v) v)`, the text returns through `b` and is the error.
 
@@ -117,7 +117,8 @@ rustc still reports these returned borrows of a temporary:
 - one that a callback returns when the check cannot tell its function, such as a parameter or an `if` that chooses one of two functions
 - one that a callback reads from the result of another callback, as with the type `(where (a b c) (fn (a (fn (a) b) (fn (b) c)) c))`
 - one that a `match` pattern binds to a name, as in `(match (some (as-str (str n))) ((some m) m) (none s))` (rm-0a6d)
-- one that a call of a `rust` template that the program writes, or of a method of a Rust trait that the program declares, gives back or creates (rm-e2ee)
+- one that a call of a method of a Rust trait that the program declares gives back or creates (rm-e2ee)
+- one of an owned value that a `rust` template that the program writes creates, except in the result of a function with no type parameter
 
 A `ref` that a function with no type parameters passes to a template that only clones it, as in `(both (ref (str n)) s)` with the text `({0}.clone(), {1})`, is a false `L0510` when the function returns the pair directly (rm-a069).
 

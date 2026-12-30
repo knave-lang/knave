@@ -27,7 +27,7 @@ impl<'t> ArgumentSurroundings<'t> {
     }
 
     pub fn keep_whole(&self, argument: &Code) -> bool {
-        self.isolate() || argument.is_atomic() || self.keep_prefix(argument)
+        argument.is_atomic() || self.isolate() || self.keep_prefix(argument)
     }
 
     pub fn place(&self, argument: Code) -> Code {

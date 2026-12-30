@@ -34,23 +34,26 @@ impl StatementStart {
     }
 
     pub fn into_code(mut self) -> Code {
-        Self::enclose_indexed_owner(&mut self.code.fragments, self.continuation);
+        Self::enclose_indexed_owner(&mut self.code.fragments, &|| self.continuation);
         self.code
     }
 
-    fn enclose_indexed_owner(fragments: &mut Vec<Fragment>, continuation: Option<char>) {
+    fn enclose_indexed_owner(
+        fragments: &mut Vec<Fragment>,
+        continuation: &dyn Fn() -> Option<char>,
+    ) {
         let Some(start) = fragments.iter().position(Self::starts_operand) else {
             return;
         };
         let (until_start, rest) = fragments.split_at_mut(start + 1);
-        let next = || Self::first_character(rest).or(continuation);
+        let next = || Self::first_character(rest).or_else(continuation);
         match &mut until_start[start] {
             Fragment::Grouped(Grouping::OwnerBlock, _) if next() == Some(Self::INDEX_START) => {
                 fragments.insert(start + 1, Fragment::Text(")".to_string()));
                 fragments.insert(start, Fragment::Text("(".to_string()));
             }
             Fragment::Grouped(Grouping::Indented, inner) | Fragment::Spanned(_, inner) => {
-                Self::enclose_indexed_owner(inner, next());
+                Self::enclose_indexed_owner(inner, &next);
             }
             _ => {}
         }

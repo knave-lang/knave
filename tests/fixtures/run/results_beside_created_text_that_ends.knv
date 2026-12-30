@@ -1,0 +1,184 @@
+(def swap
+  (rust "{0}.map(|_| {1})"
+    (where (a b e)
+      (fn ((result a e) b) (result b e)))))
+
+(def keep-by
+  (rust "{0}.filter(|kept| {1}(*kept).len() > 1)"
+    (where ((a copy))
+      (fn ((option a) (fn (a) (ref str)))
+        (option a)))))
+
+(def first-of-each
+  (rust "{0}.map(|value| {1}(value).0)"
+    (where (a b)
+      (fn ((option a) (fn (a) (pair b (ref str))))
+        (option b)))))
+
+(def first-of-both
+  (rust "{0}.map(|value| {1}(value).0)"
+    (where (a b c)
+      (fn ((option a) (fn (a) (pair b c)))
+        (option b)))))
+
+(def beside-the-number
+  (rust "({0}.0, {1})"
+    (where ((a copy) b)
+      (fn ((pair a (ref str)) b) (pair a b)))))
+
+(def beside-a-copy
+  (rust "({0}.clone(), {1})"
+    (where ((a clone) b)
+      (fn ((ref a) b) (pair a b)))))
+
+(type after-a-check
+  (where ('v a b e)
+    (fn ((ref (result a e))
+         (ref 'v a)
+         (fn ((ref 'v a)) b))
+      b)))
+
+(defn after-a-check (checked value function)
+  (println (ok? checked))
+  (function value))
+
+(type first-made
+  (where (b)
+    (fn ((fn (int) (pair (ref str) b)))
+      (ref str))))
+
+(defn first-made (make)
+  (first (make 1)))
+
+(defn mapped ((s (ref str)) (n int))
+  (unwrap-ok (map-ok (ok-or (some (as-str (str "a" n))) 1)
+               (fn (v) (if (> (len v) 9) "long" s)))))
+
+(defn mapped-to-a-literal ((s (ref str)) (n int))
+  (unwrap-ok (map-ok (ok-or (some (as-str (str "a" n))) 1)
+               (fn (_) "lit"))))
+
+(defn mapped-result ((s (ref str)) (n int))
+  (map-ok (ok-or (some (as-str (str "a" n))) 1)
+    (fn (_) s)))
+
+(defn chained ((s (ref str)) (n int))
+  (unwrap-ok (then-ok (ok-or (some (as-str (str "a" n))) 1)
+               (fn (_) (ok-or (some s) 2)))))
+
+(defn mapped-error ((s (ref str)) (n int))
+  (unwrap-err (map-err (ok-or (the (option int) none)
+                              (as-str (str "a" n)))
+                       (fn (_) s))))
+
+(defn swapped ((s (ref str)) (n int))
+  (unwrap-ok (swap (ok-or (some (as-str (str "a" n))) 1)
+                   s)))
+
+(defn swapped-beside-any-value ((s (ref str)) (n int) x)
+  (println x)
+  (unwrap-ok (swap (ok-or (some (as-str (str "a" n))) 1)
+                   s)))
+
+(defn swapped-by-an-unnamed-template ((s (ref str)) (n int))
+  (unwrap-ok ((rust "{0}.map(|_| {1})"
+                (where (a b e)
+                  (fn ((result a e) b) (result b e))))
+              (ok-or (some (as-str (str "a" n))) 1)
+              s)))
+
+(defn in-closures ((s (ref str)) (n int))
+  (let (mapped (fn (m)
+                 (unwrap-ok (map-ok (ok-or (some (as-str (str "a" m))) 1)
+                              (fn (_) s))))
+        chained (fn (m)
+                  (unwrap-ok (then-ok (ok-or (some (as-str (str "a" m))) 1)
+                               (fn (_) (ok-or (some s) 2)))))
+        mapped-error (fn (m)
+                       (unwrap-err (map-err (ok-or (the (option int) none)
+                                                   (as-str (str "a" m)))
+                                            (fn (_) s))))
+        swapped (fn (m)
+                  (unwrap-ok (swap (ok-or (some (as-str (str "a" m))) 1)
+                                   s))))
+    (vec (mapped n)
+         (chained n)
+         (mapped-error n)
+         (swapped n))))
+
+(defn kept-by-created-text ((s (ref str)) (n int))
+  (let (label (as-str (str "a" n)))
+    (unwrap (keep-by (some s) (fn (_) label)))))
+
+(defn beside-created-text-in-a-callback ((s (ref str)) (n int))
+  (let (label (as-str (str "a" n)))
+    (unwrap (first-of-each (some 1)
+              (fn (_) (pair s label))))))
+
+(defn beside-one-of-two-types ((s (ref str)) (n int))
+  (let (label (as-str (str "a" n)))
+    (unwrap (first-of-both (some 1)
+              (fn (_) (pair s label))))))
+
+(defn beside-what-a-function-drops ((s (ref str)) (n int))
+  (let (label (as-str (str "a" n)))
+    (first-made (fn (_) (pair s label)))))
+
+(defn beside-a-checked-result ((s (ref string)) (n int))
+  (after-a-check (ref (ok-or (some (str "a" n)) 1)) s
+    (fn (v) (as-str v))))
+
+(defn beside-a-number ((s (ref str)) (n int))
+  (beside-the-number (pair 1 (as-str (str "a" n)))
+                     s))
+
+(defn beside-a-copied-text ((s (ref str)) (n int))
+  (unwrap (some (beside-a-copy (ref (str "a" n)) s))))
+
+(defn beside-a-copied-text-in-a-closure ((s (ref str)) (n int))
+  (let (copied (fn (m)
+                 (beside-a-copy (ref (str "a" m)) s)))
+    (copied n)))
+
+(defn beside-the-text-of-a-closure ((s (ref str)))
+  (let (made (fn (m) (str "a" m)))
+    (beside-a-copy (ref (made 1)) s)))
+
+(defstruct label
+  :name string)
+
+(deftrait chooser
+  (choose
+    (fn ((ref self) (ref str)) (ref str))))
+
+(impl chooser label
+  (choose (self text)
+    (if (> (len text) 9)
+      (as-str (:name self))
+      text)))
+
+(defn larger-of-two-fields ((c (ref label)))
+  (choose c
+          (as-str (max (:name c) (:name c)))))
+
+(defn main ()
+  (println (mapped "z" 1))
+  (println (mapped-to-a-literal "z" 1))
+  (println (unwrap-ok (mapped-result "z" 1)))
+  (println (chained "z" 1))
+  (println (mapped-error "z" 1))
+  (println (swapped "z" 1))
+  (println (swapped-beside-any-value "z" 1 2))
+  (println (swapped-beside-any-value "z" 1 "x"))
+  (println (swapped-by-an-unnamed-template "z" 1))
+  (println (join (in-closures "z" 1) "-"))
+  (println (kept-by-created-text "z" 1))
+  (println (beside-created-text-in-a-callback "z" 1))
+  (println (beside-one-of-two-types "z" 1))
+  (println (beside-what-a-function-drops "z" 1))
+  (println (beside-a-checked-result (ref (str "z")) 1))
+  (println (second (beside-a-number "z" 1)))
+  (println (second (beside-a-copied-text "z" 1)))
+  (println (second (beside-a-copied-text-in-a-closure "z" 1)))
+  (println (second (beside-the-text-of-a-closure "z")))
+  (println (larger-of-two-fields (ref (->label :name (str "z"))))))

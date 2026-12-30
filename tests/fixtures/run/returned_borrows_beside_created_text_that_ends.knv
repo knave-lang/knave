@@ -1,0 +1,117 @@
+(defstruct label
+  :name string)
+
+(defstruct (noted a)
+  :in a
+  :text (ref str))
+
+(deftrait sized
+  (longest
+    (fn ((ref self) (ref str)) (ref str))))
+
+(impl sized label
+  (longest (self text)
+    (println (len text))
+    (:name self)))
+
+(defn keep-last (first-one last-one)
+  (println first-one)
+  last-one)
+
+(type after-a-callback
+  (where ((c display))
+    (fn ((fn (int) c) int (ref str))
+      (ref str))))
+
+(defn after-a-callback (k n kept)
+  (println (k n))
+  kept)
+
+(type second-of
+  (where (a)
+    (fn ((pair a (ref str))) (ref str))))
+
+(defn second-of (p) (second p))
+
+(defn label-text ((l (ref label)) (s (ref str)))
+  (println (:name l))
+  s)
+
+(defn beside-an-unreturned-argument ((s (ref str)) (n int))
+  (keep-last (as-str (str "a" n)) s))
+
+(defn beside-what-a-callback-returns ((s (ref str)) (n int))
+  (let (shown (as-str (str "a" n)))
+    (after-a-callback (fn (_) shown) n s)))
+
+(defn beside-the-other-part-of-a-pair ((s (ref str)) (n int))
+  (second-of (pair (as-str (str "a" n)) s)))
+
+(defn beside-an-untied-struct ((s (ref str)))
+  (label-text (->label (str "saw")) s))
+
+(defn beside-an-untied-method-argument ((l (ref label)) (n int))
+  (longest l (as-str (str "a" n))))
+
+(defn beside-the-items-that-a-callback-reads ((s (ref str)) (n int))
+  (the (vec (ref str))
+       (collect (map (vec (str "a" n))
+                  (fn (x)
+                    (label-text (->label (str x)) "lit"))))))
+
+(defn beside-the-pair-that-a-callback-reads ((s (ref str)) (n int))
+  (map-some (some (pair (as-str (str "a" n)) s))
+    (fn (p) (second-of p))))
+
+(type last-text
+  (where (a)
+    (fn ((vec (pair a (ref str))))
+      (ref str))))
+
+(defn last-text (pairs)
+  (reduce pairs "none"
+    (fn (_ p) (second p))))
+
+(defn beside-the-pairs-that-a-callback-reads ((s (ref str)) (n int))
+  (map-some (some (vec (pair (as-str (str "a" n)) s)))
+    (fn (pairs) (last-text pairs))))
+
+(type noted-text
+  (where (a) (fn ((noted a)) (ref str))))
+
+(defn noted-text (n) (:text n))
+
+(defn beside-the-struct-that-a-callback-reads ((s (ref str)) (n int))
+  (map-some (some (->noted :in (as-str (str "a" n)) :text s))
+    (fn (p) (noted-text p))))
+
+(defenum (holder a)
+  (held a)
+  (empty))
+
+(type held-text
+  (where (a)
+    (fn ((holder (pair a (ref str))))
+      (ref str))))
+
+(defn held-text (h)
+  (match h
+    ((holder/held p) (second-of p))
+    (holder/empty "none")))
+
+(defn beside-the-held-pair-that-a-callback-reads ((s (ref str)) (n int))
+  (map-some (some (holder/held (pair (as-str (str "a" n)) s)))
+    (fn (h) (held-text h))))
+
+(defn main ()
+  (local l (->label (str "drill")))
+  (println (beside-an-unreturned-argument "s" 1))
+  (println (beside-what-a-callback-returns "s" 2))
+  (println (beside-the-other-part-of-a-pair "s" 3))
+  (println (beside-an-untied-struct "s"))
+  (println (beside-an-untied-method-argument l 6))
+  (println (join (beside-the-items-that-a-callback-reads "s" 7) "-"))
+  (println (unwrap (beside-the-pair-that-a-callback-reads "s" 8)))
+  (println (unwrap (beside-the-struct-that-a-callback-reads "s" 9)))
+  (println (unwrap (beside-the-pairs-that-a-callback-reads "s" 10)))
+  (println (unwrap (beside-the-held-pair-that-a-callback-reads "s" 11))))

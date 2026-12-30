@@ -136,5 +136,6 @@ mod tests {
         assert!(SurroundingsFixture::keep_whole("f( {0} )", &sum));
         assert!(!SurroundingsFixture::keep_whole("f({0} * 2)", &sum));
         assert!(!SurroundingsFixture::keep_whole("2 * {0}", &sum));
+        assert!(!SurroundingsFixture::keep_whole("(2 * {0})", &sum));
     }
 }

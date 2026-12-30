@@ -30,14 +30,10 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
             && self.needs_value(var)
         {
             let referent = argument.innermost_referent().clone();
-            let passed_by_value = match argument.reference_depth() {
-                0 => Borrow::None,
-                levels => Borrow::Deref(levels),
-            };
             return self
                 .rules()
                 .fit(&parameter, &referent, pending.span)
-                .map(|()| passed_by_value);
+                .map(|()| Self::passed_by_value(&argument));
         }
         if Self::borrows_open_parameter_type(&parameter, &argument) {
             return Ok(self.copy_through_borrow(&parameter, &argument, pending.span));
@@ -51,6 +47,13 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
                 self.pass_as_view(&view, &passed, pending.span)
             }
             None => self.rules().pass_types(&parameter, &argument, pending.span),
+        }
+    }
+
+    fn passed_by_value(argument: &Type) -> Borrow {
+        match argument.reference_depth() {
+            0 => Borrow::None,
+            levels => Borrow::Deref(levels),
         }
     }
 

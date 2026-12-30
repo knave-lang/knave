@@ -54,6 +54,7 @@ mod destructor_moves;
 mod destructor_rules;
 mod dropped_value;
 mod dropped_value_problems;
+mod emitted_signatures;
 mod escaping_lambdas;
 mod every_borrow_kept;
 mod field_read_use;

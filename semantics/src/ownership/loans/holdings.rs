@@ -1,3 +1,4 @@
+use super::awaiting::AwaitedHoldings;
 use super::capture_sets::CaptureSets;
 use super::held_value::HeldValue;
 use super::kept_captures::KeptCaptures;
@@ -9,6 +10,7 @@ use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove};
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct Holdings {
     known: KnownHoldings,
+    awaited: AwaitedHoldings,
     lost: LostSlots,
 }
 
@@ -21,6 +23,7 @@ impl Holdings {
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
         Self {
             known: self.known.narrowed(kept),
+            awaited: self.awaited.changed(|awaited| awaited.narrowed(kept)),
             ..self
         }
     }
@@ -30,14 +33,16 @@ impl Holdings {
             return other;
         }
         self.known.extend(&other.known);
+        self.awaited = self.awaited.merged(other.awaited);
         self.lost.extend(&other.lost);
         self
     }
 
     pub fn is_empty(&self) -> bool {
-        self.loans().next().is_none()
+        self.known.loans().next().is_none()
             && self.known.values().next().is_none()
             && self.lost.is_empty()
+            && self.awaited.is_empty()
     }
 
     pub fn moved(self, links: &SlotLinks) -> Self {
@@ -46,16 +51,17 @@ impl Holdings {
         }
         Self {
             known: self.known.moved(links),
+            awaited: self.awaited.changed(|awaited| awaited.moved(links)),
             lost: self.lost.moved(links),
         }
     }
 
-    pub fn loans(&self) -> impl Iterator<Item = (Slot, LoanId)> + '_ {
-        self.known.loans()
-    }
-
     pub fn known(&self) -> &KnownHoldings {
         &self.known
+    }
+
+    pub fn awaited(&self) -> &AwaitedHoldings {
+        &self.awaited
     }
 
     pub fn lost(&self) -> &LostSlots {
@@ -63,12 +69,27 @@ impl Holdings {
     }
 }
 
-impl From<HeldValue> for Holdings {
-    fn from(value: HeldValue) -> Self {
+impl From<KnownHoldings> for Holdings {
+    fn from(known: KnownHoldings) -> Self {
         Self {
-            known: value.into(),
+            known,
             ..Self::default()
         }
+    }
+}
+
+impl From<AwaitedHoldings> for Holdings {
+    fn from(awaited: AwaitedHoldings) -> Self {
+        Self {
+            awaited,
+            ..Self::default()
+        }
+    }
+}
+
+impl From<HeldValue> for Holdings {
+    fn from(value: HeldValue) -> Self {
+        KnownHoldings::from(value).into()
     }
 }
 
@@ -85,11 +106,12 @@ impl From<CaptureLoans> for Holdings {
     fn from(loans: CaptureLoans) -> Self {
         let result_captures = loans
             .result_captures
+            .known
             .loans()
             .map(|(_, loan)| loan)
             .collect();
         let held = loans.result_captures.merged(loans.others);
-        let all = held.loans().map(|(_, loan)| loan).collect();
+        let all = held.known.loans().map(|(_, loan)| loan).collect();
         Self {
             known: (held.known).captured_by(CaptureSets::new(all, result_captures)),
             ..held
@@ -105,10 +127,7 @@ impl From<LoanId> for Holdings {
 
 impl From<(Slot, LoanId)> for Holdings {
     fn from(slotted: (Slot, LoanId)) -> Self {
-        Self {
-            known: slotted.into(),
-            ..Self::default()
-        }
+        KnownHoldings::from(slotted).into()
     }
 }
 
@@ -126,6 +145,7 @@ mod tests {
     impl HoldingsFixture {
         fn layer(holdings: &Holdings, depth: usize) -> Vec<LoanId> {
             holdings
+                .known()
                 .loans()
                 .filter(|(slot, _)| *slot == Self::behind_references(depth))
                 .map(|(_, loan)| loan)
@@ -155,7 +175,7 @@ mod tests {
         let referent = Holdings::from(LoanId::Lent(1))
             .merged(Holdings::from(HeldValue::of(value)))
             .moved(&SlotMove::TO_THE_REFERENT.into());
-        assert_eq!(referent.loans().count(), 0);
+        assert_eq!(referent.known().loans().count(), 0);
         assert_eq!(
             HoldingsFixture::values(&referent),
             [HeldValue::of(value)

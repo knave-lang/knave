@@ -117,7 +117,7 @@ mod tests {
                 },
             );
             let behind = PassedArgument::behind(passed, layers, held.into()).read();
-            behind.loans().map(|(_, loan)| loan).collect()
+            behind.known().loans().map(|(_, loan)| loan).collect()
         }
     }
 

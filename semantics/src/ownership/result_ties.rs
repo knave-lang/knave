@@ -4,6 +4,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::call_ties::CallTies;
+use super::emitted_signatures::{EmittedTies, FunctionLocals, KeptPart};
 use super::kept_by_result::KeptByResult;
 use super::loan_slots::{
     CalleeSignatures, FlowSource, FunctionResult, PassedFunctions, SlotLinks, SlotMove,
@@ -25,6 +26,7 @@ pub struct ResultTies<'p> {
     links_by_parameter: RefCell<FxHashMap<(BindingId, usize), Rc<SlotLinks>>>,
     links_by_template: TemplateLinks,
     passed_functions: OnceCell<FxHashSet<BindingId>>,
+    function_locals: OnceCell<FunctionLocals>,
 }
 
 impl CallTies for ResultTies<'_> {
@@ -40,6 +42,25 @@ impl CallTies for ResultTies<'_> {
                 .templates
                 .borrows
                 .read_template(call.callee, None, |_, ties| ties.cloned()),
+        }
+    }
+
+    fn kept_until_the_call<'e>(
+        &'e self,
+        call: PassedCall<'e>,
+        position: usize,
+    ) -> Option<KeptPart<'e>> {
+        let locals = (self.function_locals).get_or_init(|| FunctionLocals::of(self.program));
+        let callee = locals.function(call.callee);
+        match self.of(PassedCall { callee, ..call }) {
+            Some(ties) if ties.tie_at(position).is_some() => Some(KeptPart::NamedBy(callee)),
+            _ => {
+                let emitted = EmittedTies::new(self.program, locals);
+                match self.callees.definition(callee) {
+                    Some(definition) => emitted.kept_by_a_name(definition, callee, position),
+                    None => emitted.kept_by_a_value(callee, position),
+                }
+            }
         }
     }
 
@@ -68,6 +89,7 @@ impl<'p> ResultTies<'p> {
             links_by_parameter: RefCell::default(),
             links_by_template: TemplateLinks::default(),
             passed_functions: OnceCell::new(),
+            function_locals: OnceCell::new(),
         }
     }
 

@@ -10,7 +10,7 @@ use super::slotted_loans::SlottedLoans;
 use crate::core::BindingId;
 use crate::ownership::loan_slots::Slot;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct ValueRegions {
     loans: FxHashMap<BindingId, SlottedLoans>,
     sources: FxHashMap<BindingId, BTreeSet<HeldValue>>,
@@ -19,7 +19,10 @@ pub struct ValueRegions {
 
 impl ValueRegions {
     pub fn flow_into(&mut self, binding: BindingId, held: &Holdings) {
-        self.loans.entry(binding).or_default().extend(held.loans());
+        self.loans
+            .entry(binding)
+            .or_default()
+            .extend(held.known().loans());
         self.sources
             .entry(binding)
             .or_default()
@@ -52,7 +55,8 @@ impl ValueRegions {
     }
 
     pub fn slotted<'h>(&'h self, held: &'h Holdings) -> impl Iterator<Item = (Slot, LoanId)> + 'h {
-        held.loans()
+        held.known()
+            .loans()
             .chain(held.known().values().flat_map(|value| self.placed(value)))
     }
 

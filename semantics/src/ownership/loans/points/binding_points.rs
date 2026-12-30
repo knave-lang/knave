@@ -35,6 +35,7 @@ impl<'b, 'w> BindingPoints<'b, 'w> {
     pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
         self.graph.define(point, binder.binding);
         self.regions.flow_into(binder.binding, held);
+        self.losses.awaited.bind(binder.binding, held);
         let lost = held.lost();
         if !lost.is_empty() {
             (self.losses.defined.entry(binder.binding).or_default()).extend(lost);

@@ -1,11 +1,13 @@
 use std::rc::Rc;
 
+use super::awaiting::AwaitedHoldings;
 use super::held_value::HeldRole;
 use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
+use crate::ownership::emitted_signatures::KeptPart;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove};
 use crate::types::{PassedCall, PositionTie, TemplateTies};
@@ -57,6 +59,35 @@ impl<'c> CallResult<'c> {
         } else {
             held.narrowed(KeptCaptures::Nothing)
         }
+    }
+
+    pub fn kept_until_the_call(
+        &self,
+        passed: &[PassedHoldings],
+        flows: Option<&PassedFlows<'_>>,
+    ) -> AwaitedHoldings {
+        (passed.iter().enumerate())
+            .filter(|(position, passed)| !passed.is_empty() && self.tie_at(*position).is_none())
+            .filter_map(|(position, passed)| {
+                let links = self.links_until_the_call(position, flows)?;
+                let received = passed.received();
+                let received = received.awaited().joined_with(received.known());
+                Some(AwaitedHoldings::from(received.moved(&links)))
+            })
+            .fold(AwaitedHoldings::default(), AwaitedHoldings::merged)
+    }
+
+    fn links_until_the_call(
+        &self,
+        position: usize,
+        flows: Option<&PassedFlows<'_>>,
+    ) -> Option<Rc<SlotLinks>> {
+        let kept = self.rules.ties().kept_until_the_call(self.call, position)?;
+        Some(match (kept, flows) {
+            (KeptPart::Whole, _) => Rc::new(SlotLinks::everywhere()),
+            (KeptPart::NamedBy(_), Some(flows)) => Rc::new(flows.links(position)),
+            (KeptPart::NamedBy(callee), None) => self.rules.values().call_links(callee, position),
+        })
     }
 
     pub fn unfollowed(

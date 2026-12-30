@@ -53,7 +53,7 @@ impl<'l> Lender<'l> {
     }
 
     pub fn receive(&mut self, passed: &Holdings, wait: CallWait, span: Span) {
-        for (_, loan) in passed.loans() {
+        for (_, loan) in passed.known().loans() {
             self.loans.loan_mut(loan).life_mut().pass_over(wait);
         }
         for value in passed.known().values() {

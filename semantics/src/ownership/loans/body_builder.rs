@@ -53,8 +53,9 @@ impl<'w> BodyBuilder<'w> {
 }
 
 impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
-    fn from(built: BodyBuilder<'w>) -> Self {
+    fn from(mut built: BodyBuilder<'w>) -> Self {
         let regions = built.regions.resolved();
+        (built.losses.awaited).pass_over_each_wait(&mut built.loans, &regions);
         let record = BodyRecord {
             outlived: built.arms.outlived_binders(&regions, &built.loans),
             loans: built.loans,

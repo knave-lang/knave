@@ -210,6 +210,10 @@ If a branch of the argument gives back a `mut` parameter, the `let` has the type
 
 Every other borrow that a parameter's type takes, including one that a computed argument returns, begins where its argument stands and lasts until the call, so a later argument that changes its place, or reads the place of a `mut` one, is `L0518`: `(str s (bump! s))`.
 
+A computed argument returns each borrow that the signature of its callee in the emitted Rust ties to the result. The callee can be a generic function, a trait method or a function value, so `(fill! (mut xs) (same (mut ys)) (len ys))` is `L0518` at the last `ys` if `same` gives back its argument.
+
+The type of a function value in a field, a parameter or a `def` has one lifetime for every borrow that it takes and returns with no written lifetime. So a call of that value returns each of those borrows. A `local` that only names a function keeps the ties of that function.
+
 This rule reads the written type of a Rust template and not its text. A template `{0}.len() as i64 + {1}` of type `(fn ((ref (vec int)) int) int)` finishes with its `ref` argument before its second one runs, and a later argument that changes the vector is still `L0518`.
 
 A call that passes a `mut` parameter on to a `mut` parameter evaluates first each later argument that passes the same parameter to a `mut` parameter, so `(f! s (bump! s))` emits `let call_argument_1 = bump(s);` before `f(s, call_argument_1)`.

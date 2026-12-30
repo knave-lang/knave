@@ -4,6 +4,7 @@ mod argument_passing;
 mod argument_values;
 mod arm_exit;
 mod arm_exits;
+mod awaiting;
 mod body_builder;
 mod body_facts;
 mod body_findings;

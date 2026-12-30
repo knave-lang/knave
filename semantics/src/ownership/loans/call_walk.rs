@@ -32,11 +32,13 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let unfollowed = result.unfollowed(&called.held, &passed, flows.as_ref());
         let lost_by_the_call = self.stop_following(unfollowed);
         let lost = self.lost_borrow(&called.held, flows.as_ref());
+        let awaited = result.kept_until_the_call(&passed, flows.as_ref());
         let kept = result.holdings((called.held, passed), flows.as_ref());
         let captured = flows.map_or_else(Holdings::default, |flows| {
             flows.captured(&mut self.walk.builder().lender(called.end))
         });
-        let held = kept.merged(captured).merged(lost).merged(lost_by_the_call);
+        let followed = kept.merged(captured).merged(awaited.into());
+        let held = followed.merged(lost).merged(lost_by_the_call);
         Walked::holding(called.end, held)
     }
 

@@ -1,0 +1,11 @@
+mod emitted_ties;
+mod function_locals;
+mod function_type_ties;
+mod kept_part;
+mod method_ties;
+mod reached_variables;
+mod returned_parameters;
+
+pub use emitted_ties::EmittedTies;
+pub use function_locals::FunctionLocals;
+pub use kept_part::KeptPart;

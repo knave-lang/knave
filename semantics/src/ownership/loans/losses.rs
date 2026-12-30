@@ -1,5 +1,6 @@
 use rustc_hash::FxHashMap;
 
+use super::awaiting::AwaitedLoans;
 use super::holdings::Holdings;
 use super::lost_slots::LostSlots;
 use super::waiting::CallWait;
@@ -13,6 +14,7 @@ pub struct Losses<'w> {
     pub received: Vec<Received<'w>>,
     pub unfollowed: Vec<Holdings>,
     pub given_to_closures: Vec<GivenToClosures>,
+    pub awaited: AwaitedLoans,
 }
 
 pub struct Received<'w> {

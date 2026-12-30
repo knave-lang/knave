@@ -390,7 +390,7 @@ mod tests {
                 takes_the_place: passing.takes_the_place(),
                 waits_for_the_call: passing.waits_for_the_call(),
                 accesses,
-                passes_a_loan: passed.received().loans().next().is_some(),
+                passes_a_loan: passed.received().known().loans().next().is_some(),
                 passes_its_own_holdings: passed.received().known().values().next().is_some(),
             }
         }

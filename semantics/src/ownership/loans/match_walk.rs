@@ -33,13 +33,11 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
                 self.bind(&arm.pattern, (&matched.value.ty, &value.held), bound);
                 let binders = arm.pattern.binders();
                 ScopeWalk::new(self.walk).open(&binders);
+                PathEnds::new(self.walk).enter_branch();
                 let left = self.walk.block(&arm.body, bound);
                 (self.walk.builder().exits().arms).leave((arm, matched), &left.held);
                 let ended = ScopeWalk::new(self.walk).ended(left, &binders);
-                match arm.body.tail() {
-                    Some(tail) => PathEnds::new(self.walk).after_branch(tail, ended),
-                    None => ended,
-                }
+                PathEnds::new(self.walk).leave_branch(ended)
             })
             .collect();
         Walked::joined(arms, self.walk.builder())

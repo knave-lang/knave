@@ -222,8 +222,9 @@ impl<'w> BodyWalk<'w> {
             TypedControl::If(condition, then, otherwise) => {
                 let decided = self.expr(condition, at);
                 let branches = [then, otherwise].map(|branch| {
+                    PathEnds::new(self).enter_branch();
                     let left = self.taken(branch, decided.end);
-                    PathEnds::new(self).after_branch(branch, left)
+                    PathEnds::new(self).leave_branch(left)
                 });
                 Walked::joined(branches, &mut self.builder)
             }

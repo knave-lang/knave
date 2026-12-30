@@ -16,30 +16,49 @@ impl<'c, 'w> PathEnds<'c, 'w> {
     }
 
     pub fn after(self, expr: &TypedExpr, walked: Walked) -> Walked {
-        let ends = &self.walk.rules().types().template_ends;
-        if ends.stop_after(expr) {
-            self.stopped(walked.end, expr.span)
+        match self.walk.rules().types().template_ends.after(expr) {
+            TemplateEnd::GoesOn => walked,
+            TemplateEnd::Unknown => {
+                self.walk.builder().exits().drops.doubts.doubt_the_path();
+                walked
+            }
+            TemplateEnd::Stops => self.stopped(walked.end, expr.span),
+        }
+    }
+
+    pub fn enter_branch(self) {
+        self.walk.builder().exits().drops.doubts.enter();
+    }
+
+    pub fn leave_branch(self, walked: Walked) -> Walked {
+        let doubts = &mut self.walk.builder().exits().drops.doubts;
+        let is_in_doubt = doubts.cover_the_branch();
+        doubts.leave_branch();
+        if is_in_doubt {
+            Walked::holding(self.doubted(walked.end), walked.held)
         } else {
             walked
         }
     }
 
-    pub fn after_branch(self, branch: &TypedExpr, walked: Walked) -> Walked {
-        let types = self.walk.rules().types();
-        if !types.destructor_reads.can_happen()
-            || types.template_ends.after_the_last_of(branch) != TemplateEnd::Unknown
-        {
-            return walked;
+    pub fn before_repeating(self, again: PointId) -> PointId {
+        if (self.walk.builder().exits().drops.doubts).cover_the_path() {
+            self.doubted(again)
+        } else {
+            again
         }
-        let end = self.walk.builder().join(&[walked.end]);
-        self.walk.builder().exits().drops.events.doubt(end);
-        Walked::holding(end, walked.held)
     }
 
     pub fn repeated(self, again: PointId, recur: Span) -> Walked {
         let drops = &mut self.walk.builder().exits().drops;
         drops.repeat_the_loop(DropPlace::Recur(recur), again);
         self.nowhere()
+    }
+
+    fn doubted(self, at: PointId) -> PointId {
+        let doubted = self.walk.builder().join(&[at]);
+        self.walk.builder().exits().drops.events.doubt(doubted);
+        doubted
     }
 
     fn stopped(self, at: PointId, template: Span) -> Walked {

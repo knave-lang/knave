@@ -11,10 +11,11 @@ pub struct LoanTypes<'p> {
 
 impl<'p> LoanTypes<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
+        let destructor_reads = DestructorReads::new(program);
         Self {
             borrow_holding: BorrowHoldingTypes::new(program),
-            destructor_reads: DestructorReads::new(program),
-            template_ends: TemplateEnds::new(program),
+            template_ends: TemplateEnds::new(program, &destructor_reads),
+            destructor_reads,
         }
     }
 }

@@ -42,9 +42,15 @@ The drop is no use if the value has moved out of the name on every path by then.
 
 A `recur` leads only to the head of its loop, and a template that stops leads nowhere. So a value that a call takes in the exit branch of a loop has no drop after the loop.
 
-A template stops if its text is a call of a macro or a function that Rust knows never returns, or a block that ends in one. If a branch ends in a template that calls a function outside `std`, `core` and `alloc`, or that Knave cannot read, the text cannot show whether the call returns. The drop is then no use of the loan after that branch.
+A template stops if a part of its text that always runs is a call of a macro or a function that Rust knows never returns, such as a statement, an operand or an argument, or if every arm of an `if` or a `match` stops. The body of a closure counts for nothing.
 
-A `defn` that calls such a template returns, as it does for rustc.
+A template of the program has an unknown end if it does not stop and its text cannot show whether one of its parts returns: a method call, a call of a value, a call of a function outside `std`, `core` and `alloc`, or text that Knave cannot read.
+
+A call that gives a type that may have no values, such as an enum with no variants or a Rust type that the program declares, also has an unknown end.
+
+A branch of an `if` or a `match` is in doubt if any part of it has an unknown end: a statement, the value of a `local`, an argument, a field or a nested branch. The drop is then no use of the loan after that branch, or after a `recur` that follows the part. Code after the part in the same branch, or outside every branch, keeps the loan.
+
+A `defn` that calls such a template returns, as it does for rustc, unless the type of its result may have no values.
 
 A borrow beside such a value, as in `(pair (->view :shown (ref s)) (ref t))`, ends at its last use, unless a struct or an enum gives both borrows one lifetime, as it does for fields that name no lifetime.
 

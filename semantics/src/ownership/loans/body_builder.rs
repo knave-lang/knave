@@ -51,7 +51,7 @@ impl<'w> BodyBuilder<'w> {
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {
-        LoopScope::new(&mut self.graph, &mut self.loops, &mut self.exits.drops.open)
+        LoopScope::new(&mut self.graph, &mut self.loops, &mut self.exits.drops)
     }
 
     pub fn losses(&mut self) -> &mut Losses<'w> {

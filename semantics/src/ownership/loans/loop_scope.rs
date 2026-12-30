@@ -1,5 +1,5 @@
 use super::control_flow_graph::ControlFlowGraph;
-use super::drops::OpenValues;
+use super::drops::ValueDrops;
 use super::loop_heads::LoopHeads;
 use super::point_id::PointId;
 use crate::types::TypedBinder;
@@ -7,26 +7,30 @@ use crate::types::TypedBinder;
 pub struct LoopScope<'b, 'w> {
     graph: &'b mut ControlFlowGraph,
     heads: &'b mut LoopHeads<'w>,
-    open: &'b mut OpenValues,
+    drops: &'b mut ValueDrops,
 }
 
 impl<'b, 'w> LoopScope<'b, 'w> {
     pub fn new(
         graph: &'b mut ControlFlowGraph,
         heads: &'b mut LoopHeads<'w>,
-        open: &'b mut OpenValues,
+        drops: &'b mut ValueDrops,
     ) -> Self {
-        Self { graph, heads, open }
+        Self {
+            graph,
+            heads,
+            drops,
+        }
     }
 
     pub fn enter(&mut self, head: PointId, parameters: &'w [TypedBinder]) {
         self.heads.enter(head, parameters);
-        self.open.enter_loop();
+        self.drops.enter_loop();
     }
 
     pub fn leave(&mut self) {
         self.heads.leave();
-        self.open.leave_loop();
+        self.drops.leave_loop();
     }
 
     pub fn innermost_parameters(&self) -> Option<&'w [TypedBinder]> {

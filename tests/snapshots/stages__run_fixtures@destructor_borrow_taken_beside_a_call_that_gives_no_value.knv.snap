@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_borrow_taken_beside_a_call_that_gives_no_value.knv
+---
+drop view
+1
+a-function-returns-a-rust-type-with-no-values3
+drop view
+1
+a-function-returns-an-enum-with-no-values3

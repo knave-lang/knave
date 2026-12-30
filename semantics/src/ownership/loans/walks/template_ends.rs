@@ -3,10 +3,18 @@ use std::cell::RefCell;
 use rustc_hash::FxHashMap;
 
 use crate::core::{BindingId, RustTemplate, TemplateEnd};
-use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::ownership::loans::destructors::DestructorReads;
+use crate::ownership::regions::UserRust;
+use crate::types::{
+    PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, ValuelessTypes,
+};
 
 pub struct TemplateEnds<'p> {
     program: &'p TypedProgram,
+    user_rust: UserRust<'p>,
+    valueless: RefCell<FxHashMap<Type, bool>>,
+    can_stop: bool,
+    can_raise_a_doubt: bool,
     known: RefCell<FxHashMap<WrittenTemplate, TemplateEnd>>,
 }
 
@@ -29,28 +37,43 @@ impl WrittenTemplate {
 }
 
 impl<'p> TemplateEnds<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+    pub fn new(program: &'p TypedProgram, reads: &DestructorReads<'p>) -> Self {
         Self {
             program,
+            user_rust: UserRust::of(program),
+            valueless: RefCell::default(),
+            can_stop: program.templates.stops.are_possible(),
+            can_raise_a_doubt: reads.can_happen(),
             known: RefCell::default(),
         }
     }
 
-    pub fn stop_after(&self, expr: &TypedExpr) -> bool {
-        self.program.templates.stops.are_possible() && self.after(expr) == TemplateEnd::Stops
-    }
-
-    pub fn after_the_last_of(&self, branch: &TypedExpr) -> TemplateEnd {
-        match &branch.kind {
-            TypedExprKind::Control(TypedControl::Block(block)) => {
-                (block.tail()).map_or(TemplateEnd::GoesOn, |tail| self.after_the_last_of(tail))
-            }
-            _ => self.after(branch),
+    pub fn after(&self, expr: &TypedExpr) -> TemplateEnd {
+        if !self.can_stop && !self.can_raise_a_doubt {
+            return TemplateEnd::GoesOn;
+        }
+        let end =
+            Self::evaluated(expr).map_or(TemplateEnd::GoesOn, |template| self.end_of(template));
+        if self.can_raise_a_doubt && self.may_give_no_value(expr) {
+            end.max(TemplateEnd::Unknown)
+        } else {
+            end
         }
     }
 
-    fn after(&self, expr: &TypedExpr) -> TemplateEnd {
-        Self::evaluated(expr).map_or(TemplateEnd::GoesOn, |template| self.end_of(template))
+    fn may_give_no_value(&self, expr: &TypedExpr) -> bool {
+        PassedCall::of(expr).is_some()
+            && matches!(expr.ty, Type::Named(..))
+            && self.is_valueless(&expr.ty)
+    }
+
+    fn is_valueless(&self, ty: &Type) -> bool {
+        if let Some(known) = self.valueless.borrow().get(ty) {
+            return *known;
+        }
+        let is_valueless = ValuelessTypes::new(self.program).is_valueless(ty);
+        (self.valueless.borrow_mut()).insert(ty.clone(), is_valueless);
+        is_valueless
     }
 
     fn evaluated(expr: &TypedExpr) -> Option<&TypedExpr> {
@@ -67,11 +90,20 @@ impl<'p> TemplateEnds<'p> {
         if let Some(known) = self.known.borrow().get(&written) {
             return *known;
         }
-        let templates = &self.program.templates.borrows;
-        let end = templates.read_template(template, TemplateEnd::GoesOn, |parsed, _| {
-            TemplateEnd::of(parsed)
-        });
+        let end = self.read(template);
         self.known.borrow_mut().insert(written, end);
         end
+    }
+
+    fn read(&self, template: &TypedExpr) -> TemplateEnd {
+        let templates = &self.program.templates.borrows;
+        let end = templates.read_template(template, TemplateEnd::Unknown, |parsed, _| {
+            TemplateEnd::of(parsed)
+        });
+        if end == TemplateEnd::Unknown && !self.user_rust.implements(template) {
+            TemplateEnd::GoesOn
+        } else {
+            end
+        }
     }
 }

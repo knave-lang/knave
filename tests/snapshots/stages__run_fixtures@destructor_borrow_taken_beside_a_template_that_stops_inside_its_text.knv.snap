@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_borrow_taken_beside_a_template_that_stops_inside_its_text.knv
+---
+1
+drop view
+each-side-of-an-if-stops3
+1
+drop view
+each-arm-of-a-match-stops3
+drop view
+1
+a-statement-before-the-last-stops3
+drop view
+1
+an-operand-stops3
+drop view
+1
+a-choice-stops-before-the-last-value3
+drop view
+1
+a-match-stops-in-an-arm3
+drop view
+1
+a-statement-stops-in-an-arm3

@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_borrow_taken_beside_a_branch_with_an_unknown_end.knv
+---
+drop view
+1
+a-call-stops-before-the-last-value3
+1
+drop view
+a-call-stops-before-another-call3
+drop view
+1
+an-arm-stops-before-its-last-value3
+drop view
+1
+a-local-takes-the-result-of-a-stop3
+drop view
+1
+an-arm-takes-the-result-of-a-stop3
+drop view
+1
+an-argument-stops3
+drop view
+1
+a-field-stops3
+drop view
+1
+a-method-stops3
+drop view
+1
+both-nested-branches-stop3
+drop view
+1
+a-loop-stops3
+drop view
+1
+a-loop-stops-before-it-repeats3
+a-stop-comes-before-a-recur0
+drop view

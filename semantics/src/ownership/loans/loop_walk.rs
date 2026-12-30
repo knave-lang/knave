@@ -39,7 +39,8 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
             return Walked::at(at);
         };
         let again = self.bound(parameters, arguments, at);
-        self.walk.builder().loops().return_to_innermost(again);
+        let left = PathEnds::new(self.walk).before_repeating(again);
+        self.walk.builder().loops().return_to_innermost(left);
         PathEnds::new(self.walk).repeated(again, recur)
     }
 

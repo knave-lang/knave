@@ -1,0 +1,173 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defn take (value) (vec value))
+
+(defstruct pair-of
+  :left int
+  :right int)
+
+(def bye
+  (rust "{{ use std::process::exit; exit(1) }}" (fn () unit)))
+
+(def leave
+  (rust "{{ use std::process::exit; exit(1) }}" (fn () int)))
+
+(def gone
+  (rust "{{ {0}.expect(\"gone\"); }}"
+    (fn ((option infallible)) unit)))
+
+(defn missing ()
+  (the (option infallible) none))
+
+(defn a-call-stops-before-the-last-value ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (bye) 0)
+      (len (take v))))
+  (println n)
+  (push! s 3)
+  (println "a-call-stops-before-the-last-value" (len s)))
+
+(defn a-call-stops-before-another-call ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if (> (len s) 5)
+    (do (bye) (println 1))
+    (println (len (take v))))
+  (push! s 3)
+  (println "a-call-stops-before-another-call" (len s)))
+
+(defn an-arm-stops-before-its-last-value ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (match (len s)
+      (2 (len (take v)))
+      (_ (do (bye) 0))))
+  (println n)
+  (push! s 3)
+  (println "an-arm-stops-before-its-last-value" (len s)))
+
+(defn a-local-takes-the-result-of-a-stop ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (local k (leave)) k)
+      (len (take v))))
+  (println n)
+  (push! s 3)
+  (println "a-local-takes-the-result-of-a-stop" (len s)))
+
+(defn an-arm-takes-the-result-of-a-stop ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (match (len s)
+      (2 (len (take v)))
+      (_ (do (local k (leave)) k))))
+  (println n)
+  (push! s 3)
+  (println "an-arm-takes-the-result-of-a-stop" (len s)))
+
+(defn an-argument-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (some (leave))
+      (some (len (take v)))))
+  (println (unwrap-or n 0))
+  (push! s 3)
+  (println "an-argument-stops" (len s)))
+
+(defn a-field-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (->pair-of :left (leave) :right 1)
+      (->pair-of :left (len (take v)) :right 1)))
+  (println (:left n))
+  (push! s 3)
+  (println "a-field-stops" (len s)))
+
+(defn a-method-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (gone (missing)) 0)
+      (len (take v))))
+  (println n)
+  (push! s 3)
+  (println "a-method-stops" (len s)))
+
+(defn both-nested-branches-stop ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (if (> (len s) 7) (do (bye) 0) (leave))
+      (len (take v))))
+  (println n)
+  (push! s 3)
+  (println "both-nested-branches-stop" (len s)))
+
+(defn a-loop-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (loop (k 0)
+        (if (< k 1) (recur (+ k 1)) (leave)))
+      (len (take v))))
+  (println n)
+  (push! s 3)
+  (println "a-loop-stops" (len s)))
+
+(defn a-loop-stops-before-it-repeats ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (loop (k 0)
+        (bye)
+        (if (< k 1) (recur (+ k 1)) k))
+      (len (take v))))
+  (println n)
+  (push! s 3)
+  (println "a-loop-stops-before-it-repeats" (len s)))
+
+(defn a-stop-comes-before-a-recur ()
+  (local s (vec 1 2))
+  (local other (vec 1))
+  (local v (->view :shown (ref other)))
+  (loop (n 0)
+    (if (> n 5)
+      (do
+        (push! s 3)
+        (set! v (->view :shown (ref s)))
+        (bye)
+        (recur (+ n 1)))
+      (println "a-stop-comes-before-a-recur" n))))
+
+(defn main ()
+  (a-call-stops-before-the-last-value)
+  (a-call-stops-before-another-call)
+  (an-arm-stops-before-its-last-value)
+  (a-local-takes-the-result-of-a-stop)
+  (an-arm-takes-the-result-of-a-stop)
+  (an-argument-stops)
+  (a-field-stops)
+  (a-method-stops)
+  (both-nested-branches-stop)
+  (a-loop-stops)
+  (a-loop-stops-before-it-repeats)
+  (a-stop-comes-before-a-recur))

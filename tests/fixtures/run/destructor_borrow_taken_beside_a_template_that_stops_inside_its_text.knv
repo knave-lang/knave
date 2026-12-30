@@ -1,0 +1,104 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defn take (value) (vec value))
+
+(def choose
+  (rust "if {0} {{ std::process::exit(0) }} else {{ std::process::exit(1) }}"
+    (fn (bool) unit)))
+
+(def pick
+  (rust "match {0} {{ true => panic!(\"a\"), false => panic!(\"b\") }}"
+    (fn (bool) unit)))
+
+(def early
+  (rust "{{ panic!(\"x\"); 0 }}" (fn () int)))
+
+(def wrapped
+  (rust "Some(std::process::exit(3))"
+    (fn () (option int))))
+
+(defn each-side-of-an-if-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if (> (len s) 5)
+    (choose true)
+    (println (len (take v))))
+  (push! s 3)
+  (println "each-side-of-an-if-stops" (len s)))
+
+(defn each-arm-of-a-match-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if (> (len s) 5)
+    (pick true)
+    (println (len (take v))))
+  (push! s 3)
+  (println "each-arm-of-a-match-stops" (len s)))
+
+(defn a-statement-before-the-last-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (early)
+      (len (take v))))
+  (println n)
+  (push! s 3)
+  (println "a-statement-before-the-last-stops" (len s)))
+
+(defn an-operand-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (wrapped)
+      (some (len (take v)))))
+  (println (unwrap-or n 0))
+  (push! s 3)
+  (println "an-operand-stops" (len s)))
+
+(defn a-choice-stops-before-the-last-value ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (match (len s)
+      (2 (len (take v)))
+      (_ (do (choose true) 0))))
+  (println n)
+  (push! s 3)
+  (println "a-choice-stops-before-the-last-value" (len s)))
+
+(defn a-match-stops-in-an-arm ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (match (len s)
+      (2 (len (take v)))
+      (_ (do (pick true) 0))))
+  (println n)
+  (push! s 3)
+  (println "a-match-stops-in-an-arm" (len s)))
+
+(defn a-statement-stops-in-an-arm ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (match (len s)
+      (2 (len (take v)))
+      (_ (early))))
+  (println n)
+  (push! s 3)
+  (println "a-statement-stops-in-an-arm" (len s)))
+
+(defn main ()
+  (each-side-of-an-if-stops)
+  (each-arm-of-a-match-stops)
+  (a-statement-before-the-last-stops)
+  (an-operand-stops)
+  (a-choice-stops-before-the-last-value)
+  (a-match-stops-in-an-arm)
+  (a-statement-stops-in-an-arm))

@@ -4,11 +4,11 @@ use crate::core::primitive::PrimitiveType;
 use crate::core::template_expression::TemplateExpression;
 use crate::rust_prelude::RustPrelude;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum TemplateEnd {
     GoesOn,
-    Stops,
     Unknown,
+    Stops,
 }
 
 impl TemplateEnd {
@@ -38,13 +38,62 @@ impl TemplateEnd {
     }
 
     fn of_expression(expression: &TemplateExpression) -> Self {
-        match expression.unwrapped() {
-            TemplateExpression::Macro(path, _) => Self::of_macro(path),
-            TemplateExpression::Call(callee, _) => Self::of_call(callee),
-            TemplateExpression::Block(statements) => {
-                (statements.last()).map_or(Self::GoesOn, Self::of_expression)
+        match expression {
+            TemplateExpression::Placeholder(_)
+            | TemplateExpression::Literal(_)
+            | TemplateExpression::Path(_)
+            | TemplateExpression::Closure(_) => Self::GoesOn,
+            TemplateExpression::Reference { value, .. }
+            | TemplateExpression::Unary(_, value)
+            | TemplateExpression::Cast(value, _)
+            | TemplateExpression::Field(value)
+            | TemplateExpression::Group(value)
+            | TemplateExpression::Let(value) => Self::of_expression(value),
+            TemplateExpression::Binary(operator, left, right) if operator.short_circuits() => {
+                let right = Self::of_expression(right);
+                Self::of_expression(left).max(Self::of_one_among(&[right, Self::GoesOn]))
             }
-            _ => Self::GoesOn,
+            TemplateExpression::Binary(_, left, right)
+            | TemplateExpression::Index(left, right)
+            | TemplateExpression::Assignment(_, left, right) => {
+                Self::of_expression(left).max(Self::of_expression(right))
+            }
+            TemplateExpression::Block(parts)
+            | TemplateExpression::Tuple(parts)
+            | TemplateExpression::Array(parts) => Self::of_each(parts),
+            TemplateExpression::Call(callee, arguments) => {
+                Self::of_callee(callee).max(Self::of_each(arguments))
+            }
+            TemplateExpression::MethodCall(receiver, arguments) => Self::Unknown
+                .max(Self::of_expression(receiver))
+                .max(Self::of_each(arguments)),
+            TemplateExpression::Macro(path, arguments) => {
+                let evaluated = arguments.as_deref().map_or(Self::Unknown, Self::of_each);
+                Self::of_macro(path).max(evaluated)
+            }
+            TemplateExpression::If(condition, then, otherwise) => {
+                let otherwise = (otherwise.as_deref()).map_or(Self::GoesOn, Self::of_expression);
+                let branches = [Self::of_expression(then), otherwise];
+                Self::of_expression(condition).max(Self::of_one_among(&branches))
+            }
+            TemplateExpression::Match(value, arms) => {
+                let arms: Vec<Self> = arms.iter().map(Self::of_expression).collect();
+                Self::of_expression(value).max(Self::of_one_among(&arms))
+            }
+        }
+    }
+
+    fn of_each(parts: &[TemplateExpression]) -> Self {
+        (parts.iter().map(Self::of_expression).max()).unwrap_or(Self::GoesOn)
+    }
+
+    fn of_one_among(branches: &[Self]) -> Self {
+        if branches.iter().all(|end| *end == Self::Stops) {
+            Self::Stops
+        } else if branches.contains(&Self::Unknown) {
+            Self::Unknown
+        } else {
+            Self::GoesOn
         }
     }
 
@@ -59,10 +108,10 @@ impl TemplateEnd {
         }
     }
 
-    fn of_call(callee: &TemplateExpression) -> Self {
+    fn of_callee(callee: &TemplateExpression) -> Self {
         match callee.unwrapped() {
             TemplateExpression::Path(path) => Self::of_function(path),
-            _ => Self::GoesOn,
+            called => Self::Unknown.max(Self::of_expression(called)),
         }
     }
 
@@ -158,16 +207,106 @@ mod tests {
     }
 
     #[test]
-    fn the_last_expression_of_a_block_decides_how_the_block_ends() {
+    fn a_statement_that_stops_ends_its_block_at_any_place() {
         EndFixture::each_ends(
             TemplateEnd::Stops,
             &[
                 "{{ println!(\"bye\"); std::process::exit(1) }}",
                 "{{ panic!(\"no\"); }}",
                 "({{ {{ todo!() }} }})",
+                "{{ panic!(\"x\"); 0 }}",
+                "{{ let x = panic!(\"x\"); x }}",
+                "{{ outside::log(); panic!() }}",
+                "{{ panic!(); outside::log() }}",
             ],
         );
         EndFixture::each_ends(TemplateEnd::GoesOn, &["{{ }}", "{{ {0}; {1} }}"]);
+    }
+
+    #[test]
+    fn a_part_that_always_runs_gives_its_end_to_the_whole() {
+        for (part, end) in [
+            ("todo!()", TemplateEnd::Stops),
+            ("outside::stop()", TemplateEnd::Unknown),
+            ("{1}", TemplateEnd::GoesOn),
+        ] {
+            let texts = [
+                format!("&{part}"),
+                format!("-{part}"),
+                format!("{part} as i64"),
+                format!("{part}.0"),
+                format!("({part})"),
+                format!("{part} + {{0}}"),
+                format!("{{0}} + {part}"),
+                format!("{part} && {{0}}"),
+                format!("{part}[{{0}}]"),
+                format!("{{0}}[{part}]"),
+                format!("{{0}} = {part}"),
+                format!("*{part} = {{0}}"),
+                format!("({{0}}, {part})"),
+                format!("[{{0}}, {part}]"),
+                format!("Some({part})"),
+                format!("println!(\"{{{{}}}}\", {part})"),
+                format!("if {part} {{{{ 1 }}}} else {{{{ 2 }}}}"),
+                format!("match {part} {{{{ _ => 1 }}}}"),
+            ];
+            EndFixture::each_ends(end, &texts.each_ref().map(String::as_str));
+        }
+    }
+
+    #[test]
+    fn a_text_stops_after_a_choice_only_if_every_branch_stops() {
+        EndFixture::each_ends(
+            TemplateEnd::Stops,
+            &[
+                "if {0} {{ std::process::exit(0) }} else {{ std::process::exit(1) }}",
+                "if {0} {{ todo!() }} else if {1} {{ todo!() }} else {{ todo!() }}",
+                "match {0} {{ true => panic!(\"a\"), false => panic!(\"b\") }}",
+            ],
+        );
+        EndFixture::each_ends(
+            TemplateEnd::GoesOn,
+            &[
+                "if {0} {{ panic!() }}",
+                "if {0} {{ panic!() }} else {{ 1 }}",
+                "if {0} {{ 1 }} else {{ panic!() }}",
+                "match {0} {{ 0 => panic!(), _ => 1 }}",
+                "{0} && panic!()",
+                "{0} || panic!()",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_choice_with_an_unknown_branch_has_an_unknown_end() {
+        EndFixture::each_ends(
+            TemplateEnd::Unknown,
+            &[
+                "if {0} {{ outside::stop() }}",
+                "if {0} {{ outside::stop() }} else {{ panic!() }}",
+                "if {0} {{ 1 }} else {{ outside::stop() }}",
+                "match {0} {{ 0 => outside::stop(), _ => 1 }}",
+                "{0} && outside::stop()",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_call_through_a_value_has_an_unknown_end() {
+        EndFixture::each_ends(
+            TemplateEnd::Unknown,
+            &["{0}.stop()", "{0}.len()", "{0}()", "(|| panic!())()"],
+        );
+        EndFixture::each_ends(
+            TemplateEnd::Stops,
+            &["{0}.push(panic!())", "panic!().len()", "(todo!())({0})"],
+        );
+    }
+
+    #[test]
+    fn arguments_that_knave_cannot_read_have_an_unknown_end() {
+        EndFixture::each_ends(TemplateEnd::Unknown, &["vec![{0}; 2]"]);
+        EndFixture::each_ends(TemplateEnd::Stops, &["panic!(\"{{x}}\", x = {0})"]);
     }
 
     #[test]
@@ -210,10 +349,10 @@ mod tests {
         EndFixture::each_ends(
             TemplateEnd::GoesOn,
             &[
-                "{0}.len()",
-                "{0}()",
-                "{0}.unwrap_or_else(|| panic!())",
-                "if {0} {{ panic!() }}",
+                "|| panic!()",
+                "std::iter::once_with(|| panic!())",
+                "std::f64::consts::PI",
+                "-1.5",
                 "println!(\"{{}}\", {0})",
                 "std::fs::write({0}, {1})",
                 "std::process::id()",

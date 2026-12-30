@@ -1,0 +1,49 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defn take (value) (vec value))
+
+(deftype never (rust "!"))
+
+(defenum void)
+
+(def stop
+  (rust "std::process::exit(1)" (fn () never)))
+
+(defn bail () (stop))
+
+(def vanish
+  (rust "std::process::exit(1)" (fn () void)))
+
+(defn disappear () (vanish))
+
+(defn a-function-returns-a-rust-type-with-no-values ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (bail) 0)
+      (len (take v))))
+  (println n)
+  (push! s 3)
+  (println "a-function-returns-a-rust-type-with-no-values"
+           (len s)))
+
+(defn a-function-returns-an-enum-with-no-values ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (disappear) 0)
+      (len (take v))))
+  (println n)
+  (push! s 3)
+  (println "a-function-returns-an-enum-with-no-values"
+           (len s)))
+
+(defn main ()
+  (a-function-returns-a-rust-type-with-no-values)
+  (a-function-returns-an-enum-with-no-values))

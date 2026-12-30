@@ -17,10 +17,6 @@ issue_number() {
   jq -r '.number // empty'
 }
 
-issue_body_text() {
-  jq -r '.body // empty' | tr -d '\r'
-}
-
 reopen_if_closed() {
   if issue_has_state closed "$1"; then
     gh issue reopen "$(issue_number <<< "$1")"

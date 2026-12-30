@@ -1,16 +1,7 @@
 [
   {
     "number": 800,
-    "title": "Mutants backfill",
-    "state": "open",
-    "user": {
-      "login": "github-actions[bot]"
-    },
-    "body": "Fixture body."
-  },
-  {
-    "number": 599,
-    "title": "Nightly mutants",
+    "title": "Another report",
     "state": "open",
     "user": {
       "login": "github-actions[bot]"

@@ -12,8 +12,8 @@ use super::place_text::PlaceText;
 use super::written_functions::WrittenFunctions;
 use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::Diagnostic;
-use crate::ownership::subtree::ChildVisit;
 use crate::source::Span;
+use crate::types::ChildVisit;
 use crate::types::{
     Borrow, PassedCall, Pipelines, SuggestedType, Type, TypeDisplay, TypedArgument,
     TypedAssignment, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,

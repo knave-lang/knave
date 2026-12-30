@@ -4,7 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{BindingId, ModuleId};
 use crate::modules::{ModuleOrigin, ModuleSources};
-use crate::ownership::subtree::ChildVisit;
+use crate::types::ChildVisit;
 use crate::types::{
     DefinitionEntry, DefinitionTable, GenericParam, ProgramReach, Type, TypedExpr, TypedExprKind,
     TypedLeaf, TypedModule, TypedProgram,

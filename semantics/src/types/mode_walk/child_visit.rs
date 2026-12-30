@@ -11,6 +11,7 @@ impl<'e> ChildVisit<'e> {
 
     pub fn each(self, visit: &mut impl FnMut(&'e TypedExpr)) {
         match &self.parent.kind {
+            TypedExprKind::Leaf(_) => {}
             TypedExprKind::Fn(lambda) => lambda.body.expressions().for_each(visit),
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 block.expressions().for_each(visit);

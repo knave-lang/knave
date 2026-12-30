@@ -2,7 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::changed_locals::ChangedLocals;
 use crate::core::BindingId;
-use crate::ownership::subtree::ChildVisit;
+use crate::types::ChildVisit;
 use crate::types::owners::BuiltParts;
 use crate::types::{
     TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,

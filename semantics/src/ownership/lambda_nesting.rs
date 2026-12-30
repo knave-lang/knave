@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::lambda_address::LambdaAddress;
 use super::returning::Returning;
-use crate::ownership::subtree::ChildVisit;
+use crate::types::ChildVisit;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LambdaNesting<'p> {

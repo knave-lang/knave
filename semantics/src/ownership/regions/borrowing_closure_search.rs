@@ -1,6 +1,6 @@
 use super::borrowing_closure::BorrowingClosure;
 use super::covered_definition::CoveredDefinition;
-use crate::ownership::subtree::ChildVisit;
+use crate::types::ChildVisit;
 use crate::types::{
     BorrowingTypes, RecordedClosures, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
 };

@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::callee_parameters::CalleeParameters;
 use crate::core::BindingId;
+use crate::types::ChildVisit;
 use crate::types::{
     Borrow, PassedCall, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram,
@@ -61,10 +62,7 @@ impl<'a> LocalBorrowCalls<'a> {
             TypedExprKind::Fn(lambda) => self.block(&lambda.body),
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
-            _ => expr
-                .children()
-                .into_iter()
-                .for_each(|child| self.expr(child)),
+            _ => ChildVisit::of(expr).each(&mut |child| self.expr(child)),
         }
     }
 

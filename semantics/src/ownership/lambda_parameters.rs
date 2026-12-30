@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
+use crate::types::ChildVisit;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda};
 
 #[derive(Default)]
@@ -33,9 +34,7 @@ impl LambdaParameters {
             Self::collect_unwritten(lambda, found);
             return;
         }
-        for child in expr.children() {
-            Self::collect_nested_unwritten(child, found);
-        }
+        ChildVisit::of(expr).each(&mut |child| Self::collect_nested_unwritten(child, found));
     }
 
     pub fn contains(&self, binding: BindingId) -> bool {

@@ -5,7 +5,7 @@ use rustc_hash::FxHashMap;
 use super::kept_temporary_problems::{DeferredTemporary, KeptTemporaryProblems};
 use crate::core::{DeferredArguments, RustTemplate};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::ownership::subtree::ChildVisit;
+use crate::types::ChildVisit;
 use crate::types::owners::LendingExpression;
 use crate::types::{
     DefinitionTable, PassedCall, ProgramDefinitions, TemplateTies, TypedArgument, TypedExpr,

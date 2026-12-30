@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
+use crate::types::ChildVisit;
 use crate::types::{TypedExpr, TypedExprKind, TypedModule};
 
 #[derive(Default)]
@@ -39,8 +40,6 @@ impl BindingDepths {
         for binder in expr.binders() {
             self.depths.insert(binder.binding, depth);
         }
-        for child in expr.children() {
-            self.record(child, depth);
-        }
+        ChildVisit::of(expr).each(&mut |child| self.record(child, depth));
     }
 }

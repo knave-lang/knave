@@ -5,7 +5,7 @@ use super::problems::{ChangeSite, OwnershipProblems};
 use super::whole_value_changes::WholeValueChanges;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::ownership::subtree::ChildVisit;
+use crate::types::ChildVisit;
 use crate::types::{
     CopyRules, PassedCall, ProgramDefinitions, TailCalls, Type, TypedArgument, TypedExpr,
     TypedExprKind, TypedLeaf, TypedProgram,

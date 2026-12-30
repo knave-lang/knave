@@ -1,3 +1,4 @@
+use super::mode_walk::ChildVisit;
 use super::typed::{
     TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
 };
@@ -38,10 +39,14 @@ impl<'e> LetBindings<'e> {
                     .for_each(|arm| self.visit_block(&arm.body));
                 self.pending.push(LetWalkStep::Visit(&matched.value));
             }
-            _ => self
-                .pending
-                .extend(expr.children().into_iter().rev().map(LetWalkStep::Visit)),
+            _ => self.visit_children(expr),
         }
+    }
+
+    fn visit_children(&mut self, expr: &'e TypedExpr) {
+        let first = self.pending.len();
+        ChildVisit::of(expr).each(&mut |child| self.pending.push(LetWalkStep::Visit(child)));
+        self.pending[first..].reverse();
     }
 
     fn visit_block(&mut self, block: &'e TypedBlock) {

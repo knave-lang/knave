@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::{BindingId, ReferenceKind};
+use crate::types::ChildVisit;
 use crate::types::{
     AccessStep, Borrow, PassedCall, Type, TypedAssignment, TypedExpr, TypedExprKind, TypedProgram,
     TypedStructExpr, WholeWrite,
@@ -58,9 +59,7 @@ impl InPlaceChanges {
         if let TypedExprKind::Borrow(ReferenceKind::Mutable, value) = &expr.kind {
             Self::place(value, changed);
         }
-        for child in expr.children() {
-            Self::expression(child, changed);
-        }
+        ChildVisit::of(expr).each(&mut |child| Self::expression(child, changed));
     }
 
     fn mutable_arguments(expr: &TypedExpr, changed: &mut FxHashSet<BindingId>) {

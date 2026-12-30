@@ -34,7 +34,7 @@ impl<'w> FittedPassing<'w> {
             passing,
             extent: LentExtent::of_argument(argument, rules.values().fields()),
             layers_taken_off,
-            onto_the_parameter: Self::through_references(coerced).then(&onto_the_shown_type),
+            onto_the_parameter: Self::beneath_references(coerced, onto_the_shown_type),
         }
     }
 
@@ -58,10 +58,9 @@ impl<'w> FittedPassing<'w> {
         }
     }
 
-    fn through_references(count: usize) -> SlotLinks {
-        (0..count).fold(SlotMove::STAY.into(), |links: SlotLinks, _| {
-            links.then(&SlotMove::TO_THE_REFERENT.into())
-        })
+    fn beneath_references(count: usize, links: SlotLinks) -> SlotLinks {
+        let to_the_referent = SlotLinks::from(SlotMove::TO_THE_REFERENT);
+        (0..count).fold(links, |links, _| to_the_referent.then(&links))
     }
 
     pub fn already_coerced(self) -> Self {

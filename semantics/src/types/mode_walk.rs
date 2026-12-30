@@ -1,3 +1,5 @@
+mod child_visit;
+
 use rustc_hash::FxHashMap;
 
 use super::argument_context::ArgumentContext;
@@ -11,6 +13,8 @@ use super::typed::{
 };
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
+
+pub use child_visit::ChildVisit;
 
 pub struct ModeWalk<'d, D> {
     demands: &'d mut D,

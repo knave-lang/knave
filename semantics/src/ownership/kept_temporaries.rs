@@ -8,6 +8,7 @@ use super::program_tables::ProgramTables;
 use super::result_scope::ResultScope;
 use super::returned::LocalBorrowsInRun;
 use crate::diagnostic::Diagnostic;
+use crate::types::ChildVisit;
 use crate::types::owners::BuiltParts;
 use crate::types::{
     CalledFunction, DefinitionTable, ProgramDefinitions, Regions, ResultRegions, ReturnedFrom,
@@ -76,10 +77,7 @@ impl<'p> KeptTemporaries<'p> {
                 }),
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
-            _ => expr
-                .children()
-                .into_iter()
-                .for_each(|child| self.walk(child)),
+            _ => ChildVisit::of(expr).each(&mut |child| self.walk(child)),
         }
     }
 

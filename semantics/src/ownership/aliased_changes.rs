@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::problems::OwnershipProblems;
 use crate::core::{BindingId, ReferenceKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::ownership::subtree::ChildVisit;
+use crate::types::ChildVisit;
 use crate::types::{
     FieldPlace, PassedCall, ProgramDefinitions, Type, TypedArgument, TypedExpr, TypedExprKind,
     TypedLeaf, TypedProgram,

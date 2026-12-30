@@ -122,9 +122,11 @@ mod tests {
         const READ: &str = "borrow what `once` reads";
         const CHANGED: &str = "borrow what `once` changes";
         const OTHER: &str = "borrow what `twice` reads";
+        const LAST: &str = "borrow what `thrice` reads";
         const OWN: &str = "clone the value";
         const ONCE: u32 = 1;
         const TWICE: u32 = 2;
+        const THRICE: u32 = 3;
         const FIRST: usize = 10;
         const SECOND: usize = 20;
         const THIRD: usize = 25;
@@ -323,6 +325,28 @@ mod tests {
             Fixture::helps([
                 (Fixture::FIRST, Fixture::READ),
                 (Fixture::SECOND, Fixture::OWN)
+            ])
+        );
+    }
+
+    #[test]
+    fn an_edit_is_checked_without_the_ones_that_were_not_given() {
+        let trials = Fixture::of([
+            Fixture::at_the_parameter(Fixture::FIRST, [(Fixture::READ, Fixture::ONCE)]),
+            Fixture::at_the_parameter(Fixture::SECOND, [(Fixture::OTHER, Fixture::TWICE)]),
+            Fixture::at_the_parameter(Fixture::THIRD, [(Fixture::LAST, Fixture::THRICE)]),
+        ])
+        .leaving([Fixture::READ], [Fixture::SECOND, Fixture::THIRD])
+        .leaving([Fixture::OTHER], [Fixture::FIRST, Fixture::THIRD])
+        .leaving([Fixture::LAST], [Fixture::FIRST, Fixture::SECOND])
+        .leaving([Fixture::READ, Fixture::OTHER], [Fixture::NEW])
+        .leaving([Fixture::READ, Fixture::LAST], [Fixture::SECOND]);
+        assert_eq!(
+            trials.advice(),
+            Fixture::helps([
+                (Fixture::FIRST, Fixture::READ),
+                (Fixture::SECOND, Fixture::OWN),
+                (Fixture::THIRD, Fixture::LAST)
             ])
         );
     }

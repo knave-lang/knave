@@ -1,12 +1,12 @@
 use super::early_release::EarlyRelease;
-use super::fragment::{Code, Fragment};
 use super::mentioned_name::MentionedName;
-use super::plan::EmitPlan;
-use super::preceded_code::PrecededCode;
-use super::unnamed_closures::UnnamedClosures;
+use crate::emit::fragment::{Code, Fragment};
+use crate::emit::plan::EmitPlan;
+use crate::emit::preceded_code::PrecededCode;
+use crate::emit::unnamed_closures::UnnamedClosures;
 use crate::types::{TypedBinder, TypedExpr, TypedProgram};
 
-pub(super) struct DefinitionLets<'a> {
+pub struct DefinitionLets<'a> {
     program: &'a TypedProgram,
     definition: Option<&'a TypedExpr>,
     closures: UnnamedClosures<'a>,
@@ -14,7 +14,7 @@ pub(super) struct DefinitionLets<'a> {
 }
 
 impl<'a> DefinitionLets<'a> {
-    pub(super) fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
+    pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
         Self {
             program,
             definition: None,
@@ -23,7 +23,7 @@ impl<'a> DefinitionLets<'a> {
         }
     }
 
-    pub(super) fn within(self, definition: &'a TypedExpr) -> Self {
+    pub fn within(self, definition: &'a TypedExpr) -> Self {
         Self {
             definition: Some(definition),
             closures: self.closures.within(definition),
@@ -31,11 +31,11 @@ impl<'a> DefinitionLets<'a> {
         }
     }
 
-    pub(super) fn annotated(&mut self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
+    pub fn annotated(&mut self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
         self.closures.annotated(binder, value)
     }
 
-    pub(super) fn statement(
+    pub fn statement(
         &self,
         (binder, value): (&TypedBinder, &TypedExpr),
         bound: PrecededCode,

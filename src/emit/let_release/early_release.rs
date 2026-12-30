@@ -1,5 +1,5 @@
-use super::plan::EmitPlan;
-use super::temporary_search::TemporarySearch;
+use crate::emit::plan::EmitPlan;
+use crate::emit::temporary_search::TemporarySearch;
 use crate::types::owners::{PlainDrop, PossibleBorrows};
 use crate::types::{
     Borrow, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,

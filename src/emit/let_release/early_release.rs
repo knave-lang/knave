@@ -144,6 +144,7 @@ mod tests {
             (defn chosen (flag) (local x (if flag (same (open)) (same (open)))) 1)
             (defn wrapped () (local x (some (same (open)))) 1)
             (defn written-in-a-call () (local x (same (ref (open)))) 1)
+            (defn written-in-a-branch (flag) (local x (if flag (same (ref (open))) (same (ref (open))))) 1)
             (defn field-in-a-call () (local x (same (:file (->owned :file (open))))) 1)
             (defstruct owned :file file)
             (defn attempted () (local x (try (checked (open)))) (ok 1))
@@ -156,6 +157,8 @@ mod tests {
             (defstruct pairing :left (ref file) :right (ref file))
             (defn beside-a-borrow (name) (local x (beside (open) (as-str name))) 1)
             (defn beside-a-change () (local h (new-heap)) (local x (heaped! h (open))) 1)
+            (def lengthened! (rust \"{{ {0}.push('a'); {1} }}\" (where ('a) (fn ((mut string) (ref 'a file)) (ref 'a file)))))
+            (defn beside-a-changed-text () (local s (str \"a\")) (local x (lengthened! s (open))) 1)
             (defn called-local () (local f same) (local x (f (open))) 1)
             (defn written () (local x (ref (->opened :file (same (open)) :count 1))) 1)
             (defn read-field () (local x (:file (->opened :file (same (open)) :count 1))) 1)
@@ -206,7 +209,11 @@ mod tests {
 
     #[test]
     fn admits_a_written_borrow_and_a_field_that_a_call_takes() {
-        ReleaseFixture::assert_admitted(&["written-in-a-call", "field-in-a-call"]);
+        ReleaseFixture::assert_admitted(&[
+            "written-in-a-call",
+            "written-in-a-branch",
+            "field-in-a-call",
+        ]);
     }
 
     #[test]
@@ -221,7 +228,12 @@ mod tests {
 
     #[test]
     fn refuses_a_call_that_could_store_the_borrow() {
-        ReleaseFixture::assert_refused(&["beside-a-borrow", "beside-a-change", "called-local"]);
+        ReleaseFixture::assert_refused(&[
+            "beside-a-borrow",
+            "beside-a-change",
+            "beside-a-changed-text",
+            "called-local",
+        ]);
     }
 
     #[test]

@@ -57,3 +57,41 @@ impl<'w> FittedPassing<'w> {
         (self.passing.pass(argument, lender)).moved(&self.onto_the_parameter)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::FittedPassing;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::call_site::CallSite;
+    use crate::ownership::loans::loan_source::LoanSource;
+    use crate::ownership::loans::taken_parameter::TakenParameter;
+    use crate::types::PassedCall;
+
+    struct FirstArgument;
+
+    impl FirstArgument {
+        const PROGRAM: &str = r#"
+(defn keep! (numbers added) (push! numbers added) added)
+(defn main ()
+  (local v (vec 1))
+  (local called (keep! (mut v) 1))
+  (local paired (pair (mut v) 1))
+  (println called (second paired)))
+"#;
+
+        fn takes_the_place(call: &str) -> bool {
+            let source = LambdaSource::new(Self::PROGRAM);
+            let rules = LoanSource::rules(source.program());
+            let site = PassedCall::of(source.bound(call)).map(CallSite::new);
+            let site = site.expect("the value is a call");
+            let parameter = TakenParameter::of_call(&site, 0, &rules);
+            FittedPassing::new(&site.arguments()[0], &parameter, &rules).takes_the_place()
+        }
+    }
+
+    #[test]
+    fn a_written_mut_takes_its_place_only_where_the_call_lends_it() {
+        assert!(FirstArgument::takes_the_place("called"));
+        assert!(!FirstArgument::takes_the_place("paired"));
+    }
+}

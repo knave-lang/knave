@@ -79,7 +79,11 @@ impl<'a> PlaceArguments<'a> {
             return;
         };
         for ((slot, param), argument) in info.params.iter().zip(params).zip(arguments) {
-            if slot.inferable && matches!(param, Type::Mut(..)) && !Self::can_change(argument) {
+            if let Type::Mut(_, changed) = param
+                && slot.inferable
+                && (!Self::can_change(argument)
+                    || Self::replaces_a_shared_borrow(changed, argument))
+            {
                 let change = self.change_site(function, info, slot.binding);
                 diagnostics.push(self.copy_argument(&argument.value, change));
             }
@@ -95,6 +99,16 @@ impl<'a> PlaceArguments<'a> {
     fn is_read_through_a_shared_borrow(argument: &TypedArgument) -> bool {
         matches!(argument.value.ty, Type::Ref(..))
             && matches!(argument.borrow, Borrow::Deref(_) | Borrow::Passthrough)
+    }
+
+    fn replaces_a_shared_borrow(changed: &Type, argument: &TypedArgument) -> bool {
+        let is_a_local = matches!(
+            argument.value.kind,
+            TypedExprKind::Leaf(TypedLeaf::Local(_))
+        );
+        is_a_local
+            && matches!(changed, Type::Generic(_))
+            && matches!(&argument.value.ty, Type::Ref(_, held) if !held.is_held_as_view())
     }
 
     fn change_site(

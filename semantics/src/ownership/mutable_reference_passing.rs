@@ -1,4 +1,4 @@
-use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{Borrow, Type, TypedArgument};
 
 pub(super) struct MutableReferencePassing<'t> {
     param: &'t Type,
@@ -30,15 +30,7 @@ impl<'t> MutableReferencePassing<'t> {
         );
         may_change_a_reference
             && argument.borrow == Borrow::None
-            && Self::is_a_place_that_holds_a_reference(&argument.value)
-    }
-
-    fn is_a_place_that_holds_a_reference(value: &TypedExpr) -> bool {
-        match (&value.kind, &value.ty) {
-            (TypedExprKind::Leaf(TypedLeaf::Local(_)), Type::Ref(..)) => true,
-            (_, Type::Ref(_, held)) => held.is_held_as_view() && value.is_place(),
-            _ => false,
-        }
+            && matches!(&argument.value.ty, Type::Ref(_, held) if held.is_held_as_view())
     }
 
     fn passes_unborrowed_mutable_reference(argument: &TypedArgument) -> bool {

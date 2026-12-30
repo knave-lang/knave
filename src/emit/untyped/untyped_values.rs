@@ -1,63 +1,69 @@
-use crate::core::TypeExprKind;
+use crate::core::BindingId;
+use crate::emit::let_binder::LetBinder;
 use crate::emit::plan::EmitPlan;
+use crate::emit::type_context::TypeContext;
+use crate::types::stated_types::{
+    LocalSource, LocalSources, SoughtNumber, StatedTypes, StatingRules,
+};
 use crate::types::{
-    TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
+    ClosureAnnotations, Type, TypedBinder, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
 };
 
-pub(in crate::emit) struct UntypedValues<'a> {
-    plan: &'a EmitPlan<'a>,
+pub(super) struct UntypedValues<'a> {
+    stated: StatedTypes<RustTypeRules<'a>>,
 }
 
 impl<'a> UntypedValues<'a> {
-    pub(in crate::emit) fn new(plan: &'a EmitPlan<'a>) -> Self {
-        Self { plan }
-    }
-
-    pub(in crate::emit) fn include(&self, value: &TypedExpr) -> bool {
-        match &value.kind {
-            TypedExprKind::Variant(_, payloads, _) => self.include_each(payloads.iter()),
-            TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
-                self.include_each(fields.iter().map(|(_, field)| field))
-            }
-            TypedExprKind::Leaf(leaf) => self.is_generic(leaf),
-            TypedExprKind::Call(callee, arguments) => self.include_call(callee, arguments),
-            TypedExprKind::Borrow(_, borrowed) => self.include(borrowed),
-            TypedExprKind::Control(control) => self.include_result_of(control),
-            _ => false,
+    pub(super) fn in_function(
+        function: &'a TypedExpr,
+        program: &'a TypedProgram,
+        plan: &'a EmitPlan<'a>,
+    ) -> Self {
+        Self {
+            stated: StatedTypes::new(RustTypeRules {
+                program,
+                plan,
+                sources: LocalSources::in_function(function),
+            }),
         }
     }
 
-    fn include_call(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> bool {
-        let arguments = arguments.iter().map(|argument| &argument.value);
-        self.include(callee) && self.include_each(arguments)
+    pub(super) fn include(&self, value: &TypedExpr, sought: SoughtNumber<'_>) -> bool {
+        !self.stated.include(value, sought)
+    }
+}
+
+struct RustTypeRules<'a> {
+    program: &'a TypedProgram,
+    plan: &'a EmitPlan<'a>,
+    sources: LocalSources<'a>,
+}
+
+impl StatingRules for RustTypeRules<'_> {
+    fn program(&self) -> &TypedProgram {
+        self.program
     }
 
-    fn include_each<'e>(&self, mut parts: impl Iterator<Item = &'e TypedExpr>) -> bool {
-        parts.all(|part| self.include(part))
+    fn definition(&self, binding: BindingId) -> Option<&TypedDefinition> {
+        self.plan.definition(binding)
     }
 
-    fn include_result_of(&self, control: &TypedControl) -> bool {
-        match control {
-            TypedControl::Block(block) => self.include_tail(block.tail()),
-            TypedControl::If(_, then, otherwise) => self.include(then) && self.include(otherwise),
-            TypedControl::Match(matched) => {
-                (matched.arms.iter()).all(|arm| self.include_tail(arm.body.tail()))
-            }
-        }
+    fn number_literals_state_their_type(&self) -> bool {
+        true
     }
 
-    fn include_tail(&self, tail: Option<&TypedExpr>) -> bool {
-        tail.is_some_and(|tail| self.include(tail))
+    fn let_states_its_type(&self, binder: &TypedBinder, value: &TypedExpr) -> bool {
+        let binders = LetBinder::new(self.program, self.plan);
+        matches!(binders.context(binder, value), TypeContext::Known)
     }
 
-    fn is_generic(&self, leaf: &TypedLeaf) -> bool {
-        match leaf {
-            TypedLeaf::Rust(template) => {
-                matches!(template.type_expr.kind(), TypeExprKind::Where(..))
-            }
-            TypedLeaf::Global(binding, _) => (self.plan.definition(*binding))
-                .is_some_and(|definition| !definition.scheme.params.is_empty()),
-            _ => false,
-        }
+    fn stated_parameter_types<'l>(&self, closure: &'l TypedLambda) -> Vec<Option<&'l Type>> {
+        ClosureAnnotations::new(self.program).written_parameter_types(closure)
+    }
+
+    fn untyped_source(&self, local: BindingId) -> Option<LocalSource<'_>> {
+        self.sources.source(local, |binder, value| {
+            self.let_states_its_type(binder, value)
+        })
     }
 }

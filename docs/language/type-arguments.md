@@ -8,6 +8,12 @@
 
 - A call also writes the type argument of a number type that its arguments hold only inside a larger type, if none of them states the type. With `(defn default-of (choice) (unwrap-or choice 7))` called with an `int` and a `float`, `(println (default-of none))` emits `default_of::<i64>(None)`.
 
+  An argument states the type if Rust can read it from the argument alone, or from a local that the argument names. `none` and `(->box :v none)` state none.
+
+  A closure and a call of a closure state what the body returns, so `(lazily (fn () none))` emits `lazily::<i64>(|| None)`.
+
+  A local whose `let` emits no type states what its value states: `(let (f (fn () none)) (println (lazily f)))` emits `lazily::<i64>(f)`.
+
 - `(take (port))` emits `take(port())`, because the parameter of `take` is a `float`.
 - Each of these places states its type, if the type that the Rust there declares names no type parameter:
 

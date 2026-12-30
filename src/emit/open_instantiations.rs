@@ -16,9 +16,9 @@ impl OpenInstantiations {
         if callees.open_functions().is_empty() {
             return Self::default();
         }
-        let search = TypeArgumentSearch::new(program, callees);
+        let search = TypeArgumentSearch::in_function(value, program, callees);
         Self {
-            functions: search.open_functions_in(value),
+            functions: search.open_functions(),
         }
     }
 

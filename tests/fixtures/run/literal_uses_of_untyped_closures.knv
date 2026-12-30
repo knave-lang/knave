@@ -1,0 +1,28 @@
+(defn lazily (f) (unwrap-or (f) 7))
+
+(defn default-of (choice) (unwrap-or choice 8))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (x) x)
+
+(defn main ()
+  (println (lazily (fn () (some 2.5)))
+           (default-of (some 1.5)))
+  (println (lazily (fn () none)))
+  (println (default-of ((fn () none))))
+  (println (default-of ((fn (choice) choice) none)))
+  (println (lazily (same (fn () none))))
+  (println (lazily (if true (fn () none) (fn () none))))
+  (println (lazily (do (println "closure") (fn () none))))
+  (println (lazily ((fn () (fn () none)))))
+  (let (f (fn () none))
+    (println (lazily f)))
+  (let (f (fn () none))
+    (println (default-of (f))))
+  (match (fn () none)
+    (f (println (lazily f))))
+  (println (default-of ((fn (choice n)
+                          (if (> n 1) choice (recur none (+ n 1))))
+                        none 1)))
+  (println (default-of (then-some (some 1) (fn (_) none)))))

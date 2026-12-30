@@ -2,11 +2,13 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::untyped_values::UntypedValues;
 use crate::core::{BindingId, NumberTrait};
 use crate::emit::plan::EmitPlan;
 use crate::emit::runtime_supertraits::RuntimeSupertraits;
+use crate::types::stated_types::SoughtNumber;
 use crate::types::{
-    GenericId, GenericParam, Scheme, SchemeBindings, TraitTable, Type, TypedArgument, TypedExpr,
+    GenericId, GenericParam, Scheme, SchemeBindings, TraitTable, Type, TypedArgument,
     TypedExprKind, TypedProgram,
 };
 
@@ -34,7 +36,7 @@ impl OpenFunctions {
         Self { functions }
     }
 
-    pub(in crate::emit) fn get(&self, function: BindingId) -> Option<&Rc<OpenFunction>> {
+    pub(super) fn get(&self, function: BindingId) -> Option<&Rc<OpenFunction>> {
         self.functions.get(&function)
     }
 
@@ -92,22 +94,22 @@ impl OpenFunction {
         RuntimeSupertraits::cover(NumberTrait::PATH, &paths)
     }
 
-    pub(in crate::emit) fn open_beside_a_stated_result(
+    pub(super) fn open_beside_a_stated_result(
         &self,
         arguments: &[TypedArgument],
-        is_untyped: impl Fn(&TypedExpr) -> bool,
+        untyped: &UntypedValues<'_>,
     ) -> FxHashSet<GenericId> {
-        let mut open = self.left_open_by(arguments, is_untyped);
+        let mut open = self.left_open_by(arguments, untyped);
         open.retain(|id| !self.result_mentions(*id));
         open
     }
 
-    pub(in crate::emit) fn open_beside_an_open_result(
+    pub(super) fn open_beside_an_open_result(
         &self,
         arguments: &[TypedArgument],
-        is_untyped: impl Fn(&TypedExpr) -> bool,
+        untyped: &UntypedValues<'_>,
     ) -> FxHashSet<GenericId> {
-        let mut open = self.left_open_by(arguments, is_untyped);
+        let mut open = self.left_open_by(arguments, untyped);
         open.extend(&self.in_result_only);
         open
     }
@@ -115,17 +117,18 @@ impl OpenFunction {
     fn left_open_by(
         &self,
         arguments: &[TypedArgument],
-        is_untyped: impl Fn(&TypedExpr) -> bool,
+        untyped: &UntypedValues<'_>,
     ) -> FxHashSet<GenericId> {
         if arguments.is_empty() {
             return FxHashSet::default();
         }
         let parameters = self.scheme.body.parameters().unwrap_or_default();
         (self.in_larger_arguments.iter().copied())
-            .filter(|id| {
+            .filter(|generic| {
                 (parameters.iter().zip(arguments))
-                    .filter(|(parameter, _)| parameter.mentions(*id))
-                    .all(|(_, argument)| is_untyped(&argument.value))
+                    .map(|(parameter, argument)| (SoughtNumber::new(parameter, *generic), argument))
+                    .filter(|(sought, _)| sought.is_in_the_parameter())
+                    .all(|(sought, argument)| untyped.include(&argument.value, sought))
             })
             .collect()
     }
@@ -165,13 +168,13 @@ impl OpenFunction {
             .collect()
     }
 
-    pub(in crate::emit) fn hold_a_function(&self, instantiated: &Type) -> bool {
+    pub(super) fn hold_a_function(&self, instantiated: &Type) -> bool {
         let bindings = SchemeBindings::new(&self.scheme).by_generic(instantiated);
         (self.in_result_only.iter())
             .any(|parameter| bindings.get(parameter).is_some_and(Type::holds_function))
     }
 
-    pub(in crate::emit) fn are_the_whole_result(&self) -> bool {
+    pub(super) fn are_the_whole_result(&self) -> bool {
         matches!(&self.scheme.body, Type::Function(_, _, result) if matches!(**result, Type::Generic(_)))
     }
 }

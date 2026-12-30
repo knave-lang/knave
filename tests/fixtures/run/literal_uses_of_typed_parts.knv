@@ -1,0 +1,40 @@
+(defstruct (pair a b)
+  :left (option a)
+  :right (option b))
+
+(defenum (parcel a)
+  (empty)
+  (named :item (option a) :label string))
+
+(defn default-of (choice) (unwrap-or choice 7))
+
+(defn lazily (f) (unwrap-or (f) 8))
+
+(defn left-of (held)
+  (match held
+    ((pair :left left :right _) (unwrap-or left 9))))
+
+(defn item-of (held)
+  (match held
+    ((parcel/named :item item :label label)
+     (println label)
+     (unwrap-or item 10))
+    (parcel/empty 11)))
+
+(defn main ()
+  (println (default-of (some 1.5))
+           (lazily (fn () (some 1.5)))
+           (item-of (parcel/named :label (str "float") :item (some 1.5))))
+  (let (held (->pair none (some 2.5)))
+    (println (left-of held)))
+  (println (left-of (->pair none (some "text"))))
+  (println (left-of (->pair (some 3.5) (some 1))))
+  (println (item-of (parcel/named :label (str "none") :item none)))
+  (println (default-of (let ((choice (option float)) none)
+                         choice)))
+  (println (default-of (match (vec none)
+                         (items (deref (at items 0))))))
+  (println (lazily (fn ()
+                     (match (some none)
+                       ((some choice) choice)
+                       (none none))))))

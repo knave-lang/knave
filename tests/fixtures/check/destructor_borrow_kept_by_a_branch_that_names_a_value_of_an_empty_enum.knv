@@ -1,0 +1,21 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defn take (value) (vec value))
+
+(defenum void)
+
+(defn kept-by-a-name (nothing)
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (the void nothing) 0)
+      (len (take v))))
+  (println n)
+  (push! s 3))
+
+(defn main () (println "no caller"))

@@ -1,6 +1,12 @@
+mod copied_binders;
+mod whole_copy_match;
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
+
+use copied_binders::CopiedBinders;
+use whole_copy_match::WholeCopyMatch;
 
 use super::functions::{FunctionTable, ParamMode};
 use super::mutable_reference_passing::MutableReferencePassing;
@@ -9,8 +15,8 @@ use super::uncoerced_parameters::UncoercedMethodParameters;
 use super::view_passing::ViewPassing;
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    Borrow, CopyRules, ExtraLayers, Lifetime, Type, TypedArgument, TypedBodyItem, TypedControl,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    Borrow, CopyRules, ExtraLayers, Lifetime, Type, TypedArgument, TypedControl, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedMatch, TypedProgram,
 };
 
 pub struct ModeRewrite<'a> {
@@ -229,19 +235,19 @@ impl<'a> ModeRewrite<'a> {
         if original.is_reference() || !matched.value.ty.is_reference() {
             return;
         }
-        let copies = self.wrap_copy_binders(matched);
-        Self::copy_arm_references(matched, &copies);
+        if WholeCopyMatch::new(&self.copy_binders).includes(matched) {
+            WholeCopyMatch::copy_out(&mut matched.value, original);
+            return;
+        }
+        self.wrap_copy_binders(matched).copy_in(matched);
     }
 
-    fn wrap_copy_binders(
-        &mut self,
-        matched: &mut crate::types::TypedMatch,
-    ) -> FxHashMap<BindingId, Type> {
-        let mut copies = FxHashMap::default();
+    fn wrap_copy_binders(&mut self, matched: &mut TypedMatch) -> CopiedBinders {
+        let mut copies = CopiedBinders::default();
         for arm in &mut matched.arms {
             for binder in arm.pattern.binders_mut() {
                 if self.copy_binders.contains(&binder.binding) {
-                    copies.insert(binder.binding, binder.ty.clone());
+                    copies.add(binder);
                 }
                 binder.ty = Type::shared(binder.ty.clone());
                 self.binding_types.insert(binder.binding, binder.ty.clone());
@@ -249,41 +255,6 @@ impl<'a> ModeRewrite<'a> {
             }
         }
         copies
-    }
-
-    fn copy_arm_references(
-        matched: &mut crate::types::TypedMatch,
-        copies: &FxHashMap<BindingId, Type>,
-    ) {
-        for arm in &mut matched.arms {
-            for item in &mut arm.body.items {
-                match item {
-                    TypedBodyItem::Let(_, value) => Self::copy_added_references(value, copies),
-                    TypedBodyItem::Expr(expr) => Self::copy_added_references(expr, copies),
-                }
-            }
-        }
-    }
-
-    fn copy_added_references(expr: &mut TypedExpr, copies: &FxHashMap<BindingId, Type>) {
-        if let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &expr.kind
-            && let Some(owned) = copies.get(binding)
-        {
-            let leaf = TypedExpr {
-                kind: TypedExprKind::Leaf(TypedLeaf::Local(*binding)),
-                ty: expr.ty.clone(),
-                span: expr.span,
-            };
-            *expr = TypedExpr {
-                kind: TypedExprKind::Deref(Box::new(leaf)),
-                ty: owned.clone(),
-                span: expr.span,
-            };
-            return;
-        }
-        for child in expr.children_mut() {
-            Self::copy_added_references(child, copies);
-        }
     }
 
     fn rewrite_written(&self, expr: &mut TypedExpr) {

@@ -1,4 +1,5 @@
 use super::access::{Borrowing, Copying, Move};
+use super::awaiting::AwaitedLoans;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -13,14 +14,20 @@ use crate::source::Span;
 pub struct Lender<'l> {
     graph: &'l mut ControlFlowGraph,
     loans: &'l mut LoanTable,
+    awaited: &'l mut AwaitedLoans,
     point: PointId,
 }
 
 impl<'l> Lender<'l> {
-    pub fn new(graph: &'l mut ControlFlowGraph, loans: &'l mut LoanTable, point: PointId) -> Self {
+    pub fn new(
+        graph: &'l mut ControlFlowGraph,
+        (loans, awaited): (&'l mut LoanTable, &'l mut AwaitedLoans),
+        point: PointId,
+    ) -> Self {
         Self {
             graph,
             loans,
+            awaited,
             point,
         }
     }
@@ -59,5 +66,6 @@ impl<'l> Lender<'l> {
         for value in passed.known().values() {
             self.graph.using(wait.called_at, value.binding(), span);
         }
+        self.awaited.wait(wait, passed);
     }
 }

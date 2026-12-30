@@ -73,9 +73,9 @@ impl<'w> ArgumentValues<'w> {
         builder: &mut BodyBuilder<'w>,
         called_at: PointId,
     ) -> Vec<PassedHoldings> {
+        let mut lender = builder.lender(called_at);
         (self.passings.iter().zip(evaluated))
             .map(|(passing, evaluated)| {
-                let mut lender = builder.lender(called_at);
                 let passed = match evaluated.value {
                     ArgumentValue::Passed(passed) => passed,
                     ArgumentValue::Waiting(held) => passing.pass(held, &mut lender),
@@ -86,7 +86,6 @@ impl<'w> ArgumentValues<'w> {
                     called_at,
                 };
                 lender.receive(&passed.received(), wait, span);
-                builder.losses().awaited.wait(wait, &passed.received());
                 passed
             })
             .collect()

@@ -32,7 +32,8 @@ impl<'w> BodyBuilder<'w> {
     }
 
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
-        Lender::new(&mut self.graph, &mut self.loans, point)
+        let loans = (&mut self.loans, &mut self.losses.awaited);
+        Lender::new(&mut self.graph, loans, point)
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {

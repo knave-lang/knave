@@ -17,6 +17,13 @@
 
 (defn made (make other) (make))
 
+(type joined
+  (where (a b)
+    (fn (a (fn () b)) (pair a b))))
+
+(defn joined (one make)
+  (pair one (make)))
+
 (defn in-a-payload ()
   (let (crates (vec (crate/packed none none)
                     (crate/packed (some seven) (some eight))))
@@ -49,7 +56,14 @@
                         (some seven)
                         (some eight)))))))
 
+(defn beside-another-type-parameter ()
+  (let ((slots (pair (fn () int) (option (fn () int)))) (joined nine
+                                                          (fn () (some seven))))
+    (println ((first slots))
+             (some? (second slots)))))
+
 (defn main ()
+  (beside-another-type-parameter)
   (in-a-payload)
   (in-a-call)
   (in-a-closure))

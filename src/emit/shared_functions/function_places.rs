@@ -30,10 +30,9 @@ impl FunctionPlaces {
     }
 
     pub(super) fn of_parts_of(holder: &Type) -> Self {
-        let parts = holder.parts().into_iter().enumerate();
-        let undecided = parts.filter(|(_, part)| part.holds_function());
+        let parts = 0..holder.parts().len();
         Self {
-            places: undecided.map(|(position, _)| vec![position]).collect(),
+            places: parts.map(|position| vec![position]).collect(),
         }
     }
 

@@ -103,6 +103,18 @@ fn after_a_closure_that_writes_the_type() {
     )
 }
 
+fn beside_a_written_template() {
+    println!("{}", crate::rt::length(vec![seven, (eight)].len()))
+}
+
+fn behind_a_typed_receiver(slots: Option<Option<fn() -> i64>>) {
+    let slot: Option<fn() -> i64> = slots.unwrap_or_else(|| {
+        println!("none");
+        Some(eight)
+    });
+    println!("{}", slot.is_some())
+}
+
 fn beside_a_method_that_needs_it() {
     let slot: Option<fn() -> i64> = None.unwrap_or_else(|| {
         println!("none");
@@ -118,6 +130,8 @@ fn main() {
     in_a_closure_beside_a_typed_argument();
     println!("{}", crate::rt::length(in_a_result().len()));
     after_a_closure_that_writes_the_type();
+    beside_a_written_template();
+    behind_a_typed_receiver(None);
     beside_a_method_that_needs_it()
 }
 
@@ -296,4 +310,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/no_function_type_where_rustc_knows_it.knv"]; const ENCODED: &'static str = r"'$#$3#$0'$#./#%,'$#.1#&,''#04#%&'##6:#&&'##(<#$$'$%$%#$$'&#()#(3'$%$%#($'&#()#*3'$%$%#*$'&#()#,2'$%$%#,$'&#:A#1?'##(H$#1:'$%$%#1$'&#7;#76###7E$#7/'##(F$#7&'$%$%#6$'&#(,#<='##(.#<<'$%$%#<$'&#(+#A;'$%$%#A$')#:?#D$>'##AF$#D$D$'##5G$#D$9'$#G$L$#E$L$'##N$S$#E$R$'##BT$#E$G$'$#4;#E$Z$'$&I$1#E$9'$'00#D$4'%*,(#D$/'#,()#D$&'&#,1#F$0'$#C$H$#F$I$'##J$O$#F$O$'##>P$#F$D$'$#07#F$W$'$&2-#F$6'$',(#F$/'#)()#F$&'&#,6#G$6'%#G$L$#G$R$'##N$S$#G$X$'##BT$#G$M$'$#4;#G$`$'$&01#G$?'%$0,#H$?'$*,,#G$6#$+,(#G$/'#-()#G$&'$@$%#C$$''#L$P$#K$I$'##Y$]$#K$[$'##T$^$#K$U$'##Q$^$#K$N$'##`$D%#K$b$'##L$E%#K$H$'$#;?#L$8###;I$#L$1'##,J$#L$('$&()#K$&'$#(1#M$''##26#M$2'##?C$#M$D$'##:D$#M$>'##7D$#M$7'##F$J$#M$K$'##2K$#M$1'##(L$#M$&'$#7A#N$6'##BF$#N$@'##O$T$#N$R$'##J$U$#N$L$'##G$U$#N$E$'##W$[$#N$Z$'##B\$#N$?'##^$_$#O$?'##7`$#N$6###7E%#N$/'##(F%#N$&'$*$%#J$$'&#(-#R$''##38#R$2'##:?#R$8'##.@#R$-'##O$T$#S$4'##J$U$#S$/'##BU$#S$('##(V$#R$&'$%$%#Q$$'*#5:#V$H$'##<A#V$J$###4B#V$A'##H$L$#V$M$'##X%\%#X$D$'##_%`%#X$I$###X%`%#X$A'$#8<#X$L$'%#8<#X$Q$'$'U%5#X$='#'N$5#W$;##'46#V$9'$#9>#Y$?'##4?#Y$9'$#9>#Z$?'$$40#Z$9'$,00#V$4'%/,(#V$/'#1()#V$&'$3$%#U$$'&#H$L$#]$X$'$#,<#^$Q$'$#1E$#^$H%'##,F$#^$b$'$&\$)#^$J$##&H$*#]$H$'$#7;#_$8###7E$#_$1'##(F$#_$('$)$%#\$$'(#(D$#b$''##(F$#b$&'$#(L$#C%''##(N$#C%&'$#I$T$#D%5'##I$V$#D%4'##7]$#D%/'##(^$#D%&'$#(L$#E%''##(N$#E%&'$#(E$#F%''##(G$#F%&'$+$%#a$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/no_function_type_where_rustc_knows_it.knv"]; const ENCODED: &'static str = r"'$#$3#$0'$#./#%,'$#.1#&,''#04#%&'##6:#&&'##(<#$$'$%$%#$$'&#()#(3'$%$%#($'&#()#*3'$%$%#*$'&#()#,2'$%$%#,$'&#:A#1?'##(H$#1:'$%$%#1$'&#7;#76###7E$#7/'##(F$#7&'$%$%#6$'&#(,#<='##(.#<<'$%$%#<$'&#(+#A;'$%$%#A$')#:?#D$>'##AF$#D$D$'##5G$#D$9'$#G$L$#E$L$'##N$S$#E$R$'##BT$#E$G$'$#4;#E$Z$'$&I$1#E$9'$'00#D$4'%*,(#D$/'#,()#D$&'&#,1#F$0'$#C$H$#F$I$'##J$O$#F$O$'##>P$#F$D$'$#07#F$W$'$&2-#F$6'$',(#F$/'#)()#F$&'&#,6#G$6'%#G$L$#G$R$'##N$S$#G$X$'##BT$#G$M$'$#4;#G$`$'$&01#G$?'%$0,#H$?'$*,,#G$6#$+,(#G$/'#-()#G$&'$@$%#C$$''#L$P$#K$I$'##Y$]$#K$[$'##T$^$#K$U$'##Q$^$#K$N$'##`$D%#K$b$'##L$E%#K$H$'$#;?#L$8###;I$#L$1'##,J$#L$('$&()#K$&'$#(1#M$''##26#M$2'##?C$#M$D$'##:D$#M$>'##7D$#M$7'##F$J$#M$K$'##2K$#M$1'##(L$#M$&'$#7A#N$6'##BF$#N$@'##O$T$#N$R$'##J$U$#N$L$'##G$U$#N$E$'##W$[$#N$Z$'##B\$#N$?'##^$_$#O$?'##7`$#N$6###7E%#N$/'##(F%#N$&'$*$%#J$$'&#(-#R$''##38#R$2'##:?#R$8'##.@#R$-'##O$T$#S$4'##J$U$#S$/'##BU$#S$('##(V$#R$&'$%$%#Q$$'*#5:#V$H$'##<A#V$J$###4B#V$A'##H$L$#V$M$'##X%\%#X$D$'##_%`%#X$I$###X%`%#X$A'$#8<#X$L$'%#8<#X$Q$'$'U%5#X$='#'N$5#W$;##'46#V$9'$#9>#Y$?'##4?#Y$9'$#9>#Z$?'$$40#Z$9'$,00#V$4'%/,(#V$/'#1()#V$&'$3$%#U$$'&#N$S$#`$9'##U$\$#`$E$'##I$]$#`$4'##7D%#`$/'##(E%#`$&'$%$%#_$$'&#H$M$#C%X$'$#,<#D%Q$'$#16#D%H%'##,7#D%b$'$&]$)#D%J$##&H$*#C%H$'$#7;#E%8###7E$#E%1'##(F$#E%('$)$%#b$$'&#H$L$#H%X$'$#,<#I%Q$'$#1E$#I%H%'##,F$#I%b$'$&\$)#I%J$##&H$*#H%H$'$#7;#J%8###7E$#J%1'##(F$#J%('$)$%#G%$'(#(D$#M%''##(F$#M%&'$#(L$#N%''##(N$#N%&'$#I$T$#O%5'##I$V$#O%4'##7]$#O%/'##(^$#O%&'$#(L$#P%''##(N$#P%&'$#(A#Q%''##(C$#Q%&'$#(?#R%''##@D$#R%?'##(E$#R%&'$#(E$#S%''##(G$#S%&'$-$%#L%$"; }

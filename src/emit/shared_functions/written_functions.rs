@@ -140,11 +140,7 @@ impl<'a> WrittenFunctions<'a> {
     }
 
     fn expects_nothing_as_first(&self, call: &Application) -> bool {
-        match call.form() {
-            ApplicationForm::WrittenTemplate => true,
-            ApplicationForm::Method => self.holds_a_function(call, &call.parts()[0]),
-            _ => false,
-        }
+        call.form() == ApplicationForm::Method && self.holds_a_function(call, &call.parts()[0])
     }
 
     fn are_typed_by_parts(&self, application: &Application) -> bool {

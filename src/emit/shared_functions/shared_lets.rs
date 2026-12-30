@@ -131,6 +131,7 @@ mod tests {
         for body in [
             "(let (h (vec seven eight)) (push! h nine) (println (len h)))",
             "(let (h (vec)) (push! h (vec seven eight)) (push! h (vec nine)) (println (len h)))",
+            "(let (h (reduce (range 0 2) (pair none (some seven)) (fn (held turn) (pair none none)))) (set! h (pair (some seven) none)) (println (some? (first h))))",
         ] {
             assert_eq!(SharedLetFixture::shared_let_count(body), 0, "{body}");
         }

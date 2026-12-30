@@ -54,6 +54,17 @@
                      (some seven)
                      (some eight)))))
 
+(def kept
+  (rust "({0})" (where (a) (fn (a) a))))
+
+(defn beside-a-written-template ()
+  (println (len (vec seven (kept eight)))))
+
+(defn behind-a-typed-receiver ((slots (option (option (fn () int)))))
+  (let ((slot (option (fn () int))) (unwrap-or-else slots
+                                      (fn () (println "none") (some eight))))
+    (println (some? slot))))
+
 (defn beside-a-method-that-needs-it ()
   (let ((slot (option (fn () int))) (unwrap-or-else none
                                       (fn () (println "none") (some eight))))
@@ -64,4 +75,6 @@
   (in-a-closure-beside-a-typed-argument)
   (println (len (in-a-result)))
   (after-a-closure-that-writes-the-type)
+  (beside-a-written-template)
+  (behind-a-typed-receiver none)
   (beside-a-method-that-needs-it))

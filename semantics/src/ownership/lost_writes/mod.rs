@@ -53,8 +53,7 @@ impl<'p> LostWrites<'p> {
 
     fn copying_use(&self, slot: &ParamSlot, inferred: &InferredModes) -> Option<CopyingUse> {
         let write = inferred.changing_use(slot.binding)?;
-        let is_lost = slot.inferable
-            && inferred.modes().get(&slot.binding) == Some(&ParamMode::Own)
+        let is_lost = inferred.modes().get(&slot.binding) == Some(&ParamMode::Own)
             && self.is_copy_for_some_callers(slot);
         is_lost.then(|| match inferred.first_owning_use(slot.binding) {
             Some(owning) => CopyingUse::BesideWrite(owning),
@@ -90,30 +89,48 @@ impl<'p> LostWrites<'p> {
 
 #[cfg(test)]
 mod tests {
+    use rustc_hash::FxHashSet;
+
     use super::LostWrites;
     use crate::ownership::copied_parameters::CopiedParameters;
     use crate::ownership::functions::FunctionTable;
     use crate::ownership::modes::ModeInference;
     use crate::typed_fixtures::TypedSource;
+    use crate::types::{SingleInstantiations, Type, TypedProgram};
 
-    struct CopiedParameterNames;
+    struct LostWritesFixture {
+        program: TypedProgram,
+    }
 
-    impl CopiedParameterNames {
+    impl LostWritesFixture {
         const KEEP: &str = "(defn keep (kept) kept)";
 
-        fn beside_writes_in(definitions: &str, calls: &str) -> Vec<String> {
+        fn new(definitions: &str, calls: &str) -> Self {
             let source = format!("{} {definitions} (defn main () {calls})", Self::KEEP);
-            let program = TypedSource::expand(&source).typed();
-            let functions = FunctionTable::collect(&program);
+            Self {
+                program: TypedSource::expand(&source).typed(),
+            }
+        }
+
+        fn used_only_at(mut self, instance: &Type) -> Self {
+            let generics = self.program.generics.keys();
+            let types = generics.map(|generic| (*generic, instance.clone()));
+            self.program.ownership.single_instantiations =
+                SingleInstantiations::new(types.collect(), FxHashSet::default());
+            self
+        }
+
+        fn copied_parameters(&self) -> Vec<String> {
+            let functions = FunctionTable::collect(&self.program);
             let copied = CopiedParameters::default();
-            let inference = ModeInference::new(&program, &functions, &copied);
+            let inference = ModeInference::new(&self.program, &functions, &copied);
             let inferred = inference.run();
-            let copies =
-                LostWrites::new(&program, &functions).copies_that_keep_them(&inferred, inference);
+            let copies = LostWrites::new(&self.program, &functions)
+                .copies_that_keep_them(&inferred, inference);
             let mut names: Vec<String> = (functions.definitions())
                 .flat_map(|function| &function.params)
                 .filter(|slot| copies.include(slot.binding))
-                .map(|slot| program.bindings.get(slot.binding).name().to_string())
+                .map(|slot| self.program.bindings.get(slot.binding).name().to_string())
                 .collect();
             names.sort();
             names
@@ -122,37 +139,101 @@ mod tests {
 
     #[test]
     fn a_function_that_passes_its_parameter_on_and_moves_it_is_found_with_the_function_it_calls() {
-        let found = CopiedParameterNames::beside_writes_in(
+        let found = LostWritesFixture::new(
             "(defn replace! (target next) (keep target) (set! target next))
              (defn pass-on! (passed next) (keep passed) (replace! passed next))",
             "(let (size 1 ready true) (pass-on! size 2) (pass-on! ready false))",
-        );
+        )
+        .copied_parameters();
         assert_eq!(found, ["passed", "target"]);
     }
 
     #[test]
     fn a_parameter_with_a_written_type_keeps_its_own_copy() {
-        let found = CopiedParameterNames::beside_writes_in(
+        let found = LostWritesFixture::new(
             "(type replace! (fn (int int) unit))
              (defn replace! (target next) (keep target) (set! target next))",
             "(replace! 1 2)",
-        );
+        )
+        .copied_parameters();
         assert!(found.is_empty());
     }
 
     #[test]
     fn a_parameter_passed_to_a_function_that_turns_out_to_own_it_is_not_changed() {
-        let found = CopiedParameterNames::beside_writes_in(
+        let found = LostWritesFixture::new(
             "(defn first! (target again)
-               (match target (whole (keep whole)))
-               (set! target target)
+               (match target (none (do)) ((some _part) (set! target none)))
                (when again (second! target false)))
              (defn second! (passed again)
                (when again (first! passed false))
                (keep passed)
                (do))",
-            "(second! 1 true) (second! true true)",
-        );
+            "(second! (some \"a\") true)",
+        )
+        .used_only_at(&Type::str_ref())
+        .copied_parameters();
         assert!(found.is_empty());
+    }
+
+    #[test]
+    fn a_value_without_borrows_replaced_beside_its_parts_is_copied() {
+        let found = LostWritesFixture::new(
+            "(defn exchange! (both)
+               (match both ((pair left right) (keep both) (set! both (pair right left)))))",
+            "(exchange! (pair true false))",
+        )
+        .used_only_at(&Type::bool())
+        .copied_parameters();
+        assert_eq!(found, ["both"]);
+    }
+
+    #[test]
+    fn a_value_with_borrows_replaced_beside_its_parts_is_not_copied() {
+        let found = LostWritesFixture::new(
+            "(defn exchange! (both)
+               (match both ((pair left right) (keep both) (set! both (pair right left)))))",
+            "(exchange! (pair \"a\" \"b\"))",
+        )
+        .used_only_at(&Type::str_ref())
+        .copied_parameters();
+        assert!(found.is_empty());
+    }
+
+    #[test]
+    fn a_borrow_replaced_beside_a_pattern_without_parts_is_copied() {
+        let found = LostWritesFixture::new(
+            "(defn replace! (held next)
+               (match held (none (keep held) (set! held next)) ((some _) (do))))",
+            "(replace! (some \"a\") none)",
+        )
+        .used_only_at(&Type::str_ref())
+        .copied_parameters();
+        assert_eq!(found, ["held"]);
+    }
+
+    #[test]
+    fn a_borrow_replaced_after_its_parts_are_read_is_copied() {
+        let found = LostWritesFixture::new(
+            "(defn replace! (held next)
+               (match held (none (do)) ((some part) (keep part) (do)))
+               (keep held)
+               (set! held next))",
+            "(replace! (some \"a\") none)",
+        )
+        .used_only_at(&Type::str_ref())
+        .copied_parameters();
+        assert_eq!(found, ["held"]);
+    }
+
+    #[test]
+    fn a_value_of_an_open_type_with_a_borrow_replaced_beside_its_parts_is_copied() {
+        let found = LostWritesFixture::new(
+            "(defn rename! (both)
+               (match both ((pair left right) (keep both) (set! both (pair \"b\" right)))))",
+            "(rename! (pair \"a\" 1)) (rename! (pair \"a\" true))",
+        )
+        .copied_parameters();
+        assert_eq!(found, ["both"]);
     }
 }

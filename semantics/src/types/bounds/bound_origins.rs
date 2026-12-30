@@ -87,6 +87,7 @@ impl BoundOrigins {
 mod tests {
     use super::{BoundOrigin, BoundOrigins};
     use crate::source::{SourceId, Span};
+    use crate::types::copy::CopyingUse;
     use crate::types::inferred_read::InferredRead;
 
     #[test]
@@ -97,5 +98,13 @@ mod tests {
         origins.inherit(required.as_slice());
         origins.inherit(required.as_slice());
         assert_eq!(origins.as_slice(), required.as_slice());
+    }
+
+    #[test]
+    fn a_copy_encloses_a_fault_inside_the_use_that_needs_it() {
+        let place = |range| Span::new(SourceId::new(0), range);
+        let copied = BoundOrigin::Copied(CopyingUse::BesideWrite(place(2..8)));
+        assert!(copied.encloses(place(3..5)));
+        assert!(!copied.encloses(place(9..10)));
     }
 }

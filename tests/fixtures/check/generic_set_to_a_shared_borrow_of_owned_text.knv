@@ -1,0 +1,16 @@
+(defn keep-and-set! (place next)
+  (let (old place)
+    (set! place next)
+    (println old)))
+
+(type rename (fn ((ref string)) unit))
+
+(defn rename (name)
+  (let (own (str "bob"))
+    (keep-and-set! own name)
+    (println own)))
+
+(defn main ()
+  (let (ready true)
+    (keep-and-set! ready false)
+    (rename (str "ann"))))

@@ -37,6 +37,12 @@
       (match target (whole (prn whole)))
       (recur (+ turn 1)))))
 
+(defn show-beside! (label target next)
+  (match label (whole (prn whole)))
+  (match target (whole (prn whole)))
+  (show-then-set! target next)
+  (prn label))
+
 (defn main ()
   (let (count 1
         ready true)
@@ -65,4 +71,10 @@
     (prn size choice))
   (let (count 3)
     (show-count! count 4)
-    (println count)))
+    (println count))
+  (let (label (str "ann")
+        count 1
+        ready true)
+    (show-beside! label count 2)
+    (show-beside! label ready false)
+    (println label count ready)))

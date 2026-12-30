@@ -11,6 +11,7 @@ mod changed_functions;
 mod changed_lines;
 mod checks;
 mod complexity;
+mod complexity_limit;
 mod coverage;
 mod crap;
 mod crap_forecast;
@@ -118,7 +119,7 @@ enum Task {
     )]
     DesignRules(RatchetTask),
     #[command(
-        about = "Before a push, run CI's cheap gates where they judge the changes since the branch forked: the layout of every checked source, file sizes, design rules and quality limits"
+        about = "Before a push, run CI's cheap gates where they judge the changes since the branch forked: the layout of every checked source, file sizes, design rules, quality limits and the complexity of each changed function"
     )]
     Prepush(PrepushTask),
     #[command(

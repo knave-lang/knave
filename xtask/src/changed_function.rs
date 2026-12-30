@@ -21,7 +21,7 @@ impl ChangedFunction {
     pub fn outlook(&self, maximum: f64) -> Outlook {
         if self.scored.crap <= maximum {
             Outlook::Passes
-        } else if self.scored.fully_covered_score() > maximum {
+        } else if ScoredFunction::lowest_crap(&self.scored.function) > maximum {
             Outlook::Fails
         } else {
             Outlook::Unproven

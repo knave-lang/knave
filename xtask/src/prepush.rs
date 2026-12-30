@@ -4,6 +4,8 @@ use std::process::ExitCode;
 use clap::Args;
 
 use crate::base_revision::BaseRevision;
+use crate::changed_functions::ChangedFunctions;
+use crate::changed_lines::ChangedLines;
 use crate::checks::Check;
 use crate::design::DesignRules;
 use crate::failure::TaskFailure;
@@ -58,12 +60,16 @@ impl PrepushTask {
     }
 
     fn fork_checks(root: &Path, fork_point: ForkPoint) -> Result<Vec<Box<dyn Check>>, TaskFailure> {
-        RatchetGate::new(root, fork_point).checks(&[
+        let changed = ChangedLines::since(root, &fork_point)?;
+        let complexity = ChangedFunctions::find(root, &changed)?.complexity_limit();
+        let mut checks = RatchetGate::new(root, fork_point).checks(&[
             &DesignRules,
             &ProductionLineCensus,
             &TestLineCensus,
             &LanguageRulesCensus,
-        ])
+        ])?;
+        checks.push(Box::new(complexity));
+        Ok(checks)
     }
 }
 
@@ -106,7 +112,7 @@ mod tests {
     }
 
     #[test]
-    fn the_fork_checks_hold_file_sizes_design_rules_and_limits() {
+    fn the_fork_checks_hold_file_sizes_design_rules_limits_and_complexity() {
         let root = WorkspaceFixture::repository_root();
         let head = ForkPoint::resolve(&Git::new(root), "HEAD").expect("HEAD resolves");
         let checks = PrepushTask::fork_checks(root, head).expect("the checks read");
@@ -117,6 +123,7 @@ mod tests {
             "files of language rules",
             "methods",
             "limits of xtask/src/",
+            "changed functions",
         ] {
             assert!(
                 summaries.iter().any(|summary| summary.contains(subject)),

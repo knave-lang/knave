@@ -1,1 +1,2 @@
-(defproject copying-app (dependencies (twicer :path "../twicer")))
+(defproject copying-app
+  (dependencies (twicer :path "../twicer")))

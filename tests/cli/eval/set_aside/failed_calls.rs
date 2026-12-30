@@ -108,9 +108,27 @@ fn a_malformed_defn_does_not_stop_the_users_of_a_function_that_its_body_calls() 
 }
 
 #[test]
-fn a_failed_call_whose_macro_writes_a_malformed_defn_stops_no_other_name() {
-    let sound = "(use prelude/macros defmacro template)\n(defmacro make (name)\n  (template (defn (unquote name) x (g x))))";
-    FailedCall::beside(sound, "eval_known_by_macro", "(make g-user)").assert_runs("(g 1)", "3\n");
+fn a_malformed_kernel_form_does_not_stop_the_users_of_a_name_inside_its_types() {
+    let call = "(trait h\n  (area (fn (g) g))\n  3)";
+    let failed = FailedCall::beside("(use kernel trait)", "eval_known_trait", call);
+    failed.assert_runs("(g 1)", "3\n");
+}
+
+#[test]
+fn a_call_whose_macro_writes_a_malformed_definition_stops_no_other_name() {
+    let sound = "(defrule make ((name used) (def name 1 (used 1))))";
+    FailedCall::beside(sound, "eval_known_by_macro", "(make h g)").assert_runs("(g 1)", "3\n");
+}
+
+#[test]
+fn a_call_whose_macro_writes_a_mistyped_definition_stops_no_other_name() {
+    let sound = "(defrule make ((name used) (defn name () (+ 1 \"one\" (used 1)))))";
+    FailedCall::beside(sound, "eval_mistyped_by_macro", "(make h g)").assert_runs("(g 1)", "3\n");
+}
+
+#[test]
+fn a_failed_call_of_a_prelude_macro_that_defines_nothing_stops_no_name() {
+    FailedCall::beside(HALF, "eval_failed_when", "(when g)").assert_runs("(g 1)", "3\n");
 }
 
 #[test]

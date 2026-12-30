@@ -24,7 +24,7 @@ impl SetAsideNotes {
         }));
     }
 
-    pub fn all(&self) -> Diagnostics {
+    fn all(&self) -> Diagnostics {
         self.noted.iter().map(|noted| noted.note.clone()).collect()
     }
 

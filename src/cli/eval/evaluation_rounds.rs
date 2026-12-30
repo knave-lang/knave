@@ -3,8 +3,9 @@ use rustc_hash::FxHashSet;
 use super::broken_form::BrokenForm;
 use super::evaluation_inputs::EvaluationInputs;
 use super::evaluation_round::EvaluationRound;
-use super::expanded_evaluation::ExpandedEvaluation;
+use super::expanded_evaluation::{CheckedModule, ExpandedEvaluation};
 use super::expanded_forms::ExpandedForms;
+use super::module_report::ModuleReport;
 use super::round_errors::RoundErrors;
 use super::set_aside_notes::SetAsideNotes;
 use crate::cli::error_location::{EnteredPlace, InputLocator};
@@ -24,11 +25,6 @@ pub struct EvaluationRounds<'a> {
 
 type Round = EvaluationRound<ExpandedForms>;
 
-struct CheckedModule {
-    program: Program,
-    warnings: Diagnostics,
-}
-
 impl<'a> EvaluationRounds<'a> {
     pub fn new(inputs: EvaluationInputs<'a>, request: EvaluationRequest) -> Self {
         Self {
@@ -42,10 +38,9 @@ impl<'a> EvaluationRounds<'a> {
         loop {
             let (program, round) = self.expand(terminal)?;
             match self.settled(program, &round, terminal) {
-                Ok(Some(evaluation)) => {
-                    self.report_module(terminal, &evaluation.warnings)?;
-                    let CheckedModule { program, warnings } = evaluation;
-                    return Ok(ExpandedEvaluation::new(program, warnings, round.forms));
+                Ok(Some(checked)) => {
+                    let report = self.module_report(&checked.warnings);
+                    return Ok(ExpandedEvaluation::new(checked, report, round.forms));
                 }
                 Ok(None) => {}
                 Err(refusal) => return Err(terminal.source_report().report(&refusal)),
@@ -104,16 +99,10 @@ impl<'a> EvaluationRounds<'a> {
         }
     }
 
-    fn report_module(
-        &mut self,
-        terminal: &Terminal,
-        warnings: &Diagnostics,
-    ) -> Result<(), ExitStatus> {
-        let mut report = std::mem::take(&mut self.notes).all();
-        if self.inputs.module.is_reported() {
-            report.extend(warnings.clone());
-        }
-        terminal.source_report().print(&report).passed()
+    fn module_report(self, warnings: &Diagnostics) -> ModuleReport {
+        let is_reported = self.inputs.module.is_reported();
+        let shown = is_reported.then(|| warnings.clone());
+        ModuleReport::new(self.notes, shown.unwrap_or_default())
     }
 
     fn located(

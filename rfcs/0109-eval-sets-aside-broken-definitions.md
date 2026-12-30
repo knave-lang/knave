@@ -126,11 +126,11 @@ Three rulings of 2026-12-29 settle what a form reaches when the form that it nee
 - **A case in a pattern** (rm-dfde). A failed `defenum` of the module gives each case name that it writes, and a pattern that writes one of them reaches the `defenum`.
 - **An attached form** (rm-a9e4). A `type`, `impl`, `derive`, `text-view` (rm-91e2) or `document` belongs to every subject that its text names, in whatever order its parts stand and even if it is malformed. An `impl` with no findable subject belongs to nothing and is a note.
 
-Two later rulings complete these rules.
+Three later rulings complete these rules.
 
 **A name that something else has** (rm-295d). A failed form that would define or import a name is reached by each use of that name, even if the prelude or a sound `use` also has the name. With `(defn inc)`, the form `(inc 1)` would otherwise run the prelude's `inc`, though the module means its own. A failed macro call counts for each name that it writes and could define. `eval` can then stop for a name that the form would not have defined, which is safer than a value from the wrong definition.
 
-**A later error** (rm-7a03). An error that `eval` first finds in the rounds after it sets aside a `use` belongs to the form that holds it, as any other error does: `eval` reports it if the evaluated forms reach the form, and prints it as a note otherwise. The module also loses the library's `impl`s, which no name in the module's text shows. So if `eval` reports a later error that a lost `impl` can cause, it reports the error of the library beside it, and not only as a note. These errors are `L0401`, `L0404`, `L0423`, `L0446` and `L0472`. An ownership error can also come from a lost `impl` of `copy`, but it seldom does, so the error of the library stays a note beside it.
+**A later error** (rm-7a03). An error that `eval` first finds in the rounds after it sets aside a `use` belongs to the form that holds it, as any other error does: `eval` reports it if the evaluated forms reach the form, and prints it as a note otherwise. The module also loses the library's `impl`s, which no name in the module's text shows. So if `eval` reports a later error that a lost `impl` can cause, it reports the error of the library beside it, and not only as a note. These errors are `L0401`, `L0404`, `L0423`, `L0446` and `L0472`. An ownership error can also come from a lost `impl` of `copy`, but it seldom does, so the error of the library stays a note beside it. The evaluated forms' own errors follow the same rule (rm-2f30), so `eval` prints no note before it has typed those forms.
 
 ## Rejected options and why
 

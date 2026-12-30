@@ -6,10 +6,12 @@ mod expanded_evaluation;
 mod expanded_forms;
 pub(super) mod forms_text;
 mod lost_impl;
+mod module_report;
 pub(super) mod module_text;
 mod round_errors;
 mod set_aside_notes;
 mod shown_warnings;
+mod typed_results;
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -80,16 +82,10 @@ impl EvalCommand {
         let anchor = module.anchor();
         let ranges = self.forms.ranges(terminal, self.module.path(), anchor)?;
         let expanded = self.rounds(module, &ranges).settle(terminal)?;
-        terminal
-            .source_report()
-            .print(&expanded.definition_notes())
-            .passed()?;
-        let Some(entry) = expanded.entry(terminal)? else {
-            return Ok(ExitStatus::Success);
-        };
-        let shown = expanded.shown_warnings(self.forms.enclosing(anchor));
-        let checked = expanded.checked_with_printing(terminal, &entry, &shown)?;
-        self.emit_and_run(terminal, checked)
+        match expanded.checked_with_printing(terminal, self.forms.enclosing(anchor))? {
+            Some(checked) => self.emit_and_run(terminal, checked),
+            None => Ok(ExitStatus::Success),
+        }
     }
 
     fn rounds(&self, module: ModuleOfSources, ranges: &[Range<usize>]) -> EvaluationRounds<'_> {

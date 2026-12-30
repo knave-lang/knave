@@ -64,7 +64,7 @@ The error belongs to the form that holds it: `eval` reports the error if the eva
 
 **A lost `impl` adds one error to these.** A library that `eval` sets aside takes its `impl`s with it, so a form can fail only because the module lost one.
 
-If `eval` reports a later error that a lost `impl` can cause, it reports the error of the library beside it as an error and not as a note.
+If `eval` reports a later error that a lost `impl` can cause, it reports the error of the library beside it as an error and not as a note. An error of the evaluated forms themselves counts as a later error.
 
 These later errors are `L0401`, `L0404`, `L0423`, `L0446` and `L0472`. Beside any other error, such as an ownership error, the error of the library stays a note.
 

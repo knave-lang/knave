@@ -1,0 +1,10 @@
+---
+source: tests/cli/eval/set_aside/evaluated_errors.rs
+expression: "evaluation.json(\"(area 5)\")"
+---
+exit code: Some(1)
+--- stdout
+{"diagnostics":[{"severity":"note","message":"`eval` set aside `k`, which does not check","file":"session.knv","line":4,"column":4,"end_line":4,"end_column":8,"rendered":"note: `eval` set aside `k`, which does not check\n --> session.knv:4:4\n  |\n4 |   (area 5))\n  |    ^^^^ this needs `sized`\n  |\n  = note: error[L0404]: `int` does not implement `sized`"}]}
+{"diagnostics":[{"severity":"error","code":"L0404","message":"`(ref str)` does not implement `number`","file":"library.knv","line":7,"column":8,"end_line":7,"end_column":13,"rendered":"error[L0404]: `(ref str)` does not implement `number`\n --> library.knv:7:8\n  |\n7 |   (+ x \"one\"))\n  |        ^^^^^ this needs `number`\n  |\n  = note: `number` is implemented for: i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float\n  = note: run `knave doc L0404` for an explanation"},{"severity":"error","code":"L0404","message":"`int` does not implement `sized`","file":"<eval>","line":1,"column":2,"end_line":1,"end_column":6,"rendered":"error[L0404]: `int` does not implement `sized`\n --> <eval>:1:2\n  |\n1 | (area 5)\n  |  ^^^^ this needs `sized`\n  |\n  = note: run `knave doc L0404` for an explanation"}]}
+{"status":"done","exit":1}
+--- stderr

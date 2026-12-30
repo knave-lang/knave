@@ -177,6 +177,8 @@ mod tests {
             "a.map(|c| -> D { c }) - b",
             "a.get::<fn() -> i64>() - b",
             "a.find(')') - b",
+            "a.find('(') - b",
+            "a.map(|c: &'a str| c) - b",
             "a.find('\\'') - b",
             "a.find('\\\"') - b",
             "a.find(\"(\\\"\") - b",
@@ -202,6 +204,7 @@ mod tests {
             "a && b",
             "a || b",
             "a..b",
+            "a..1 + b",
             "a = b",
             "a, b",
             "a; b",
@@ -240,6 +243,7 @@ mod tests {
             "&*a",
             "{ a - 1 }",
             "fn f(a) -> i64 { 1 }",
+            "\"1 - 2\".find(a)",
         ] {
             assert_eq!(ScannedForm::kinds(code, &["a"]), PanicKinds::CALL, "{code}");
         }

@@ -21,13 +21,28 @@ impl CoercedResults {
         self.keep(coerced.layers, coerced.value);
     }
 
+    pub fn add_results_of(&mut self, value: &TypedExpr) {
+        let layers = Self::layers_of(&value.ty);
+        for result in ValueResults::of(value) {
+            if Self::layers_of(&result.ty) > layers {
+                self.keep(layers, result);
+            }
+        }
+    }
+
+    fn layers_of(ty: &Type) -> usize {
+        ty.depth_of_references_and_muts() + usize::from(ty.is_held_as_view())
+    }
+
     fn keep(&mut self, layers: usize, value: &TypedExpr) {
         if let TypedExprKind::Control(TypedControl::Match(matched)) = &value.kind {
             self.note_borrowed_halves(matched);
         }
         let results = ValueResults::of(value);
         if results.is_empty() {
-            self.kept.insert(ptr::from_ref(value), layers);
+            (self.kept.entry(ptr::from_ref(value)))
+                .and_modify(|kept| *kept = layers.min(*kept))
+                .or_insert(layers);
         }
         for result in results {
             self.keep(layers, result);

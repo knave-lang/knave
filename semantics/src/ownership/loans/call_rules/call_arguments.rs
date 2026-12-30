@@ -69,7 +69,7 @@ impl<'r> CallArguments<'r> {
     }
 
     pub fn coerced_in<'e>(&self, call: PassedCall<'e>) -> Vec<CoercedArgument<'e>> {
-        CoercedArguments::new(self.definitions).taken_by(call)
+        CoercedArguments::new(self.program, self.definitions).taken_by(call)
     }
 
     pub fn defers(&self, callee: &TypedExpr, position: usize) -> bool {

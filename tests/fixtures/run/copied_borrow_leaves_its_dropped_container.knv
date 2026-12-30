@@ -1,0 +1,99 @@
+(defstruct tag
+  :label (ref str))
+
+(defstruct counter
+  :id i64)
+
+(defenum note
+  (memo (ref str))
+  blank)
+
+(deftrait naming
+  (naming-of
+    (fn ((ref self) (ref str)) (ref str))))
+
+(impl naming counter (naming-of (self n) n))
+
+(defn shown ((name (ref str))) name)
+
+(defn on () (> (len "mm") 1))
+
+(defn field-and-written-local ()
+  (local kept
+    (->tag :label (do
+                    (local names (vec "Zoe"))
+                    (at names 0))))
+  (local (name (ref str))
+    (match (some 1)
+      ((some _) (do (local names (vec "Bo")) (at names 0)))
+      (none "none")))
+  (println (:label kept) name))
+
+(defn nested-block-of-a-written-local ()
+  (local (w (ref str))
+    (do
+      (println "x")
+      (do (local z (vec "b")) (at z 0))))
+  (println w))
+
+(defn field-read-at-once ()
+  (println (:label (->tag :label (do (local v (vec "c")) (at v 0))))))
+
+(defn changed-field ()
+  (local base (->tag :label "base"))
+  (println (:label (assoc base
+                          :label (do (local v (vec "d")) (at v 0))))))
+
+(defn trait-method ()
+  (local t (->counter :id 1))
+  (println (naming-of t
+                      (do (local v (vec "e")) (at v 0)))))
+
+(defn payload ()
+  (local kept
+    (note/memo (do
+                 (println "v")
+                 (do (local v (vec "f")) (at v 0)))))
+  (println (match kept
+             ((note/memo m) m)
+             (note/blank "blank"))))
+
+(defn payload-of-a-written-type ()
+  (local (kept (option (ref str)))
+    (some (do
+            (println "y")
+            (do (local v (vec "g")) (at v 0)))))
+  (println (unwrap-or kept "none")))
+
+(defn written-type ()
+  (local w
+    (the (ref str)
+         (do
+           (println "z")
+           (do (local v (vec "h")) (at v 0)))))
+  (println w))
+
+(defn closure-parameter ()
+  (local f (fn ((s (ref str))) s))
+  (println (f (do
+                (println "w")
+                (do (local v (vec "i")) (at v 0))))))
+
+(defn called-literal ()
+  (println (shown ((fn (n)
+                     (println n)
+                     (local v (vec "j"))
+                     (at v 0))
+                   1))))
+
+(defn main ()
+  (field-and-written-local)
+  (nested-block-of-a-written-local)
+  (field-read-at-once)
+  (changed-field)
+  (trait-method)
+  (payload)
+  (payload-of-a-written-type)
+  (written-type)
+  (closure-parameter)
+  (called-literal))

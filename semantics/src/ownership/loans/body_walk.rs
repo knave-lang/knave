@@ -231,6 +231,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn unscoped(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         if self.rules.borrow_holding_types().include(&expr.ty) {
+            self.coerced.add_results_of(expr);
             let coerced_away = self.rules.kept_reads().layers_coerced_away(expr);
             let layers = self.rules.values().layers_followed(coerced_away);
             let layers = layers + self.coerced.layers_dropped_from(expr);

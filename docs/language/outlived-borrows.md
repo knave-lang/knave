@@ -88,7 +88,15 @@ A borrow that a block gives to nothing, a borrow of a `local` in any other value
 
 Code after a call whose template is one `panic!`, `todo!`, `unimplemented!` or `unreachable!`, or one call of `std::process::exit` or `std::process::abort`, never runs, so no borrow there is an error.
 
-Rust copies the inner borrow out of a borrowed element or field when a call takes that inner borrow, so the container may be dropped. So `(tidy (do (println "x") (at (vec s) 0)))` runs when `tidy` takes a `str` and `s` is one.
+Rust copies the inner borrow out of a borrowed element or field where a written type names that inner borrow, so the container may be dropped. The block, branch or arm that gives the borrow may stand inside others. Each of these has a written type:
+
+- a parameter of a function, a trait method or a closure
+- a field of a struct and the payload of a case
+- a `local` with a written type, and `the`
+
+So `(->tag :label (do (local names (vec "Zoe")) (at names 0)))` runs when the field `:label` is a `(ref str)`.
+
+Without a written type the borrow stays a borrow of the container, so `(local kept (some (do (local names (vec "Zoe")) (at names 0))))` with a later read of `kept` is an error.
 
 ## Borrows that `check` does not follow
 

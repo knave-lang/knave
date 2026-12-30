@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copied_borrow_leaves_its_dropped_container.knv
+---
+ZoeBo
+x
+b
+c
+d
+e
+v
+f
+y
+g
+z
+h
+w
+i
+1
+j

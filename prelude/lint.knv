@@ -489,7 +489,7 @@
   ## Described example
 
   A module past the limit is too long to show here. A file of 151 lines gets
-  the warning, and a file of 150 lines does not.
+  the lint, and a file of 150 lines does not.
 
   ## Fixes
 

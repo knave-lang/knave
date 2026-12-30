@@ -1,0 +1,95 @@
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(deftrait measured
+  (size (fn ((ref self)) int)))
+
+(deftrait shaped
+  (last!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(defstruct crate
+  :weight int)
+
+(defstruct holder
+  :items (vec int))
+
+(impl measured (vec int)
+  (size (c)
+    (println "size")
+    (len c)))
+
+(impl measured crate
+  (size (c)
+    (println "size")
+    (:weight c)))
+
+(impl shaped (vec int)
+  (last! (c f n)
+    (println "call")
+    (+ n (len (f " abc ")))))
+
+(impl shaped crate
+  (last! (c f n)
+    (println "call")
+    (set! (:weight c)
+          (+ n (len (f " abc "))))
+    (:weight c)))
+
+(type go-any!
+  (where ((a shaped measured))
+    (fn ((mut a) (ref str)) unit)))
+
+(defn go-any! (c text)
+  (println (last! c
+                  (do
+                    (local g (->guard :name (str "g")))
+                    (local r text)
+                    (println "open" (:name g))
+                    (fn ((s (ref str)))
+                      (println "in" (len r))
+                      (trim s)))
+                  (size c))))
+
+(type go! (fn ((ref str)) unit))
+
+(defn go! (text)
+  (local listed (vec 1 2))
+  (local held-items (->holder :items (vec 1 2)))
+  (local crated (->crate :weight 5))
+  (println (last! listed
+                  (do
+                    (local g (->guard :name (str "g")))
+                    (local r text)
+                    (println "open" (:name g))
+                    (fn ((s (ref str)))
+                      (println "in" (len r))
+                      (trim s)))
+                  (size listed)))
+  (println (last! (:items held-items)
+                  (do
+                    (local g (->guard :name (str "g")))
+                    (local r text)
+                    (println "open" (:name g))
+                    (fn ((s (ref str)))
+                      (println "in" (len r))
+                      (trim s)))
+                  (size (:items held-items))))
+  (println (last! crated
+                  (do
+                    (local g (->guard :name (str "g")))
+                    (local r text)
+                    (println "open" (:name g))
+                    (fn ((s (ref str)))
+                      (println "in" (len r))
+                      (trim s)))
+                  (size crated)))
+  (go-any! (mut crated) text))
+
+(defn main () (go! "outer"))

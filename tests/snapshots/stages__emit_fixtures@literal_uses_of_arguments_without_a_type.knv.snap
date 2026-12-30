@@ -7,11 +7,17 @@ fn default_of<A: crate::rt::Number>(choice: Option<A>) -> A {
     choice.unwrap_or(A::from_literal(7))
 }
 
+fn same<A>(x: A) -> A {
+    x
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     println!("{}", default_of(Some(1.5)));
     println!("{}", default_of::<i64>(None));
+    println!("{}", default_of(same(Some(1.5))));
+    println!("{}", default_of::<i64>(same(None)));
     println!("{}", default_of(Some(5_i64)));
     let narrow: u8 = default_of(None);
     println!("{}", narrow)
@@ -213,4 +219,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/literal_uses_of_arguments_without_a_type.knv"]; const ENCODED: &'static str = r"'$#(.#$I$'##9K$#$P$###(L$#$>'$%$%#$$'(#7A#'0'##G$J$#'A'##BK$#';'##7L$#'/'##(M$#'&'$#7H$#(0'##I$M$#(;'##7N$#(/'##(O$#(&'$#7A#)0'##G$L$#)A'##BM$#);'##7N$#)/'##(O$#)&'$#9C$#*9'##D$H$#*D$'##9I$#*8'$#7=#+1'##(>#+('$+$%#&$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/literal_uses_of_arguments_without_a_type.knv"]; const ENCODED: &'static str = r"'$#(.#$I$'##9K$#$P$###(L$#$>'$%$%#$$'&#()#(3'$%$%#($'(#7A#+0'##G$J$#+A'##BK$#+;'##7L$#+/'##(M$#+&'$#7H$#,0'##I$M$#,;'##7N$#,/'##(O$#,&'$#7A#-0'##BF$#-<'##L$O$#-G$'##G$P$#-A'##BQ$#-;'##7R$#-/'##(S$#-&'$#7H$#.0'##I$M$#.<'##N$R$#.A'##I$S$#.;'##7T$#./'##(U$#.&'$#7A#/0'##G$L$#/A'##BM$#/;'##7N$#//'##(O$#/&'$#9C$#09'##D$H$#0D$'##9I$#08'$#7=#11'##(>#1('$-$%#*$"; }

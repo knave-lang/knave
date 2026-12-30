@@ -9,6 +9,7 @@
   (println (total (if true (vec) (vec))))
   (println (default-of (some 1.5))
            (default-of none))
+  (println (default-of (do (println "none") none)))
   (println (default-of (match true (true none) (false none))))
   (let ((narrow u8) (default-of none))
     (println narrow)))

@@ -1,8 +1,14 @@
 (defn default-of (choice) (unwrap-or choice 7))
 
+(type same (where (a) (fn (a) a)))
+
+(defn same (x) x)
+
 (defn main ()
   (println (default-of (some 1.5)))
   (println (default-of none))
+  (println (default-of (same (some 1.5))))
+  (println (default-of (same none)))
   (println (default-of (some 5)))
   (let ((narrow u8) (default-of none))
     (println narrow)))

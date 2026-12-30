@@ -4,23 +4,34 @@ expression: report
 input_file: tests/fixtures/check/literal_misfit_of_an_argument_with_its_own_signature.knv
 ---
 error[L0406]: the literal `1000` does not fit in `u8`
- --> check/literal_misfit_of_an_argument_with_its_own_signature.knv:8:21
-  |
-5 | (defn add-big (x) (+ x 1000))
-  |                        ---- out of range for `u8`
+  --> check/literal_misfit_of_an_argument_with_its_own_signature.knv:10:21
+   |
+ 5 | (defn add-big (x) (+ x 1000))
+   |                        ---- out of range for `u8`
 ...
-8 |   (println (add-big (narrow 5)))
-  |                     ^^^^^^^^^^ this argument is `u8`
-  |
-  = note: run `knave doc L0406` for an explanation
+10 |   (println (add-big (narrow 5)))
+   |                     ^^^^^^^^^^ this argument is `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `2000` does not fit in `u8`
+  --> check/literal_misfit_of_an_argument_with_its_own_signature.knv:11:22
+   |
+ 7 | (defn add-more (x) (+ x 2000))
+   |                         ---- out of range for `u8`
+...
+11 |   (println (add-more (rust "5_i16 as u8" u8)))
+   |                      ^^^^^^^^^^^^^^^^^^^^^^^ this argument is `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
 
 error[L0406]: the literal `1000` does not fit in `i8`
- --> check/literal_misfit_of_an_argument_with_its_own_signature.knv:9:21
-  |
-5 | (defn add-big (x) (+ x 1000))
-  |                        ---- out of range for `i8`
+  --> check/literal_misfit_of_an_argument_with_its_own_signature.knv:12:21
+   |
+ 5 | (defn add-big (x) (+ x 1000))
+   |                        ---- out of range for `i8`
 ...
-9 |   (println (add-big (+ 1 (the i8 5)))))
-  |                     ^^^^^^^^^^^^^^^^ this argument is `i8`
-  |
-  = note: run `knave doc L0406` for an explanation
+12 |   (println (add-big (+ 1 (the i8 5)))))
+   |                     ^^^^^^^^^^^^^^^^ this argument is `i8`
+   |
+   = note: run `knave doc L0406` for an explanation

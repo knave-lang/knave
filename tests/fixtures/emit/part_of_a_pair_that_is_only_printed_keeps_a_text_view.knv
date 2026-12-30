@@ -10,6 +10,13 @@
   (println (:left (->sides :left (second (pair 1 (ref name)))
                            :right 1))))
 
+(defn copied ((text (ref string)))
+  (some (str text)))
+
+(defn copy-of-a-half (name)
+  (unwrap (copied (first (pair (ref name) 1)))))
+
 (defn main ()
+  (println (copy-of-a-half (str "c")))
   (print-the-half-of-a-half (str "a"))
   (print-the-field-of-a-half (str "b")))

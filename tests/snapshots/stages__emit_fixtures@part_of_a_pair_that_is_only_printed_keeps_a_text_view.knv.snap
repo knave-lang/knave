@@ -25,9 +25,18 @@ fn print_the_field_of_a_half(name: &str) {
     )
 }
 
+fn copied(text: &str) -> Option<String> {
+    Some(text.to_string())
+}
+
+fn copy_of_a_half(name: &str) -> String {
+    copied((name, 1_i64).0).unwrap()
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
+    println!("{}", copy_of_a_half("c"));
     print_the_half_of_a_half("a");
     print_the_field_of_a_half("b")
 }
@@ -191,4 +200,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/part_of_a_pair_that_is_only_printed_keeps_a_text_view.knv"]; const ENCODED: &'static str = r"'$#$=#$0'$#.2#%,'$#/4#&-''#:>#)@'##@E$#)K$###9F$#):###9H$#)3'##J$O$#)O$###8P$#)-'$#7;#*@'##(<#*7'$&$%#($')#7<#-S$'##>B#-U$###6C$#-M$###6E$#-E$'$#7<#.F$'&(,(#-/'#*()#-&'$,$%#,$'(#(@#1''##AD$#1@'##(E$#1&'$#(A#2''##BE$#2A'##(F$#2&'$($%#0$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/part_of_a_pair_that_is_only_printed_keeps_a_text_view.knv"]; const ENCODED: &'static str = r"'$#$=#$0'$#.2#%,'$#/4#&-''#:>#)@'##@E$#)K$###9F$#):###9H$#)3'##J$O$#)O$###8P$#)-'$#7;#*@'##(<#*7'$&$%#($')#7<#-S$'##>B#-U$###6C$#-M$###6E$#-E$'$#7<#.F$'&(,(#-/'#*()#-&'$,$%#,$'&#-1#11###-=#1,'##(>#1&'$%$%#0$'&#(.#4/'##04#4C$'##6;#4N$###/<#4=###/>#46'##(?#4.###(H$#4&'$%$%#3$'(#7E$#70'##F$I$#7?'##7J$#7/'##(K$#7&'$#(@#8''##AD$#8@'##(E$#8&'$#(A#9''##BE$#9A'##(F$#9&'$)$%#6$"; }

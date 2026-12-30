@@ -31,7 +31,29 @@
   (local years (vec 1 2))
   (label-of (first (pair (ref name) (ref years)))))
 
+(defn optional ((text (ref string)))
+  (some text))
+
+(defn read-from-an-option (name)
+  (local years (vec 1 2))
+  (unwrap (optional (first (pair (ref name) (ref years))))))
+
+(defn paired (text count) (pair text count))
+
+(defn read-from-a-pair (name)
+  (local years (vec 1 2))
+  (first (paired (first (pair (ref name) (ref years)))
+                 1)))
+
+(defn print-built (name)
+  (local kept
+    (->view :text (first (pair (ref name) 1))))
+  (println (:text kept)))
+
 (defn main ()
+  (println (read-from-an-option (str "option")))
+  (println (read-from-a-pair (str "pair")))
+  (print-built (str "printed"))
   (match (labeled (str "labeled"))
     ((label/shown text) (println text))
     (label/hidden (println "hidden")))

@@ -1,5 +1,5 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
-use super::drop_rules::DropRules;
+use super::call_rules::drop_rules::DropRules;
 use super::kept_reads::KeptReads;
 use super::type_memo::TypeMemo;
 use super::value_detail::ValueDetail;

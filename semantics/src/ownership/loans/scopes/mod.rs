@@ -1,0 +1,13 @@
+pub mod drop_scopes;
+pub mod extended_temporaries;
+pub mod lasting_temporaries;
+pub mod lasting_temporary;
+pub mod lent_temporary;
+pub mod new_scope;
+pub mod open_scope;
+pub mod owner_notes;
+pub mod owner_placement;
+pub mod scope_ending;
+pub mod scope_form;
+pub mod scope_notes;
+pub mod value_results;

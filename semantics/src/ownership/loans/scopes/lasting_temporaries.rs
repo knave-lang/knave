@@ -1,5 +1,5 @@
 use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
-use super::loan_place::LoanPlace;
+use crate::ownership::loans::loan_place::LoanPlace;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope, TemporaryValue};
 use crate::types::{TypedExpr, TypedExprKind, TypedProgram};
 

@@ -2,15 +2,15 @@ use std::borrow::Cow;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::holders_by_loan::HoldersByLoan;
-use super::holdings::Holdings;
-use super::loan_id::LoanId;
-use super::point_facts::PointFacts;
-use super::point_graph::PointGraph;
-use super::point_id::PointId;
-use super::value_regions::ValueRegions;
-use super::value_write::ValueWrite;
 use crate::core::BindingId;
+use crate::ownership::loans::holders_by_loan::HoldersByLoan;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::point_facts::PointFacts;
+use crate::ownership::loans::point_graph::PointGraph;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::value_regions::ValueRegions;
+use crate::ownership::loans::value_write::ValueWrite;
 use crate::source::Span;
 
 #[derive(Clone, Copy)]

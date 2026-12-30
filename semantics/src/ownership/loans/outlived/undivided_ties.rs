@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
-use super::exit_templates::ExitTemplates;
 use super::iterated_items::IteratedItems;
 use super::side_by_side_borrows::SideBySideBorrows;
-use super::template_places::TemplatePlaces;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::kept_by_result::KeptByResult;
+use crate::ownership::loans::call_rules::exit_templates::ExitTemplates;
+use crate::ownership::loans::call_rules::template_places::TemplatePlaces;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{DefinitionTable, PassedCall, Pipelines, TemplateTies, Type, TypedExpr};
 

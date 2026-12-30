@@ -1,10 +1,10 @@
-use super::bound_local::BoundLocal;
-use super::drop_scopes::{DropScopes, LeftValue};
-use super::expression_walk::ExpressionWalk;
-use super::point_id::PointId;
-use super::scope_form::ScopeForm;
-use super::scope_notes::ScopeNote;
-use super::walked::Walked;
+use crate::ownership::loans::bound_local::BoundLocal;
+use crate::ownership::loans::expression_walk::ExpressionWalk;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::scopes::drop_scopes::{DropScopes, LeftValue};
+use crate::ownership::loans::scopes::scope_form::ScopeForm;
+use crate::ownership::loans::scopes::scope_notes::ScopeNote;
+use crate::ownership::loans::walked::Walked;
 use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda};
 
 pub struct BlockWalk<'c, 'w> {

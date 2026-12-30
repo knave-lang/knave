@@ -1,10 +1,10 @@
 use super::argument_stores::{ArgumentStore, ArgumentStores};
 use super::call_arguments::CallArguments;
-use super::owner_notes::OwnerNotes;
 use super::template_arguments::TemplateArguments;
 use super::template_places::TemplatePlaces;
 use super::template_stores::TemplateStores;
 use crate::core::BindingId;
+use crate::ownership::loans::scopes::owner_notes::OwnerNotes;
 use crate::types::{DefinitionTable, PassedCall, TypedExpr, TypedLambda, TypedMatch, TypedProgram};
 
 pub struct DropRules<'p> {

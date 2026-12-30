@@ -1,7 +1,7 @@
-use super::holdings::Holdings;
 use super::lasting_temporary::LastingTemporary;
-use super::loan_id::LoanId;
-use super::point_id::PointId;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::point_id::PointId;
 use crate::types::TypedBinder;
 
 pub struct ScopeEnding<'w> {

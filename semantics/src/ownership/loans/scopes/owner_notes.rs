@@ -1,7 +1,7 @@
-use super::call_arguments::CallArguments;
 use super::lasting_temporaries::LastingTemporaries;
 use super::lasting_temporary::LastingTemporary;
 use super::scope_notes::{BlockNote, ScopeNote};
+use crate::ownership::loans::call_rules::call_arguments::CallArguments;
 use crate::types::owners::LentLocals;
 use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 

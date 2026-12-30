@@ -2,7 +2,15 @@ macro_rules! written_explanations {
     ($owner:ident: $($code:literal,)*) => {
         impl $owner {
             pub(super) const WRITTEN: &[(&str, &str)] =
-                &[$(($code, include_str!(concat!("explanations/", $code, ".md")))),*];
+                &[$((
+                    $code,
+                    include_str!(concat!(
+                        env!("CARGO_MANIFEST_DIR"),
+                        "/src/diagnostic/explanations/",
+                        $code,
+                        ".md"
+                    ))
+                )),*];
         }
     };
 }

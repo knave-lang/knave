@@ -1,8 +1,10 @@
+mod ownership_explanations;
+
 use super::DiagnosticCode;
 use super::lint_explanations::LintExplanations;
-use super::ownership_explanations::OwnershipExplanations;
 use super::project_explanations::ProjectExplanations;
 use crate::language::Language;
+use ownership_explanations::OwnershipExplanations;
 
 super::written_explanations::written_explanations! {
     Explanation:

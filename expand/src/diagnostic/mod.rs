@@ -14,7 +14,6 @@ mod label;
 mod label_mark;
 mod lint_explanations;
 mod message_texts;
-mod ownership_explanations;
 mod placed_name;
 mod project_explanations;
 mod quoted_form;

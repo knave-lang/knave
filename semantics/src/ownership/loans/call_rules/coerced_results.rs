@@ -3,8 +3,8 @@ use std::ptr;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::coerced_arguments::CoercedArgument;
-use super::value_results::ValueResults;
 use crate::core::BindingId;
+use crate::ownership::loans::scopes::value_results::ValueResults;
 use crate::types::{
     Borrow, PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedMatch,
     TypedPatternKind,

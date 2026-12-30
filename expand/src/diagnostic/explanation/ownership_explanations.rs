@@ -1,4 +1,4 @@
-use super::written_explanations::written_explanations;
+use crate::diagnostic::written_explanations::written_explanations;
 
 pub(super) struct OwnershipExplanations;
 

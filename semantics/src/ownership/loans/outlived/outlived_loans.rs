@@ -3,15 +3,15 @@ use std::ptr;
 
 use rustc_hash::FxHashSet;
 
-use super::lasting_temporary::LastingTemporary;
-use super::loan_id::LoanId;
-use super::loan_table::LoanTable;
-use super::loans_by_root::LoansByRoot;
-use super::point_graph::PointGraph;
-use super::point_id::PointId;
-use super::scope_ending::{DroppedStorage, ScopeEnding};
 use super::stored_values::{KeptBy, StoredValues};
-use super::value_regions::ValueRegions;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::loan_table::LoanTable;
+use crate::ownership::loans::loans_by_root::LoansByRoot;
+use crate::ownership::loans::point_graph::PointGraph;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::scopes::lasting_temporary::LastingTemporary;
+use crate::ownership::loans::scopes::scope_ending::{DroppedStorage, ScopeEnding};
+use crate::ownership::loans::value_regions::ValueRegions;
 use crate::source::Span;
 use crate::types::{TypedBinder, TypedExpr};
 
@@ -121,7 +121,7 @@ impl<'b> OutlivedLoans<'b> {
 mod tests {
     use super::OutlivedStorage;
     use crate::ownership::loans::loan_source::LoanSource;
-    use crate::ownership::loans::stored_values::KeptBy;
+    use crate::ownership::loans::outlived::stored_values::KeptBy;
 
     struct OutlivedFixture;
 

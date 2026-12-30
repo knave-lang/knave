@@ -1,9 +1,9 @@
-use super::drop_scopes::{DropScopes, LeftValue};
-use super::expression_walk::ExpressionWalk;
-use super::match_walk::MatchWalk;
-use super::point_id::PointId;
-use super::scope_form::ScopeForm;
-use super::walked::Walked;
+use crate::ownership::loans::expression_walk::ExpressionWalk;
+use crate::ownership::loans::match_walk::MatchWalk;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::scopes::drop_scopes::{DropScopes, LeftValue};
+use crate::ownership::loans::scopes::scope_form::ScopeForm;
+use crate::ownership::loans::walked::Walked;
 use crate::types::{TypedControl, TypedExpr};
 
 pub struct ControlWalk<'c, 'w> {

@@ -1,4 +1,4 @@
-use super::loan_rules::LoanRules;
+use crate::ownership::loans::loan_rules::LoanRules;
 use crate::types::TypedBlock;
 
 pub enum ScopeForm<'f> {

@@ -1,15 +1,15 @@
-use super::body_facts::BodyFacts;
-use super::labeled_spans::LabeledSpans;
-use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::lending_parameter::LendingParameters;
-use super::loan_problems::LoanProblem;
-use super::loan_rules::LoanRules;
 use super::outlived_borrow_problems::{KeptBorrow, OutlivedBorrow, OutlivedBorrowProblems};
 use super::outlived_loans::{OutlivedLoan, OutlivedStorage};
 use super::stored_values::KeptBy;
 use crate::core::{BindingArena, BindingId};
 use crate::ownership::block_calls::DefinitionLocals;
 use crate::ownership::dropped_value::DroppedValue;
+use crate::ownership::loans::body_facts::BodyFacts;
+use crate::ownership::loans::labeled_spans::LabeledSpans;
+use crate::ownership::loans::loan_problems::LoanProblem;
+use crate::ownership::loans::loan_rules::LoanRules;
+use crate::ownership::loans::scopes::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use crate::ownership::promoted_constants::PromotedConstants;
 use crate::ownership::returned::{ComputedValues, ReturnedTemporaries};
 use crate::types::{

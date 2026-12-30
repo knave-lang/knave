@@ -1,9 +1,9 @@
-use super::holdings::Holdings;
-use super::passed_holdings::PassedHoldings;
 use super::template_stores::{MethodArgument, TemplateStores};
-use super::value_write::WriteExtent;
 use crate::core::{BindingId, RustTemplate};
 use crate::ownership::loan_slots::{Slot, SlotMove, SlotStep};
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::passed_holdings::PassedHoldings;
+use crate::ownership::loans::value_write::WriteExtent;
 use crate::types::{
     ArgumentChange, DefinitionTable, GenericId, ParameterRole, PassedCall, Type, TypedAssignment,
     TypedDefinition, TypedLambda, TypedProgram, WholeWrite,

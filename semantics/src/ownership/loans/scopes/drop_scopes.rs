@@ -1,17 +1,17 @@
 use rustc_hash::FxHashSet;
 
-use super::arm_exit::ArmExit;
-use super::holdings::Holdings;
 use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
-use super::loan_id::LoanId;
 use super::new_scope::NewScope;
 use super::open_scope::{OpenScope, ScopeKind};
-use super::point_id::PointId;
 use super::scope_ending::{DroppedStorage, HeldTemporary, ScopeEnding};
 use super::scope_form::ScopeForm;
 use super::scope_notes::{LastingHome, ScopeNote, ScopeNotes};
-use super::walked::Walked;
 use crate::core::BindingId;
+use crate::ownership::loans::arm_exit::ArmExit;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::walked::Walked;
 use crate::types::{TypedArm, TypedBinder, TypedExpr, TypedMatch};
 
 pub enum LeftValue<'v> {

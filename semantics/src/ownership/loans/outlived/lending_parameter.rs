@@ -1,6 +1,6 @@
-use super::call_result::CallResult;
-use super::loan_rules::LoanRules;
 use crate::core::{BindingArena, BindingId};
+use crate::ownership::loans::call_result::CallResult;
+use crate::ownership::loans::loan_rules::LoanRules;
 use crate::source::Span;
 use crate::types::{
     PassedCall, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,

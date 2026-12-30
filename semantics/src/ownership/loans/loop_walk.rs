@@ -1,13 +1,13 @@
 use super::argument_values::ArgumentValues;
-use super::drop_scopes::{DropScopes, EndedScopes, LeftValue};
 use super::expression_walk::ExpressionWalk;
-use super::extended_temporaries::ExtendedTemporaries;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
 use super::outlived_borrows::OutlivedBorrows;
 use super::point_id::PointId;
-use super::scope_form::ScopeForm;
-use super::scope_notes::ScopeNote;
+use super::scopes::drop_scopes::{DropScopes, EndedScopes, LeftValue};
+use super::scopes::extended_temporaries::ExtendedTemporaries;
+use super::scopes::scope_form::ScopeForm;
+use super::scopes::scope_notes::ScopeNote;
 use super::walked::Walked;
 use crate::types::{TailCalls, TypedArgument, TypedBinder, TypedLambda};
 

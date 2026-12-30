@@ -1,6 +1,5 @@
 use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
-use super::drop_scopes::{DropScopes, LeftScopes};
 use super::finished_body::FinishedBody;
 use super::holdings::Holdings;
 use super::lender::Lender;
@@ -9,6 +8,7 @@ use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::losses::Losses;
 use super::point_id::PointId;
+use super::scopes::drop_scopes::{DropScopes, LeftScopes};
 use super::value_regions::ValueRegions;
 use super::value_use::ValueUse;
 use super::value_write::ValueWrite;

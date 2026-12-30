@@ -3,7 +3,7 @@ use super::holdings::Holdings;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::outlived_binder::OutlivedBinder;
-use super::scope_ending::ScopeEnding;
+use super::scopes::scope_ending::ScopeEnding;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 

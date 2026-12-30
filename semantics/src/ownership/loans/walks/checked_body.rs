@@ -1,9 +1,9 @@
-use super::body_facts::BodyFacts;
 use super::body_form::BodyForm;
-use super::closure::Closure;
-use super::escaping_loans::EscapingLoans;
-use super::labeled_spans::LabeledSpans;
-use super::loan_problems::LoanProblem;
+use crate::ownership::loans::body_facts::BodyFacts;
+use crate::ownership::loans::closure::Closure;
+use crate::ownership::loans::escaping_loans::EscapingLoans;
+use crate::ownership::loans::labeled_spans::LabeledSpans;
+use crate::ownership::loans::loan_problems::LoanProblem;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
 use crate::types::TypedDefinition;

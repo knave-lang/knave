@@ -1,7 +1,7 @@
-use super::body_builder::BodyBuilder;
-use super::holdings::Holdings;
-use super::loan_place::LoanPlace;
-use super::point_id::PointId;
+use crate::ownership::loans::body_builder::BodyBuilder;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::point_id::PointId;
 use crate::types::owners::TemporaryValue;
 use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 

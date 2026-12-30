@@ -1,5 +1,5 @@
-use super::body_walk::BodyWalk;
-use super::finished_body::FinishedBody;
+use crate::ownership::loans::body_walk::BodyWalk;
+use crate::ownership::loans::finished_body::FinishedBody;
 use crate::types::{TypedDefinition, TypedExpr, TypedExprKind, TypedLambda};
 
 #[derive(Clone, Copy)]

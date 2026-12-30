@@ -1,10 +1,10 @@
 use super::block_walk::BlockWalk;
-use super::expression_walk::ExpressionWalk;
-use super::point_id::PointId;
-use super::scope_form::ScopeForm;
-use super::scope_notes::ScopeNote;
-use super::walked::Walked;
 use crate::core::BindingId;
+use crate::ownership::loans::expression_walk::ExpressionWalk;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::scopes::scope_form::ScopeForm;
+use crate::ownership::loans::scopes::scope_notes::ScopeNote;
+use crate::ownership::loans::walked::Walked;
 use crate::types::{TailCalls, TypedLambda};
 
 pub struct LambdaWalk<'c, 'w> {

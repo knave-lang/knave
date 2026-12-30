@@ -1,7 +1,7 @@
-use super::body_record::BodyRecord;
-use super::outlived_binder::OutlivedBinder;
 use super::outlived_loans::{OutlivedLoan, OutlivedLoans};
-use super::point_graph::PointGraph;
+use crate::ownership::loans::body_record::BodyRecord;
+use crate::ownership::loans::outlived_binder::OutlivedBinder;
+use crate::ownership::loans::point_graph::PointGraph;
 
 pub struct OutlivedValues<'b, 'w> {
     graph: &'b PointGraph,

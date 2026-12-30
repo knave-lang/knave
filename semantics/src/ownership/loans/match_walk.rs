@@ -1,15 +1,15 @@
 use super::access::Move;
-use super::block_walk::BlockWalk;
-use super::drop_scopes::{DropScopes, LeftValue};
 use super::expression_walk::ExpressionWalk;
-use super::extended_temporaries::ExtendedTemporaries;
 use super::holdings::Holdings;
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
-use super::scope_form::ScopeForm;
-use super::scope_notes::ScopeNote;
+use super::scopes::drop_scopes::{DropScopes, LeftValue};
+use super::scopes::extended_temporaries::ExtendedTemporaries;
+use super::scopes::scope_form::ScopeForm;
+use super::scopes::scope_notes::ScopeNote;
 use super::walked::Walked;
+use super::walks::block_walk::BlockWalk;
 use crate::ownership::loan_slots::PatternLinks;
 use crate::types::{Type, TypedArm, TypedExpr, TypedMatch, TypedPattern};
 

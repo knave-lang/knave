@@ -2,7 +2,6 @@ use std::cell::OnceCell;
 use std::rc::Rc;
 
 use super::body_facts::BodyFacts;
-use super::body_form::BodyForm;
 use super::body_walk::BodyWalk;
 use super::body_walks::BodyWalks;
 use super::borrow_holding_types::BorrowHoldingTypes;
@@ -10,6 +9,7 @@ use super::divided_values::DividedValues;
 use super::finished_body::FinishedBody;
 use super::kept_reads::KeptReads;
 use super::loan_rules::LoanRules;
+use super::walks::body_form::BodyForm;
 use super::whole_values::WholeValues;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::result_ties::ResultTies;

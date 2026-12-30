@@ -1,8 +1,7 @@
-use super::argument_stores::ArgumentStore;
 use super::argument_values::ArgumentValues;
 use super::call_result::CallResult;
+use super::call_rules::argument_stores::ArgumentStore;
 use super::call_site::CallSite;
-use super::drop_scopes::EndedScopes;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
@@ -12,6 +11,7 @@ use super::lost_slots::LostSlots;
 use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
+use super::scopes::drop_scopes::EndedScopes;
 use super::stored_borrows::StoredBorrows;
 use super::taken_parameter::TakenParameter;
 use super::value_write::ValueWrite;

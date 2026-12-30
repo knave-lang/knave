@@ -1,8 +1,8 @@
 use super::drop_scopes::{DropScopes, LeftValue};
-use super::expression_walk::ExpressionWalk;
-use super::point_id::PointId;
 use super::scope_form::ScopeForm;
-use super::walked::Walked;
+use crate::ownership::loans::expression_walk::ExpressionWalk;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::walked::Walked;
 use crate::types::{PassedCall, TypedArgument, TypedControl, TypedExpr, TypedExprKind};
 
 pub struct OwnerPlacement<'c, 'w> {

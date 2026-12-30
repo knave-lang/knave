@@ -1,13 +1,13 @@
-use super::block_walk::BlockWalk;
 use super::body_builder::BodyBuilder;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
-use super::lent_temporary::LentTemporary;
 use super::passed_holdings::PassedHoldings;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
+use super::scopes::lent_temporary::LentTemporary;
+use super::walks::block_walk::BlockWalk;
 use crate::types::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
 
 pub struct ArgumentValues<'w> {

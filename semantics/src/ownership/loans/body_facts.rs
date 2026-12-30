@@ -9,7 +9,7 @@ use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
-use super::outlived_values::OutlivedValues;
+use super::outlived::outlived_values::OutlivedValues;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;

@@ -1,17 +1,17 @@
-use super::access::Borrowing;
-use super::expression_walk::ExpressionWalk;
-use super::lending::Lending;
-use super::lent_extent::LentExtent;
-use super::lent_temporary::LentTemporary;
-use super::loan_kind::LoanKind;
-use super::loan_place::LoanPlace;
-use super::place_access::PlaceAccess;
-use super::place_holdings::PlaceHoldings;
-use super::place_walk::PlaceWalk;
-use super::point_id::PointId;
-use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove, SlotStep};
+use crate::ownership::loans::access::Borrowing;
+use crate::ownership::loans::expression_walk::ExpressionWalk;
+use crate::ownership::loans::lending::Lending;
+use crate::ownership::loans::lent_extent::LentExtent;
+use crate::ownership::loans::loan_kind::LoanKind;
+use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::place_access::PlaceAccess;
+use crate::ownership::loans::place_holdings::PlaceHoldings;
+use crate::ownership::loans::place_walk::PlaceWalk;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::scopes::lent_temporary::LentTemporary;
+use crate::ownership::loans::walked::Walked;
 use crate::types::{Type, TypedExpr};
 
 pub struct BorrowWalk<'c, 'w> {

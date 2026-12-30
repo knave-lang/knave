@@ -21,6 +21,12 @@
     (fn ((fn ((mut (vec (ref int)))) int))
       (lines int))))
 
+(def push-into
+  (rust "{0}.unwrap().push({1})"
+    (fn ((option (mut (vec (ref int))))
+         (ref int))
+      unit)))
+
 (deftype shown (rust "impl std::fmt::Debug"))
 
 (def show
@@ -122,6 +128,12 @@
                  (push! held (ref size))
                  (len held)))))
 
+(defn lends-its-capture-to-a-wrapped-parameter (word)
+  (let (size (len word))
+    (filled-by (fn (held)
+                 (push-into (some held) (ref size))
+                 7))))
+
 (defn over-a-destructor (word)
   (let (value (->noisy :name (str word) :year 3)
         added (add-to-one (fn (n) (+ n (:year value)))))
@@ -180,4 +192,5 @@
   (println (total (lends-a-borrow-of-its-capture (ref (str "abc")))))
   (println (total (lends-its-capture-to-another "abc")))
   (println (total (lends-its-capture-to-a-parameter "abc")))
+  (println (total (lends-its-capture-to-a-wrapped-parameter "abc")))
   (println (total (over-a-destructor "abc"))))

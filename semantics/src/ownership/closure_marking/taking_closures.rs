@@ -128,6 +128,7 @@ mod tests {
             (def largest-by (rust "[1, 5].into_iter().max_by_key({0})" (where (a) (fn ((fn ((ref int)) (ref a))) (lines int)))))
             (def seen-by (rust "Some(1).inspect({0})" (fn ((fn-mut ((ref int)) unit)) (lines int))))
             (def filled-by (rust "Some(&mut Vec::new()).map({0})" (fn ((fn ((mut (vec (ref int)))) int)) (lines int))))
+            (def push-into (rust "{0}.unwrap().push({1})" (fn ((option (mut (vec (ref int)))) (ref int)) unit)))
             (deftype key (rust "impl Ord"))
             (deftype scope (rust "std::thread::Scope<'_, '_>"))
             (deftype cell (rust "std::cell::RefCell<Vec<&'static i64>>"))
@@ -357,7 +358,10 @@ mod tests {
         );
         TakingFixture::assert_each(
             &[true],
-            &[("(value noisy)", "(pass (fn (n) (+ n (:year value))))")],
+            &[
+                ("(value noisy)", "(pass (fn (n) (+ n (:year value))))"),
+                ("(c (ref car))", "(pass (fn (n) (+ n (len (:make c)))))"),
+            ],
         );
     }
 
@@ -382,6 +386,10 @@ mod tests {
                     "(size int) (view (ref cell))",
                     "(seen-by (fn (_) (put view (ref size))))",
                 ),
+                (
+                    "(work (ref (option (fn (int) int))))",
+                    "(pass (fn (n) (if (some? work) n 1)))",
+                ),
             ],
         );
         TakingFixture::assert_each(
@@ -404,6 +412,10 @@ mod tests {
                 (
                     "(size int)",
                     "(filled-by (fn (held) (push! held (ref size)) (len held)))",
+                ),
+                (
+                    "(size int)",
+                    "(filled-by (fn (held) (push-into (some held) (ref size)) 1))",
                 ),
             ],
         );

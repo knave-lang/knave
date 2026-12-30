@@ -36,8 +36,8 @@ impl<'p> TemplateEnds<'p> {
         }
     }
 
-    pub fn after(&self, expr: &TypedExpr) -> TemplateEnd {
-        Self::evaluated(expr).map_or(TemplateEnd::GoesOn, |template| self.end_of(template))
+    pub fn stop_after(&self, expr: &TypedExpr) -> bool {
+        self.program.templates.borrows.may_stop() && self.after(expr) == TemplateEnd::Stops
     }
 
     pub fn after_the_last_of(&self, branch: &TypedExpr) -> TemplateEnd {
@@ -47,6 +47,10 @@ impl<'p> TemplateEnds<'p> {
             }
             _ => self.after(branch),
         }
+    }
+
+    fn after(&self, expr: &TypedExpr) -> TemplateEnd {
+        Self::evaluated(expr).map_or(TemplateEnd::GoesOn, |template| self.end_of(template))
     }
 
     fn evaluated(expr: &TypedExpr) -> Option<&TypedExpr> {

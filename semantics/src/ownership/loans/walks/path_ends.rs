@@ -15,7 +15,7 @@ impl<'c, 'w> PathEnds<'c, 'w> {
 
     pub fn after(self, expr: &TypedExpr, walked: Walked) -> Walked {
         let ends = &self.walk.rules().types().template_ends;
-        if ends.after(expr) == TemplateEnd::Stops {
+        if ends.stop_after(expr) {
             self.stopped(walked.end)
         } else {
             walked

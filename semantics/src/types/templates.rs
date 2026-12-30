@@ -13,7 +13,7 @@ use super::template_clauses::TemplateClauses;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
+use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate, TemplateEnd};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
 
@@ -50,6 +50,7 @@ pub struct TemplateBorrows {
     declared: FxHashMap<BindingId, RegisteredTemplate>,
     conversions: FxHashMap<BindingId, Conversions>,
     inline: InlineTemplates,
+    may_stop: bool,
 }
 
 impl From<InlineTemplates> for TemplateBorrows {
@@ -71,6 +72,7 @@ impl TemplateBorrows {
         let ties = TemplateTies::of(scheme, Pipelines::new(rust_types), name.author());
         match name {
             TemplateName::Declared(binding, text, _) => {
+                self.may_stop |= TemplateEnd::may_stop(text);
                 let registered = RegisteredTemplate::declared(text, ties);
                 let conversions =
                     registered.read(None, |parsed, _| Self::written_conversions(parsed));
@@ -80,10 +82,15 @@ impl TemplateBorrows {
                 self.declared.insert(binding, registered);
             }
             TemplateName::Inline(template, carried) => {
+                self.may_stop |= TemplateEnd::may_stop(&template.template);
                 self.inline.register(template, scheme, ties);
                 self.inline.record_carried(template, carried);
             }
         }
+    }
+
+    pub fn may_stop(&self) -> bool {
+        self.may_stop
     }
 
     pub fn conversions(&self, callee: &TypedExpr) -> Option<Conversions> {

@@ -23,6 +23,16 @@ impl TemplateEnd {
     ];
     const RUNTIME: [&'static str; 2] = ["crate", "rt"];
 
+    pub fn may_stop(text: &str) -> bool {
+        text.split(|letter: char| !letter.is_ascii_alphanumeric() && letter != '_')
+            .any(Self::names_a_stop)
+    }
+
+    fn names_a_stop(word: &str) -> bool {
+        Self::STOPPING_MACROS.contains(&word)
+            || (Self::STOPPING_FUNCTIONS.iter()).any(|[_, function]| *function == word)
+    }
+
     pub fn of(template: &ParsedTemplate) -> Self {
         (template.operation().expression()).map_or(Self::Unknown, Self::of_expression)
     }
@@ -103,6 +113,7 @@ mod tests {
         fn each_ends(end: TemplateEnd, texts: &[&str]) {
             for text in texts {
                 assert_eq!(Self::end_of(text), end, "{text}");
+                assert!(end != TemplateEnd::Stops || TemplateEnd::may_stop(text));
             }
         }
     }
@@ -124,6 +135,14 @@ mod tests {
                 "unsafe {{ std::hint::unreachable_unchecked() }}",
             ],
         );
+    }
+
+    #[test]
+    fn a_text_may_stop_only_if_a_whole_word_names_a_stop() {
+        assert!(TemplateEnd::may_stop("{0}.unwrap_or_else(|_| panic!())"));
+        for text in ["", "{0}.exit_code()", "panicked({0})", "to_exit!({0})"] {
+            assert!(!TemplateEnd::may_stop(text), "{text}");
+        }
     }
 
     #[test]

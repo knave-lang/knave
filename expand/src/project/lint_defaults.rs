@@ -1,3 +1,6 @@
+#[cfg(test)]
+mod lint_default_entries;
+
 use std::rc::Rc;
 
 use super::level_words::LevelWords;
@@ -8,7 +11,10 @@ use crate::diagnostic::{CodeStage, DiagnosticCode, SimilarName};
 use crate::reader::{Form, FormKind, Number};
 use crate::source::Span;
 
-#[derive(Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[cfg(test)]
+pub(super) use lint_default_entries::LintDefaultEntries;
+
+#[derive(Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct LintDefaults {
     settings: Vec<(DiagnosticCode, RuleSetting)>,
 }
@@ -88,33 +94,15 @@ impl LintDefaults {
         for note in notes {
             reading.add(note, words)?;
         }
-        Ok(reading.defaults)
+        reading.stating_every_lint()
     }
 
-    pub(super) fn stating_every_lint(self) -> Result<Self, LintDefaultProblem> {
-        match self.first_unstated() {
-            Some(lint) => Err(LintDefaultProblem::Unstated(lint)),
-            None => Ok(self),
-        }
-    }
-
-    fn first_unstated(&self) -> Option<Rc<str>> {
-        CodeStage::LINTS.names().into_iter().find(|lint| {
-            CodeStage::LINTS
-                .code_named(lint)
-                .is_some_and(|code| self.position_of(&code).is_none())
-        })
-    }
-
-    pub(super) fn setting_of(&self, code: &DiagnosticCode) -> Option<RuleSetting> {
-        let (_, setting) = self.settings[self.position_of(code)?];
-        Some(setting)
-    }
-
-    fn position_of(&self, code: &DiagnosticCode) -> Option<usize> {
+    pub(super) fn setting_of(&self, code: &DiagnosticCode) -> RuleSetting {
         self.settings
             .iter()
-            .position(|(default_code, _)| default_code == code)
+            .find(|(default_code, _)| default_code == code)
+            .map(|(_, setting)| *setting)
+            .expect("the table states every lint")
     }
 
     fn entry_of(
@@ -197,30 +185,53 @@ impl LintDefaults {
 
 #[derive(Default)]
 struct LintDefaultsReading {
-    defaults: LintDefaults,
+    settings: Vec<(DiagnosticCode, RuleSetting)>,
     first_sites: Vec<Span>,
 }
 
 impl LintDefaultsReading {
     fn add(&mut self, note: &Form, words: &LevelWords) -> Result<(), LintDefaultProblem> {
         let (code, setting) = LintDefaults::entry_of(note, words)?;
-        if let Some(position) = self.defaults.position_of(&code) {
+        if let Some(position) = self.position_of(&code) {
             return Err(LintDefaults::repeated(
                 note,
                 &code,
                 self.first_sites[position],
             ));
         }
-        self.defaults.settings.push((code, setting));
+        self.settings.push((code, setting));
         self.first_sites.push(LintDefaults::site_of(note));
         Ok(())
+    }
+
+    fn stating_every_lint(self) -> Result<LintDefaults, LintDefaultProblem> {
+        match self.first_unstated() {
+            Some(lint) => Err(LintDefaultProblem::Unstated(lint)),
+            None => Ok(LintDefaults {
+                settings: self.settings,
+            }),
+        }
+    }
+
+    fn first_unstated(&self) -> Option<Rc<str>> {
+        CodeStage::LINTS.names().into_iter().find(|lint| {
+            CodeStage::LINTS
+                .code_named(lint)
+                .is_some_and(|code| self.position_of(&code).is_none())
+        })
+    }
+
+    fn position_of(&self, code: &DiagnosticCode) -> Option<usize> {
+        self.settings
+            .iter()
+            .position(|(stated_code, _)| stated_code == code)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{LintDefaultProblem, LintDefaults};
-    use crate::diagnostic::{CodeStage, DiagnosticCode};
+    use super::{LintDefaultEntries, LintDefaultProblem, LintDefaults};
+    use crate::diagnostic::DiagnosticCode;
     use crate::project::level_words::LevelWords;
     use crate::project::{LintLevel, LintThreshold, WrittenEntries};
     use crate::reader::{Form, Reader};
@@ -249,6 +260,10 @@ mod tests {
             }
         }
 
+        fn completed(entries: &str) -> Self {
+            Self::read(&LintDefaultEntries::completed(entries, "note"))
+        }
+
         fn words() -> LevelWords {
             LevelWords::new(
                 LintLevel::ALL
@@ -260,7 +275,7 @@ mod tests {
         }
 
         fn defaults(self) -> LintDefaults {
-            self.read.expect("every note names a lint and a level")
+            self.read.expect("the notes state every lint")
         }
 
         fn refusal(&self) -> (&str, String) {
@@ -308,24 +323,21 @@ mod tests {
     #[test]
     fn each_note_gives_its_lint_a_default_level() {
         let defaults =
-            DefaultsFixture::read("(needless-type hush) (unused-binding stop)").defaults();
+            DefaultsFixture::completed("(needless-type hush) (unused-binding stop)").defaults();
         assert_eq!(
             defaults.setting_of(&DiagnosticCode::NEEDLESS_TYPE),
-            Some(LintLevel::Allow.into())
+            LintLevel::Allow.into()
         );
         assert_eq!(
             defaults.setting_of(&DiagnosticCode::UNUSED_BINDING),
-            Some(LintLevel::Deny.into())
+            LintLevel::Deny.into()
         );
-        assert_eq!(defaults.setting_of(&DiagnosticCode::UNUSED_IMPORT), None);
     }
 
     #[test]
     fn a_note_gives_its_lint_a_default_threshold() {
-        let defaults = DefaultsFixture::read("(needless-type hush 15)").defaults();
-        let setting = defaults
-            .setting_of(&DiagnosticCode::NEEDLESS_TYPE)
-            .expect("the note gives a default");
+        let defaults = DefaultsFixture::completed("(needless-type hush 15)").defaults();
+        let setting = defaults.setting_of(&DiagnosticCode::NEEDLESS_TYPE);
         assert_eq!(setting.level, LintLevel::Allow);
         assert_eq!(setting.threshold.map(LintThreshold::count), Some(15));
     }
@@ -343,12 +355,8 @@ mod tests {
 
     #[test]
     fn a_lint_without_a_default_is_refused_by_its_name() {
-        let defaults = DefaultsFixture::read("(unused-binding stop)").defaults();
-        let problem = defaults
-            .stating_every_lint()
-            .expect_err("most lints have no default");
         assert_eq!(
-            problem.message(&DefaultsFixture::read("")),
+            DefaultsFixture::read("(unused-binding stop)").message(),
             "no entry gives `unmatched-link` a default level"
         );
     }
@@ -356,13 +364,8 @@ mod tests {
     #[test]
     fn a_default_for_every_lint_is_accepted_at_any_level() {
         for level in ["hush", "note", "stop"] {
-            let entries: Vec<String> = CodeStage::LINTS
-                .names()
-                .iter()
-                .map(|lint| format!("({lint} {level})"))
-                .collect();
-            let defaults = DefaultsFixture::read(&entries.join(" ")).defaults();
-            assert!(defaults.stating_every_lint().is_ok(), "{level}");
+            let entries = LintDefaultEntries::completed("", level);
+            assert!(DefaultsFixture::read(&entries).read.is_ok(), "{level}");
         }
     }
 

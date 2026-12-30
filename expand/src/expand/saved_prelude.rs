@@ -67,7 +67,7 @@ impl SavedPrelude {
         runtime: &dyn MacroRuntime,
     ) -> ProjectVocabulary {
         ProjectFileModule::expanded(runtime)
-            .vocabulary()
+            .names()
             .with_lint_defaults(&lint.notes(LintDefaults::NOTE))
             .unwrap_or_else(|problem| panic!("{}", problem.message(lint)))
     }
@@ -98,7 +98,6 @@ impl SavedPrelude {
 #[cfg(test)]
 mod tests {
     use super::SavedPrelude;
-    use super::project_file_module::ProjectFileModule;
     use crate::diagnostic::DiagnosticCode;
     use crate::expand::FixtureRuntime;
     use crate::project::{DependencySection, LintLevel, Section};
@@ -142,7 +141,9 @@ mod tests {
 
     #[test]
     fn the_prelude_names_its_project_head_and_each_section() {
-        let vocabulary = ProjectFileModule::expanded(&FixtureRuntime).vocabulary();
+        let saved = SavedPrelude::build(&FixtureRuntime).leak();
+        let vocabulary =
+            SavedPrelude::project_vocabulary(saved).expect("the saved vocabulary loads");
         assert_eq!(vocabulary.head(), "defproject");
         let sections = [
             Section::Dependency(DependencySection::Libraries),

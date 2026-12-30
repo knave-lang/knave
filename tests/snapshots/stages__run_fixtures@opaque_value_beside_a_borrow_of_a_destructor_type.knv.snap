@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_beside_a_borrow_of_a_destructor_type.knv
+---
+4
+drop abc
+3

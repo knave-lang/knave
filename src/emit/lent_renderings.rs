@@ -4,7 +4,7 @@ use super::called_templates::CalledTemplates;
 use super::declared_parameters::DeclaredParameters;
 use super::plan::EmitPlan;
 use super::standalone_text::StandaloneText;
-use super::template::judged_templates::JudgedTemplates;
+use super::template::JudgedTemplates;
 use crate::core::{ReferenceKind, RustTemplate, TypeExpr, TypeExprKind};
 use crate::types::{
     Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedProgram,

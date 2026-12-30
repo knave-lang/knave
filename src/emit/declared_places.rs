@@ -1,10 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::coerced_parameters::CoercedParameters;
 use super::let_binder::LetBinder;
 use super::place::Place;
-use super::plan::EmitPlan;
+use super::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
 use super::type_context::TypeContext;
 use super::written_types::WrittenTypes;
 use crate::core::{BindingId, FieldLabel};

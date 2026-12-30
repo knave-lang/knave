@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_takes_a_function_by_name_beside_a_read_of_its_receiver.knv
+---
+5
+7

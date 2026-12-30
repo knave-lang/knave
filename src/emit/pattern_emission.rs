@@ -1,6 +1,6 @@
 use super::fragment::{Code, Fragment};
-use super::let_statement::LetStatement;
 use super::prologue::Prologue;
+use super::template::LetStatement;
 
 pub(super) struct PatternEmission {
     pub code: Code,

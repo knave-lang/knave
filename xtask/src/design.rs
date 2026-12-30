@@ -1,4 +1,5 @@
 mod defining_modules;
+mod folder_files;
 mod module_address;
 mod module_graph;
 mod module_names;
@@ -10,6 +11,7 @@ mod use_paths;
 
 use std::path::Path;
 
+use folder_files::FolderFiles;
 use module_address::Stage;
 use module_graph::ModuleGraph;
 use session_names::SessionNames;
@@ -35,6 +37,7 @@ impl DesignRules {
     const MAXIMUM_CYCLE_LINKS_PER_MODULE: usize = 0;
     const MAXIMUM_LATER_STAGE_DEPENDENCIES_PER_MODULE: usize = 0;
     const MAXIMUM_SESSION_NAMES_PER_FILE: usize = 0;
+    const MAXIMUM_RUST_FILES_PER_FOLDER: usize = 15;
     const STAGE_ORDER: [Stage; 9] = [
         Stage::new("expand/src", "reader"),
         Stage::new("expand/src", "expand"),
@@ -127,6 +130,13 @@ impl DesignRules {
         ),
         advice: "Take the context as a type parameter bounded by the capabilities that the code needs.",
     };
+    const FOLDER_FILES: Limit = Limit {
+        name: "rust_files_per_folder",
+        maximum: Self::MAXIMUM_RUST_FILES_PER_FOLDER,
+        subjects: "folders",
+        unit: Unit::new("Rust file directly inside", "Rust files directly inside"),
+        advice: "Put the new file in a subfolder that fits its topic.",
+    };
 
     fn measured(sources: &[ParsedSource]) -> [Measurement; 10] {
         let [methods, non_private_methods, fields, inherent_impl_files] =
@@ -182,6 +192,128 @@ impl DesignRules {
 impl Census for DesignRules {
     fn measure(&self, root: &Path) -> Result<Vec<Measurement>, TaskFailure> {
         let sources = ProductionSources::new(root).parsed()?;
-        Ok(Self::measured(&sources).into())
+        let mut measurements = Vec::from(Self::measured(&sources));
+        measurements.push(Measurement {
+            limit: Self::FOLDER_FILES,
+            counts: FolderFiles::count(root)?,
+        });
+        Ok(measurements)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ops::Range;
+
+    use super::DesignRules;
+    use crate::ratchet_gate::RatchetGateFixture;
+    use crate::temporary_repository::TemporaryRepository;
+
+    struct FolderBranch {
+        repository: TemporaryRepository,
+    }
+
+    impl FolderBranch {
+        fn forked_with(name: &str, file_count: usize) -> Self {
+            let repository = TemporaryRepository::with_package(name);
+            repository.write(".gitignore", "/target\n");
+            let branch = Self { repository };
+            branch.add_files(0..file_count);
+            branch.repository.commit_all();
+            branch
+        }
+
+        fn add_files(&self, numbers: Range<usize>) {
+            for number in numbers {
+                self.repository.write(&Self::file(number), "");
+            }
+        }
+
+        fn remove_file(&self, number: usize) {
+            self.repository.remove(&Self::file(number));
+        }
+
+        fn file(number: usize) -> String {
+            format!("tests/support/file_{number}.rs")
+        }
+
+        fn refusals(&self) -> String {
+            RatchetGateFixture::refusals(self.repository.root(), &DesignRules)
+        }
+    }
+
+    #[test]
+    fn a_folder_may_grow_to_15_rust_files() {
+        let branch = FolderBranch::forked_with("folder-to-limit", 14);
+        branch.add_files(14..15);
+        assert_eq!(branch.refusals(), "");
+    }
+
+    #[test]
+    fn a_folder_may_not_pass_15_rust_files() {
+        let branch = FolderBranch::forked_with("folder-past-limit", 15);
+        branch.add_files(15..16);
+        assert_eq!(
+            branch.refusals(),
+            "  tests/support has 16 Rust files directly inside, over the limit of 15, and 15 at the base. Put the new file in a subfolder that fits its topic. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: rust_files_per_folder tests/support\n"
+        );
+    }
+
+    #[test]
+    fn a_new_folder_may_hold_15_rust_files() {
+        let branch = FolderBranch::forked_with("folder-new-at-limit", 0);
+        branch.add_files(0..15);
+        assert_eq!(branch.refusals(), "");
+    }
+
+    #[test]
+    fn a_new_folder_may_not_hold_16_rust_files() {
+        let branch = FolderBranch::forked_with("folder-new-past-limit", 0);
+        branch.add_files(0..16);
+        assert!(branch.refusals().contains("and none at the base"));
+    }
+
+    #[test]
+    fn a_folder_that_held_only_a_subfolder_is_refused_with_none_at_the_base() {
+        let branch = FolderBranch::forked_with("folder-only-subfolder", 0);
+        branch.repository.write("tests/support/shapes/area.rs", "");
+        branch.repository.commit_all();
+        branch.add_files(0..16);
+        assert!(branch.refusals().contains(
+            "tests/support has 16 Rust files directly inside, over the limit of 15, and none at the base."
+        ));
+    }
+
+    #[test]
+    fn a_folder_over_the_limit_may_not_gain_a_file() {
+        let branch = FolderBranch::forked_with("folder-over-gains", 17);
+        branch.add_files(17..18);
+        assert!(branch.refusals().contains("and 17 at the base"));
+    }
+
+    #[test]
+    fn a_folder_over_the_limit_may_keep_its_number() {
+        let branch = FolderBranch::forked_with("folder-over-keeps", 17);
+        branch.remove_file(0);
+        branch.add_files(17..18);
+        assert_eq!(branch.refusals(), "");
+    }
+
+    #[test]
+    fn a_folder_over_the_limit_may_lower_its_number() {
+        let branch = FolderBranch::forked_with("folder-over-lowers", 17);
+        branch.remove_file(0);
+        assert_eq!(branch.refusals(), "");
+    }
+
+    #[test]
+    fn subfolders_and_files_of_other_kinds_leave_a_full_folder_within_the_limit() {
+        let branch = FolderBranch::forked_with("folder-other-files", 15);
+        for file in ["notes.md", "first/a.rs", "second/b.rs"] {
+            branch
+                .repository
+                .write(&format!("tests/support/{file}"), "");
+        }
+        assert_eq!(branch.refusals(), "");
     }
 }

@@ -1,10 +1,10 @@
 use super::argument_list::ArgumentList;
-use super::argument_role::ArgumentRole;
 use super::atomic_code::AtomicCode;
 use super::declared_parameters::DeclaredParameters;
 use super::fragment::{Code, Precedence};
 use super::indexed_element::IndexedElement;
 use super::prefixed_code::PrefixedCode;
+use super::template::ArgumentRole;
 use super::trait_method::TraitMethod;
 use super::trait_paths::TraitPaths;
 use super::trait_receiver::{ReceiverSpelling, TraitReceiver};

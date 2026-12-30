@@ -1,11 +1,11 @@
 use super::call_flow::CallFlow;
-use super::generic_flows::GenericFlows;
 use super::method_ties::MethodTies;
 use super::returned_arguments::ReturnedArguments;
 use super::returned_callback::ReturnedCallback;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::regions::UserRust;
 use crate::ownership::result_ties::ResultTies;
+use crate::ownership::returned::flows::GenericFlows;
 use crate::types::{
     DefinitionTable, LifetimeTies, PassedCall, TemplateTies, Type, TypedArgument, TypedExpr,
     TypedProgram,

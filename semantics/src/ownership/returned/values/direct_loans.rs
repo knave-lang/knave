@@ -1,6 +1,6 @@
-use super::borrow_path::BorrowPath;
 use super::computed_values::ComputedValues;
 use super::running_definitions::RunningDefinitions;
+use crate::ownership::returned::flows::BorrowPath;
 use crate::types::{DefinitionTable, TypedExpr, TypedProgram};
 
 pub struct DirectLoans<'p> {

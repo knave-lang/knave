@@ -1,8 +1,8 @@
 use super::argument_parts::ArgumentParts;
-use super::generic_flow::GenericFlow;
 use super::returned_argument::ReturnedArgument;
 use super::returned_arguments::ReturnedArguments;
 use super::returned_callback::ReturnedCallback;
+use crate::ownership::returned::flows::GenericFlow;
 use crate::types::{PositionTie, TemplateTies, Type, TypedArgument, TypedExpr};
 
 pub struct CallFlow<'p> {

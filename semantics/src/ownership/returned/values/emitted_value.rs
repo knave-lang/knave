@@ -1,5 +1,5 @@
-use super::generic_flows::GenericFlows;
 use crate::core::PrimitiveType;
+use crate::ownership::returned::flows::GenericFlows;
 use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind};
 
 pub struct EmittedValue<'p> {

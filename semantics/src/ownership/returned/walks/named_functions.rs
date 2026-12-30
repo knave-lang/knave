@@ -1,5 +1,5 @@
-use super::returned_calls::ReturnedCalls;
-use super::returned_values::ReturnedValues;
+use crate::ownership::returned::calls::ReturnedCalls;
+use crate::ownership::returned::values::ReturnedValues;
 use crate::types::{Type, TypedExpr};
 
 pub struct NamedFunctions<'w, 'p> {

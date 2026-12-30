@@ -1,12 +1,9 @@
 use rustc_hash::FxHashSet;
 
-use super::direct_loans::DirectLoans;
-use super::direct_walk::DirectWalk;
+use super::calls::ReturnedCalls;
 use super::nested_lambdas::NestedLambdas;
-use super::returned_calls::ReturnedCalls;
-use super::returned_values::ReturnedValues;
-use super::returned_walk::ReturnedWalk;
-use super::returning_function::ReturningFunction;
+use super::values::{DirectLoans, ReturnedValues};
+use super::walks::{DirectWalk, ReturnedWalk, ReturningFunction};
 use crate::diagnostic::Diagnostics;
 use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::parameter_owner::ParameterOwner;

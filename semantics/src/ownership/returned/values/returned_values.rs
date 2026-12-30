@@ -1,7 +1,6 @@
-use super::borrow_path::BorrowPath;
 use super::computed_results::ComputedResults;
 use super::emitted_value::EmittedValue;
-use super::generic_flows::GenericFlows;
+use crate::ownership::returned::flows::{BorrowPath, GenericFlows};
 use crate::types::{DefinitionTable, Pipelines, Type, TypedExpr, TypedProgram};
 
 pub struct ReturnedValues<'p> {

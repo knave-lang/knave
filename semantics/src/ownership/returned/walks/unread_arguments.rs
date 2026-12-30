@@ -1,7 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::returned_argument::ReturnedArgument;
 use crate::core::BindingId;
+use crate::ownership::returned::calls::ReturnedArgument;
 use crate::types::TypedLambda;
 
 #[derive(Default)]

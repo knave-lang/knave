@@ -1,10 +1,10 @@
 use rustc_hash::FxHashSet;
 
 use super::bound_values::BoundValues;
-use super::direct_loans::DirectLoans;
-use super::returned_calls::ReturnedCalls;
 use super::returning_function::ReturningFunction;
 use crate::core::BindingId;
+use crate::ownership::returned::calls::ReturnedCalls;
+use crate::ownership::returned::values::DirectLoans;
 use crate::types::{
     Borrow, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
 };

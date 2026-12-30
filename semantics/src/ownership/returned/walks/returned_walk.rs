@@ -1,16 +1,14 @@
 use rustc_hash::FxHashSet;
 
 use super::bound_values::BoundValues;
-use super::emitted_value::EmittedValue;
 use super::named_functions::NamedFunctions;
-use super::returned_argument::ReturnedArgument;
-use super::returned_arguments::ReturnedArguments;
-use super::returned_callback::ReturnedCallback;
-use super::returned_calls::ReturnedCalls;
-use super::returned_values::ReturnedValues;
 use super::returning_function::ReturningFunction;
 use super::unread_arguments::UnreadArguments;
 use crate::core::BindingId;
+use crate::ownership::returned::calls::{
+    ReturnedArgument, ReturnedArguments, ReturnedCallback, ReturnedCalls,
+};
+use crate::ownership::returned::values::{EmittedValue, ReturnedValues};
 use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr};
 
 pub struct ReturnedWalk<'w, 'p> {

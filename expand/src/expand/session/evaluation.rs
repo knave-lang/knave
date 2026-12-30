@@ -115,7 +115,7 @@ impl<'s> EvaluationSession<'s> {
     fn give_kept_names(&mut self) {
         let expander = &mut self.session.expander;
         for kept in expander.records.forms.take() {
-            let given = KeptNames::new(&expander.tables.bindings).given_by(&kept);
+            let given = KeptNames::new(&expander.tables).given_by(&kept);
             expander.spending(given.writer, |expander| {
                 expander.records.reach.define(given.names);
             });

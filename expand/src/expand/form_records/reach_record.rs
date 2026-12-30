@@ -1,5 +1,7 @@
+mod attached_links;
 mod budget_link;
 mod case_record;
+mod definers;
 mod failure_record;
 mod field_record;
 mod given_names;
@@ -20,8 +22,10 @@ use crate::expand::budget_arena::BudgetId;
 use crate::reader::Form;
 use crate::scope::{BindingTable, LoggedUse, RecordedUses, UseLog};
 use crate::source::{SourceId, Span};
+use attached_links::AttachedLinks;
 use budget_link::BudgetLink;
-pub(in crate::expand) use given_names::{GivenFields, GivenNames};
+use definers::Definers;
+pub(in crate::expand) use given_names::{ClaimedNames, GivenFields, GivenNames};
 use import_record::ImportRecord;
 pub(in crate::expand) use import_record::{Imported, ImportedName};
 use name_record::NameRecord;
@@ -36,7 +40,7 @@ pub(in crate::expand) struct ReachRecord {
     watched: Vec<SourceId>,
     current: BudgetId,
     writers: Writers,
-    definers: FxHashMap<BindingId, Vec<BudgetId>>,
+    definers: Definers,
     names: NameRecord,
     named: FxHashMap<BudgetId, FxHashSet<LoggedUse>>,
     imports: ImportRecord,
@@ -100,7 +104,9 @@ impl ReachRecord {
         }
         match defined {
             Defined::Import(_) if !self.writers.is_watched_form(self.current) => {}
-            Defined::Global(binding) | Defined::Import(binding) => self.add_definer(binding),
+            Defined::Global(binding) | Defined::Import(binding) => {
+                self.definers.add(binding, self.current);
+            }
             Defined::FieldsOf(form) => self.names.declare_fields(form, self.current),
             Defined::NamesOf(names) => self.names.give(names, self.current),
         }
@@ -137,7 +143,12 @@ impl ReachRecord {
         self.link_names(&mut reach, evaluation);
         self.link_written_names(&mut reach, evaluation);
         self.link_imports(&mut reach);
-        self.link_attached(&mut reach);
+        let links = AttachedLinks {
+            definers: &self.definers,
+            writers: &self.writers,
+        };
+        links.link_subjects(&self.attached, &mut reach);
+        links.link_guesses(self.names.failures(), outside, &mut reach);
         SurveyedReach {
             reach,
             uses: self.surveyed_uses(),
@@ -165,8 +176,8 @@ impl ReachRecord {
 
     fn definers_behind(&self, import: &ImportedName) -> impl Iterator<Item = BudgetId> {
         let module = ReachNode::Library(import.module);
-        let bound = self.definers.get(&import.binding).into_iter().flatten();
-        let definers = bound.copied().chain(self.names.givers_of(&import.name));
+        let bound = self.definers.of(import.binding);
+        let definers = bound.chain(self.names.failures().givers_of(&import.name));
         definers.filter(move |definer| self.writers.node(*definer) == Some(module))
     }
 
@@ -177,14 +188,10 @@ impl ReachRecord {
             }
             Written::Form(module, form) => Some(Writer::Library(module, form)),
             Written::Macro(binding) => {
-                let definer = self.definers.get(&binding)?.first()?;
-                self.writers.of(*definer)
+                let definer = self.definers.of(binding).next()?;
+                self.writers.of(definer)
             }
         }
-    }
-
-    fn add_definer(&mut self, binding: BindingId) {
-        self.definers.entry(binding).or_default().push(self.current);
     }
 
     fn attribute_uses(&mut self) {
@@ -231,19 +238,6 @@ impl ReachRecord {
         }
     }
 
-    fn link_attached(&self, reach: &mut DefinitionReach) {
-        for (subject, budget) in &self.attached {
-            let Some(ReachNode::Form(attached)) = self.writers.node(*budget) else {
-                continue;
-            };
-            for definer in self.definers_of(*subject) {
-                if let ReachNode::Form(definer) = definer {
-                    reach.attach(attached, definer);
-                }
-            }
-        }
-    }
-
     fn user(&self, budget: BudgetId, evaluation: BudgetId) -> Option<ReachNode> {
         if budget == evaluation {
             return Some(ReachNode::Evaluation);
@@ -254,7 +248,7 @@ impl ReachRecord {
     }
 
     fn definers_of(&self, binding: BindingId) -> impl Iterator<Item = ReachNode> {
-        let definers = self.definers.get(&binding).into_iter().flatten();
-        definers.filter_map(|budget| self.writers.node(*budget))
+        let definers = self.definers.of(binding);
+        definers.filter_map(|budget| self.writers.node(budget))
     }
 }

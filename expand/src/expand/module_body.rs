@@ -146,9 +146,7 @@ impl Expander<'_> {
     ) -> Result<(), Diagnostic> {
         self.records.reach.begin(Written::Form(module, form.span()));
         let outer = (self.records.inputs).enter(form.span(), &self.tables.module_notes);
-        let registered = self.keeping_failed_call(form, |expander, form| {
-            expander.register_written_form(module, form, context, pending)
-        });
+        let registered = self.register_written_form(module, form, context, pending);
         self.records.inputs.leave(outer, &self.tables.module_notes);
         registered
     }
@@ -162,8 +160,10 @@ impl Expander<'_> {
     ) -> Result<(), Diagnostic> {
         let written_span = form.span();
         let mut spliced = SplicedForms::default();
-        let written = SplicedForm::written(form);
-        pending.extend(self.register_top_level(module, written, context, &mut spliced)?);
+        let item = self.keeping_failed_call(SplicedForm::written(form), |expander, form| {
+            expander.register_top_level(module, form, context, &mut spliced)
+        });
+        pending.extend(item?);
         self.register_spliced_forms(module, spliced, context, pending);
         self.report_misplaced_expressions(written_span);
         Ok(())
@@ -207,7 +207,9 @@ impl Expander<'_> {
         if spliced_form.nests_deeper_than(Form::NESTING_LIMIT) {
             return Err(self.nests_too_deep(spliced_form.form().span()));
         }
-        self.register_top_level(module, spliced_form, context, queue)
+        self.keeping_failed_call(spliced_form, |expander, spliced_form| {
+            expander.register_top_level(module, spliced_form, context, queue)
+        })
     }
 
     fn register_top_level(

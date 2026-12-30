@@ -2,6 +2,7 @@ mod attached_forms;
 mod errors_after_a_use;
 mod evaluated_errors;
 mod evaluation;
+mod failed_calls;
 mod failed_names;
 mod failed_uses;
 mod field_readers;

@@ -65,10 +65,8 @@ impl KeptForms {
         }
     }
 
-    pub(in crate::expand) fn keep_if_first(&mut self, attempt: Option<KeptForm>) {
-        let mut kept = self.kept.iter().flatten();
-        let first = attempt.filter(|attempt| !kept.any(|kept| kept.writer == attempt.writer));
-        self.keep(first);
+    pub(in crate::expand) fn count(&self) -> usize {
+        self.kept.as_ref().map_or(0, Vec::len)
     }
 
     pub(in crate::expand) fn take(&mut self) -> Vec<KeptForm> {

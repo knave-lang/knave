@@ -1,12 +1,19 @@
 use std::rc::Rc;
 
+use rustc_hash::FxHashSet;
+
 use super::{DeclaredByMacro, Definer, KeptForm};
-use crate::core::{BindingArena, Declaration, DefinitionForm, QualifiedName};
+use crate::core::{Declaration, DefinitionForm, Keyword, QualifiedName};
+use crate::expand::ExpansionTables;
 use crate::expand::budget_arena::BudgetId;
-use crate::expand::form_records::reach_record::{Defined, GivenFields, GivenNames, WrittenNames};
+use crate::expand::form_records::reach_record::{
+    ClaimedNames, Defined, GivenFields, GivenNames, WrittenNames,
+};
+use crate::expand::form_records::written_symbols::WrittenSymbols;
+use crate::reader::{Form, Symbol};
 
 pub(in crate::expand) struct KeptNames<'t> {
-    bindings: &'t BindingArena,
+    tables: &'t ExpansionTables,
 }
 
 pub(in crate::expand) struct Given {
@@ -15,13 +22,13 @@ pub(in crate::expand) struct Given {
 }
 
 impl<'t> KeptNames<'t> {
-    pub(in crate::expand) fn new(bindings: &'t BindingArena) -> Self {
-        Self { bindings }
+    pub(in crate::expand) fn new(tables: &'t ExpansionTables) -> Self {
+        Self { tables }
     }
 
     pub(in crate::expand) fn given_by(&self, kept: &KeptForm) -> Given {
         let names = GivenNames {
-            written: Self::written(kept),
+            claimed: self.claimed(kept),
             fields: Self::fields(kept),
             cases: self.cases(kept),
         };
@@ -31,12 +38,41 @@ impl<'t> KeptNames<'t> {
         }
     }
 
-    fn written(kept: &KeptForm) -> WrittenNames {
+    fn claimed(&self, kept: &KeptForm) -> ClaimedNames {
         match &kept.definer {
-            Definer::Macro(_, declared) if !declared.is_empty() => WrittenNames::default(),
-            Definer::Kernel(DefinitionForm::Def) => WrittenNames::first_of(&kept.form),
-            _ => WrittenNames::of(&kept.form),
+            Definer::Macro(_, declared) if !declared.is_empty() => {
+                ClaimedNames::Known(WrittenNames::default())
+            }
+            Definer::Kernel(DefinitionForm::Def) => {
+                ClaimedNames::Known(WrittenNames::first_of(&kept.form))
+            }
+            Definer::Kernel(_) => ClaimedNames::Known(WrittenNames::of(&kept.form)),
+            Definer::Macro(..) | Definer::FailedMacro => {
+                ClaimedNames::Guessed(self.guessed(&kept.form))
+            }
         }
+    }
+
+    fn guessed(&self, call: &Form) -> Vec<Rc<str>> {
+        let parts = call.as_list().and_then(<[Form]>::split_first);
+        let arguments = parts.map_or(&[][..], |(_, arguments)| arguments);
+        let written = WrittenSymbols::anywhere_in(arguments);
+        let written = written.into_iter().map(Symbol::name);
+        let written: FxHashSet<&str> = written
+            .map(|name| Keyword::field_name(name).unwrap_or(name))
+            .collect();
+        let methods = self.methods_of_traits_in(&written);
+        written.into_iter().map(Rc::from).chain(methods).collect()
+    }
+
+    fn methods_of_traits_in(&self, written: &FxHashSet<&str>) -> Vec<Rc<str>> {
+        let bindings = &self.tables.bindings;
+        let traits = self.tables.trait_methods.iter();
+        let named = traits.filter(|(owner, _)| written.contains(bindings.get(**owner).name()));
+        let methods = named.flat_map(|(_, of)| &of.methods);
+        methods
+            .map(|(method, _)| bindings.get(*method).name().into())
+            .collect()
     }
 
     fn fields(kept: &KeptForm) -> GivenFields {
@@ -60,7 +96,7 @@ impl<'t> KeptNames<'t> {
                 WrittenNames::after_the_name_in(&kept.form).into_plain()
             }
             Definer::Macro(definer, declared) if declared.is_empty() => {
-                if self.bindings.is_saved(*definer) {
+                if self.tables.bindings.is_saved(*definer) {
                     return Vec::new();
                 }
                 WrittenNames::of(&kept.form).into_plain()

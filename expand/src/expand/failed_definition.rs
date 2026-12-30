@@ -1,7 +1,8 @@
 use super::Expander;
 use super::context::DefinitionContext;
-use super::form_records::kept_forms::{DeclaredByMacro, Definer, KeptForm};
+use super::form_records::kept_forms::{DeclaredByMacro, Definer};
 use super::rest_of_body::RestOfBody;
+use super::spliced_forms::SplicedForm;
 use crate::core::{
     Binder, BindingId, BindingKind, BodyItem, Declaration, DefinitionForm, Expr, ExprKind, Leaf,
     ModuleId, Namespace,
@@ -78,31 +79,34 @@ impl Expander<'_> {
         registered
     }
 
-    pub(super) fn keeping_failed_call(
+    pub(super) fn keeping_failed_call<T>(
         &mut self,
-        form: Form,
-        register: impl FnOnce(&mut Self, Form) -> Result<(), Diagnostic>,
-    ) -> Result<(), Diagnostic> {
+        form: SplicedForm,
+        register: impl FnOnce(&mut Self, SplicedForm) -> Result<T, Diagnostic>,
+    ) -> Result<T, Diagnostic> {
         let writer = self.form_budgets.spending();
-        let attempt = self
-            .records
-            .forms
-            .attempt(writer, Definer::FailedMacro, &form);
+        let forms = &self.records.forms;
+        let attempt = forms.attempt(writer, Definer::FailedMacro, form.form());
+        let kept_before = forms.count();
         let registered = register(self, form);
-        if registered.is_err() {
-            let of_the_prelude = |call: &KeptForm| self.is_headed_by_the_prelude(&call.form);
-            let call = attempt.filter(|call| !of_the_prelude(call));
-            self.records.forms.keep_if_first(call);
+        if registered.is_err() && self.records.forms.count() == kept_before {
+            let call = attempt.filter(|call| self.may_define(&call.form));
+            self.records.forms.keep(call);
         }
         registered
     }
 
-    fn is_headed_by_the_prelude(&self, form: &Form) -> bool {
+    fn may_define(&self, form: &Form) -> bool {
         let head = form.as_list().and_then(<[Form]>::first);
         let binding = head
             .and_then(Form::as_symbol)
             .and_then(|head| self.bindings().lookup(head, Namespace::Value).bound());
-        binding.is_some_and(|binding| self.tables.bindings.is_saved(binding))
+        binding.is_none_or(|binding| self.is_macro_outside_the_prelude(binding))
+    }
+
+    fn is_macro_outside_the_prelude(&self, binding: BindingId) -> bool {
+        let is_macro = matches!(self.kind(binding), BindingKind::Macro(_));
+        is_macro && !self.tables.bindings.is_saved(binding)
     }
 
     pub(super) fn failed_macro_use(&self, form: &Form) -> Option<Expr> {

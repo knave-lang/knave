@@ -48,7 +48,8 @@ A `use` in a library that the module loads counts too. `eval` then checks no eva
 1. `eval` checks the module without the evaluated forms, as `check` does. A module that checks takes this one round. `eval` prints no [lint](lints.md) and stops for none, at any level. A type that only the evaluated forms would fix is an error too.
 2. `eval` locates each error at a top-level form of the module, by the prompt's rule of [locating an error](prompt.md). An error inside the evaluated forms, or at no top-level form, is the evaluated forms' own error.
 3. A form reaches each top-level form that defines a name it uses, directly or through other top-level forms. It also reaches these forms:
-   - each form that fails and would define or import a name that it uses, whether the name is a value, a macro, a type or a case. The prelude or a sound `use` MAY give the same name: `(inc 1)` reaches a failed `(defn inc)`. A macro call that fails counts for each name that it writes and could define, the head of each list in the call included: `(defnn f (x) (+ x 1))` stops the forms that use `+`
+   - each form that fails and would define or import a name that it uses, whether the name is a value, a macro, a type or a case. The prelude or a sound `use` MAY give the same name: `(inc 1)` reaches a failed `(defn inc)`
+   - each macro call that fails before `eval` can tell what it defines, if the call writes a name that the form uses. The next list says which names a call writes
    - each `impl`, `derive`, `type`, `text-view` and `document` of a trait, a type or a name that it uses and that the module defines or imports. Such a form belongs to every name that its text lets `eval` find, even when the form is malformed: `(type f)` belongs to `f`. An `impl` whose trait `eval` does not find belongs to the traits of the methods that it writes
    - as a `document`, the definition of the term that it documents
    - the struct that declares a field it reads or sets, unless several forms declare a field of that name. A `defstruct` declares each field it writes, even when it fails, and counts once
@@ -57,6 +58,14 @@ A `use` in a library that the module loads counts too. `eval` then checks no eva
    - through a `use`, the module that the `use` loads, and every module that one loads
 4. If the evaluated forms have an error of their own or reach a form that has an error, `eval` reports those errors as `check` prints them, runs nothing and exits 1.
 5. Otherwise `eval` sets aside each form that has an error and each form that reaches one, and starts again from step 1 with the rest. Once the rest checks, `eval` checks it together with the evaluated forms and runs them. A removal can break another definition: `(def nothing none)` is `L0407` once the only use that fixes its type is set aside.
+
+**A failed macro call writes each name after its head, at any depth,** whether the module, a `use` or the prelude gives the name:
+
+- `(tpye f (fn (float) float))` stops the forms that use `f`.
+- `(defnn f (x) (+ x 1))` also stops the forms that use `+`.
+- A call that writes a trait also writes the methods of the trait. A keyword such as `:x` counts as `x`.
+- A call that writes a type of the module also stops the forms that use only its constructor or its fields.
+- `eval` knows that a malformed `(defn h x (g x))` defines `h`, so that form does not stop the forms that use `g`.
 
 **A `use` that `eval` sets aside changes nothing about how `eval` treats a later error,** which is an error that `eval` first finds in a later round.
 

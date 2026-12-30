@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_in_a_place_that_states_the_type.knv
+---
+80.5
+2
+1
+160
+240
+80.5
+80
+80-801.5silent
+81
+1.5
+80
+80
+80
+0
+80
+read
+80
+1.5
+80
+1.5
+80

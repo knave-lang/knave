@@ -1,6 +1,6 @@
-use super::argument_role::ArgumentRole;
 use super::declared_parameters::DeclaredParameters;
 use super::plan::EmitPlan;
+use super::template::ArgumentRole;
 use crate::types::{Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub(super) struct CoercedParameters<'a> {

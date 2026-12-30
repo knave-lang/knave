@@ -11,6 +11,7 @@ readonly QUEUED='[{"conclusion":"","status":"queued"}]'
 
 export REMOTE=$scratch/remote.git RUNS PULLS PULL_REQUESTS=$scratch/pulls.json
 export GITHUB_OUTPUT=$scratch/output GITHUB_STEP_SUMMARY=$scratch/summary
+export CRATES_IO_API=https://crates.io/api/v1/crates CRATES_IO_USER_AGENT=tester CRATES_IO_ANSWERS
 export GIT_CONFIG_GLOBAL=$scratch/gitconfig GIT_CONFIG_SYSTEM=/dev/null
 
 git config --global user.useConfigOnly true
@@ -51,8 +52,8 @@ start_repository() {
   local repository
   repository=$(mktemp -d "$scratch/repository.XXXX")
   rm -rf "$REMOTE" "$scratch/late" "$scratch/attempts"
-  RUNS=$repository.runs PULLS=$repository.pulls
-  mkdir -p "$RUNS/ci" "$RUNS/macos" "$PULLS"
+  RUNS=$repository.runs PULLS=$repository.pulls CRATES_IO_ANSWERS=$repository.answers
+  mkdir -p "$RUNS/ci" "$RUNS/macos" "$PULLS" "$CRATES_IO_ANSWERS"
   : > "$GITHUB_OUTPUT"
   TAG=v0.2.0
   export TAG
@@ -128,6 +129,14 @@ commit_passes() {
   runs_are macos "$1" "$PASSED"
 }
 
+crates_io_answers() {
+  echo "$2" > "$CRATES_IO_ANSWERS/$1"
+}
+
+require_known() {
+  CRATES=$* bash "$HERE/require-known-crates.sh"
+}
+
 choose() {
   NAMED_COMMIT=$1 LATEST=${2:-v0.1.0} PUBLISHED=${3:-v0.1.0} bash "$HERE/choose-commit.sh"
 }
@@ -174,7 +183,7 @@ expect_only_the_version_changed() {
 }
 
 version_change_from_to() {
-  printf -- '-version = "%s"\n+version = "%s"\n' "$1" "$2" "$1" "$2" "$1" "$2" "=$1" "=$2"
+  printf -- '-version = "%s"\n+version = "%s"\n' "$1" "$2" "$1" "$2" "$1" "$2" "$1" "$2" "=$1" "=$2" "=$1" "=$2"
 }
 
 expect_committer_of_the_bot() {

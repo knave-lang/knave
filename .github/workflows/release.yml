@@ -17,7 +17,7 @@ permissions:
 
 env:
   CACHIX_CACHE: rslisp
-  CRATES: knave-expand knave
+  CRATES: knave-expand knave-semantics knave
   RELEASE_NOTES: release-notes
   CRATES_IO_API: https://crates.io/api/v1/crates
   CRATES_IO_USER_AGENT: knave-release (https://github.com/knave-lang/knave)
@@ -41,20 +41,20 @@ jobs:
           persist-credentials: false
           ref: ${{ github.sha }}
           fetch-depth: 0
+      - name: Require that crates.io knows each crate
+        run: bash .github/release/require-known-crates.sh
       - name: Find the latest version on crates.io
         id: versions
         run: |
+          source .github/release/crates-io.sh
           latest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
           published_crate=${CRATES##* }
           published=
           for tag in $(git tag --list 'v*' --sort=-v:refname); do
-            status=$(curl --silent --show-error --retry 3 --output /dev/null --write-out '%{http_code}' \
-              --user-agent "$CRATES_IO_USER_AGENT" "$CRATES_IO_API/$published_crate/${tag#v}") ||
-              { echo "::error::could not reach crates.io for $published_crate ${tag#v}"; exit 1; }
+            status=$(crates_io_status "$published_crate/${tag#v}")
             case $status in
               200) published=$tag; break ;;
               404) echo "::notice::$tag never reached crates.io" ;;
-              *) echo "::error::crates.io answered $status for $published_crate ${tag#v}"; exit 1 ;;
             esac
           done
           if [ -z "$published" ]; then

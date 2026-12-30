@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_of_a_call_a_read_does_not_name.knv
+---
+-80
+80
+2
+true
+-80
+-80
+80
+-160
+80
+80
+-80
+-80

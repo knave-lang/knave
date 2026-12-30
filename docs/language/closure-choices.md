@@ -32,6 +32,8 @@ So with `(defn two () 2)`, the choice in `(let (p (fn (f) ((if flag f two)))) (p
 
 A pattern borrows a function out of a parameter that the compiler emits as a reference, and a borrowed function has another type than the function itself.
 
+When the matched value has a written reference type, `(deref g)` of a name that [a pattern binds to a payload or a field declared with a function type](match.md) is a `fn` pointer in such a choice.
+
 So with `(defn next () 2)`, the inner choice in `(defn pick (flag o) (match o ((some g) ((if flag g next))) (none 0)))` is `L0523`.
 
 If the result type of a named function is a function type, the function that a call of it returns has a type of its own, for each called function and for each set of type arguments that Rust gives the call.

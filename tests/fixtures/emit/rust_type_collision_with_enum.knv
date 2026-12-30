@@ -1,0 +1,13 @@
+(deftype (wrapped item) (rust "Wrapper<{0}>"))
+
+(def wrap-new
+  (rust "Wrapper::new({0})"
+    (where (a) (fn (a) (wrapped a)))))
+
+(defenum wrapper
+  (full int)
+  empty)
+
+(defn main ()
+  (let (wrapped (wrap-new (wrapper/full 1)))
+    (do)))

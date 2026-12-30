@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use knave::expand::PreludeState;
+use knave::run::MacroInterpreter;
 
 use super::{Fixture, FixtureReports, SharedOutcomes};
 
@@ -15,7 +16,7 @@ impl SavedPreludeAgreement {
     }
 
     pub fn assert_loaded_prelude_agrees(&self) {
-        let saved: &'static [u8] = PreludeState::build().save().leak();
+        let saved: &'static [u8] = PreludeState::build(&MacroInterpreter).save().leak();
         let outcomes = self.outcomes;
         let built =
             FixtureReports::compute(self.paths.clone(), move |path| outcomes.stage_report(path));

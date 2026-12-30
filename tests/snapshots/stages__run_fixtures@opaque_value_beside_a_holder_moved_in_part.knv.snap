@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_beside_a_holder_moved_in_part.knv
+---
+consume
+drop tagabc
+between
+drop tagabc
+3
+3
+3
+consume
+drop tagabc
+consume
+drop tagabc
+between
+3
+consume
+drop tagabc
+between
+drop tagabc
+3

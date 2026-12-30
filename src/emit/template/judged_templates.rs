@@ -2,9 +2,9 @@ use std::cell::OnceCell;
 use std::rc::Rc;
 
 use super::Template;
+use super::memo::Memo;
+use super::text::FormatArguments;
 use crate::core::ParsedTemplate;
-use crate::emit::format_arguments::FormatArguments;
-use crate::emit::memo::Memo;
 
 #[derive(Default)]
 pub struct JudgedTemplates {

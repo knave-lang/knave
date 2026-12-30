@@ -1,0 +1,126 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defstruct (caller a)
+  :call (fn (a) int))
+
+(defn double ((x int)) (* x 2))
+
+(defn act (kept) (kept 3))
+
+(defn act-again (kept) (kept 4))
+
+(defn change-then-act (kept)
+  (do (set! kept double) (kept 3)))
+
+(defn act-with-a-hole ((kept _))
+  (kept 3))
+
+(def renamed-act act)
+
+(type call-it (fn ((fn (int) int)) int))
+
+(defn call-it (action) (action 3))
+
+(defn act-twice (visit) (visit double 1))
+
+(defn call-inside (visit) (visit call-it))
+
+(defn call-result (make) ((make) 3))
+
+(defn through-an-alias ((chosen (ref step)))
+  (match chosen
+    ((run key) (let (f act) (f key)))
+    (idle 0)))
+
+(defn through-an-alias-of-a-signed-function ((chosen (ref step)))
+  (match chosen
+    ((run key) (let (f call-it) (f key)))
+    (idle 0)))
+
+(defn through-a-definition ((chosen (ref step)))
+  (match chosen
+    ((run key) (renamed-act key))
+    (idle 0)))
+
+(defn through-a-hole ((chosen (ref step)))
+  (match chosen
+    ((run key) (act-with-a-hole key))
+    (idle 0)))
+
+(defn through-a-branch ((chosen (ref step)) (flag bool))
+  (match chosen
+    ((run key) ((if flag act act-again) key))
+    (idle 0)))
+
+(defn through-a-held-function ((chosen (ref step)))
+  (match chosen
+    ((run key) (match (some act) ((some f) (f key)) (none 0)))
+    (idle 0)))
+
+(defn through-a-generic-parameter-of-a-field ((chosen (ref step)))
+  (match chosen
+    ((run key) ((:call (->caller :call call-it)) key))
+    (idle 0)))
+
+(defn through-a-closure-with-a-written-parameter ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (let (f (fn ((given (fn (int) int))) (given 3)))
+       (f key)))
+    (idle 0)))
+
+(type visit
+  (fn ((fn ((fn ((fn (int) int)) int)) int))
+    int))
+
+(defn visit (visitor) (visitor call-it))
+
+(defn through-a-parameter-that-a-callee-types ((chosen (ref step)))
+  (match chosen
+    ((run key) (visit (fn (f) (f key))))
+    (idle 0)))
+
+(type same (where (f) (fn (f f) f)))
+
+(defn same (first _second) first)
+
+(defn through-a-type-parameter ((chosen (ref step)))
+  (match chosen
+    ((run key) ((same double key) 3))
+    (idle 0)))
+
+(defn start ((chosen (ref step)))
+  (go call-it chosen))
+
+(type go _)
+
+(defn go (given chosen)
+  (match chosen
+    ((run key) (given key))
+    (idle (start chosen))))
+
+(defn change-a-copy! ((chosen (mut step)))
+  (match chosen
+    ((run key) (let (f change-then-act) (f key)))
+    (idle 0)))
+
+(defn through-a-closure-parameter ((chosen (ref step)))
+  (match chosen
+    ((run key) (call-inside (fn (f) (f key))))
+    (idle 0)))
+
+(defn through-a-closure-result ((chosen (ref step)))
+  (match chosen
+    ((run key) (call-result (fn () key)))
+    (idle 0)))
+
+(defn through-a-recur ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (act-twice (fn (f count)
+                  (if (> count 0) (recur key 0) (f 3)))))
+    (idle 0)))
+
+(defn main () (println "unreachable"))

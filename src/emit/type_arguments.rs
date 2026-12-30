@@ -1,5 +1,6 @@
 use super::fragment::Code;
-use super::template::type_names::TypeNames;
+use super::function_types::FunctionTypes;
+use super::template::TypeNames;
 use crate::types::Type;
 
 #[derive(Clone, Default)]
@@ -38,6 +39,18 @@ impl<'p> TypeArguments<'p> {
             .map(|argument| argument.rust.clone())
     }
 
+    pub(super) fn nameable_type(
+        &self,
+        parameter: &str,
+        function_types: FunctionTypes,
+    ) -> Option<Code> {
+        (self.argument(parameter))
+            .filter(|argument| {
+                function_types == FunctionTypes::Spelled || !argument.ty.holds_function()
+            })
+            .map(|argument| argument.rust.clone())
+    }
+
     pub fn shown_name(&self, parameter: &str) -> Option<Code> {
         self.argument(parameter)
             .map(|argument| argument.names.shown(&argument.ty, &argument.rust))
@@ -57,7 +70,7 @@ mod tests {
     use super::TypeArguments;
     use crate::core::{BindingArena, PrimitiveType};
     use crate::emit::fragment::Code;
-    use crate::emit::template::type_names::TypeNames;
+    use crate::emit::template::TypeNames;
     use crate::types::{Type, TypeDisplay};
 
     struct TargetLookup;

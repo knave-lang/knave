@@ -1,5 +1,5 @@
-use super::converted_argument::ConvertedArgument;
 use super::fragment::{Code, Fragment};
+use super::template::ConvertedArgument;
 use crate::core::Conversion;
 use crate::types::{AccessPath, AccessStep};
 

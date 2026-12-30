@@ -1,0 +1,38 @@
+(deftrait viewed
+  (see!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl viewed (vec int)
+  (see! (xs shorten n)
+    (push! xs (len (shorten " abc ")))
+    (+ n (len xs))))
+
+(type size (fn ((ref (vec int))) int))
+
+(defn size (xs)
+  (println "size")
+  (len xs))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (local bounds (pair 3 4))
+  (println (see! xs
+                 (do (println (len xs)) trim)
+                 (size xs)))
+  (println (see! xs
+                 (do
+                   (println (len xs))
+                   (do
+                     (println "then")
+                     (fn ((x (ref str)))
+                       (do (println "shorten") (trim x)))))
+                 (size xs)))
+  (println (see! xs
+                 (match bounds
+                   ((pair low high)
+                    (println (+ low high))
+                    (fn ((x (ref str))) (trim x))))
+                 (size xs))))

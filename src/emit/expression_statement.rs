@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use super::emitted_value::EmittedValue;
 use super::fragment::{Code, Precedence};
-use super::preceded_code::PrecededCode;
+use super::template::PrecededCode;
 use crate::types::{Type, TypedExpr};
 
 pub type StatementPlace = for<'e> fn(&'e TypedExpr) -> ExpressionStatement<'e>;

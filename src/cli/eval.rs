@@ -15,7 +15,7 @@ use super::standard_error::StandardError;
 use super::temporary_directory::TemporaryDirectory;
 use super::terminal::{SourceLoader, Terminal};
 use crate::build::BuildProfile;
-use crate::check::ProgramChecker;
+use crate::check::FormResultsCheck;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
 use crate::emit::EmittedCrate;
 use crate::expand::{ExpandProblems, ExpansionSession, GeneratedEntry, Program, ResultPrinter};
@@ -404,7 +404,7 @@ impl ExpandedEvaluation {
         let mut program = self.program;
         program.enter(entry);
         program.check_also(self.printer.bound_holder());
-        let results = ProgramChecker::form_results(&program, self.printer.bound_holder())
+        let results = FormResultsCheck::check(&program, self.printer.bound_holder())
             .map_err(|diagnostics| terminal.source_report().report(&diagnostics))?;
         terminal
             .source_report()

@@ -1,12 +1,12 @@
 mod copied_binders;
-mod whole_copy_match;
+mod whole_copies;
 
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use copied_binders::CopiedBinders;
-use whole_copy_match::WholeCopyMatch;
+use whole_copies::WholeCopies;
 
 use super::functions::{FunctionTable, ParamMode};
 use super::mutable_reference_passing::MutableReferencePassing;
@@ -24,6 +24,7 @@ pub struct ModeRewrite<'a> {
     binding_types: FxHashMap<BindingId, Type>,
     added_references: FxHashSet<BindingId>,
     copy_binders: FxHashSet<BindingId>,
+    whole_copies: WholeCopies,
     function_params: FxHashMap<BindingId, Vec<Type>>,
     uncoerced_method_parameters: UncoercedMethodParameters,
     modes: &'a FxHashMap<BindingId, ParamMode>,
@@ -60,11 +61,13 @@ impl<'a> ModeRewrite<'a> {
             }
             function_params.insert(*function, types);
         }
+        let copy_binders = Self::copy_binders(functions, copy);
         Self {
             param_types,
             binding_types: FxHashMap::default(),
             added_references: FxHashSet::default(),
-            copy_binders: Self::copy_binders(functions, copy),
+            whole_copies: WholeCopies::among(&copy_binders, functions),
+            copy_binders,
             function_params,
             uncoerced_method_parameters,
             modes,
@@ -235,8 +238,8 @@ impl<'a> ModeRewrite<'a> {
         if original.is_reference() || !matched.value.ty.is_reference() {
             return;
         }
-        if WholeCopyMatch::new(&self.copy_binders).includes(matched) {
-            WholeCopyMatch::copy_out(&mut matched.value, original);
+        if self.whole_copies.include(matched) {
+            WholeCopies::copy_out(&mut matched.value, original);
             return;
         }
         self.wrap_copy_binders(matched).copy_in(matched);

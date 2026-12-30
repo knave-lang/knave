@@ -30,6 +30,13 @@
     (other (println other)))
   (show-then-set! count next))
 
+(defn show-twice! (target next)
+  (show-then-set! target next)
+  (loop (turn 0)
+    (when (< turn 2)
+      (match target (whole (prn whole)))
+      (recur (+ turn 1)))))
+
 (defn main ()
   (let (count 1
         ready true)
@@ -45,6 +52,11 @@
         ready true)
     (show-after! count 2)
     (show-after! ready false)
+    (println count ready))
+  (let (count 1
+        ready true)
+    (show-twice! count 2)
+    (show-twice! ready false)
     (println count ready))
   (let (size (some 1)
         choice (some true))

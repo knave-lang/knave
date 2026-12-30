@@ -1,0 +1,27 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct car
+  :make string
+  :year int)
+
+(impl destructor car
+  (drop (self)
+    (println "drop " (:make self))))
+
+(defn make-size (make)
+  (let (c (->car :make (str make) :year 4)
+        year (ref (:year c))
+        size (run-once (fn () (len (:make c)))))
+    (println year)
+    size))
+
+(defn main ()
+  (println (force (make-size "abc"))))

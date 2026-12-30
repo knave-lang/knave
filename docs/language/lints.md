@@ -18,7 +18,9 @@ In a project, `knave lint` with no path, or with `.` at the project root, lints 
 
 It skips hidden folders, nested projects and the build folder, as `knave doc --write` does.
 
-`knave lint <directory>`, relative to the current folder from anywhere in the project, lints the same programs and prints only the warnings of files under the directory, and `knave lint <file>` in a project lints them and prints only that file's warnings, whether the file is the entry, a test, a task or another module.
+`knave lint <directory>`, relative to the current folder from anywhere in the project, lints the same programs and prints only the lints of files under the directory, and `knave lint <file>` in a project lints them and prints only that file's lints, whether the file is the entry, a test, a task or another module.
+
+The path limits no error of those programs. A warning that is no lint, such as `L0217`, of a file outside the path still prints when a task loads the file or when a program that loads it has an error.
 
 A warning on a module that several programs reach prints once, and only when every program that reaches the module reports it, so a definition that the test program leaves unused but the entry uses stays silent.
 

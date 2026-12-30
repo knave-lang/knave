@@ -13,6 +13,19 @@ fn lint_of_a_path_prints_no_lint_of_a_module_that_a_task_loads_from_outside_it()
 }
 
 #[test]
+fn lint_of_a_path_prints_a_warning_that_is_no_lint_of_a_module_that_a_task_loads_from_outside_it() {
+    let sandbox = LintedProject::with_an_unreachable_arm("path_task_warning", "").with_file(
+        "src/shapes.knv",
+        "(export name-of)\n\n(deftrait shows (rust \"std::fmt::Display\") i64)\n\n(defn name-of (n) (match n (1 \"one\") (_ \"many\")))\n",
+    );
+    let stderr = sandbox
+        .compiler(&["lint", "tests"])
+        .assert_exit_code(0)
+        .stderr();
+    assert_eq!(stderr.matches("warning[L0217]").count(), 1, "{stderr}");
+}
+
+#[test]
 fn lint_prints_a_lint_of_a_module_that_a_task_loads_once() {
     let sandbox = LintedProject::with_an_unreachable_arm("path_whole", "");
     for arguments in [&["lint"][..], &["lint", "src"]] {

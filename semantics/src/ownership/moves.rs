@@ -16,7 +16,9 @@ use super::moved_definition_problems::MovedDefinitionProblems;
 use super::moved_place::MovedPlace;
 use super::moved_use::MovedUse;
 use super::moved_use_help::MovedUseHelp;
+use super::moved_values::call_refills::CallRefills;
 use super::moved_values::first_value_moves::FirstValueMoves;
+use super::moved_values::refills::Refills;
 use super::moved_values::{MoveSite, MovedField, MovedValues};
 use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
@@ -117,8 +119,7 @@ impl<'a> MoveChecker<'a> {
         let (position, value) = (assignment.value_position(), assignment.value());
         let usage = self.argument_usage(&assignment.template, position, value);
         self.expr(&value.value, usage);
-        self.moved
-            .retain(|root, field| root != place.root || !MovedField::is_refilled_by(field, place));
+        self.moved = Refills::at(place).end_moves(std::mem::take(&mut self.moved));
         if place.reads_field() {
             self.expr(&assignment.place().value, ReadUsage::Borrow);
         }
@@ -244,10 +245,7 @@ impl<'a> MoveChecker<'a> {
         let moved = MovedPlace::of(place, self.bindings).owned();
         let site = MoveSite::Field { read, place: moved };
         for field in moving {
-            let path = MovedField::path_of(place)
-                .into_iter()
-                .chain([field])
-                .collect();
+            let path = MovedField::path_within(place, field);
             self.moved.move_field(place.root, path, site.clone());
         }
     }
@@ -364,10 +362,12 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn immediate_call(&mut self, call: &PassedCall, body: &TypedLambda) {
-        let before = self.moved.clone();
+        let refills = CallRefills::new(call, body, self.deferred_locals.innermost());
+        let before_body = refills.before_body(self.moved.clone());
+        self.moved = refills.before_first_values(std::mem::take(&mut self.moved));
         self.arguments(call);
-        let moved = std::mem::replace(&mut self.moved, before);
-        let first_values = FirstValueMoves::new(call.arguments, moved);
+        let after_first_values = std::mem::replace(&mut self.moved, before_body);
+        let first_values = FirstValueMoves::new(call.arguments, after_first_values);
         first_values
             .closures()
             .for_each(|closure| self.move_captures(closure));
@@ -378,7 +378,7 @@ impl<'a> MoveChecker<'a> {
             before_body.merge(repeated);
             self.immediate_body(body, &before_body);
         }
-        self.moved.merge(first_values.into_moved());
+        self.moved = refills.after_call(first_values.into_moved(), std::mem::take(&mut self.moved));
     }
 
     fn immediate_body(&mut self, body: &TypedLambda, before: &MovedValues) -> MovedValues {

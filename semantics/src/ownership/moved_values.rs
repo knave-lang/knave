@@ -1,4 +1,7 @@
+pub mod call_refills;
 pub mod first_value_moves;
+pub mod refill_search;
+pub mod refills;
 
 use std::rc::Rc;
 
@@ -227,8 +230,18 @@ impl MovedField {
         place.path.iter().map(|label| label.name.clone()).collect()
     }
 
-    pub fn is_refilled_by(moved: Option<&Self>, place: &FieldPlace) -> bool {
+    pub fn path_within(place: &FieldPlace, field: Rc<str>) -> FieldPath {
+        let mut path = Self::path_of(place);
+        path.push(field);
+        path
+    }
+
+    fn is_refilled_by(moved: Option<&Self>, place: &FieldPlace) -> bool {
         !place.reads_field() || moved.is_some_and(|field| field.is_captured_under(place))
+    }
+
+    fn is_read_by(moved: Option<&Self>, place: &FieldPlace) -> bool {
+        moved.is_none_or(|field| field.overlaps(place.names()))
     }
 
     fn moves_again(&self, earlier: Option<&Self>) -> bool {

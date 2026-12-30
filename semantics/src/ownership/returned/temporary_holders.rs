@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::borrowing_closures::BorrowingClosures;
 use super::computed_values::ComputedValues;
 use super::dropped_names::DroppedNames;
 use super::lent_to_result::LentToResult;
@@ -24,6 +25,7 @@ pub struct TemporaryHolders<'b, 'p> {
     fields: FieldReads<'p>,
     computed: ComputedValues<'p>,
     parts: &'b BuiltParts<'p>,
+    owners_of_borrowing_closures: FxHashSet<BindingId>,
 }
 
 impl<'b, 'p> TemporaryHolders<'b, 'p> {
@@ -35,13 +37,14 @@ impl<'b, 'p> TemporaryHolders<'b, 'p> {
             fields: FieldReads::new(program),
             computed: ComputedValues::new(program),
             parts,
+            owners_of_borrowing_closures: BorrowingClosures::of(program).owners(),
         }
     }
 
     pub fn lent_to_results_in(&self, definition: &'p TypedDefinition) -> Vec<LentToResult> {
         let mut reported = FxHashSet::default();
         (ReturnedValue::of_function(definition).into_iter())
-            .chain(Self::returned_by_closures_in(definition))
+            .chain(self.returned_by_closures_in(definition))
             .filter(|returned| self.program.type_holds_borrow(&returned.value.ty))
             .flat_map(|returned| HolderWalk::new(self, &returned).lent_to(&returned))
             .filter(|lent| reported.insert(lent.borrow))
@@ -49,13 +52,16 @@ impl<'b, 'p> TemporaryHolders<'b, 'p> {
     }
 
     fn returned_by_closures_in(
+        &self,
         definition: &'p TypedDefinition,
     ) -> impl Iterator<Item = ReturnedValue<'p>> {
-        (NestedLambdas::inside(&definition.value)
-            .with_owners()
-            .into_iter())
-        .filter(|(_, owner)| matches!(owner, ParameterOwner::Closure))
-        .filter_map(|(closure, _)| ReturnedValue::of_closure(closure))
+        (self.owners_of_borrowing_closures)
+            .contains(&definition.binding)
+            .then(|| NestedLambdas::inside(&definition.value).with_owners())
+            .into_iter()
+            .flatten()
+            .filter(|(_, owner)| matches!(owner, ParameterOwner::Closure))
+            .filter_map(|(closure, _)| ReturnedValue::of_closure(closure))
     }
 
     fn is_dropped(&self, value: &TypedExpr) -> bool {

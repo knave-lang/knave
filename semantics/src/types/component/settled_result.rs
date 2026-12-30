@@ -8,20 +8,22 @@ pub(super) struct SettledResult<'c, 'v, C> {
     context: &'c mut C,
     member: BindingId,
     value: &'v mut TypedExpr,
+    resolved: Type,
 }
 
 impl<'c, 'v, C: ComponentContext> SettledResult<'c, 'v, C> {
     pub(super) fn new(context: &'c mut C, member: BindingId, value: &'v mut TypedExpr) -> Self {
+        let resolved = context.session().resolve(&value.ty);
         Self {
             context,
             member,
             value,
+            resolved,
         }
     }
 
     pub(super) fn borrow_a_view(&mut self) {
-        let resolved = self.context.session().resolve(&self.value.ty);
-        let viewed = (resolved.function_result()).filter(|result| result.is_held_as_view());
+        let viewed = (self.resolved.function_result()).filter(|result| result.is_held_as_view());
         if let Some(viewed) = viewed.cloned() {
             self.replace(Type::shared(viewed));
         }
@@ -31,18 +33,25 @@ impl<'c, 'v, C: ComponentContext> SettledResult<'c, 'v, C> {
         let TypedExprKind::Fn(lambda) = &self.value.kind else {
             return;
         };
+        if !self.returns_a_reference_to_a_reference() {
+            return;
+        }
         let stored = CopiedResult::new(self.context.session(), lambda).stored_reference();
         if let Some(stored) = stored {
             self.replace(stored);
         }
     }
 
+    fn returns_a_reference_to_a_reference(&self) -> bool {
+        (self.resolved.function_result()).is_some_and(|result| result.reference_depth() > 1)
+    }
+
     fn replace(&mut self, result: Type) {
-        let resolved = self.context.session().resolve(&self.value.ty);
-        let Type::Function(kind, parameters, _) = resolved else {
+        let Type::Function(_, _, replaced) = &mut self.resolved else {
             return;
         };
-        let replaced = Type::Function(kind, parameters, Box::new(result));
+        **replaced = result;
+        let replaced = self.resolved.clone();
         self.value.ty = replaced.clone();
         let component = &mut self.context.schemes_mut().component;
         component.expect(self.member, replaced);

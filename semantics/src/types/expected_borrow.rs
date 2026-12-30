@@ -34,10 +34,13 @@ impl<'a> ExpectedBorrow<'a> {
     }
 
     pub(super) fn fit_behind_every_layer(&self, value: TypedExpr, inferred: &Type) -> FittedBorrow {
+        if !value.ty.is_reference() || !inferred.is_reference() {
+            return self.fit(value, inferred);
+        }
         let expected = self.unifier.resolve(inferred);
         let found = self.unifier.resolve(&value.ty);
         let is_deeper = found.reference_depth() > expected.reference_depth() + 1;
-        if is_deeper && expected.is_reference() && SharedLayers::of(&found).cover(&expected) {
+        if is_deeper && SharedLayers::of(&found).cover(&expected) {
             FittedBorrow::Coerced(Self::coerced(value, expected))
         } else {
             self.fit(value, inferred)

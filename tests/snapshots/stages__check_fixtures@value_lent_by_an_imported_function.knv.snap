@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_by_an_imported_function.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_lent_by_an_imported_function/lending.knv:5:6
+  |
+4 |   (f x)
+  |      - value moved here
+5 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: write the type of `x` as a borrow, because every function that `twice` passes it to can borrow it
+  |
+3 - (defn twice (f x)
+3 + (defn twice (f (x (ref _)))
+  |
+  = note: run `knave doc L0501` for an explanation

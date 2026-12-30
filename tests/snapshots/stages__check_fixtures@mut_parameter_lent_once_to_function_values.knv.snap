@@ -12,7 +12,7 @@ error[L0501]: use of moved value `x`
 14 |     (repeat f x (- rounds 1))))
    |               ^ value used here after it moved
    |
-help: write the type of `x` as a borrow, because every function that `repeat` passes it to only reads it
+help: write the type of `x` as a borrow, because every function that `repeat` passes it to can borrow it
    |
 11 - (defn repeat (f x rounds)
 11 + (defn repeat (f (x (ref _)) rounds)
@@ -30,7 +30,7 @@ error[L0501]: use of moved value `items`
 18 |   (push! items 1))
    |          ^^^^^ value used here after it moved
    |
-help: write the type of `x` as a borrow, because every function that `once` passes it to only reads it
+help: write the type of `x` as a borrow, because every function that `once` passes it to can borrow it
    |
  7 - (defn once (f x) (f x))
  7 + (defn once (f (x (ref _))) (f x))

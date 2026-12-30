@@ -31,21 +31,12 @@ impl<'r> LaterRun<'r> {
         (self.found.into_iter()).any(|error| error.reports_the_error_of(held))
     }
 
-    pub(super) fn finds_the_edit_of(&self, held: &Diagnostic) -> bool {
-        (self.new_errors.iter()).any(|error| Self::suggests_the_edits_of(error, held))
-    }
-
     pub(super) fn finds_a_borrow_around(&self, held: &Diagnostic) -> bool {
         let is_a_borrow = |error: &Diagnostic| error.code() == Some(&DiagnosticCode::LOCAL_BORROW);
         let place = held.primary().span();
         is_a_borrow(held)
             && (self.new_errors.iter())
                 .any(|error| is_a_borrow(error) && error.primary().span().contains(place))
-    }
-
-    fn suggests_the_edits_of(error: &Diagnostic, held: &Diagnostic) -> bool {
-        let suggests_an_edit = held.helps().iter().any(|help| help.suggestion().is_some());
-        suggests_an_edit && error.helps() == held.helps()
     }
 
     pub(super) fn use_up_new_error_near(&mut self, held: &Diagnostic) -> bool {

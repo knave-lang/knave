@@ -10,7 +10,7 @@ error[L0506]: `items` is taken as a copy, so this mutable borrow cannot pass
    |          ^^^^^^^^ this passes a mutable borrow
    |
    = note: the callee's body decides whether the parameter takes a borrow
-help: write the type of `x` as a borrow, because every function that `once` passes it to only reads it
+help: write the type of `x` as a borrow, because every function that `once` passes it to can borrow it
    |
  4 - (defn once (f x) (f x))
  4 + (defn once (f (x (ref _))) (f x))

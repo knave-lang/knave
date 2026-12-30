@@ -26,10 +26,10 @@ error[L0501]: use of moved value `x`
 14 |   (f x)
    |      ^ value used here after it moved
    |
-help: clone the value if both places need it
+help: write the type of `x` as a borrow, because every function that `read-a-local` passes it to can borrow it
    |
-13 -   (f x)
-13 +   (f (clone x))
+11 - (defn read-a-local (f x)
+11 + (defn read-a-local ((f (fn-mut ((mut _)) _)) (x (mut _)))
    |
    = note: run `knave doc L0501` for an explanation
 
@@ -71,10 +71,10 @@ error[L0501]: use of moved value `x`
 29 |   (f x)
    |      ^ value used here after it moved
    |
-help: clone the value if both places need it
+help: write the type of `x` as a borrow, because every function that `read-a-second-parameter` passes it to can borrow it
    |
-28 -   (f x)
-28 +   (f (clone x))
+27 - (defn read-a-second-parameter (f x y)
+27 + (defn read-a-second-parameter (f (x (ref _)) y)
    |
    = note: run `knave doc L0501` for an explanation
 
@@ -93,24 +93,6 @@ help: clone the value if both places need it
    |
 34 -   (read-a-new-value show-count new)
 34 +   (read-a-new-value show-count (clone new))
-   |
-   = note: run `knave doc L0501` for an explanation
-
-error[L0501]: use of moved value `local-too`
-  --> check/value_lent_beside_another_value.knv:38:17
-   |
-13 |   (f x)
-   |      - `read-a-local` owns `x` because of this use
-...
-37 |   (read-a-local show-count local-too)
-   |                            --------- value moved here
-38 |   (println (len local-too))
-   |                 ^^^^^^^^^ value used here after it moved
-   |
-help: clone the value if both places need it
-   |
-37 -   (read-a-local show-count local-too)
-37 +   (read-a-local show-count (clone local-too))
    |
    = note: run `knave doc L0501` for an explanation
 
@@ -147,23 +129,5 @@ help: clone the value if both places need it
    |
 44 -   (read-a-clone show-count cloned)
 44 +   (read-a-clone show-count (clone cloned))
-   |
-   = note: run `knave doc L0501` for an explanation
-
-error[L0501]: use of moved value `first`
-  --> check/value_lent_beside_another_value.knv:48:17
-   |
-28 |   (f x)
-   |      - `read-a-second-parameter` owns `x` because of this use
-...
-47 |   (read-a-second-parameter show-count first (vec 2))
-   |                                       ----- value moved here
-48 |   (println (len first)))
-   |                 ^^^^^ value used here after it moved
-   |
-help: clone the value if both places need it
-   |
-47 -   (read-a-second-parameter show-count first (vec 2))
-47 +   (read-a-second-parameter show-count (clone first) (vec 2))
    |
    = note: run `knave doc L0501` for an explanation

@@ -1,6 +1,7 @@
 mod carried_errors;
 mod changed_copies;
 mod checked_program;
+mod edit_trials;
 mod failing_definitions;
 mod final_errors;
 mod form_results_check;
@@ -20,6 +21,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use carried_errors::CarriedErrors;
 use changed_copies::ChangedCopies;
 use checked_program::CheckedProgram;
+use edit_trials::EditTrials;
 use failing_definitions::FailingDefinitions;
 use final_errors::FinalErrors;
 pub use form_results_check::FormResultsCheck;
@@ -30,8 +32,8 @@ use refused_runs::RefusedRuns;
 use run_memory::RunMemory;
 
 use crate::core::BindingId;
-use crate::diagnostic::Diagnostics;
-use crate::expand::Program;
+use crate::diagnostic::{Diagnostics, ProposedEdit};
+use crate::expand::{AnnotatedProgram, Program};
 use crate::ownership::OwnershipGate;
 use crate::types::{
     CheckRun, DefinitionGraph, EndlessInstantiationCheck, InferredCopies, InheritedRules,
@@ -44,6 +46,17 @@ pub struct ProgramChecker;
 impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
+        Self::checked::<Gate>(program).map_err(|found| {
+            let check = |edits: &[&ProposedEdit]| {
+                let types = edits.iter().flat_map(|edit| edit.types.clone());
+                let edited = AnnotatedProgram::with(types).of(program);
+                Self::checked::<Gate>(&edited).err().unwrap_or_default()
+            };
+            EditTrials::new(&found, check).advised()
+        })
+    }
+
+    fn checked<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
         let mut runs = CheckRuns::<Gate>::new(program, LearnedFacts::default());
         let checked = (runs.typed().map_err(RefusedRuns::into_diagnostics))
             .and_then(MainResult::check)

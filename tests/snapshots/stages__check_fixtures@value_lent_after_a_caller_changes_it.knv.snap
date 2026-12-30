@@ -1,0 +1,64 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_after_a_caller_changes_it.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_lent_after_a_caller_changes_it.knv:9:6
+  |
+8 |   (f x)
+  |      - value moved here
+9 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+8 -   (f x)
+8 +   (f (clone x))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_after_a_caller_changes_it.knv:17:6
+   |
+16 |   (f x)
+   |      - value moved here
+17 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+16 -   (f x)
+16 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_after_a_caller_changes_it.knv:26:6
+   |
+25 |   (f x)
+   |      - value moved here
+26 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+25 -   (f x)
+25 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_after_a_caller_changes_it.knv:35:6
+   |
+34 |   (f x)
+   |      - value moved here
+35 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+34 -   (f x)
+34 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation

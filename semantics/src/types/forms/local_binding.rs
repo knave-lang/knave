@@ -43,7 +43,6 @@ impl<'e> LocalBinding<'e> {
             ty,
             span: self.binder.span,
             annotated: self.binder.annotation.is_some(),
-            has_annotation: self.binder.annotation.is_some(),
             written_view: false,
             bound_by: self.value.passing_expansion(),
         };

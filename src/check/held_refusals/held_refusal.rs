@@ -28,9 +28,7 @@ impl HeldRefusal {
         if later.finds_again(&self.error) {
             return Some(Self::new(self.error, later.program()));
         }
-        let is_gone = later.finds_the_edit_of(&self.error)
-            || self.goes_away_in(later)
-            || self.uses_up_a_new_error_of(later);
+        let is_gone = self.goes_away_in(later) || self.uses_up_a_new_error_of(later);
         (!is_gone).then_some(self)
     }
 

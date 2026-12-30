@@ -48,7 +48,6 @@ impl<'a> FunctionValueWrapper<'a> {
                 ty: expected.clone(),
                 span,
                 annotated: false,
-                has_annotation: false,
                 written_view: false,
                 bound_by: None,
             });

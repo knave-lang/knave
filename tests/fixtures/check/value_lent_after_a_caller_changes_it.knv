@@ -1,0 +1,47 @@
+(defstruct bag
+  :items (vec int))
+
+(defn show-count (items)
+  (println (len items)))
+
+(defn read-changed (f x)
+  (f x)
+  (f x))
+
+(defn show-with-total (items)
+  (push! items 1)
+  (read-changed show-count items))
+
+(defn read-replaced (f x)
+  (f x)
+  (f x))
+
+(defn show-loudly (title)
+  (set! title (str title "!"))
+  (read-replaced (fn (text) (println text))
+                 title))
+
+(defn read-with-field (f x)
+  (f x)
+  (f x))
+
+(defn show-filled (basket)
+  (push! (:items basket) 1)
+  (read-with-field (fn (b) (println (len (:items b))))
+                   basket))
+
+(defn read-far (f x)
+  (f x)
+  (f x))
+
+(defn show-grown (items)
+  (push! items 1)
+  (read-far show-count items))
+
+(defn pass-on (passed) (show-grown passed))
+
+(defn main ()
+  (show-with-total (vec 1 2))
+  (show-loudly (str "news"))
+  (show-filled (->bag (vec 1)))
+  (pass-on (vec 1 2)))

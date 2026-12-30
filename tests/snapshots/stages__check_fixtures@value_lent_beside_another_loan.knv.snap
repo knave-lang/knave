@@ -1,0 +1,58 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_beside_another_loan.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_lent_beside_another_loan.knv:5:6
+  |
+4 |   (f x)
+  |      - value moved here
+5 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+4 -   (f x)
+4 +   (f (clone x))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+ --> check/value_lent_beside_another_loan.knv:9:6
+  |
+8 |   (f x)
+  |      - value moved here
+9 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+8 -   (f x)
+8 +   (f (clone x))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0519]: `counted` moves while the call still borrows it
+  --> check/value_lent_beside_another_loan.knv:14:21
+   |
+13 |   (change-captured! (fn (items) (push! items (len counted)))
+   |                                                   ------- the call borrows `counted` here
+14 |                     counted)
+   |                     ^^^^^^^ `counted` moves here
+   |
+   = help: bind a `clone` of `counted` to a local before the call, and pass the local
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `borrowed` moves while `reader` still borrows it
+  --> check/value_lent_beside_another_loan.knv:17:31
+   |
+16 |   (local reader (ref borrowed))
+   |                      -------- `reader` borrows `borrowed` here
+17 |   (change-borrowed! push-one! borrowed)
+   |                               ^^^^^^^^ `borrowed` moves here
+18 |   (println (len reader)))
+   |                 ------ `reader` is used here, after the move
+   |
+   = help: finish using `reader` before moving `borrowed`, or copy what you need out of `borrowed` first
+   = note: run `knave doc L0519` for an explanation

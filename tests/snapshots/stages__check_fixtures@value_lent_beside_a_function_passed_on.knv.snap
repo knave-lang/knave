@@ -56,10 +56,10 @@ error[L0501]: use of moved value `x`
 34 |   (f x)
    |      ^ value used here after it moved
    |
-help: clone the value if both places need it
+help: write the type of `x` as a borrow, because every function that `read-and-keep` passes it to can borrow it
    |
-33 -   (f x)
-33 +   (f (clone x))
+32 - (defn read-and-keep (f x)
+32 + (defn read-and-keep (f (x (ref _)))
    |
    = note: run `knave doc L0501` for an explanation
 
@@ -132,24 +132,6 @@ help: clone the value if both places need it
    |
    = note: run `knave doc L0501` for an explanation
 
-error[L0501]: use of moved value `kept`
-  --> check/value_lent_beside_a_function_passed_on.knv:58:17
-   |
-33 |   (f x)
-   |      - `read-and-keep` owns `x` because of this use
-...
-57 |   (read-and-keep show-count kept)
-   |                             ---- value moved here
-58 |   (println (len kept))
-   |                 ^^^^ value used here after it moved
-   |
-help: clone the value if both places need it
-   |
-57 -   (read-and-keep show-count kept)
-57 +   (read-and-keep show-count (clone kept))
-   |
-   = note: run `knave doc L0501` for an explanation
-
 error[L0501]: use of moved value `handed`
   --> check/value_lent_beside_a_function_passed_on.knv:61:17
    |
@@ -179,7 +161,7 @@ error[L0501]: use of moved value `lent`
 64 |   (println (len lent)))
    |                 ^^^^ value used here after it moved
    |
-help: write the type of `z` as a borrow, because every function that `give-its-argument` passes it to only reads it
+help: write the type of `z` as a borrow, because every function that `give-its-argument` passes it to can borrow it
    |
 15 - (defn give-its-argument (g z) (g z))
 15 + (defn give-its-argument (g (z (ref _))) (g z))

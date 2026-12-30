@@ -11,7 +11,7 @@ error[L0501]: use of moved value `x`
 6 |   (f x))
   |      ^ value used here after it moved
   |
-help: write the type of `x` as a borrow, because every function that `twice` passes it to only reads it
+help: write the type of `x` as a borrow, because every function that `twice` passes it to can borrow it
   |
 4 - (defn twice (f x)
 4 + (defn twice (f (x (ref _)))

@@ -1,6 +1,5 @@
 mod call_arguments;
 mod closure_type;
-mod let_value;
 mod pending_checks;
 mod pending_mode_check;
 
@@ -31,7 +30,6 @@ use crate::source::Span;
 
 pub use call_arguments::CallArguments;
 pub use closure_type::ClosureType;
-pub use let_value::LetValue;
 pub use pending_checks::PendingChecks;
 pub use pending_mode_check::PendingModeCheck;
 
@@ -191,7 +189,6 @@ pub struct TypedBinder {
     pub ty: Type,
     pub span: Span,
     pub annotated: bool,
-    pub has_annotation: bool,
     pub written_view: bool,
     pub bound_by: Option<Scope>,
 }
@@ -214,6 +211,12 @@ pub struct TypedBlock {
 pub enum TypedBodyItem {
     Let(TypedBinder, TypedExpr),
     Expr(TypedExpr),
+}
+
+#[derive(Clone, Copy)]
+pub struct LetValue {
+    pub binder_span: Span,
+    pub annotated: bool,
 }
 
 #[derive(Clone, Debug)]

@@ -14,7 +14,7 @@ error[L0501]: use of moved value `read`
 24 |   (println (len read))
    |                 ^^^^ value used here after it moved
    |
-help: write the type of `x` as a borrow, because every function that `read-twice` passes it to only reads it
+help: write the type of `x` as a borrow, because every function that `read-twice` passes it to can borrow it
    |
  6 - (defn read-twice (f x)
  6 + (defn read-twice (f (x (ref _)))
@@ -32,7 +32,7 @@ error[L0501]: use of moved value `changed`
 28 |   (println (len changed)))
    |                 ^^^^^^^ value used here after it moved
    |
-help: write the type of `x` as a borrow, because every function that `change-twice!` passes it to borrows it
+help: write the type of `x` as a borrow, because every function that `change-twice!` passes it to can borrow it
    |
 13 - (defn change-twice! (f x)
 13 + (defn change-twice! ((f (fn-mut ((mut _)) _)) (x (mut _)))

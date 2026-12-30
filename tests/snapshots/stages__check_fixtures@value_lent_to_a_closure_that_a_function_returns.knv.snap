@@ -41,7 +41,7 @@ error[L0501]: use of moved value `x`
 20 |   (f x))
    |      ^ value used here after it moved
    |
-help: write the type of `x` as a borrow, because every function that `read-here` passes it to only reads it
+help: write the type of `x` as a borrow, because every function that `read-here` passes it to can borrow it
    |
 18 - (defn read-here (f x)
 18 + (defn read-here (f (x (ref _)))

@@ -13,7 +13,6 @@ impl TypedBinder {
             ty,
             span,
             annotated: false,
-            has_annotation: false,
             written_view: false,
             bound_by: None,
         }

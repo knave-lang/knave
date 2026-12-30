@@ -37,7 +37,6 @@ impl<'a> WrittenModes<'a> {
         let mode = (self.modes.get(&parameter).copied()).unwrap_or(ParamMode::Own);
         (!mode.accepts(check.kind)).then(|| ModeMismatch {
             parameter,
-            passed: check.kind,
             diagnostic: OwnershipProblems::written_mode_mismatch(
                 self.program.bindings.get(parameter).name(),
                 check.kind,

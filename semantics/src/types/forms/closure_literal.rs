@@ -228,7 +228,6 @@ where
             ty,
             span: param.span,
             annotated: param.annotation.is_some() || written_by_signature,
-            has_annotation: param.annotation.is_some(),
             bound_by: None,
         })
     }
@@ -337,7 +336,6 @@ mod tests {
         let typed = fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
         let binder = ClosureFixture::binder(&typed);
         assert_eq!((binder.annotated, binder.written_view), (true, true));
-        assert!(!binder.has_annotation);
     }
 
     #[test]
@@ -381,8 +379,7 @@ mod tests {
         let mut fixture = ClosureFixture::default();
         let written = ClosureFixture::parameter(ClosureFixture::FIRST, Some(PrimitiveType::I64));
         let typed = fixture.type_closure(vec![written], None);
-        let binder = ClosureFixture::binder(&typed);
-        assert!(binder.annotated && binder.has_annotation);
+        assert!(ClosureFixture::binder(&typed).annotated);
     }
 
     #[test]

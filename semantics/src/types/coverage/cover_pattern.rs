@@ -281,7 +281,6 @@ mod tests {
                 ty: Self::string_type(),
                 span: Span::new(SourceId::new(0), 0..0),
                 annotated: false,
-                has_annotation: false,
                 written_view: false,
                 bound_by: None,
             })

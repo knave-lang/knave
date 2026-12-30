@@ -1,0 +1,98 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_through_two_functions.knv
+---
+error[L0501]: use of moved value `f`
+ --> check/value_lent_through_two_functions.knv:7:4
+  |
+6 |   (give f x)
+  |         - value moved here
+7 |   (f x)
+  |    ^ value used here after it moved
+  |
+  = help: this closure owns a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+ --> check/value_lent_through_two_functions.knv:7:6
+  |
+3 | (defn give (g z) (g z))
+  |                     - `give` owns `z` because of this use
+...
+6 |   (give f x)
+  |           - value moved here
+7 |   (f x)
+  |      ^ value used here after it moved
+  |
+help: write the type of `z` as a borrow, because every function that `give` passes it to can borrow it
+  |
+3 - (defn give (g z) (g z))
+3 + (defn give ((g (fn-once ((mut _)) _)) (z (mut _))) (g z))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `f`
+  --> check/value_lent_through_two_functions.knv:16:4
+   |
+15 |   (pass-on f x)
+   |            - value moved here
+16 |   (f x)
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_through_two_functions.knv:16:6
+   |
+12 | (defn pass-on (q z) (give-clashing q z))
+   |                                      - `pass-on` owns `z` because of this use
+...
+15 |   (pass-on f x)
+   |              - value moved here
+16 |   (f x)
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+15 -   (pass-on f x)
+15 +   (pass-on f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `given`
+  --> check/value_lent_through_two_functions.knv:22:17
+   |
+ 6 |   (give f x)
+   |           - `give-first` owns `x` because of this use
+...
+21 |   (give-first push-one! given)
+   |                         ----- value moved here
+22 |   (println (len given))
+   |                 ^^^^^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `give-first` passes it to can borrow it
+   |
+ 5 - (defn give-first (f x)
+ 5 + (defn give-first ((f (fn-mut ((mut _)) _)) (x (mut _)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `passed`
+  --> check/value_lent_through_two_functions.knv:25:17
+   |
+15 |   (pass-on f x)
+   |              - `pass-first` owns `x` because of this use
+...
+24 |   (pass-first push-one! passed)
+   |                         ------ value moved here
+25 |   (println (len passed)))
+   |                 ^^^^^^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `pass-first` passes it to can borrow it
+   |
+14 - (defn pass-first (f x)
+14 + (defn pass-first ((f (fn-mut ((mut _)) _)) (x (mut _)))
+   |
+   = note: run `knave doc L0501` for an explanation

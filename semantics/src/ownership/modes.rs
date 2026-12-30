@@ -10,7 +10,7 @@ use super::value_kinds::ValueKind;
 use super::worklist::Worklist;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{CopyRules, TailCalls, TailRecurrence, TypedBinder, TypedLambda};
+use crate::types::{CopyRules, TailCalls, TailRecurrence};
 
 pub struct ModeInference<'a> {
     functions: &'a FunctionTable,
@@ -54,22 +54,6 @@ impl<'a> ModeInference<'a> {
         modes: &FxHashMap<BindingId, ParamMode>,
     ) -> Vec<(BindingId, Span)> {
         self.usage(function, modes).owning_uses
-    }
-
-    pub fn closure_parameter_mode(
-        &self,
-        closure: &TypedLambda,
-        parameter: &TypedBinder,
-        modes: &FxHashMap<BindingId, ParamMode>,
-    ) -> ParamMode {
-        if let Some(written) = ParamMode::of_reference(&parameter.ty) {
-            return written;
-        }
-        let kind = ValueKind::of(&parameter.ty, &self.copy);
-        let tracked = FxHashMap::from_iter([(parameter.binding, kind)]);
-        let usage = UsageCollector::new(self.functions, modes, &self.copy, tracked)
-            .collect(&closure.body, TailRecurrence::default());
-        (usage.required.get(&parameter.binding).copied()).unwrap_or(ParamMode::Copy)
     }
 
     fn seed(&self) -> Worklist {

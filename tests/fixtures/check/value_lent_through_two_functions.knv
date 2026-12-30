@@ -1,0 +1,25 @@
+(defn push-one! (items) (push! items 1))
+
+(defn give (g z) (g z))
+
+(defn give-first (f x)
+  (give f x)
+  (f x)
+  (f x))
+
+(defn give-clashing (g z) (g z))
+
+(defn pass-on (q z) (give-clashing q z))
+
+(defn pass-first (f x)
+  (pass-on f x)
+  (f x)
+  (f x))
+
+(defn main ()
+  (local given (vec 1))
+  (give-first push-one! given)
+  (println (len given))
+  (local passed (vec 1))
+  (pass-first push-one! passed)
+  (println (len passed)))

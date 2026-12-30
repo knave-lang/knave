@@ -11,7 +11,7 @@ error[L0501]: use of moved value `x`
 3 |   (f x 2))
   |      ^ value used here after it moved
   |
-help: write the type of `x` as a borrow, because every function that `twice!` passes it to borrows it
+help: write the type of `x` as a borrow, because every function that `twice!` passes it to can borrow it
   |
 1 - (defn twice! (f x)
 1 + (defn twice! ((f (fn-mut ((mut _) _) _)) (x (mut _)))

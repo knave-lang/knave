@@ -1,0 +1,18 @@
+(defn push-one! (items) (push! items 1))
+
+(defn change-captured! (f x)
+  (f x)
+  (f x))
+
+(defn change-borrowed! (f x)
+  (f x)
+  (f x))
+
+(defn main ()
+  (local counted (vec 1))
+  (change-captured! (fn (items) (push! items (len counted)))
+                    counted)
+  (local borrowed (vec 1))
+  (local reader (ref borrowed))
+  (change-borrowed! push-one! borrowed)
+  (println (len reader)))

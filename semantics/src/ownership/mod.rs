@@ -167,7 +167,7 @@ mod received;
 mod recorded_regions;
 mod reference_param_at_value;
 mod refusals;
-pub mod regions;
+mod regions;
 mod repeats;
 mod required_kinds;
 mod result_captures;
@@ -282,6 +282,7 @@ pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use recorded_regions::RecordedRegions;
+pub use regions::UserRust;
 pub use signatures::{
     DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, ResultTie,
     SharedLifetimes, UntiedImplementors,
@@ -319,12 +320,8 @@ impl OwnershipChecker {
     ) -> OwnershipFindings {
         let functions = FunctionTable::collect(program);
         let copied = CopiedParameters::of(program.ownership.field_copies.placed());
-        let inferred = ModeInference::new(
-            &functions,
-            CopyRules::new(&program.declarations, &program.generics),
-            &copied,
-        )
-        .run();
+        let copy = CopyRules::new(&program.declarations, &program.generics);
+        let inferred = ModeInference::new(&functions, copy, &copied).run();
         let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());
         let mut diagnostics = WrittenModes::new(program, &functions, modes).check();

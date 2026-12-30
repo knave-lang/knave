@@ -1,4 +1,4 @@
-use crate::ownership::regions::UserRust;
+use crate::ownership::UserRust;
 use crate::types::owners::PlainDrop;
 use crate::types::{TypedExpr, TypedExprKind, TypedProgram};
 

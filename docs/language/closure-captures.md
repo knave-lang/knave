@@ -103,22 +103,25 @@ The closure takes its captures when all of this holds:
 
 A text such as `"move || {0}()"` takes the captures by its own `move`, so the compiler writes no second one, which would make the outer closure `FnOnce`.
 
-In these rules, a closure consumes a value that it moves out of the capture, as a call that needs to own the value does. A closure that consumes one part of a local counts as consuming each part that is not Copy.
+A closure that a text gives back takes its captures only if a `move` changes nothing about how it holds each one, as with a shared borrow, or with a value that it owns. If any capture is in this list, the closure borrows all of them:
 
-A closure that a text gives back takes its captures when it reads, copies or changes a value that is not a borrow without consuming it. A borrow of that value could not leave the function.
-
-A value of a `deftype` is no reason to take the captures, whether the closure reaches it as a local, as a field or through a borrow. The Rust type can be a reference, as in `(deftype view (rust "&'static str"))`, or a `Box` of one, and then the closure can leave the function without `move`. The prelude's `vec`, `box` and maps are such types too.
-
-If the closure has no reason to take its captures, it borrows them in each of these cases:
-
-- It reaches a value of a `deftype`.
+- It reaches a value of a `deftype`, as a local, as a field or through a borrow. The Rust type can be a reference, as in `(deftype view (rust "&'static str"))`, or a `Box` of one, and then the closure can leave the function without `move`. The prelude's `vec`, `box` and maps are such types too.
 - It reaches a capture through a `mut` borrow, because a closure that holds the borrow is neither `Clone` nor `UnwindSafe`.
 - It reaches a capture through a borrow that it reads from another borrow, because it would hold the outer borrow, whose type can lack `Send` or `UnwindSafe`.
 - It reads a field of a value whose type is a type parameter through a borrow, because the compiler does not know what the field holds.
 
-Except in the first case, such a closure can already leave the function: Rust moves a consumed value into it without `move`, and it borrows the rest from outside the function.
+An owned value beside such a capture does not change this. The closure can already leave the function when Rust borrows no owned value into it: Rust moves a value that the body gives away, and captures nothing for a value that only a `_` matches or that the text of a template leaves out.
 
-In the first case, the closure can leave the function when the Rust type is a reference. Otherwise rustc refuses the program with `E0373`, as in this one:
+If the body reads the owned value, rustc refuses the program with `E0373`, as in this one:
+
+```lisp
+(defstruct car :make string :year int)
+
+(defn labeled-year! ((c (mut car)) (name string))
+  (keep (fn () (+ (len name) (:year c)))))
+```
+
+The same holds for a value of a `deftype` whose Rust type is not a reference:
 
 ```lisp
 (deftype file (rust "std::rc::Rc<i64>"))

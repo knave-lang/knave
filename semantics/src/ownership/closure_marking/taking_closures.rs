@@ -87,14 +87,9 @@ impl<'p> TakingSearch<'p> {
 
     fn may_take(&self, captures: &SoleCaptures<'_>, taken: TakenArgument) -> bool {
         match taken {
-            TakenArgument::Kept => self.may_leave_with_the_result(captures),
+            TakenArgument::Kept => captures.move_as_they_are_borrowed(),
             TakenArgument::Passed => self.may_end_with_the_call(captures),
         }
-    }
-
-    fn may_leave_with_the_result(&self, captures: &SoleCaptures<'_>) -> bool {
-        captures.include_an_unconsumed_owned_place(&self.copy)
-            || captures.move_as_they_are_borrowed()
     }
 
     fn may_end_with_the_call(&self, captures: &SoleCaptures<'_>) -> bool {
@@ -140,6 +135,7 @@ mod tests {
             (defstruct car :make string :year int)
             (deftype once (rust "impl FnOnce() -> i64"))
             (def keep-once (rust "{0}" (fn ((fn-once () int)) once)))
+            (def zero (rust "0" (fn ((ref string)) int)))
             (def eat (rust "{0}.into_bytes().len() as i64" (fn (string) int)))
             (defstruct lot :parked (ref car) :year int)
             (defstruct garage :held (mut car) :size int)
@@ -217,10 +213,6 @@ mod tests {
                 (
                     "(name (ref string)) (base int)",
                     "(pass (fn (n) (+ n base (len name))))",
-                ),
-                (
-                    "(c (mut car)) (extra int)",
-                    "(keep (fn () (+ extra (:year c))))",
                 ),
                 ("(base int)", "(seen-by (fn (_) (set! base (+ base 1))))"),
             ],
@@ -301,37 +293,47 @@ mod tests {
     }
 
     #[test]
-    fn a_closure_that_consumes_what_it_owns_keeps_borrowing_the_rest() {
+    fn an_owned_value_is_no_reason_to_take_a_capture_beside_it() {
         TakingFixture::assert_each(
             &[false],
             &[
+                (
+                    "(c (mut car)) (extra int)",
+                    "(keep (fn () (+ extra (:year c))))",
+                ),
                 (
                     "(c (mut car)) (name string)",
                     "(keep-once (fn () (+ (eat name) (:year c))))",
                 ),
                 (
-                    "(l (ref lot)) (name string)",
-                    "(keep-once (fn () (+ (eat name) (:year (:parked l)))))",
+                    "(l (ref lot)) (extra int)",
+                    "(keep (fn () (+ extra (:year (:parked l)))))",
+                ),
+                (
+                    "(shown view) (name string)",
+                    "(keep (fn () (+ (view-size (ref shown)) (len name))))",
+                ),
+                (
+                    "(c (mut car)) (extra int)",
+                    "(keep (fn () (let (_ extra) (:year c))))",
+                ),
+                (
+                    "(c (mut car)) (extra int)",
+                    "(keep (fn () (match extra (_ (:year c)))))",
+                ),
+                (
+                    "(c (mut car)) (name string)",
+                    "(keep (fn () (+ (zero (ref name)) (:year c))))",
                 ),
             ],
         );
     }
 
     #[test]
-    fn a_closure_that_only_reads_or_copies_one_owned_part_takes_every_capture() {
+    fn a_closure_that_consumes_its_only_capture_takes_it() {
         TakingFixture::assert_each(
             &[true],
-            &[
-                (
-                    "(c (mut car)) (name string) (other string)",
-                    "(keep-once (fn () (+ (eat name) (len other) (:year c))))",
-                ),
-                (
-                    "(c (mut car)) (name string)",
-                    "(let (both (pair name 4)) (keep-once (fn () (+ (eat (first both)) (second both) (:year c)))))",
-                ),
-                ("(name string)", "(keep-once (fn () (eat name)))"),
-            ],
+            &[("(name string)", "(keep-once (fn () (eat name)))")],
         );
     }
 
@@ -459,10 +461,6 @@ mod tests {
         TakingFixture::assert_each(
             &[true],
             &[
-                (
-                    "(shown view) (name string)",
-                    "(keep (fn () (+ (view-size (ref shown)) (len name))))",
-                ),
                 ("(s shelf)", "(keep (fn () (:size s)))"),
                 (
                     "(both (pair string int))",

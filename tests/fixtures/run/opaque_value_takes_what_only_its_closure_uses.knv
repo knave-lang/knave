@@ -68,9 +68,6 @@
       (let (name (str word))
         (keep (fn () (len name)))))))
 
-(defn over-a-mut-borrow-and-a-number! ((c (mut car)) extra)
-  (keep (fn () (+ extra (:year c)))))
-
 (defn over-a-mut-borrow! ((c (mut car)))
   (keep-copied (fn () (:year c))))
 
@@ -87,5 +84,4 @@
   (println (force (made-in-a-loop "abc")))
   (let (c (->car :make (str "mk") :year 1998))
     (println (force-copy (over-a-mut-borrow! (mut c))))
-    (println (force-copy (over-a-mut-borrow-in-a-field! (mut c))))
-    (println (force (over-a-mut-borrow-and-a-number! (mut c) 2)))))
+    (println (force-copy (over-a-mut-borrow-in-a-field! (mut c))))))

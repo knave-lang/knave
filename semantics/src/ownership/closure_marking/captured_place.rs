@@ -31,14 +31,6 @@ impl<'l> CapturedPlace<'l> {
         self.root_type
     }
 
-    pub fn is_known_to_be_owned(&self) -> bool {
-        self.is_owned() && !self.reaches_a_deftype
-    }
-
-    pub fn is_copy(&self, copy: &CopyRules) -> bool {
-        self.known_steps.last().is_some_and(|ty| copy.is_copy(ty))
-    }
-
     pub fn is_known_to_move_as_it_is_borrowed(&self) -> bool {
         self.moves_as_it_is_borrowed() && !self.reaches_a_deftype
     }
@@ -53,6 +45,10 @@ impl<'l> CapturedPlace<'l> {
 
     fn is_owned(&self) -> bool {
         self.borrows().is_empty()
+    }
+
+    fn is_copy(&self, copy: &CopyRules) -> bool {
+        self.known_steps.last().is_some_and(|ty| copy.is_copy(ty))
     }
 
     fn borrows(&self) -> Vec<&Type> {

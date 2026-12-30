@@ -42,6 +42,10 @@ impl NameRecord {
         self.failures.seek(name, user);
     }
 
+    pub(super) fn givers_of(&self, name: &str) -> impl Iterator<Item = BudgetId> {
+        self.failures.givers_of(name)
+    }
+
     pub(super) fn links(&self) -> Vec<BudgetLink> {
         (self.fields.links())
             .chain(self.fields.links_of_undeclared_reads())

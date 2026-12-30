@@ -3,7 +3,6 @@ use std::rc::Rc;
 use super::builtin_export::BuiltinExport;
 use super::context::DefinitionContext;
 use super::form_records::reach_record::Used;
-use super::imported_members::{ImportedMembers, MemberTables};
 use super::lint_records::UseFormText;
 use super::local_file_diagnosis::LocalFileDiagnosis;
 use super::module_body::PendingItem;
@@ -15,8 +14,8 @@ use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;
 use super::{Expander, UninstalledPrelude};
 use crate::core::{
-    BindingId, BuiltinModule, DefinitionForm, ImportedBindings, KernelForm, ModuleId, ModulePath,
-    Namespace, Provenance, UnnamedPartPath, WrittenName, WrittenUse,
+    BuiltinModule, DefinitionForm, KernelForm, ModuleId, ModulePath, Namespace, Provenance,
+    UnnamedPartPath, WrittenName, WrittenUse,
 };
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic::SimilarName;
@@ -351,41 +350,6 @@ impl Expander<'_> {
                 .bind(&symbol, namespace, binding, Phase::Runtime)
                 .expect("a module's exports have distinct names");
         }
-    }
-
-    fn import_name(
-        &mut self,
-        target: ModuleId,
-        symbol: &Symbol,
-        span: Span,
-    ) -> Result<Option<ImportedBindings>, Diagnostic> {
-        let found = Namespace::IMPORTED
-            .map(|namespace| self.modules.get(target).exported(symbol.name(), namespace));
-        let Some(bindings) = ImportedBindings::found(found) else {
-            return Ok(None);
-        };
-        let tables = MemberTables::new(&self.tables.bindings, &self.tables.trait_methods);
-        let members = ImportedMembers::new(self.modules.get(target), tables);
-        let members = members.of(symbol.name(), bindings).into_iter();
-        let members = members.map(|(name, binding)| {
-            let member = Symbol::with_scopes(name, symbol.scopes().clone());
-            (member, Namespace::Value, binding)
-        });
-        let exported = Namespace::IMPORTED.into_iter().zip(found);
-        let exported =
-            exported.filter_map(|(namespace, binding)| Some((symbol.clone(), namespace, binding?)));
-        self.bind_every_import(exported.chain(members), span)?;
-        Ok(Some(bindings))
-    }
-
-    fn bind_every_import(
-        &mut self,
-        imports: impl Iterator<Item = (Symbol, Namespace, BindingId)>,
-        span: Span,
-    ) -> Result<(), Diagnostic> {
-        imports.fold(Ok(()), |bound, (symbol, namespace, binding)| {
-            bound.and(self.bind_import(&symbol, namespace, binding, span))
-        })
     }
 
     fn missing_export(

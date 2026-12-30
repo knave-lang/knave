@@ -23,6 +23,7 @@ use crate::source::{SourceId, Span};
 use budget_link::BudgetLink;
 pub(in crate::expand) use given_names::{GivenFields, GivenNames};
 use import_record::ImportRecord;
+pub(in crate::expand) use import_record::ImportedName;
 use name_record::NameRecord;
 pub(in crate::expand) use outside_names::OutsideNames;
 pub use surveyed_uses::SurveyedUses;
@@ -50,7 +51,6 @@ pub(in crate::expand) enum Written {
 
 pub(in crate::expand) enum Defined<'f> {
     Global(BindingId),
-    Again(BindingId),
     Import(BindingId),
     FieldsOf(&'f Form),
     NamesOf(GivenNames),
@@ -61,6 +61,7 @@ pub(in crate::expand) enum Used<'n> {
     Module(ModuleId),
     Unbound(&'n str),
     InPattern(Rc<str>),
+    Import(ImportedName),
     UnknownNames,
     UnreadSource(SourceId),
 }
@@ -102,12 +103,8 @@ impl ReachRecord {
             return;
         }
         match defined {
-            Defined::Global(binding) => {
-                self.imports.define(binding, self.current);
-                self.add_definer(binding);
-            }
-            Defined::Again(binding) => self.add_definer(binding),
-            Defined::Import(binding) => self.import(binding),
+            Defined::Import(_) if !self.writers.is_watched_form(self.current) => {}
+            Defined::Global(binding) | Defined::Import(binding) => self.add_definer(binding),
             Defined::FieldsOf(form) => self.names.declare_fields(form, self.current),
             Defined::NamesOf(names) => self.names.give(names, self.current),
         }
@@ -122,6 +119,7 @@ impl ReachRecord {
             Used::Module(module) => self.imported.push((self.current, module)),
             Used::Unbound(name) => self.names.seek(name, self.current),
             Used::InPattern(name) => self.names.match_name(name, self.current),
+            Used::Import(name) => self.imports.import(name),
             Used::UnknownNames => self.imports.fail(self.current),
             Used::UnreadSource(source) => self.imports.leave_unread(source),
         }
@@ -161,9 +159,22 @@ impl ReachRecord {
         };
         SurveyedUses {
             importers: forms_of(&mut self.imported.iter().map(|(importer, _)| *importer)),
-            hiding: forms_of(&mut self.imports.failed_or_defining_an_import()),
+            hiding: forms_of(&mut self.hiding()),
             unread: self.imports.unread().to_vec(),
         }
+    }
+
+    fn hiding(&self) -> impl Iterator<Item = BudgetId> {
+        let names = self.imports.names().iter();
+        let failed = self.imports.failed().iter().copied();
+        failed.chain(names.flat_map(|name| self.definers_behind(name)))
+    }
+
+    fn definers_behind(&self, import: &ImportedName) -> impl Iterator<Item = BudgetId> {
+        let module = ReachNode::Library(import.module);
+        let bound = self.definers.get(&import.binding).into_iter().flatten();
+        let definers = bound.copied().chain(self.names.givers_of(&import.name));
+        definers.filter(move |definer| self.writers.node(*definer) == Some(module))
     }
 
     fn writer_of(&self, written: Written) -> Option<Writer> {
@@ -176,13 +187,6 @@ impl ReachRecord {
                 let definer = self.definers.get(&binding)?.first()?;
                 Some(Writer::PartOf(*definer))
             }
-        }
-    }
-
-    fn import(&mut self, binding: BindingId) {
-        self.imports.import(binding);
-        if self.writers.is_watched_form(self.current) {
-            self.add_definer(binding);
         }
     }
 

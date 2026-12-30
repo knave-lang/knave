@@ -110,6 +110,32 @@ fn a_failed_use_in_a_library_stops_every_form() {
 }
 
 #[test]
+fn a_failed_definition_of_a_prelude_name_in_a_library_stops_every_form() {
+    let library = "(export inc)\n(defn inc)\n";
+    let failed = FailedUse::beside("eval_use_failed_prelude_name", "(use tr inc)\n", library);
+    failed.assert_stops("(g 1)", "error[L0376]");
+}
+
+#[test]
+fn a_library_that_defines_an_imported_name_again_stops_every_form() {
+    let library = "(use sound area)\n(export area)\n(defn area (x) (+ x 40))\n";
+    let mut failed = FailedUse::beside("eval_use_repeated_name", "(use tr area)\n", library);
+    let sound = "(export area)\n(defn area (n) (* n 3))\n";
+    failed.evaluation = failed.evaluation.with_file("sound.knv", sound);
+    failed.assert_stops("(g 1)", "error[L0203]: `area` is defined more than once");
+}
+
+#[test]
+fn a_failed_definition_of_the_same_name_in_another_library_leaves_a_note() {
+    let module = "(use tr area)\n(use other side)\n";
+    let library = "(export area)\n(defn area (n) (* n 3))\n";
+    let mut failed = FailedUse::beside("eval_use_unrelated_name", module, library);
+    let other = "(export side)\n(def side 3)\n(defn area)\n";
+    failed.evaluation = failed.evaluation.with_file("other.knv", other);
+    failed.assert_prints("(g 1)", "2\n");
+}
+
+#[test]
 fn a_use_of_a_macro_that_does_not_expand_stops_every_form() {
     let library = "(export twice)\n(defmacro twice (x)\n  (let))\n";
     let failed = FailedUse::beside("eval_use_failed_macro", "(use tr twice)\n", library);

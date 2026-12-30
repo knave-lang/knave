@@ -24,12 +24,15 @@ impl FailureRecord {
         self.sought.push((user, name.into()));
     }
 
+    pub(super) fn givers_of(&self, name: &str) -> impl Iterator<Item = BudgetId> {
+        self.givers.get(name).into_iter().flatten().copied()
+    }
+
     pub(super) fn links(&self) -> impl Iterator<Item = BudgetLink> {
         self.sought.iter().flat_map(|(user, name)| {
             let owner = QualifiedName::new(name).owner();
             let givers = [Some(&**name), owner].into_iter().flatten();
-            let givers = givers.filter_map(|name| self.givers.get(name)).flatten();
-            BudgetLink::to_each(*user, givers.copied())
+            BudgetLink::to_each(*user, givers.flat_map(|name| self.givers_of(name)))
         })
     }
 }

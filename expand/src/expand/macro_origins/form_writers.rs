@@ -6,7 +6,7 @@ use crate::core::{BindingId, ModuleId};
 use crate::expand::expanded_call::ExpandedCall;
 use crate::scope::Scope;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct FormWriters {
     modules: FxHashMap<Scope, Rc<[ModuleId]>>,
     templates: FxHashMap<BindingId, Scope>,

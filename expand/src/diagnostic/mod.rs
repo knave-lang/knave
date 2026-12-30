@@ -7,9 +7,8 @@ mod counted;
 mod definition_errors;
 mod distinct;
 mod explanation;
-mod fallback_help;
 mod finished_message;
-mod help_replacement;
+mod helps;
 mod label;
 mod label_mark;
 mod lint_explanations;
@@ -31,9 +30,8 @@ pub use counted::Counted;
 pub use definition_errors::DefinitionErrors;
 pub use distinct::DistinctDiagnostics;
 pub use explanation::Explanation;
-pub use fallback_help::FallbackHelp;
 pub use finished_message::FinishedMessage;
-pub use help_replacement::HelpReplacement;
+pub use helps::{EditProposal, FallbackHelp, HelpReplacement, ProposedEdit, ProposedEdits};
 pub use label::{Help, Label, Suggestion};
 pub use label_mark::LabelMark;
 pub use placed_name::PlacedName;
@@ -65,6 +63,7 @@ struct Report {
     helps: Vec<Help>,
     missing_name: Option<MissingName>,
     rule: Option<RuleName>,
+    proposed_edits: ProposedEdits,
 }
 
 impl MessageTexts for Report {
@@ -79,6 +78,7 @@ impl MessageTexts for Report {
             helps,
             missing_name: _,
             rule: _,
+            proposed_edits: _,
         } = self;
         let mut labels = std::iter::once(primary).chain(secondary);
         PlacedName::is_in(title)
@@ -98,6 +98,7 @@ impl MessageTexts for Report {
             helps,
             missing_name: _,
             rule: _,
+            proposed_edits: _,
         } = self;
         let labels = std::iter::once(primary).chain(secondary);
         std::iter::once(title)
@@ -144,6 +145,7 @@ impl Diagnostic {
                 helps: Vec::new(),
                 missing_name: None,
                 rule: None,
+                proposed_edits: ProposedEdits::default(),
             }),
         }
     }

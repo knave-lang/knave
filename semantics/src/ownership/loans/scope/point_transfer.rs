@@ -3,8 +3,8 @@ use std::ops::Range;
 use rustc_hash::FxHashMap;
 
 use super::fact_row::FactRow;
-use super::forward_facts::FactTransfer;
-use super::point_id::PointId;
+use super::fact_transfer::FactTransfer;
+use crate::ownership::loans::point_id::PointId;
 
 pub struct PointTransfer {
     facts: usize,
@@ -53,9 +53,9 @@ impl FactTransfer for PointTransfer {
 #[cfg(test)]
 mod tests {
     use super::PointTransfer;
-    use crate::ownership::loans::fact_row::FactRow;
-    use crate::ownership::loans::forward_facts::FactTransfer;
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::scope::fact_row::FactRow;
+    use crate::ownership::loans::scope::fact_transfer::FactTransfer;
 
     struct TransferFixture;
 

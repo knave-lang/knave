@@ -1,9 +1,9 @@
 use super::block_scope::BlockScope;
-use super::bound_local::BoundLocal;
-use super::expression_walk::ExpressionWalk;
-use super::point_id::PointId;
-use super::walked::Walked;
 use crate::core::BindingId;
+use crate::ownership::loans::bound_local::BoundLocal;
+use crate::ownership::loans::expression_walk::ExpressionWalk;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::walked::Walked;
 use crate::types::owners::KeptLocals;
 use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr};
 

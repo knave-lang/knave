@@ -1,16 +1,15 @@
-use super::built_value_walk::BuiltValueWalk;
-use super::call_site::CallSite;
-use super::call_walk::CallWalk;
-use super::destructor_reads::DestructorReads;
-use super::expression_walk::ExpressionWalk;
-use super::fill::Fill;
-use super::holdings::Holdings;
-use super::loan_place::LoanPlace;
-use super::point_id::PointId;
-use super::value_events::ValueEvent;
-use super::walked::Walked;
 use crate::core::BindingId;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove, TracedPart};
+use crate::ownership::loans::built_value_walk::BuiltValueWalk;
+use crate::ownership::loans::call_site::CallSite;
+use crate::ownership::loans::call_walk::CallWalk;
+use crate::ownership::loans::destructors::DestructorReads;
+use crate::ownership::loans::drops::{Fill, ValueEvent};
+use crate::ownership::loans::expression_walk::ExpressionWalk;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::walked::Walked;
 use crate::types::{PassedCall, TypedAssignment, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct AssignmentWalk<'c, 'w> {

@@ -1,8 +1,7 @@
 use super::access_facts::AccessFacts;
 use super::body_record::BodyRecord;
 use super::closure::Closure;
-use super::drop_ranges::DropRanges;
-use super::dropped_loans::DroppedLoans;
+use super::drops::{DropRanges, DroppedLoans};
 use super::holders_by_loan::HoldersByLoan;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;

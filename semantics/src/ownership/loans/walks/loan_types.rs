@@ -1,6 +1,6 @@
-use super::borrow_holding_types::BorrowHoldingTypes;
-use super::destructor_reads::DestructorReads;
 use super::template_ends::TemplateEnds;
+use crate::ownership::loans::borrow_holding_types::BorrowHoldingTypes;
+use crate::ownership::loans::destructors::DestructorReads;
 use crate::types::TypedProgram;
 
 pub struct LoanTypes<'p> {

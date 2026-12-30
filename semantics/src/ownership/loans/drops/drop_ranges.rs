@@ -2,14 +2,12 @@ use std::ops::Range;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::backward_facts::BackwardFacts;
 use super::fill::Fill;
-use super::forward_facts::ForwardFacts;
-use super::point_graph::PointGraph;
-use super::point_id::PointId;
-use super::point_transfer::PointTransfer;
 use super::value_events::{ValueEvent, ValueEvents};
 use crate::core::BindingId;
+use crate::ownership::loans::point_graph::PointGraph;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::scope::{BackwardFacts, ForwardFacts, PointTransfer};
 
 #[derive(Default)]
 pub struct DropRanges<'e> {
@@ -113,11 +111,11 @@ mod tests {
     use super::DropRanges;
     use crate::core::BindingId;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
-    use crate::ownership::loans::fill::Fill;
+    use crate::ownership::loans::destructors::ReadSlots;
+    use crate::ownership::loans::drops::fill::Fill;
+    use crate::ownership::loans::drops::value_events::{ValueEvent, ValueEvents};
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::point_id::PointId;
-    use crate::ownership::loans::read_slots::ReadSlots;
-    use crate::ownership::loans::value_events::{ValueEvent, ValueEvents};
 
     struct DropFixture {
         graph: ControlFlowGraph,

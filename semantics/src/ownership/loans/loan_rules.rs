@@ -1,7 +1,7 @@
 use super::kept_reads::KeptReads;
-use super::loan_types::LoanTypes;
 use super::type_memo::TypeMemo;
 use super::value_detail::ValueDetail;
+use super::walks::LoanTypes;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::instantiated_copies::InstantiatedCopies;
 use crate::ownership::update_bases::UpdateBases;

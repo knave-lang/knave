@@ -1,7 +1,7 @@
-use super::expression_walk::ExpressionWalk;
-use super::point_id::PointId;
-use super::walked::Walked;
 use crate::core::TemplateEnd;
+use crate::ownership::loans::expression_walk::ExpressionWalk;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::walked::Walked;
 use crate::types::TypedExpr;
 
 pub struct PathEnds<'c, 'w> {

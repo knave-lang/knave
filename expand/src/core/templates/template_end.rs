@@ -1,7 +1,7 @@
-use super::ParsedTemplate;
-use super::macro_arguments::MacroArguments;
-use super::primitive::PrimitiveType;
-use super::template_expression::TemplateExpression;
+use crate::core::ParsedTemplate;
+use crate::core::macro_arguments::MacroArguments;
+use crate::core::primitive::PrimitiveType;
+use crate::core::template_expression::TemplateExpression;
 use crate::rust_prelude::RustPrelude;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

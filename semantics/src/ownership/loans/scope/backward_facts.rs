@@ -1,7 +1,7 @@
 use super::fact_row::FactRow;
-use super::forward_facts::FactTransfer;
-use super::point_graph::PointGraph;
-use super::point_id::PointId;
+use super::fact_transfer::FactTransfer;
+use crate::ownership::loans::point_graph::PointGraph;
+use crate::ownership::loans::point_id::PointId;
 
 #[derive(Default)]
 pub struct BackwardFacts {
@@ -40,7 +40,7 @@ mod tests {
     use super::BackwardFacts;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::point_id::PointId;
-    use crate::ownership::loans::point_transfer::PointTransfer;
+    use crate::ownership::loans::scope::point_transfer::PointTransfer;
 
     #[test]
     fn a_fact_holds_on_each_path_that_leads_to_its_start() {

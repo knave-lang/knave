@@ -1,9 +1,9 @@
 use super::fill::Fill;
 use super::open_values::OpenValues;
-use super::point_id::PointId;
 use super::replaced_values::ReplacedValues;
 use super::value_events::{ValueEvent, ValueEvents};
 use crate::core::BindingId;
+use crate::ownership::loans::point_id::PointId;
 
 #[derive(Default)]
 pub struct ValueDrops {

@@ -1,10 +1,10 @@
 use rustc_hash::FxHashMap;
 
 use super::drop_ranges::DropRanges;
-use super::loan_id::LoanId;
-use super::point_id::PointId;
-use super::value_regions::ValueRegions;
 use crate::core::BindingId;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::value_regions::ValueRegions;
 
 pub struct DroppedLoans<'e> {
     ranges: DropRanges<'e>,

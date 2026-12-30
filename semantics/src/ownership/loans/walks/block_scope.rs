@@ -1,5 +1,5 @@
-use super::point_id::PointId;
-use super::walked::Walked;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::walked::Walked;
 use crate::types::TypedBinder;
 
 pub struct BlockScope<'w> {

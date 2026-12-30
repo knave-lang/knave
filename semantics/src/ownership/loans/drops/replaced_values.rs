@@ -1,9 +1,9 @@
 use rustc_hash::FxHashSet;
 
-use super::holdings::Holdings;
-use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 use crate::ownership::loan_slots::SlotLinks;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::value_regions::ValueRegions;
 
 #[derive(Default)]
 pub struct ReplacedValues {

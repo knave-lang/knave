@@ -246,6 +246,7 @@ mod tests {
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loan_slots::SlotMove;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+    use crate::ownership::loans::drops::ValueEvents;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lender::Lender;
@@ -255,7 +256,6 @@ mod tests {
     use crate::ownership::loans::loan_source::LoanSource;
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::point_id::PointId;
-    use crate::ownership::loans::value_events::ValueEvents;
     use crate::source::SourceMap;
     use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 

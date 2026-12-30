@@ -2,10 +2,9 @@ use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::outlived_borrows::OutlivedBorrows;
-use super::path_ends::PathEnds;
 use super::point_id::PointId;
-use super::scope_walk::ScopeWalk;
 use super::walked::Walked;
+use super::walks::{PathEnds, ScopeWalk};
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
 
 pub struct LoopWalk<'c, 'w> {

@@ -1,10 +1,9 @@
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::loan_place::LoanPlace;
-use super::path_ends::PathEnds;
 use super::point_id::PointId;
-use super::scope_walk::ScopeWalk;
 use super::walked::Walked;
+use super::walks::{PathEnds, ScopeWalk};
 use crate::ownership::loan_slots::PatternLinks;
 use crate::types::{Type, TypedArm, TypedExpr, TypedMatch, TypedPattern, TypedPatternKind};
 

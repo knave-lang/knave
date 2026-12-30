@@ -1,6 +1,6 @@
 use super::control_flow_graph::ControlFlowGraph;
+use super::drops::OpenValues;
 use super::loop_heads::LoopHeads;
-use super::open_values::OpenValues;
 use super::point_id::PointId;
 use crate::types::TypedBinder;
 

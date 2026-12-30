@@ -1,9 +1,9 @@
 use super::closure::Closure;
+use super::drops::ValueEvents;
 use super::holdings::Holdings;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::outlived_binder::OutlivedBinder;
-use super::value_events::ValueEvents;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 

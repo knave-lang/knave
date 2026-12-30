@@ -1,8 +1,8 @@
 use rustc_hash::FxHashSet;
 
 use super::fill::Fill;
-use super::point_id::PointId;
 use crate::core::BindingId;
+use crate::ownership::loans::point_id::PointId;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ValueEvent {

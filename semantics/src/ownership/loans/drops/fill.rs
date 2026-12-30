@@ -1,13 +1,13 @@
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use super::holdings::Holdings;
-use super::loan_id::LoanId;
-use super::point_id::PointId;
-use super::read_slots::ReadSlots;
 use super::replaced_values::ReplacedValues;
-use super::value_regions::ValueRegions;
 use crate::core::BindingId;
+use crate::ownership::loans::destructors::ReadSlots;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::value_regions::ValueRegions;
 
 pub struct Fill {
     value: BindingId,

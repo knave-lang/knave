@@ -38,9 +38,20 @@ impl GenericConstructors {
         let TypedExprKind::Leaf(TypedLeaf::Global(called, _)) = &callee.kind else {
             return;
         };
-        if let Some(shared) = self.shared.get_mut(called) {
-            shared.retain(|parameter| !parameter.takes_a_lent_function_beside_another(arguments));
+        for parameter in self.shared.get_mut(called).into_iter().flatten() {
+            parameter.record_call(arguments);
         }
+    }
+
+    pub(super) fn unless_refused(
+        self,
+        agreed: &FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
+    ) -> Self {
+        let is_refused = (self.shared.iter()).any(|(constructor, shared)| {
+            let types = agreed.get(constructor);
+            types.is_some_and(|types| shared.iter().any(|found| found.is_refused(types)))
+        });
+        if is_refused { Self::default() } else { self }
     }
 
     pub(super) fn stay_generic(&self, constructor: BindingId, param: GenericId, ty: &Type) -> bool {

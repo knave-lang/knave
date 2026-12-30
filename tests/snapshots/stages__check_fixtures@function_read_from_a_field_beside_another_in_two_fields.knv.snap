@@ -47,7 +47,7 @@ error[L0401]: mismatched types
   --> check/function_read_from_a_field_beside_another_in_two_fields.knv:72:21
    |
 72 |     (match (->sides (:top kept) (:bottom kept))
-   |                     ^^^^^^^^^^^ expected `(fn () int)`, found `(ref (fn () _))`
+   |                     ^^^^^^^^^^^ expected `(fn () int)`, found `(ref (fn () int))`
    |
    = note: run `knave doc L0401` for an explanation
 

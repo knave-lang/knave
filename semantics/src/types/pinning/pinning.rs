@@ -39,9 +39,9 @@ impl InstantiationReport {
         let (entries, substitutions) = UseResolution::new(entries).resolve(graph);
         Self {
             uses: DefinitionUses::new(entries),
+            generic_constructors: generic_constructors.unless_refused(&substitutions),
             substitutions,
             impl_arguments: ImplArgumentSearch::new(typed).for_field_readers(),
-            generic_constructors,
             generic_definitions: GenericDefinitions::of_reached(typed),
         }
     }

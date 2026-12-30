@@ -30,7 +30,6 @@ use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, Upd
 use super::matches_call::MatchesCall;
 use super::nested_function::NestedFunction;
 use super::number_literal::NumberLiteral;
-use super::operator::{RustOperator, Side};
 use super::pattern_emission::PatternEmission;
 use super::pattern_parts::PatternParts;
 use super::pattern_place::PatternPlace;
@@ -45,7 +44,9 @@ use super::result_parameters::ResultParameters;
 use super::scoped_lifts::ScopedLifts;
 use super::short_circuit::ShortCircuit;
 use super::stored_functions::StoredFunctions;
-use super::template::{ArgumentRole, PrecededCode, Template, TemplateArguments, TypeNames};
+use super::template::{
+    ArgumentRole, PrecededCode, RustOperator, Side, Template, TemplateArguments, TypeNames,
+};
 use super::template_problems::TemplateProblems;
 use super::tied_let::TiedLet;
 use super::tied_let_writer::TiedLetWriter;

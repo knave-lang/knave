@@ -10,6 +10,7 @@ mod plan_templates;
 mod preceded_code;
 mod substitution;
 mod template_arguments;
+mod text;
 mod type_names;
 
 pub(super) use argument_role::ArgumentRole;
@@ -20,6 +21,7 @@ pub(super) use let_statement::LetStatement;
 pub(super) use plan_templates::PlanTemplates;
 pub(super) use preceded_code::PrecededCode;
 pub(super) use template_arguments::TemplateArguments;
+pub(super) use text::{Identifier, RustOperator, RustText, Side};
 pub(super) use type_names::TypeNames;
 
 use std::cell::OnceCell;
@@ -27,9 +29,8 @@ use std::rc::Rc;
 
 use self::inlined_call::InlinedCall;
 use self::substitution::Substitution;
-use super::format_arguments::FormatArguments;
+use self::text::FormatArguments;
 use super::fragment::{Code, Fragment, Precedence};
-use super::operator::{RustOperator, RustText, Side};
 use super::receiver_role::ReceiverRole;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;

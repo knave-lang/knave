@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Literal {
+pub(in crate::emit::template::text) enum Literal {
     Outside,
     String,
     Character,

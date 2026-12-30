@@ -1,6 +1,6 @@
 use super::emitted_code::EmittedCode;
-use super::operator::RustText;
 use super::runtime_callee::RuntimeCallee;
+use super::template::RustText;
 use super::written_callee::WrittenCallee;
 use crate::core::{ParsedTemplate, TemplateExpression};
 

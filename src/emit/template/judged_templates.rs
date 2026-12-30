@@ -3,8 +3,8 @@ use std::rc::Rc;
 
 use super::Template;
 use super::memo::Memo;
+use super::text::FormatArguments;
 use crate::core::ParsedTemplate;
-use crate::emit::format_arguments::FormatArguments;
 
 #[derive(Default)]
 pub struct JudgedTemplates {

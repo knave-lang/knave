@@ -1,4 +1,4 @@
-pub struct Identifier<'a> {
+pub(in crate::emit) struct Identifier<'a> {
     text: &'a str,
 }
 

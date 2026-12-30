@@ -1,8 +1,8 @@
-pub(super) struct FormatString<'t> {
+pub(in crate::emit::template::text) struct FormatString<'t> {
     text: &'t str,
 }
 
-pub(super) struct PassedArgument<'t> {
+pub(in crate::emit::template::text) struct PassedArgument<'t> {
     position: usize,
     name: Option<&'t str>,
 }

@@ -1,6 +1,6 @@
 use super::literal::Literal;
 
-pub trait Nesting<'a> {
+pub(in crate::emit::template::text) trait Nesting<'a> {
     fn open(&mut self, called_after: Option<&'a str>);
 
     fn close(&mut self);
@@ -15,7 +15,7 @@ pub trait Nesting<'a> {
 }
 
 #[derive(Default)]
-pub struct Depth {
+pub(in crate::emit::template::text) struct Depth {
     open: usize,
 }
 

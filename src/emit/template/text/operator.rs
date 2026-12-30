@@ -4,7 +4,7 @@ use super::nesting::{Depth, Nesting};
 use super::open_calls::OpenCalls;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Side {
+pub(in crate::emit) enum Side {
     Left,
     Right,
 }
@@ -17,7 +17,7 @@ enum Associativity {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct RustOperator {
+pub(in crate::emit) struct RustOperator {
     symbol: &'static str,
     precedence: u8,
     associativity: Associativity,
@@ -97,7 +97,7 @@ impl RustOperator {
     }
 }
 
-pub struct RustText<'a> {
+pub(in crate::emit) struct RustText<'a> {
     text: &'a str,
 }
 
@@ -123,7 +123,7 @@ impl<'a> RustText<'a> {
             == 0
     }
 
-    pub fn argument_starts(&self, marks: &[usize]) -> Vec<Option<ArgumentStart<'a>>> {
+    pub(super) fn argument_starts(&self, marks: &[usize]) -> Vec<Option<ArgumentStart<'a>>> {
         TokenScanner::scan(self.text, OpenCalls::marking(marks))
             .nesting
             .into_starts()

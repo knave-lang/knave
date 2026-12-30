@@ -1,6 +1,6 @@
 use super::identifier::Identifier;
 
-pub struct MacroCall<'a> {
+pub(in crate::emit::template::text) struct MacroCall<'a> {
     name: &'a str,
 }
 

@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
-use super::identifier::Identifier;
 use super::runtime_part::RuntimePart;
+use super::template::Identifier;
 
 pub struct EmittedCode<'a> {
     text: &'a str,

@@ -232,7 +232,7 @@ impl RuntimeModule {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::emit::identifier::Identifier;
+    use crate::emit::template::Identifier;
 
     #[test]
     fn each_standard_stream_write_restores_the_default_sigpipe() {

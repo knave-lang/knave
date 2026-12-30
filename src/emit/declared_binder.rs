@@ -1,8 +1,8 @@
 use super::fragment::{Code, Fragment, Precedence};
 use super::locals::LocalNames;
+use super::pattern_emission::Prologue;
 use super::pattern_place::PatternPlace;
 use super::pattern_shape::PatternShape;
-use super::prologue::Prologue;
 use crate::core::BindingId;
 use crate::types::TypedMatch;
 

@@ -4,7 +4,7 @@ use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::kept_binders::KeptBinders;
 use crate::emit::kept_declarations::KeptDeclarations;
-use crate::emit::prologue::Prologue;
+use crate::emit::pattern_emission::Prologue;
 use crate::emit::template::StatementStart;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;

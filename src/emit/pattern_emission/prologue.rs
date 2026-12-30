@@ -1,7 +1,7 @@
-use super::fragment::Fragment;
 use crate::core::BindingId;
+use crate::emit::fragment::Fragment;
 
-pub(super) enum Prologue {
+pub(in crate::emit) enum Prologue {
     Peel {
         binding: BindingId,
         statement: String,
@@ -16,7 +16,7 @@ pub(super) enum Prologue {
 }
 
 impl Prologue {
-    pub(super) fn ahead_of(body: Vec<Fragment>, prologue: &[Self]) -> Vec<Fragment> {
+    pub fn ahead_of(body: Vec<Fragment>, prologue: &[Self]) -> Vec<Fragment> {
         let mut fragments = Vec::new();
         for entry in prologue {
             fragments.push(Fragment::Newline);
@@ -29,7 +29,7 @@ impl Prologue {
         fragments
     }
 
-    pub(super) fn statement(&self) -> &str {
+    pub fn statement(&self) -> &str {
         match self {
             Prologue::Peel { statement, .. }
             | Prologue::Destructure { statement }
@@ -37,7 +37,7 @@ impl Prologue {
         }
     }
 
-    pub(super) fn expression_of(&self, binding: BindingId) -> Option<&str> {
+    pub fn expression_of(&self, binding: BindingId) -> Option<&str> {
         match self {
             Prologue::Peel {
                 binding: peeled,

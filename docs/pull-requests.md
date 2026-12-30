@@ -4,7 +4,7 @@
 
 1. If the branch has no pull request, open one with `gh pr create --draft`.
 2. You MAY push to a draft pull request at any time.
-3. When the working commands pass and each CRAP forecast that this file requires passes, run `gh pr ready`.
+3. When the working commands and `cargo xtask prepush` pass, run `gh pr ready`.
 4. Run `gh pr checks --watch --interval 60`.
 5. When the head is otherwise ready to merge, test the mutants, as the section "When to test the mutants" says.
 
@@ -144,6 +144,8 @@ A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets e
 1. Run `git fetch origin`, then merge `origin/main` into the branch.
 2. Run `cargo xtask prepush` again and do what its message says for each item it names.
 3. Push.
+
+**`cargo xtask prepush` can pass on a changed function that the `Check coverage` step refuses.** `cargo xtask prepush` compares a changed function's complexity alone with `MAXIMUM_CRAP`. The `Check coverage` step also counts the lines that no test covers. If the step names a function whose complexity is within the limit, test its uncovered lines or split it.
 
 **CI does not measure a pull request again when `main` moves after the run.** Nothing runs the two steps again before a merge, so two pull requests that each pass can break a limit together on `main`.
 
@@ -336,66 +338,17 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 ## Agent job slots
 
-**The `Heavy tests`, `CRAP forecast` and `Pull request mutants` workflows together run at most 10 jobs at once.** GitHub runs at most 20 jobs at once for the account. These three workflows leave the other 10 to every other workflow, such as `CI` and `Release`. Every job of the three workflows counts, and each mutant shard is one job.
+**The `Heavy tests` and `Pull request mutants` workflows together run at most 10 jobs at once.** GitHub runs at most 20 jobs at once for the account. These two workflows leave the other 10 to every other workflow, such as `CI` and `Release`. Every job of the two workflows counts, and each mutant shard is one job.
 
 **A run can wait for the cap.** GitHub shows its waiting job as `pending`. The run starts by itself when its slot frees. NEVER cancel a waiting run or dispatch it again because it waits.
 
-**The cap is 10 concurrency groups, `agent-job-slot-0` to `agent-job-slot-9`, that the three workflows share.** Each group runs one job at a time. The last digit of the run number picks the group of a job. The shards of one mutants run take consecutive groups. A job waits for its own group, even when another group is free.
+**The cap is 10 concurrency groups, `agent-job-slot-0` to `agent-job-slot-9`, that the two workflows share.** Each group runs one job at a time. The last digit of the run number picks the group of a job. The shards of one mutants run take consecutive groups. A job waits for its own group, even when another group is free.
 
 **At most 100 jobs can wait in one group.** GitHub cancels a job that joins a full group. If GitHub cancels a run that no newer run replaced, dispatch the run again once. If GitHub cancels that run too, report the branch to the project owner.
 
 **A run follows the workflow file of the branch it runs on.** If the branch's workflow file names no `agent-job-slot` group, merge `origin/main` before you dispatch.
 
-**The tests in `xtask/src/agent_job_slots.rs` fail when a job of the three workflows breaks the cap.**
-
-## CRAP forecast
-
-**The CRAP forecast predicts which of the branch's changed functions fail CI's CRAP gate.** The `CRAP forecast` workflow runs the forecast on GitHub's runners. NEVER run the forecast locally.
-
-**If a pull request changes no `.rs` file, it needs no CRAP forecast before `gh pr ready`.** Check with `git diff --name-only origin/main...HEAD`.
-
-**If a pull request changes a `.rs` file, dispatch the workflow at these times:**
-
-- once before `gh pr ready`
-- after each push that holds a commit that adds or changes a function
-- after each push that answers a verdict that named a function
-
-**NEVER dispatch the workflow on any other push.**
-
-**The workflow forecasts the head of the branch on GitHub, so push before you dispatch.** A newer run on the same branch cancels the older run.
-
-**To get the forecast, follow these steps:**
-
-1. Dispatch the workflow on the branch:
-
-   ```sh
-   gh workflow run crap-forecast.yml --ref "$(git branch --show-current)"
-   ```
-
-   If a test outside the forecast's selection covers a changed function, add `-f also='<cargo test arguments>'`, such as `-f also='--test stages emit_fixtures'`. For several sets of arguments, put one set per line, such as `-f also="$(printf '%s\n' '--test stages emit_fixtures' '--lib emit::')"`.
-
-2. Read the run's ID from the end of the run URL that `gh workflow run` prints.
-3. Run `gh run watch <run id> --interval 60 --exit-status` as a background shell command. The command exits when the run ends. It exits nonzero when the forecast fails or stops, and steps 4 to 6 still apply.
-4. Download the forecast with `gh run download <run id> --name crap-forecast --dir target/scratch/crap-forecast-<run id>`.
-5. Read `verdict.txt` in that directory. If `verdict.txt` is missing, the forecast stopped before its verdict. `output.txt` beside it names the commit the forecast judged and each test run it ran, then holds the forecast's output. The run's summary page shows both files.
-6. If the verdict names a function, do what its line says.
-
-**Make no other GitHub call until `gh run watch` exits:** the watch spends the budget of one call a minute.
-
-**If `gh workflow run` fails with an HTTP 404 or 422 naming the workflow, merge `origin/main`, push, and dispatch again.**
-
-**If `gh workflow run` prints no run URL, find the run's ID with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`.** If the command prints nothing, rerun it after 60 seconds, at most six times. If the sixth run prints nothing, report the branch to the project owner.
-
-**If `gh run watch` reports the run cancelled, a newer run on the branch replaced it.** Find the newer run with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`, then watch it from step 3. If the newest run is the cancelled run, follow the Agent job slots section.
-
-**If the forecast stopped before its verdict, read why at the end of `output.txt`.** If `output.txt` does not say why, read the failure with `gh run view <run id> --log-failed`. The forecast stops in each of these cases:
-
-- A selected test failed, or the coverage tool failed.
-- The forecast ran longer than its 40-minute limit.
-
-**If the download finds no `crap-forecast` artifact, read the failure with `gh run view <run id> --log-failed`.**
-
-**If the workflow refused the default branch, dispatch it on the pull request's head branch.**
+**The tests in `xtask/src/agent_job_slots.rs` fail when a job of the two workflows breaks the cap.**
 
 ## Heavy tests
 
@@ -491,7 +444,6 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 - The pull request is ready and does not conflict with its base branch.
 - Every CI check passes.
-- The last CRAP forecast that this file requires passes.
 - Every finding of each finished review is fixed or answered. If no review has finished, this condition holds.
 - You know of no other edit to push.
 

@@ -1,0 +1,35 @@
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(defstruct note
+  :size int
+  :text string)
+
+(defn size-behind-a-local ()
+  (local notes
+    (vec (->note :size 1 :text (str "a"))))
+  (local note (at notes 0))
+  (local size (same (ref (:size note))))
+  (push! notes (->note :size 2 :text (str "b")))
+  (println size))
+
+(defn text-of-an-item ()
+  (local notes
+    (vec (->note :size 1 :text (str "a"))))
+  (local text
+    (same (ref (:text (at notes 0)))))
+  (push! notes (->note :size 2 :text (str "b")))
+  (println text))
+
+(defn text-of-a-pair ()
+  (local line (str "a"))
+  (local text
+    (same (ref (first (pair (as-str line) 1)))))
+  (set! line (str "b"))
+  (println text))
+
+(defn main ()
+  (size-behind-a-local)
+  (text-of-an-item)
+  (text-of-a-pair))

@@ -1,0 +1,10 @@
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(defn main ()
+  (local line (str "a"))
+  (local text (as-str line))
+  (local kept (deref (same (ref text))))
+  (set! line (str "b"))
+  (println kept line))

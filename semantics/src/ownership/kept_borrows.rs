@@ -9,6 +9,10 @@ pub trait KeptBorrows {
         true
     }
 
+    fn written_borrow_keeps_the_loans_of(&self, _lent: &TypedExpr) -> bool {
+        true
+    }
+
     fn recur_reads(&self, _argument: &TypedArgument, _name: &TypedBinder) -> bool {
         true
     }

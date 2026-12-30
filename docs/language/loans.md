@@ -58,10 +58,11 @@ The result of a call to such a function keeps the loans of an argument when the 
 
 The argument may be a closure, an iterator, a reference or a value that holds one, such as an `option`, and the function may take the value out of a `mut` parameter, as `(pop! values)` does.
 
-The result keeps no such loan in two cases, and rustc checks the argument:
+The result keeps no such loan in three cases, and rustc checks the argument:
 
 - The parameter's own type is an iterator or a function type, as `f` is in `(defn made (f) (f))`.
 - The result has another part that a later use could read as a borrow, such as a `pair` of two closures, a `pair` of a text and a `string`, or a struct of two fields. A `copy` value that borrows nothing, such as a number, is no such part.
+- The argument is or holds a written `ref` of an indexed item, as in `(same (ref (at items 0)))`, or of a field copied out of a call's borrowed result, as in `(same (ref (:size (at notes 0))))`. For these, Rust borrows less than the types say. A `ref` of a local, or of a field of a local, keeps its loan.
 
 Such a result also keeps no loan that a closure takes on a captured local whose own type holds a shared borrow, such as a text, an `option` of a text or a struct with a `ref` field. Rust may capture only what the local refers to, so rustc checks the local:
 

@@ -153,6 +153,10 @@ impl<'w> BodyWalk<'w> {
         at: PointId,
     ) -> Walked {
         let read = PlaceWalk::new(self).walk(inner, at);
+        let kept = self.rules.kept_reads();
+        if !kept.written_borrow_keeps_the_loans_of(inner) {
+            return Walked::at(read.end);
+        }
         let held = Walked::holding(
             read.end,
             if inner.ty == *borrow {

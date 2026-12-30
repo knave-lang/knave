@@ -37,6 +37,10 @@ impl<'p> KeptReads<'p> {
         self.kept.capture_keeps_a_borrow_of(local)
     }
 
+    pub fn written_borrow_keeps_the_loans_of(&self, lent: &TypedExpr) -> bool {
+        self.kept.written_borrow_keeps_the_loans_of(lent)
+    }
+
     pub fn recur_reads(&self, argument: &TypedArgument, name: &TypedBinder) -> bool {
         self.kept.recur_reads(argument, name)
     }

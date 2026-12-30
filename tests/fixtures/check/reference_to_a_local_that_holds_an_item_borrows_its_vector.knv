@@ -1,0 +1,10 @@
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(defn main ()
+  (local numbers (vec 1 2))
+  (local item (at numbers 0))
+  (local kept (deref (same (ref item))))
+  (push! numbers 3)
+  (println kept (len numbers)))

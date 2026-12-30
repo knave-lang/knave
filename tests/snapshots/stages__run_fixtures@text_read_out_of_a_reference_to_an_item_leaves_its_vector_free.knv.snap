@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/text_read_out_of_a_reference_to_an_item_leaves_its_vector_free.knv
+---
+a3

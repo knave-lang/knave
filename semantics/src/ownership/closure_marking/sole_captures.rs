@@ -17,7 +17,7 @@ impl<'l> SoleCaptures<'l> {
         types: &TypeDeclarations,
     ) -> Option<Self> {
         let places: Vec<_> = (CapturedReads::of(closure).iter())
-            .map(|captured| CapturedPlace::of(captured, types))
+            .map(|captured| CapturedPlace::of(captured, function, types))
             .collect();
         let inside = WrittenBody::of(closure);
         let is_only_use = places.iter().map(CapturedPlace::local).all(|local| {

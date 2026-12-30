@@ -26,6 +26,19 @@
   :make string
   :year int)
 
+(defstruct garage
+  :parked (ref car)
+  :size int)
+
+(deftype slot (rust "&'static mut Vec<i64>"))
+
+(def slot-of-three
+  (rust "Box::leak(Box::new(vec![1i64, 2, 3]))" (fn () slot)))
+
+(def slot-size
+  (rust "{0}.len().cast_signed() as i64"
+    (fn ((ref slot)) int)))
+
 (defn bound-to-a-wildcard! ((c (mut car)) (n int))
   (keep-cloned (fn () (let (_ n) (:year c)))))
 
@@ -43,6 +56,12 @@
   (keep-safe (fn ()
                (+ (zero-for (ref name)) (:year c)))))
 
+(defn over-a-slot ((s slot) (n int))
+  (keep-cloned (fn () (let (_ n) (slot-size (ref s))))))
+
+(defn through-a-borrow-in-a-borrow ((g (ref garage)) (n int))
+  (keep-safe (fn () (let (_ n) (:year (:parked g))))))
+
 (defn main ()
   (let (c (->car :make (str "mk") :year 9))
     (println (force-cloned (bound-to-a-wildcard! (mut c) 3)))
@@ -51,4 +70,7 @@
                                                             (pair 1 2))))
     (println (force-cloned (left-out-by-a-text! (mut c) (str "abc"))))
     (println (force-safe (left-out-by-a-text-and-unwind-safe! (mut c)
-                                                              (str "abc"))))))
+                                                              (str "abc"))))
+    (let (g (->garage :parked (ref c) :size 1))
+      (println (force-safe (through-a-borrow-in-a-borrow (ref g) 3)))))
+  (println (force-cloned (over-a-slot (slot-of-three) 3))))

@@ -103,11 +103,12 @@ The closure takes its captures when all of this holds:
 
 A text such as `"move || {0}()"` takes the captures by its own `move`, so the compiler writes no second one, which would make the outer closure `FnOnce`.
 
-A closure that a text gives back takes its captures only if a `move` changes nothing about how it holds each one, as with a shared borrow, or with a value that it owns. If any capture is in this list, the closure borrows all of them:
+A closure that a text gives back takes its captures only if a `move` changes nothing about how it holds each one, as with one shared borrow that a parameter brings in, or with a value that it owns. If any capture is in this list, the closure borrows all of them:
 
 - It reaches a value of a `deftype`, as a local, as a field or through a borrow. The Rust type can be a reference, as in `(deftype view (rust "&'static str"))`, or a `Box` of one, and then the closure can leave the function without `move`. The prelude's `vec`, `box` and maps are such types too.
 - It reaches a capture through a `mut` borrow, because a closure that holds the borrow is neither `Clone` nor `UnwindSafe`.
-- It reaches a capture through a borrow that it reads from another borrow, because it would hold the outer borrow, whose type can lack `Send` or `UnwindSafe`.
+- It reaches a capture through two borrows or more, as in a `(ref (ref string))` or a borrow read from another borrow, because it would hold the outer borrow. That borrow can point to a local of the function, and its type can lack `Send` or `UnwindSafe`.
+- It reaches a capture through a borrow, and the captured local is not a parameter of the `defn`. A borrow that a `let` or a pattern binds can point to a local of the function. A borrow that comes in through a parameter cannot.
 - It reads a field of a value whose type is a type parameter through a borrow, because the compiler does not know what the field holds.
 
 An owned value beside such a capture does not change this. The closure can already leave the function when Rust borrows no owned value into it: Rust moves a value that the body gives away, and captures nothing for a value that only a `_` matches or that the text of a template leaves out.
@@ -119,6 +120,14 @@ If the body reads the owned value, rustc refuses the program with `E0373`, as in
 
 (defn labeled-year! ((c (mut car)) (name string))
   (keep (fn () (+ (len name) (:year c)))))
+```
+
+The same holds for an owned value beside a borrow that a `let` binds:
+
+```lisp
+(defn padded-size ((name (ref string)) (padding int))
+  (let (word (ref name))
+    (keep (fn () (+ padding (len word))))))
 ```
 
 The same holds for a value of a `deftype` whose Rust type is not a reference:
@@ -134,7 +143,7 @@ The same holds for a value of a `deftype` whose Rust type is not a reference:
 A call can also run the closure at once and keep nothing, and it can need a closure that is `Copy`. The text shows neither. Such a program runs when the closure borrows, so a closure that a text passes to a call takes its captures only if all of this holds:
 
 - Each capture is Copy, so the closure stays `Copy`. A shared borrow is Copy.
-- The closure reaches no capture through a `mut` borrow, through a borrow in a borrow, or as a field of a type parameter.
+- The closure reaches no capture through a `mut` borrow, through two borrows or more, through a borrow that is not in a parameter of the `defn`, or as a field of a type parameter.
 - The closure returns no borrow and changes no capture that can hold one. A borrow of a capture could not leave a closure that took the capture.
 - No parameter has a type that holds, at any depth, a `mut` borrow of a value that can hold a borrow. `(mut (vec (ref int)))` is such a type, and so is that type in an option, a pair, a list, a map, a struct, an enum or another borrow.
 - No capture, parameter or result has a type that is or holds a function, a trait object, or a Rust type that a `deftype` of the program names. Such a type can store a borrow unseen, as a `RefCell` or a `std::thread::Scope` does.

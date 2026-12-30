@@ -137,6 +137,8 @@ mod tests {
             (def keep-once (rust "{0}" (fn ((fn-once () int)) once)))
             (def zero (rust "0" (fn ((ref string)) int)))
             (def eat (rust "{0}.into_bytes().len() as i64" (fn (string) int)))
+            (defstruct label :text str :size int)
+            (defstruct (held-item item) :item item :n int)
             (defstruct lot :parked (ref car) :year int)
             (defstruct garage :held (mut car) :size int)
             (defstruct noisy :name string :year int)
@@ -351,6 +353,67 @@ mod tests {
             &[
                 ("(l (ref lot))", "(keep (fn () (:year l)))"),
                 ("(l lot)", "(pass (fn (n) (+ n (:year (:parked l)))))"),
+            ],
+        );
+    }
+
+    #[test]
+    fn a_closure_takes_a_borrow_only_from_a_parameter() {
+        TakingFixture::assert_each(
+            &[true],
+            &[
+                ("(name (ref string))", "(keep (fn () (len name)))"),
+                ("(name (ref string))", "(pass (fn (n) (+ n (len name))))"),
+                ("(l lot)", "(keep (fn () (:year (:parked l))))"),
+            ],
+        );
+        TakingFixture::assert_each(
+            &[false],
+            &[
+                (
+                    "(name string)",
+                    "(let (r (ref name)) (keep (fn () (len r))))",
+                ),
+                (
+                    "(name string)",
+                    "(let (r (ref name)) (pass (fn (n) (+ n (len r)))))",
+                ),
+                (
+                    "(both (ref (pair string int)))",
+                    "(match both ((pair name _) (keep (fn () (len name)))))",
+                ),
+                (
+                    "(name (ref string)) (base int)",
+                    "(let (r name) (keep (fn () (+ base (len r)))))",
+                ),
+            ],
+        );
+    }
+
+    #[test]
+    fn a_closure_over_a_borrow_of_a_borrow_keeps_borrowing() {
+        TakingFixture::assert_each(
+            &[false],
+            &[
+                ("(name (ref (ref string)))", "(keep (fn () (len name)))"),
+                (
+                    "(name (ref (ref string)))",
+                    "(pass (fn (n) (+ n (len name))))",
+                ),
+                ("(l (ref label))", "(keep (fn () (len (:text l))))"),
+                (
+                    "(word str)",
+                    "(let (h (->held-item :item word :n 1) r (ref h)) (keep (fn () (len (:item r)))))",
+                ),
+                ("(l (ref label))", "(pass (fn (n) (+ n (len (:text l)))))"),
+            ],
+        );
+        TakingFixture::assert_each(
+            &[true],
+            &[
+                ("(l label)", "(keep (fn () (len (:text l))))"),
+                ("(name (ref str))", "(keep (fn () (len name)))"),
+                ("(word str)", "(let (name word) (keep (fn () (len name))))"),
             ],
         );
     }

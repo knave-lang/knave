@@ -1,4 +1,4 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
 use crate::ownership::lambda_address::LambdaAddress;
@@ -6,6 +6,7 @@ use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 #[derive(Default)]
 pub struct WrittenBody {
+    parameters: FxHashSet<BindingId>,
     binding_bodies: FxHashMap<BindingId, LambdaAddress>,
     making_bodies: FxHashMap<LambdaAddress, LambdaAddress>,
     mentions: FxHashMap<BindingId, usize>,
@@ -13,9 +14,18 @@ pub struct WrittenBody {
 
 impl WrittenBody {
     pub fn of(function: &TypedLambda) -> Self {
-        let mut body = Self::default();
+        let mut body = Self {
+            parameters: (function.params.iter())
+                .map(|parameter| parameter.binding)
+                .collect(),
+            ..Self::default()
+        };
         body.collect_lambda(function);
         body
+    }
+
+    pub fn has_parameter(&self, local: BindingId) -> bool {
+        self.parameters.contains(&local)
     }
 
     pub fn binds_beside(&self, local: BindingId, closure: &TypedLambda) -> bool {

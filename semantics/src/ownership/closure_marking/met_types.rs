@@ -34,10 +34,7 @@ impl<'l> MetTypes<'l> {
         });
         let captures = (CaptureUses::in_body_of(self.closure).into_iter())
             .filter(|captured| captured.kind == ReferenceKind::Mutable)
-            .map(|captured| match captured.ty {
-                Type::Mut(_, changed) => changed.as_ref(),
-                changed => changed,
-            });
+            .map(|captured| captured.ty);
         parameters.chain(captures)
     }
 }

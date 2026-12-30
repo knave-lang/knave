@@ -364,6 +364,7 @@ impl OwnershipChecker {
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
         let report = kinds.run(&mut modules);
         program.modules = modules;
+        ClosureMarking::of_opaque_values(program);
         program.ownership.lambdas.mutable_bindings = report.mutable_bindings;
         program.ownership.lasting_lenders.parameters = StoredLending::of(program);
         Self::record_regions(program);

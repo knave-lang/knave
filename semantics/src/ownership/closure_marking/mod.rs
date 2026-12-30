@@ -1,3 +1,4 @@
+mod captured_place;
 mod closure_marks;
 mod met_types;
 mod opaque_closures;
@@ -12,6 +13,7 @@ use super::sunk_closures::SunkClosures;
 use crate::core::BindingId;
 use crate::types::TypedProgram;
 use closure_marks::ClosureMarks;
+use taking_closures::TakingClosures;
 
 pub(super) struct ClosureMarking<'d> {
     destroyed: &'d FxHashSet<BindingId>,
@@ -29,5 +31,9 @@ impl<'d> ClosureMarking<'d> {
             returned = ReturnedClosures::in_program(program);
         }
         ClosureMarks::of(&returned, program).write(program);
+    }
+
+    pub(super) fn of_opaque_values(program: &mut TypedProgram) {
+        TakingClosures::of(program).write(program);
     }
 }

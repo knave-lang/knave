@@ -5,36 +5,43 @@ use super::sole_captures::SoleCaptures;
 use super::written_body::WrittenBody;
 use crate::core::{BindingId, TakenArgument};
 use crate::ownership::lambda_address::LambdaAddress;
+use crate::ownership::lambda_nesting::LambdaNesting;
 use crate::ownership::loans::BorrowHoldingTypes;
-use crate::ownership::returned_closures::ReturnedClosures;
-use crate::ownership::returning::Returning;
+use crate::ownership::marked_lambda_walk::MarkedLambdaWalk;
 use crate::types::owners::PlainDrop;
-use crate::types::{CaptureMode, ClosureFacts, TypedLambda, TypedProgram};
+use crate::types::{
+    CaptureMode, ClosureFacts, CopyRules, TypedExprKind, TypedLambda, TypedProgram,
+};
 
-#[derive(Default)]
 pub struct TakingClosures {
     captures: FxHashMap<LambdaAddress, Vec<BindingId>>,
 }
 
 impl TakingClosures {
-    pub fn of(returned: &ReturnedClosures<'_>, program: &TypedProgram) -> Self {
+    pub fn of(program: &TypedProgram) -> Self {
         let opaque = OpaqueClosures::new(program);
         let search = TakingSearch::new(program);
-        let captures = (returned.nesting().lambdas())
-            .filter_map(|returning| match returning {
-                Returning::Function(function) => Some(function),
-                Returning::Closure(_) => None,
+        let captures = (program.modules.iter())
+            .flat_map(|module| &module.definitions)
+            .filter_map(|definition| match &definition.value.kind {
+                TypedExprKind::Fn(function) => Some(function),
+                _ => None,
             })
             .flat_map(|function| search.among(&opaque.returned_by(function), function))
             .collect();
         Self { captures }
     }
 
-    pub fn marked(&self) -> impl Iterator<Item = LambdaAddress> + '_ {
-        self.captures.keys().copied()
+    pub fn write(&self, program: &mut TypedProgram) {
+        if self.captures.is_empty() {
+            return;
+        }
+        let marked = self.captures.keys().copied().collect();
+        let walk = MarkedLambdaWalk::new(marked, &LambdaNesting::of(program));
+        walk.write(program, |lambda, facts| self.write_facts(lambda, facts));
     }
 
-    pub fn write(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
+    fn write_facts(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
         if let Some(captures) = self.captures.get(&lambda) {
             facts.capture_mode = CaptureMode::ByMove;
             facts.captures_mut().copied.clone_from(captures);
@@ -44,6 +51,7 @@ impl TakingClosures {
 
 struct TakingSearch<'p> {
     program: &'p TypedProgram,
+    copy: CopyRules<'p>,
     plain: PlainDrop<'p>,
     borrowing: BorrowHoldingTypes<'p>,
 }
@@ -52,6 +60,7 @@ impl<'p> TakingSearch<'p> {
     fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
+            copy: CopyRules::new(&program.declarations, &program.generics),
             plain: PlainDrop::new(program),
             borrowing: BorrowHoldingTypes::new(program),
         }
@@ -66,9 +75,10 @@ impl<'p> TakingSearch<'p> {
             return Vec::new();
         }
         let body = WrittenBody::of(function);
+        let types = self.program.declarations.types();
         (opaque.iter())
             .filter_map(|held| {
-                let captures = SoleCaptures::of(held.closure, &body)?;
+                let captures = SoleCaptures::of(held.closure, &body, types)?;
                 self.may_take(&captures, held.taken)
                     .then(|| (LambdaAddress::of(held.closure), captures.locals()))
             })
@@ -77,26 +87,19 @@ impl<'p> TakingSearch<'p> {
 
     fn may_take(&self, captures: &SoleCaptures<'_>, taken: TakenArgument) -> bool {
         match taken {
-            TakenArgument::Kept => self.cannot_run_by_borrowing(captures),
+            TakenArgument::Kept => self.may_leave_with_the_result(captures),
             TakenArgument::Passed => self.may_end_with_the_call(captures),
         }
     }
 
-    fn cannot_run_by_borrowing(&self, captures: &SoleCaptures<'_>) -> bool {
-        captures.include_an_owned_place(self.program)
-            || !captures.include_a_mut_borrow(self.program)
+    fn may_leave_with_the_result(&self, captures: &SoleCaptures<'_>) -> bool {
+        captures.include_an_unconsumed_owned_place(&self.copy)
+            || captures.move_as_they_are_borrowed()
     }
 
     fn may_end_with_the_call(&self, captures: &SoleCaptures<'_>) -> bool {
-        captures.end_as_plain_values(&self.plain)
-            && !captures.include_a_mut_borrow(self.program)
-            && (!captures.include_an_owned_place(self.program)
-                || self.may_own_in_the_call(captures))
-    }
-
-    fn may_own_in_the_call(&self, captures: &SoleCaptures<'_>) -> bool {
         let met = captures.met_types();
-        captures.are_clone_where_owned(self.program)
+        captures.move_as_copies(&self.copy)
             && met.are_known(&self.plain)
             && !met.may_lend_a_capture_out(&self.borrowing)
     }
@@ -122,22 +125,22 @@ mod tests {
             (def run-once (rust "{{ let value = {0}(); move || value }}" (where (a) (fn ((fn () a)) (thunk a)))))
             (def store (rust "std::rc::Rc::new({0}())" (where (a) (fn ((fn () a)) (stored a)))))
             (def pass (rust "Some(1).map({0})" (fn ((fn (int) int)) (lines int))))
-            (def largest-by (rust "[1, 5].into_iter().max_by_key({0})" (fn ((fn ((ref int)) (ref string))) (lines int))))
+            (def largest-by (rust "[1, 5].into_iter().max_by_key({0})" (where (a) (fn ((fn ((ref int)) (ref a))) (lines int)))))
             (def seen-by (rust "Some(1).inspect({0})" (fn ((fn-mut ((ref int)) unit)) (lines int))))
-            (def filled-by (rust "Some(&mut Vec::new()).map({0})" (fn ((fn ((mut (vec (ref str)))) int)) (lines int))))
+            (def filled-by (rust "Some(&mut Vec::new()).map({0})" (fn ((fn ((mut (vec (ref int)))) int)) (lines int))))
             (deftype key (rust "impl Ord"))
             (deftype scope (rust "std::thread::Scope<'_, '_>"))
-            (deftype cell (rust "std::cell::RefCell<Vec<&'static str>>"))
-            (def key-of (rust "{0}" (fn ((ref string)) key)))
+            (deftype cell (rust "std::cell::RefCell<Vec<&'static i64>>"))
+            (def key-of (rust "{0}" (fn ((ref int)) key)))
             (def biggest (rust "[1, 5].into_iter().max_by_key({0})" (where (a) (fn ((fn ((ref int)) a)) (lines int)))))
             (def scoped (rust "std::thread::scope({0})" (fn ((fn ((ref scope)) unit)) (lines int))))
             (def spawn (rust "{{ {0}.spawn({1}); }}" (fn ((ref scope) (fn () unit)) unit)))
-            (def put (rust "{0}.borrow_mut().push({1})" (fn ((ref cell) (ref str)) unit)))
+            (def put (rust "{0}.borrow_mut().push({1})" (fn ((ref cell) (ref int)) unit)))
             (defstruct car :make string :year int)
-            (defstruct badge :number int)
-            (derive badge debug)
-            (defn number-of ((b (ref badge))) (:number b))
-            (defn year-of ((c (ref car))) (:year c))
+            (deftype once (rust "impl FnOnce() -> i64"))
+            (def keep-once (rust "{0}" (fn ((fn-once () int)) once)))
+            (def eat (rust "{0}.into_bytes().len() as i64" (fn (string) int)))
+            (defstruct lot :parked (ref car) :year int)
             (defstruct garage :held (mut car) :size int)
             (defstruct noisy :name string :year int)
             (impl destructor noisy (drop (self) (println "drop")))"#;
@@ -188,14 +191,17 @@ mod tests {
                 ),
                 (
                     "(word str)",
-                    "(let (name (str word)) (pass (fn (n) (+ n (len name)))))",
+                    "(let (size (len word)) (pass (fn (n) (+ n size))))",
                 ),
                 (
                     "(base int) (on bool)",
                     "(if on (some (keep (fn () (+ base 1)))) none)",
                 ),
                 ("(name (ref string))", "(keep (fn () (len name)))"),
-                ("(name (ref string))", "(largest-by (fn (_) name))"),
+                (
+                    "(name (ref string)) (base int)",
+                    "(pass (fn (n) (+ n base (len name))))",
+                ),
                 (
                     "(c (mut car)) (extra int)",
                     "(keep (fn () (+ extra (:year c))))",
@@ -271,14 +277,87 @@ mod tests {
     }
 
     #[test]
-    fn a_passed_closure_over_a_value_with_a_destructor_borrows_it() {
-        TakingFixture::assert_each(
-            &[false],
-            &[("(value noisy)", "(pass (fn (n) (+ n (:year value))))")],
-        );
+    fn a_closure_that_a_text_gives_back_takes_a_value_with_a_destructor() {
         TakingFixture::assert_each(
             &[true],
             &[("(value noisy)", "(keep (fn () (:year value)))")],
+        );
+    }
+
+    #[test]
+    fn a_closure_that_consumes_what_it_owns_keeps_borrowing_the_rest() {
+        TakingFixture::assert_each(
+            &[false],
+            &[
+                (
+                    "(c (mut car)) (name string)",
+                    "(keep-once (fn () (+ (eat name) (:year c))))",
+                ),
+                (
+                    "(l (ref lot)) (name string)",
+                    "(keep-once (fn () (+ (eat name) (:year (:parked l)))))",
+                ),
+            ],
+        );
+    }
+
+    #[test]
+    fn a_closure_that_only_reads_or_copies_one_owned_part_takes_every_capture() {
+        TakingFixture::assert_each(
+            &[true],
+            &[
+                (
+                    "(c (mut car)) (name string) (other string)",
+                    "(keep-once (fn () (+ (eat name) (len other) (:year c))))",
+                ),
+                (
+                    "(c (mut car)) (name string)",
+                    "(let (both (pair name 4)) (keep-once (fn () (+ (eat (first both)) (second both) (:year c)))))",
+                ),
+                ("(name string)", "(keep-once (fn () (eat name)))"),
+            ],
+        );
+    }
+
+    #[test]
+    fn a_closure_that_reads_a_borrow_in_a_borrow_keeps_borrowing() {
+        TakingFixture::assert_each(
+            &[false],
+            &[
+                ("(l (ref lot))", "(keep (fn () (:year (:parked l))))"),
+                ("(l (ref lot))", "(pass (fn (n) (+ n (:year (:parked l)))))"),
+            ],
+        );
+        TakingFixture::assert_each(
+            &[true],
+            &[
+                ("(l (ref lot))", "(keep (fn () (:year l)))"),
+                ("(l lot)", "(pass (fn (n) (+ n (:year (:parked l)))))"),
+            ],
+        );
+    }
+
+    #[test]
+    fn a_closure_that_reads_a_field_of_a_type_parameter_keeps_borrowing() {
+        TakingFixture::assert_each(&[false], &[("x", "(keep (fn () (:year x)))")]);
+    }
+
+    #[test]
+    fn a_passed_closure_takes_only_captures_that_are_copy() {
+        TakingFixture::assert_each(
+            &[false],
+            &[
+                ("(name string)", "(pass (fn (n) (+ n (len name))))"),
+                ("(c car)", "(pass (fn (n) (+ n (len (:make c)))))"),
+                (
+                    "(name string) (base int)",
+                    "(pass (fn (n) (+ n base (len name))))",
+                ),
+            ],
+        );
+        TakingFixture::assert_each(
+            &[true],
+            &[("(value noisy)", "(pass (fn (n) (+ n (:year value))))")],
         );
     }
 
@@ -294,26 +373,14 @@ mod tests {
     }
 
     #[test]
-    fn a_passed_closure_takes_only_a_value_that_is_clone() {
-        TakingFixture::assert_each(
-            &[false],
-            &[("(b badge)", "(pass (fn (n) (+ n (number-of (ref b)))))")],
-        );
-        TakingFixture::assert_each(
-            &[true],
-            &[("(c car)", "(pass (fn (n) (+ n (year-of (ref c)))))")],
-        );
-    }
-
-    #[test]
     fn a_passed_closure_that_meets_a_type_of_unknown_parts_borrows() {
         TakingFixture::assert_each(
             &[false],
             &[
-                ("(name string)", "(biggest (fn (_) (key-of (ref name))))"),
+                ("(size int)", "(biggest (fn (_) (key-of (ref size))))"),
                 (
-                    "(name string) (view (ref cell))",
-                    "(seen-by (fn (_) (put view (as-str name))))",
+                    "(size int) (view (ref cell))",
+                    "(seen-by (fn (_) (put view (ref size))))",
                 ),
             ],
         );
@@ -328,14 +395,15 @@ mod tests {
         TakingFixture::assert_each(
             &[false],
             &[
-                ("(name string)", "(largest-by (fn (_) (ref name)))"),
+                ("(size int)", "(largest-by (fn (_) (ref size)))"),
+                ("(name (ref string))", "(largest-by (fn (_) (ref name)))"),
                 (
-                    "(name string)",
-                    "(let (held (vec \"z\")) (seen-by (fn (_) (push! held (as-str name)))))",
+                    "(size int) (held (option (ref int)))",
+                    "(seen-by (fn (_) (set! held (some (ref size)))))",
                 ),
                 (
-                    "(name string)",
-                    "(filled-by (fn (held) (push! held (as-str name)) (len held)))",
+                    "(size int)",
+                    "(filled-by (fn (held) (push! held (ref size)) (len held)))",
                 ),
             ],
         );

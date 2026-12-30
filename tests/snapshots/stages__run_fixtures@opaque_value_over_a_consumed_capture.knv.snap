@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_over_a_consumed_capture.knv
+---
+12
+12
+14
+16
+12
+5

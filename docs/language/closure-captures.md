@@ -103,17 +103,38 @@ The closure takes its captures when all of this holds:
 
 A text such as `"move || {0}()"` takes the captures by its own `move`, so the compiler writes no second one, which would make the outer closure `FnOnce`.
 
-A closure that a text gives back borrows if it reaches every capture through a borrow, at least one of them a `mut` borrow. It can already leave the function, and a `mut` borrow that moved into it would keep it from being `Clone`.
+In these rules, a closure consumes a value that it moves out of the capture, as a call that needs to own the value does. A closure that consumes one part of a local counts as consuming each part that is not Copy.
 
-A call can also run the closure at once and keep nothing. Such a program runs when the closure borrows, so a closure that a text passes to a call borrows in each of these cases:
+A closure that a text gives back takes its captures when it reads, copies or changes a value that is not a borrow without consuming it. A borrow of that value could not leave the function.
 
-- A captured value may run a destructor, because the value would end earlier.
-- It reaches a capture through a `mut` borrow, because it would no longer be `Clone` or `UnwindSafe`.
-- It captures a value that is not a borrow, and one of these holds:
-  - The value is not `Clone`, because the closure would not be either.
-  - The closure returns a borrow, or changes a parameter or a capture that can hold one. Such a borrow could not leave a closure that owns the value.
-  - The type of a capture, of a parameter or of the result is or holds a function, a trait object, or a Rust type that a `deftype` of the program names. Such a type can store a borrow unseen, as a `RefCell` or a `std::thread::Scope` does.
+If it consumes every such value, or has none, it borrows the rest in each of these cases:
 
-The text does not show whether the function it calls needs a `Copy` closure. If a call runs the closure at once and needs it to be `Copy`, a capture that is not Copy ends in rustc `E0277`.
+- It reaches a capture through a `mut` borrow, because a closure that holds the borrow is neither `Clone` nor `UnwindSafe`.
+- It reaches a capture through a borrow that it reads from another borrow, because it would hold the outer borrow, whose type can lack `Send` or `UnwindSafe`.
+- It reads a field of a value whose type is a type parameter through a borrow, because the compiler does not know what the field holds.
+
+Such a closure can already leave the function: Rust moves a consumed value into it without `move`, and it borrows the rest from outside the function.
+
+A call can also run the closure at once and keep nothing, and it can need a closure that is `Copy`. The text shows neither. Such a program runs when the closure borrows, so a closure that a text passes to a call takes its captures only if all of this holds:
+
+- Each capture is Copy, so the closure stays `Copy`. A shared borrow is Copy.
+- None of the three cases above holds.
+- The closure returns no borrow and changes no parameter or capture that can hold one. A borrow of a capture could not leave a closure that took the capture.
+- No capture, parameter or result has a type that is or holds a function, a trait object, or a Rust type that a `deftype` of the program names. Such a type can store a borrow unseen, as a `RefCell` or a `std::thread::Scope` does.
+
+So a function that maps with an owned text ends in rustc `E0373`:
+
+```lisp
+(deftype (lines item) (rust "impl Iterator<Item = {0}>"))
+(def label-each
+  (rust "{1}.map({0})"
+    (where (a) (fn ((fn (a) string) (iterator a)) (lines string)))))
+
+(defn labeled (word numbers)
+  (let (name (str word "-"))
+    (label-each (fn (n) (str name n)) numbers)))
+```
+
+With `(deftype (lines (item yielded)) ...)`, the closure is one that the function returns, so it takes `name` and the program runs.
 
 If a template keeps its closure and the program uses a captured value again, the closure borrows, and rustc refuses the program with an error such as `E0373` or `E0597` (rm-013f).

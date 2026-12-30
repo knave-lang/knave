@@ -7,8 +7,9 @@
 
 (def largest-by
   (rust "[1, 5].into_iter().max_by_key({0})"
-    (fn ((fn ((ref int)) (ref string)))
-      (lines int))))
+    (where (a)
+      (fn ((fn ((ref int)) (ref a)))
+        (lines int)))))
 
 (def seen-by
   (rust "Some(1).inspect({0})"
@@ -17,7 +18,7 @@
 
 (def filled-by
   (rust "Some(&mut Vec::new()).map({0})"
-    (fn ((fn ((mut (vec (ref str)))) int))
+    (fn ((fn ((mut (vec (ref int)))) int))
       (lines int))))
 
 (deftype shown (rust "impl std::fmt::Debug"))
@@ -48,7 +49,7 @@
 (deftype key (rust "impl Ord"))
 
 (def key-of
-  (rust "{0}" (fn ((ref string)) key)))
+  (rust "{0}" (fn ((ref int)) key)))
 
 (def biggest
   (rust "[1, 5].into_iter().max_by_key({0})"
@@ -66,6 +67,15 @@
 (defstruct car
   :make string
   :year int)
+
+(deftype counter (rust "std::cell::Cell<i64>"))
+
+(def counter-from
+  (rust "std::cell::Cell::new({0})" (fn (int) counter)))
+
+(defstruct garage
+  :parked (ref car)
+  :visits counter)
 
 (defstruct badge
   :number int)
@@ -94,18 +104,22 @@
     (add-to-one (fn (n) (+ n (len name))))))
 
 (defn lends-its-capture (word)
-  (let (name (str word))
-    (largest-by (fn (_) (ref name)))))
+  (let (size (len word))
+    (largest-by (fn (_) (ref size)))))
+
+(defn lends-a-borrow-of-its-capture ((name (ref string)))
+  (largest-by (fn (_) (ref name))))
 
 (defn lends-its-capture-to-another (word)
-  (let (name (str word)
-        held (vec "z"))
-    (seen-by (fn (_) (push! held (as-str name))))))
+  (let (size (len word)
+        first 1
+        held (some (ref first)))
+    (seen-by (fn (_) (set! held (some (ref size)))))))
 
 (defn lends-its-capture-to-a-parameter (word)
-  (let (name (str word))
+  (let (size (len word))
     (filled-by (fn (held)
-                 (push! held (as-str name))
+                 (push! held (ref size))
                  (len held)))))
 
 (defn over-a-destructor (word)
@@ -117,15 +131,23 @@
 (defn starts-a-thread (n)
   (scoped (fn (s) (spawn s (fn () (println n))))))
 
+(defn starts-a-thread-over-a-borrow ((name (ref string)))
+  (scoped (fn (s)
+            (spawn s (fn () (println name))))))
+
 (defn stores-its-capture-in-a-cell (word)
-  (let (name (str word)
-        held (cell-of "z")
+  (let (size (len word)
+        first 1
+        held (cell-of (ref first))
         view (ref held))
-    (seen-by (fn (_) (put view (as-str name))))))
+    (seen-by (fn (_) (put view (ref size))))))
 
 (defn returns-an-opaque-borrow (word)
-  (let (name (str word))
-    (biggest (fn (_) (key-of (ref name))))))
+  (let (size (len word))
+    (biggest (fn (_) (key-of (ref size))))))
+
+(defn caught-over-a-borrow-in-a-borrow ((g (ref garage)))
+  (caught (fn () (:year (:parked g)))))
 
 (defn caught-over-a-mut-borrow! ((c (mut car)) n)
   (caught (fn () (+ n (:year c)))))
@@ -144,14 +166,18 @@
 (defn main ()
   (show (cloned-over-a-badge 5))
   (show (starts-a-thread 4))
+  (show (starts-a-thread-over-a-borrow (ref (str "abc"))))
   (println (total (stores-its-capture-in-a-cell "abc")))
   (show (returns-an-opaque-borrow "abc"))
   (let (c (->car :make (str "mk") :year 9))
     (show (caught-over-a-mut-borrow! (mut c) 3))
-    (show (cloned-over-a-mut-borrow! (mut c) 3)))
+    (show (cloned-over-a-mut-borrow! (mut c) 3))
+    (let (g (->garage :parked (ref c) :visits (counter-from 0)))
+      (show (caught-over-a-borrow-in-a-borrow (ref g)))))
   (show (cloned-over-a-car "abc"))
   (println (total (over-a-string "abc")))
   (println (total (lends-its-capture "abc")))
+  (println (total (lends-a-borrow-of-its-capture (ref (str "abc")))))
   (println (total (lends-its-capture-to-another "abc")))
   (println (total (lends-its-capture-to-a-parameter "abc")))
   (println (total (over-a-destructor "abc"))))

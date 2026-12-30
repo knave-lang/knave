@@ -4,9 +4,9 @@ use std::process::ExitCode;
 use clap::Args;
 
 use super::InstrumentedTests;
+use super::shard_result::ShardResult;
 use crate::failure::TaskFailure;
 use crate::test_shard::TestShard;
-use crate::test_timings::TestTimings;
 
 #[derive(Args)]
 pub struct CoverageShardsTask {
@@ -16,26 +16,17 @@ pub struct CoverageShardsTask {
 
 impl CoverageShardsTask {
     pub fn run(&self, root: &Path) -> Result<ExitCode, TaskFailure> {
-        let results = InstrumentedTests::new(root).run_shards(&self.shards)?;
-        print!("{}", Self::summary(&results));
-        Ok(Self::verdict(&results))
+        let tests = InstrumentedTests::new(root);
+        let results = tests.run_shards(&self.shards)?;
+        Ok(Self::verdict_after_every_shard(
+            results.inspect(|result| print!("{result}")),
+        ))
     }
 
-    fn summary(results: &[Result<TestTimings, TaskFailure>]) -> String {
-        results
-            .iter()
-            .map(|result| match result {
-                Ok(timings) => timings.to_string(),
-                Err(failure) => format!("error: {failure}\n"),
-            })
-            .collect()
-    }
-
-    fn verdict(results: &[Result<TestTimings, TaskFailure>]) -> ExitCode {
-        if results.iter().all(Result::is_ok) {
-            ExitCode::SUCCESS
-        } else {
-            ExitCode::FAILURE
+    fn verdict_after_every_shard(results: impl Iterator<Item = ShardResult>) -> ExitCode {
+        match results.filter(ShardResult::failed).count() {
+            0 => ExitCode::SUCCESS,
+            _ => ExitCode::FAILURE,
         }
     }
 }
@@ -44,44 +35,46 @@ impl CoverageShardsTask {
 mod tests {
     use std::process::{ExitCode, ExitStatus, Output};
 
-    use super::CoverageShardsTask;
+    use super::{CoverageShardsTask, ShardResult};
     use crate::failure::TaskFailure;
+    use crate::test_shard::TestShard;
     use crate::test_timings::TestTimings;
 
-    struct ShardResult;
+    struct FinishedShard;
 
-    impl ShardResult {
-        fn passed() -> Result<TestTimings, TaskFailure> {
-            Ok(TestTimings::read(&Output {
+    impl FinishedShard {
+        fn passed() -> ShardResult {
+            let output = Output {
                 status: ExitStatus::default(),
                 stdout: Vec::new(),
-                stderr: b"    Finished `test` profile in 2m 47s\n".to_vec(),
-            }))
+                stderr: Vec::new(),
+            };
+            ShardResult::new(TestShard::Emit, Ok(TestTimings::read(&output)))
         }
 
-        fn failed() -> Result<TestTimings, TaskFailure> {
-            Err(TaskFailure::new("a test failed".to_string()))
+        fn failed() -> ShardResult {
+            let failure = TaskFailure::new("a test failed".to_string());
+            ShardResult::new(TestShard::Expand, Err(failure))
         }
     }
 
     #[test]
-    fn the_summary_shows_the_result_of_each_shard_in_order() {
-        let results = [ShardResult::failed(), ShardResult::passed()];
-        assert_eq!(
-            CoverageShardsTask::summary(&results),
-            "error: a test failed\nbuilt the tests in 2m 47s\n"
-        );
-    }
-
-    #[test]
-    fn one_failed_shard_fails_the_task() {
-        let results = [ShardResult::failed(), ShardResult::passed()];
-        assert_eq!(CoverageShardsTask::verdict(&results), ExitCode::FAILURE);
+    fn a_failed_shard_fails_the_task_after_the_later_shards_ran() {
+        let mut later_shard_ran = false;
+        let later_shard = std::iter::once_with(|| {
+            later_shard_ran = true;
+            FinishedShard::passed()
+        });
+        let results = std::iter::once(FinishedShard::failed()).chain(later_shard);
+        let verdict = CoverageShardsTask::verdict_after_every_shard(results);
+        assert_eq!(verdict, ExitCode::FAILURE);
+        assert!(later_shard_ran);
     }
 
     #[test]
     fn passing_shards_pass_the_task() {
-        let results = [ShardResult::passed(), ShardResult::passed()];
-        assert_eq!(CoverageShardsTask::verdict(&results), ExitCode::SUCCESS);
+        let results = [FinishedShard::passed(), FinishedShard::passed()];
+        let verdict = CoverageShardsTask::verdict_after_every_shard(results.into_iter());
+        assert_eq!(verdict, ExitCode::SUCCESS);
     }
 }

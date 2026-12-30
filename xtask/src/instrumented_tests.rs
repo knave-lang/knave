@@ -1,4 +1,5 @@
 mod coverage_shards_task;
+mod shard_result;
 
 use std::collections::BTreeSet;
 use std::ffi::OsString;
@@ -18,6 +19,7 @@ use crate::test_timings::TestTimings;
 use crate::workspace::CargoWorkspace;
 
 pub use coverage_shards_task::CoverageShardsTask;
+use shard_result::ShardResult;
 
 pub struct InstrumentedTests<'a> {
     root: &'a Path,
@@ -97,22 +99,15 @@ impl<'a> InstrumentedTests<'a> {
         Ok(LcovReport::parse(&Self::read(report)?, self.root))
     }
 
-    pub fn run_shards(
+    fn run_shards(
         &self,
         shards: &[TestShard],
-    ) -> Result<Vec<Result<TestTimings, TaskFailure>>, TaskFailure> {
+    ) -> Result<impl Iterator<Item = ShardResult>, TaskFailure> {
         let integration_tests = CargoWorkspace::read(self.root)?.integration_test_names();
         self.forget_previous_runs()?;
-        Ok(Self::run_each(shards, |shard| {
-            self.run_shard(shard, &integration_tests)
-        }))
-    }
-
-    fn run_each<Measured>(
-        shards: &[TestShard],
-        run: impl FnMut(TestShard) -> Result<Measured, TaskFailure>,
-    ) -> Vec<Result<Measured, TaskFailure>> {
-        shards.iter().copied().map(run).collect()
+        Ok(shards
+            .iter()
+            .map(move |shard| ShardResult::new(*shard, self.run_shard(*shard, &integration_tests))))
     }
 
     fn run_shard(
@@ -222,7 +217,6 @@ mod tests {
     use super::InstrumentedTests;
     use crate::failure::TaskFailure;
     use crate::test_selection::TestRun;
-    use crate::test_shard::TestShard;
 
     struct ShardCheckout {
         root: PathBuf,
@@ -349,20 +343,6 @@ mod tests {
         let tests = InstrumentedTests::new(Path::new("/nonexistent/workspace"));
         let report = tests.run_selected(&[]).expect("nothing runs");
         assert_eq!(report.total().percent(), 0.0);
-    }
-
-    #[test]
-    fn a_failed_shard_stops_no_later_shard() {
-        let results =
-            InstrumentedTests::run_each(
-                &[TestShard::Expand, TestShard::Emit],
-                |shard| match shard {
-                    TestShard::Expand => Err(TaskFailure::new("a test failed".to_string())),
-                    later => Ok(later.report_file()),
-                },
-            );
-        let reports: Vec<_> = results.into_iter().map(Result::ok).collect();
-        assert_eq!(reports, [None, Some("emit.info".to_string())]);
     }
 
     #[test]

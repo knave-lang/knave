@@ -165,3 +165,22 @@ fn a_clause_that_lost_its_impl_reports_the_library_too() {
     );
     LaterError::assert_reports_library(&evaluation, "(k)", "error[L0472]");
 }
+
+#[test]
+fn a_lost_impl_beside_an_error_of_another_code_reports_the_library_too() {
+    let evaluation = LaterError::by_lost_impl(
+        "eval_later_two_codes",
+        "(impl sized int\n  (area (self) 70))\n(defn helper (x)\n  (missing x))",
+        "(defn k ()\n  (area 5))\n(defn edge ()\n  (:edge (->square 1)))\n",
+    );
+    assert_snapshot!(evaluation.transcript("(println (k) (edge))"));
+}
+
+#[test]
+fn a_broken_definition_keeps_its_note_beside_a_later_type_error() {
+    let evaluation = Evaluation::of(
+        "eval_later_beside_definition",
+        "(defn broken (x)\n  (missing x))\n(defn f (x)\n  (+ x \"one\"))\n",
+    );
+    assert_snapshot!(evaluation.transcript("(f 1)"));
+}

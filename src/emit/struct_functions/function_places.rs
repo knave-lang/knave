@@ -3,11 +3,18 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::assemblies::Assemblies;
 use super::assembly::Assembly;
 use super::assembly_form::AssemblyForm;
-use super::field_source::{FieldSource, FieldSources};
+use super::field_source::FieldSource;
+use super::field_sources::FieldSources;
 use crate::types::{GenericId, SchemeBindings, Type, TypeVar, TypedExpr};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PlaceSource {
+    One(FieldSource),
+    ArrayOfSeveral,
+}
+
 struct ReachingFunction {
-    source: FieldSource,
+    source: PlaceSource,
     function: *const TypedExpr,
     field: usize,
 }
@@ -15,7 +22,7 @@ struct ReachingFunction {
 impl ReachingFunction {
     fn is_checked_last(&self, built: &Assembly<'_>) -> bool {
         built.form != AssemblyForm::Literal
-            && matches!(self.source, FieldSource::Closure(_))
+            && matches!(self.source, PlaceSource::One(source) if source.is_closure())
             && std::ptr::eq(built.parts[self.field].1, self.function)
     }
 }
@@ -79,8 +86,10 @@ impl<'a> FunctionPlaces<'a> {
         if assembly.result.holds_function() {
             return self.reach_with_unknown_function(place);
         }
-        if let Some(place) = self.place_of_several_functions(place, assembly) {
-            return self.record(place, FieldSource::ArrayOfSeveral, value);
+        if let Some(place) = Self::element_of(place)
+            && self.is_array_of_several_functions(assembly)
+        {
+            return self.record(place, PlaceSource::ArrayOfSeveral, value);
         }
         let places = SchemeBindings::generics_bound_by(&assembly.result, place);
         for (declared, part) in &assembly.parts {
@@ -88,31 +97,33 @@ impl<'a> FunctionPlaces<'a> {
         }
     }
 
-    fn place_of_several_functions(&self, place: &Type, assembly: &Assembly<'_>) -> Option<usize> {
-        let (Type::Named(_, parts), AssemblyForm::TemplateCall) = (place, assembly.form) else {
-            return None;
-        };
-        let [Type::Var(element)] = parts.as_slice() else {
-            return None;
-        };
+    fn element_of(place: &Type) -> Option<usize> {
+        match place {
+            Type::Named(_, parts) => match parts.as_slice() {
+                [Type::Var(element)] => Some(element.index()),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn is_array_of_several_functions(&self, assembly: &Assembly<'_>) -> bool {
         let mut sources =
             (assembly.parts.iter()).filter_map(|(_, part)| self.sources.written_at(part));
-        let first = sources.next()?;
-        sources
-            .any(|source| source != first)
-            .then(|| element.index())
+        let first = sources.next();
+        sources.any(|source| Some(source) != first) && assembly.form == AssemblyForm::TemplateCall
     }
 
     fn reach(&mut self, place: usize, value: &TypedExpr) {
         match self.sources.written_at(value) {
-            Some(source) => self.record(place, source, value),
+            Some(source) => self.record(place, PlaceSource::One(source), value),
             None => {
                 self.with_unknown_function.insert(place);
             }
         }
     }
 
-    fn record(&mut self, place: usize, source: FieldSource, function: &TypedExpr) {
+    fn record(&mut self, place: usize, source: PlaceSource, function: &TypedExpr) {
         let field = self.field;
         self.reaching[place].push(ReachingFunction {
             source,
@@ -143,7 +154,7 @@ impl<'a> FunctionPlaces<'a> {
             .iter()
             .find(|function| !function.is_checked_last(built));
         let is_typed =
-            first_checked.is_some_and(|function| function.source == FieldSource::ArrayOfSeveral);
+            first_checked.is_some_and(|function| function.source == PlaceSource::ArrayOfSeveral);
         (is_shared && !is_typed).then_some(first.function)
     }
 }

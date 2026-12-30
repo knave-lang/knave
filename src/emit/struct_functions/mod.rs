@@ -3,6 +3,7 @@ mod assembly;
 mod assembly_form;
 mod expected_type_search;
 mod field_source;
+mod field_sources;
 mod function_places;
 mod sharing_structs;
 mod untyped_locals;

@@ -206,6 +206,10 @@ impl MovedValue {
 }
 
 impl MovedField {
+    pub fn path_of(place: &FieldPlace) -> FieldPath {
+        place.path.iter().map(|label| label.name.clone()).collect()
+    }
+
     pub fn is_refilled_by(moved: Option<&Self>, place: &FieldPlace) -> bool {
         !place.reads_field() || moved.is_some_and(|field| field.is_captured_under(place))
     }

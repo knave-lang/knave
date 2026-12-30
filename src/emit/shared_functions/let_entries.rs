@@ -31,7 +31,8 @@ impl<'a> LetEntries<'a> {
     }
 
     pub(super) fn shared_let(&self, annotations: &SharedAnnotations<'_>) -> Option<SharedLet> {
-        let places = (self.is_known).then(|| self.held.places_shared_with(&self.entered))?;
+        let places =
+            (self.is_known).then(|| self.held.places().shared_with(self.entered.places()))?;
         (!places.is_empty()).then(|| SharedLet::new(annotations.annotation_of(self.ty), places))
     }
 }

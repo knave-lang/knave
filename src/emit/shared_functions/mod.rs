@@ -1,15 +1,20 @@
-mod function_source;
+mod applications;
 mod held_function;
 mod held_functions;
-mod holder_constructors;
-mod holder_template;
+mod held_places;
 mod let_entries;
 mod let_entry_search;
 mod shared_annotations;
 mod shared_let;
 mod shared_lets;
 mod shared_places;
+mod sources;
 mod type_places;
 mod written_functions;
 
+pub(super) use applications::{Application, ApplicationForm, ApplicationReader, PartPlaces};
+pub(super) use held_functions::HeldFunctions;
+pub(super) use shared_annotations::SharedAnnotations;
 pub(super) use shared_lets::SharedLets;
+pub(super) use sources::ExpressionAddress;
+pub(super) use written_functions::WrittenFunctions;

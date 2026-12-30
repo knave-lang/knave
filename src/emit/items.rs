@@ -400,7 +400,7 @@ impl<'a> ItemEmitter<'a> {
         };
         let lambda = std::rc::Rc::clone(lambda);
         let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
-        let mut emitter = (self.expressions(module, &definition.value)).with_names(names);
+        let mut emitter = (self.expressions(module, definition)).with_names(names);
         emitter.prepare_tail_loop(method.declaration(), &lambda);
         if method.receiver.is_some() {
             emitter.locals.bind_exact(lambda.params[0].binding, "self");
@@ -630,7 +630,7 @@ impl<'a> ItemEmitter<'a> {
         reserved.extend(reserved_lifetime.map(str::to_string));
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(reserved));
         let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
-        let mut emitter = (self.expressions(module, &definition.value)).with_names(names);
+        let mut emitter = (self.expressions(module, definition)).with_names(names);
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
@@ -807,7 +807,7 @@ impl<'a> ItemEmitter<'a> {
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
         let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
-        let mut emitter = (self.expressions(info.module, &definition.value)).with_names(names);
+        let mut emitter = (self.expressions(info.module, definition)).with_names(names);
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope =
@@ -903,7 +903,7 @@ impl<'a> ItemEmitter<'a> {
         info: &ItemInfo,
         is_lazy: bool,
     ) -> Vec<Fragment> {
-        let mut emitter = self.expressions(info.module, &definition.value);
+        let mut emitter = self.expressions(info.module, definition);
         let value_type = emitter
             .types()
             .show(&definition.scheme.body, TypePosition::Value);
@@ -1240,7 +1240,7 @@ impl<'a> ItemEmitter<'a> {
         }
     }
 
-    fn expressions<'v>(&self, module: ModuleId, value: &'v TypedExpr) -> ExpressionEmitter<'v>
+    fn expressions<'v>(&self, module: ModuleId, item: &'v TypedDefinition) -> ExpressionEmitter<'v>
     where
         'a: 'v,
     {
@@ -1252,12 +1252,8 @@ impl<'a> ItemEmitter<'a> {
             .map(|item| item.name.clone());
         let locals = LocalNames::new(reserved);
         ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
-            .within(value)
-            .with_expected_types(ExpectedTypes::of(
-                self.program,
-                &self.generic_callees,
-                value,
-            ))
+            .within(&item.value)
+            .with_expected_types(ExpectedTypes::of(self.program, &self.generic_callees, item))
     }
 
     fn absorb(&mut self, emitter: ExpressionEmitter) {

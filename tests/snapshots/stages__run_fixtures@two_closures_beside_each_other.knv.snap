@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_closures_beside_each_other.knv
+---
+2
+2
+12
+2
+1
+12
+2

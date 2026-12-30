@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_functions_that_one_call_joins.knv
+---
+79
+7

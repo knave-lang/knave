@@ -1,0 +1,444 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/function_type_at_each_kind_of_place.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Chain<A> {
+    Link(A, Box<Chain<A>>),
+    End,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Crate<A> {
+    Packed(A, A),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Row<A> {
+    Two { first: A, last: A },
+}
+
+fn seven() -> i64 {
+    7
+}
+
+fn eight() -> i64 {
+    8
+}
+
+fn nine() -> i64 {
+    9
+}
+
+fn count_both<A>(one: &Option<A>, other: &Option<A>) -> i64 {
+    2
+}
+
+fn bare_functions_in_a_result() -> Chain<impl Fn() -> i64> {
+    Chain::Link(
+        seven as fn() -> i64,
+        Box::new(Chain::Link(eight, Box::new(Chain::End))),
+    )
+}
+
+fn a_map_in_a_result() -> std::collections::HashMap<i64, Crate<Option<impl Fn() -> i64>>> {
+    {
+        let mut map = std::collections::HashMap::new();
+        map.insert(1, Crate::Packed(Some(seven as fn() -> i64), Some(eight)));
+        map
+    }
+}
+
+fn a_called_literal_in_a_result() -> Option<impl Fn() -> i64> {
+    let size: i64 = nine();
+    if size > 7 {
+        Some(seven as fn() -> i64)
+    } else {
+        Some(eight)
+    }
+}
+
+fn a_closure_under_the_first_written_label() {
+    let Row::Two { first, last } = Row::Two {
+        last: (|| 1) as fn() -> i64,
+        first: eight,
+    };
+    println!("{}{}", first(), last())
+}
+
+fn borrowed_siblings() {
+    println!("{}", count_both(&Some(seven as fn() -> i64), &Some(eight)))
+}
+
+fn beside_a_typed_function(chosen: Option<fn() -> i64>) {
+    println!(
+        "{}",
+        crate::rt::length(
+            vec![
+                Crate::Packed(chosen, Some(seven)),
+                Crate::Packed(Some(eight), Some(nine))
+            ]
+            .len()
+        )
+    )
+}
+
+fn mix<A>(slots: &[Option<A>], one: Option<A>, other: Option<A>) -> i64 {
+    crate::rt::length(slots.len())
+}
+
+fn beside_typed_slots(slots: &[Option<fn() -> i64>]) {
+    println!("{}", mix(slots, Some(seven), Some(eight)))
+}
+
+fn after_a_typed_branch(chosen: Option<fn() -> i64>) -> Vec<Option<impl Fn() -> i64>> {
+    if chosen.is_none() {
+        vec![chosen]
+    } else {
+        vec![Some(seven), Some(eight)]
+    }
+}
+
+fn made<A>(make: impl FnOnce() -> A, other: A) -> A {
+    make()
+}
+
+fn typed_by_the_let_around_a_call(chosen: Option<fn() -> i64>) {
+    let slot: Option<fn() -> i64> = made(|| chosen, Some(seven));
+    println!("{}", slot.is_some())
+}
+
+fn beside_slots_that_become_a_slice() {
+    let slots: Vec<Option<fn() -> i64>> = Vec::new();
+    println!("{}", mix(&slots, Some(seven), Some(eight)))
+}
+
+fn is_some_slot(slot: Option<fn() -> i64>) -> bool {
+    slot.is_some()
+}
+
+fn typed_by_a_parameter() {
+    println!(
+        "{}",
+        is_some_slot(if seven() > 7 {
+            Some(seven)
+        } else {
+            Some(eight)
+        })
+    )
+}
+
+#[derive(Clone, Copy)]
+struct Holder {
+    slot: Option<fn() -> i64>,
+}
+
+fn typed_by_a_field() {
+    let holder = Holder {
+        slot: if seven() > 7 {
+            Some(seven)
+        } else {
+            Some(eight)
+        },
+    };
+    println!("{}", holder.slot.is_some())
+}
+
+fn in_a_written_template() {
+    println!("{}", (seven() + eight()))
+}
+
+fn after_a_vec_that_joins_its_functions() {
+    println!(
+        "{}",
+        Some(Crate::Packed(
+            vec![seven, eight],
+            Some(vec![nine as fn() -> i64]).unwrap()
+        ))
+        .is_some()
+    )
+}
+
+fn typed_by_the_value() {
+    println!(
+        "{}",
+        ({
+            let result: Option<fn() -> i64> = if seven() > 7 {
+                Some(seven)
+            } else {
+                Some(eight)
+            };
+            result
+        })
+        .is_some()
+    )
+}
+
+fn typed_by_the_let(chosen: Option<fn() -> i64>) {
+    let slots: std::collections::HashMap<i64, Option<fn() -> i64>> = {
+        let mut map = std::collections::HashMap::new();
+        map.insert(0, chosen);
+        map.insert(1, Some(seven));
+        map
+    };
+    println!("{}", crate::rt::length(slots.len()))
+}
+
+fn typed_by_the_replaced_element() {
+    let slots = vec![{
+        let result: Option<fn() -> i64> = None;
+        result
+    }];
+    println!(
+        "{}",
+        crate::rt::length(
+            ({
+                let mut slots = slots;
+                slots[0] = if seven() > 7 {
+                    Some(seven)
+                } else {
+                    Some(eight)
+                };
+                slots
+            })
+            .len()
+        )
+    )
+}
+
+fn pushed_after_an_unwrap() {
+    let mut slots = Some(vec![Some(seven as fn() -> i64), Some(eight)]).unwrap();
+    slots.push(Some(nine));
+    println!("{}", crate::rt::length(slots.len()))
+}
+
+fn written_borrows() {
+    println!("{}", count_both(&Some(seven as fn() -> i64), &Some(eight)))
+}
+
+fn typed_by_a_replaced_value() {
+    let mut slot: Option<fn() -> i64> = None;
+    println!("{}", slot.is_some());
+    slot = if seven() > 7 {
+        Some(seven)
+    } else {
+        Some(eight)
+    };
+    println!("{}", slot.is_some())
+}
+
+fn typed_by_a_push() {
+    let mut slots: Vec<Crate<fn() -> i64>> = Vec::new();
+    slots.push(
+        Some(Crate::Packed(seven as fn() -> i64, eight))
+            .unwrap_or_else(|| Crate::Packed(eight, if nine() > 7 { nine } else { seven })),
+    );
+    println!("{}", crate::rt::length(slots.len()))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    println!(
+        "{}{}{}",
+        crate::rt::length(vec![bare_functions_in_a_result()].len()),
+        crate::rt::length(a_map_in_a_result().len()),
+        a_called_literal_in_a_result().is_some()
+    );
+    a_closure_under_the_first_written_label();
+    borrowed_siblings();
+    beside_a_typed_function(Some(nine));
+    beside_typed_slots(&[]);
+    println!("{}", crate::rt::length(after_a_typed_branch(None).len()));
+    typed_by_the_let_around_a_call(Some(nine));
+    beside_slots_that_become_a_slice();
+    typed_by_a_parameter();
+    typed_by_a_field();
+    in_a_written_template();
+    after_a_vec_that_joins_its_functions();
+    typed_by_the_value();
+    typed_by_the_let(Some(nine));
+    typed_by_the_replaced_element();
+    pushed_after_an_unwrap();
+    written_borrows();
+    typed_by_a_replaced_value();
+    typed_by_a_push()
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_at_each_kind_of_place.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#$1#(.'$#/0#(?'##23#(A''#$/#*.'$#56#*A'##>?#*I$''#()#,3'$%$%#,$'&#()#.3'$%$%#.$'&#()#02'$%$%#0$'&#()#7A'$%$%#7$''#,@#:2'$#AF$#:D$'##Q$[$#:J$'##5]$#:8'$&()#:&'$($%#9$'(#78#=0'##M$a$#>D$'##H$b$#>>'##I%N%#>Q$'##D%O%#>K$'##:P%#>0'%'()#=&'$)$%#<$'&#8<#E$('##8>#E$''$#+/#B0'##23#B5###+3#B-'$#1E$#C$1'##,F$#C$+'%#16#D$1'##,7#D$+'$'()#B)'$*$%#@$''#67#H$C$'##2G$#H$<'$#38#H$M$'$&G$)#H$-'$#9>#I$H$'##9@#I$G$'##BF$#I$P$'##BH$#I$O$'##(I$#I$>'$)$%#G$$'&#7A#L$0'##H$\$#L$A'##C$]$#L$;'##B]$#L$;'##E%J%#L$N$'##`$K%#L$H$'##_$K%#L$H$'##7L%#L$/'##(M%#L$&'$%$%#K$$'*#BH$#O$G$'##O$T$#O$T$'##J$U$#O$N$'##4V$#O$9'$#G$L$#P$M$'##BM$#P$G$'##T$X$#P$Z$'##O$Y$#P$T$'$$40#P$9'$'00#O$4'%*,(#O$/'#,()#O$&'$.$%#N$$'&#:?#Y$E$'##(F$#Y$@'$%$%#Y$$'&#7:#\$0'##;@#\$4'##G$L$#\$@'##BM$#\$:'##T$Y$#\$M$'##O$Z$#\$G$'##7[$#\$/'##(\$#\$&'$%$%#[$$'&#+1#_$1###+;#_$*'$#17#`$-'##,8#`$('%#6;#a$3'##1<#a$-'##C$H$#a$@'##>I$#a$:'##,J$#a$('$'()#_$&'$)$%#^$$'&#(,#F%='##(.#F%<'$%$%#F%$'&#H$L$#I%I$'##P$V$#I%U$'##M$V$#I%N$'##]$b$#I%C%'##X$C%#I%]$'##H$D%#I%H$'$#7;#J%8###7E$#J%1'##(F$#J%('$&$%#H%$'&#N$X$#M%O$'$#7:#N%2'##<A#N%6'##;A#N%6'##H$M$#N%B'##C$N$#N%<'##U$Z$#N%O$'##P$[$#N%I$'##7\$#N%1'##(]$#N%('$&$%#L%$'&#(,#Q%-###(6#Q%&'$%$%#P%$'(#,8#T%0'##<A#T%C$'##<C$#T%B'##F$G$#T%J$###<G$#T%?'$#5:#U%C$'##0;#U%='%#5:#V%C$'##0;#V%='$'9-#T%;'$(,(#T%/'#*()#T%&'$,$%#S%$'&#$1#X%/'$#.A#Y%,'(#5:#\%K$'##5<#\%J$'##?@#\%R$###5@#\%G$'$#5:#]%K$'##0;#]%E$'%#5:#^%K$'##0;#^%E$'$'2-#\%C$'$)5)#\%3'$#7B#_%8###7L$#_%1'##(M$#_%('$,$%#[%$'&#8=#F&9'##BG$#F&?(##7J$#F&/'##(K$#F&&'$%$%#E&$')#5:#I&O$'##<A#I&U$'##0B#I&J$'$#:M$#J&]$'##5N$#J&X$'##0O$#J&R$#$$0,#J&J$'#&1-#I&<'$',,#I&6#$(,(#I&/'#*()#I&&'$,$%#H&$')#U$Z$#N&C$'##U$\$#N&B'##_$`$#N&J$###U$`$#N&?'$#9>#O&C$'##4?#O&='%#9>#P&C$'##4?#P&='$'R$1#N&;'$#06#M&6'$*,.#M&6#%,,(#M&/'#.()#M&&'$0$%#L&$'(#78#S&b$'##:@#T&b$'$#78#U&b$'##?D$#V&H%'##:E$#V&b$'%(I%)#S&X$'$#I$N$#W&6'##7U$#W&1'##(V$#W&('$+$%#R&$''#N$R$#Z&Q$'$#,2#Z&7'$&9)#Z&7'#&4*#Z&2'(#D$I$#[&='$#BG$#\&E$'##BI$#\&D$'##L$M$#\&L$###BM$#\&A'$#=B#]&E$'##8C$#]&?'%#=B#^&E$'##8C$#^&?'$'?5#\&='%+02#[&6'&/,(#[&1'#1()#[&('$7$%#Y&$'&#G$[$#a&K$'##B\$#a&E$'##C%H%#a&X$'##^$I%#a&R$'##=J%#a&@'##8K%#a&:###8T%#a&2'$#(-#b&/'##8<#b&;'##3=#b&5###(>#b&('$#I$N$#C'6'##7U$#C'1'##(V$#C'('$'$%#`&$'&#7A#F'0'##H$\$#F'F$'##B]$#F';'##E%J%#G'F$'##_$K%#G';'##7L%#F'/'##(M%#F'&'$%$%#E'$'&#L$P$#J'H$'$#7;#K'8###7E$#K'1'##(F$#K'('$#(,#L'.'##27#M'6'##29#M'5'##<=#M'=###2=#M'2'$#16#N'6'##,7#N'0'%#16#O'6'##,7#O'0'$'/)#M'.##'()#L'('$#7;#P'8###7E$#P'1'##(F$#P'('$,$%#I'$'&#Q$[$#S'N$'$#(-#T'/'$#?S$#U'S$'##U$Z$#U'Y$'##1[$#U'E$'$$,0#U'?'##Q$V$#W'A'##[$_$#X'I$'##[$a$#X'H$'##D%E%#X'O$###[$E%#X'E$'##H%L%#X'R$'##V%[%#X'W$'##X$]%#X'A'##C$^%#W'3'##@^%#V'1#$%,(#U'/##&()#T'('$#I$N$#Y'6'##7U$#Y'1'##(V$#Y'('$*$%#R'$'*#C$]$#\':'##C$_$#\'9'##>`$#\'4'##,G%#\'/'$#>O$#]'5'##>Q$#]'4'##,X$#]'/'$#,H$#^'7'##,J$#^'6#$$,(#^'/'#(()#\'&'$#(O$#_'''##(Q$#_'&'$#(9#`'''##(;#`'&'$#(?#a'''##E$I$#a'E$'##@J$#a'?'##(K$#a'&'$#(:#b'''##;>#b':'##(?#b'&'$#I$]$#C(5'##^$b$#C(J$'##I$C%#C(4'##7J%#C(/'##(K%#C(&'$#(F$#D(''##L$P$#D(L$'##G$Q$#D(F$'##(R$#D(&'$#(H$#E(''##(J$#E(&'$#(<#F(''##(>#F(&'$#(8#G(''##(:#G(&'$#(=#H(''##(?#H(&'$#(L$#I(''##(N$#I(&'$#(:#J(''##(<#J(&'$#(8#K(''##>B#K(>'##9C$#K(8'##(D$#K(&'$#(E$#L(''##(G$#L(&'$#(>#M(''##(@#M(&'$#(7#N(''##(9#N(&'$#(A#O(''##(C$#O(&'$#(7#P(''##(9#P(&'$>$%#['$"; }

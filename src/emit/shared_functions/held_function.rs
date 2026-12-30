@@ -1,38 +1,64 @@
-use super::function_source::FunctionSource;
+use super::sources::FunctionSource;
 
 #[derive(Clone)]
 pub(super) struct HeldFunction {
     place: Vec<usize>,
     source: FunctionSource,
-    is_pointer: bool,
+    form: HeldForm,
 }
 
-impl HeldFunction {
-    pub(super) fn bare(source: FunctionSource) -> Self {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum HeldForm {
+    Item,
+    ItemTypedByArguments,
+    Pointer,
+}
+
+impl From<FunctionSource> for HeldFunction {
+    fn from(source: FunctionSource) -> Self {
         Self {
             place: Vec::new(),
             source,
-            is_pointer: false,
+            form: HeldForm::Item,
         }
     }
+}
 
+impl HeldFunction {
     pub(super) fn into_pointer(self) -> Self {
         Self {
-            is_pointer: true,
+            form: HeldForm::Pointer,
             ..self
         }
     }
 
+    pub(super) fn typed_by_arguments(self) -> Self {
+        match self.form {
+            HeldForm::Item => Self {
+                form: HeldForm::ItemTypedByArguments,
+                ..self
+            },
+            HeldForm::ItemTypedByArguments | HeldForm::Pointer => self,
+        }
+    }
+
     pub(super) fn is_pointer(&self) -> bool {
-        self.is_pointer
+        self.form == HeldForm::Pointer
+    }
+
+    pub(super) fn takes_expected_type(&self) -> bool {
+        self.form == HeldForm::Item
     }
 
     pub(super) fn place(&self) -> &[usize] {
         &self.place
     }
 
-    pub(super) fn moved_to(self, place: Vec<usize>) -> Self {
-        Self { place, ..self }
+    pub(super) fn moved_to(&self, place: Vec<usize>) -> Self {
+        Self {
+            place,
+            ..self.clone()
+        }
     }
 
     pub(super) fn clashes_with(&self, other: &Self) -> bool {

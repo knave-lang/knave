@@ -1,3 +1,4 @@
+use super::function_casts::FunctionCasts;
 use super::generic_callees::GenericCallees;
 use super::open_instantiation::OpenInstantiation;
 use super::open_instantiations::OpenInstantiations;
@@ -6,28 +7,31 @@ use super::slice_coercions::SliceCoercions;
 use super::type_context::TypeContext;
 use crate::core::RustTemplate;
 use crate::source::Span;
-use crate::types::{TypedExpr, TypedProgram};
+use crate::types::{PassedCall, Type, TypedDefinition, TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
     open_instantiations: OpenInstantiations,
     open_literals: OpenLiterals,
     slice_coercions: Option<SliceCoercions<'a>>,
+    function_casts: Option<FunctionCasts<'a>>,
 }
 
 impl<'a> ExpectedTypes<'a> {
     pub(super) fn of<'c>(
         program: &'a TypedProgram,
         callees: &GenericCallees<'c>,
-        item: &'a TypedExpr,
+        definition: &'a TypedDefinition,
     ) -> Self
     where
         'c: 'a,
     {
+        let item = &definition.value;
         Self {
             open_instantiations: OpenInstantiations::of(program, callees, item),
             open_literals: OpenLiterals::of(program, callees, item),
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
+            function_casts: Some(FunctionCasts::of(program, callees.plan(), definition)),
         }
     }
 
@@ -36,6 +40,22 @@ impl<'a> ExpectedTypes<'a> {
             TypeContext::Unknown
         } else {
             context
+        }
+    }
+
+    pub(super) fn function_cast(&self, function: &TypedExpr) -> Option<Type> {
+        self.function_casts.as_ref()?.type_of(function)
+    }
+
+    pub(super) fn enter_call(&mut self, value: &TypedExpr, call: &PassedCall) {
+        if let Some(casts) = &mut self.function_casts {
+            casts.enter_call(value, call);
+        }
+    }
+
+    pub(super) fn leave_call(&mut self) {
+        if let Some(casts) = &mut self.function_casts {
+            casts.leave_call();
         }
     }
 

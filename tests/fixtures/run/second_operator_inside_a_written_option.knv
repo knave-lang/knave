@@ -1,0 +1,7 @@
+(defn of-templates ()
+  (let (slot (the (option (fn (int int) int))
+                  (some +)))
+    (set! slot (some +))
+    (println ((unwrap slot) 1 2))))
+
+(defn main () (of-templates))

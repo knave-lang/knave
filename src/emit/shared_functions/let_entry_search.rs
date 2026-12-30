@@ -50,6 +50,7 @@ impl<'a> LetEntrySearch<'a> {
         if binder.annotated || !binder.ty.holds_function() {
             return;
         }
+        let value = value.let_block_value().unwrap_or(value);
         if let Some(origin) = self.updated_let(value) {
             self.updated.insert(binder.binding, origin);
         } else if SharedAnnotations::new(self.program).can_annotate(&binder.ty)

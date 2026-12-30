@@ -1,0 +1,73 @@
+(defenum (crate a)
+  (packed a a)
+  empty)
+
+(defenum (nest a)
+  (held a (box (nest a)))
+  bare)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn of-a-vec ()
+  (vec (some seven) (some eight)))
+
+(defn of-a-map ()
+  (hash-map 1 (some seven) 2 (some eight)))
+
+(defn of-an-if (first?)
+  (if first? (some seven) (some eight)))
+
+(defn of-a-match (choice)
+  (match choice
+    (1 (some seven))
+    (2 (some eight))
+    (_ none)))
+
+(defn of-a-recur (turns)
+  (if (= turns 0)
+    (some seven)
+    (if (= turns 1)
+      (some eight)
+      (recur (- turns 2)))))
+
+(defn of-a-payload ()
+  (crate/packed (some seven) (some eight)))
+
+(defn of-a-payload-after-a-vec-of-two ()
+  (crate/packed (vec seven eight) (vec eight)))
+
+(defn of-a-payload-in-a-vec ()
+  (vec (crate/packed (some seven) (some seven))
+       (crate/packed (some eight) none)))
+
+(defn of-a-receiver (first?)
+  (unwrap-or (some (if first? (some seven) (some eight)))
+             none))
+
+(defn of-a-box ()
+  (nest/held (vec seven)
+             (box (nest/held (vec eight) (box nest/bare)))))
+
+(defn main ()
+  (println (len (of-a-vec))
+           (len (of-a-map))
+           (len (of-a-payload-in-a-vec)))
+  (println ((unwrap (of-an-if true)))
+           ((unwrap (of-an-if false))))
+  (println ((unwrap (of-a-match 1)))
+           ((unwrap (of-a-match 2))))
+  (println ((unwrap (of-a-recur 4)))
+           ((unwrap (of-a-recur 5))))
+  (match (of-a-payload)
+    ((crate/packed f g) (println ((unwrap f)) ((unwrap g))))
+    (crate/empty (println 0)))
+  (match (of-a-payload-after-a-vec-of-two)
+    ((crate/packed f g) (println (len f) (len g)))
+    (crate/empty (println 0)))
+  (println ((unwrap (of-a-receiver true)))
+           ((unwrap (of-a-receiver false))))
+  (match (of-a-box)
+    ((nest/held held _) (println (len held)))
+    (nest/bare (println 0))))

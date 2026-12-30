@@ -18,6 +18,7 @@ use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
 use super::function_borrow::FunctionBorrow;
+use super::function_casts::TypeCast;
 use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::item_store::ItemStore;
@@ -363,11 +364,24 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn expr_in(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
+        let code = self.uncast(expr, context);
+        match self.expected_types.function_cast(expr) {
+            Some(ty) => TypeCast::new(self.types()).of(code, &ty),
+            None => code,
+        }
+    }
+
+    fn uncast(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         self.emission.emitted_expressions += 1;
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),
             TypedExprKind::Fn(lambda) => self.closure(lambda, &expr.ty),
-            _ if let Some(call) = PassedCall::of(expr) => self.call(call, expr.span),
+            _ if let Some(call) = PassedCall::of(expr) => {
+                self.expected_types.enter_call(expr, &call);
+                let code = self.call(call, expr.span);
+                self.expected_types.leave_call();
+                code
+            }
             TypedExprKind::Recur(_) => {
                 unreachable!("expansion allows `recur` only in tail position")
             }
@@ -426,8 +440,9 @@ impl<'a> ExpressionEmitter<'a> {
                 self.variant(*binding, arguments, order)
             }
             TypedExprKind::Assoc(value, path, item) => self.assoc_block(value, path, item),
-            TypedExprKind::TraitObject(value, trait_binding) => {
-                self.trait_object(value, *trait_binding)
+            TypedExprKind::TraitObject(value, _) => {
+                let value = self.expr_in(value, TypeContext::Known);
+                TypeCast::new(self.types()).of(value, &expr.ty)
             }
             _ => unreachable!("the caller matches a value form"),
         }
@@ -1083,26 +1098,6 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn trait_object(&mut self, value: &TypedExpr, trait_binding: BindingId) -> Code {
-        let box_binding = self
-            .types
-            .rust_types()
-            .box_binding()
-            .expect("a trait object names the prelude's box type");
-        let shown = {
-            let types = self.types();
-            types.show(
-                &Type::Named(box_binding, vec![Type::TraitObject(trait_binding)]),
-                TypePosition::Value,
-            )
-        };
-        let value = self.expr_in(value, TypeContext::Known);
-        Code::joined_outside_delimiters(
-            vec![value, Code::atom(format!(" as {shown}"))],
-            Precedence::Operator,
-        )
-    }
-
     fn box_new(&self, argument: Code) -> Code {
         let binding = self
             .types
@@ -1426,7 +1421,8 @@ impl<'a> ExpressionEmitter<'a> {
             callee.kind,
             TypedExprKind::Struct(TypedStructExpr::Field(..))
         );
-        let callee = self.expr(crate::types::FunctionCopy::called_binder(callee));
+        let callee = crate::types::FunctionCopy::called_binder(callee);
+        let callee = (self.uncast(callee, TypeContext::Known)).spanned(callee.span);
         let callee = if callee.is_atomic() && !reads_field {
             callee
         } else {

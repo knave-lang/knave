@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_functions_in_a_result.knv
+---
+222
+78
+78
+78
+78
+21
+78
+1

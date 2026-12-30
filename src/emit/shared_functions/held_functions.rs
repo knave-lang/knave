@@ -1,24 +1,44 @@
-use super::function_source::FunctionSource;
 use super::held_function::HeldFunction;
-use super::shared_places::SharedPlaces;
+use super::held_places::HeldPlaces;
+use super::sources::FunctionSource;
 
 #[derive(Clone, Default)]
-pub(super) struct HeldFunctions {
+pub(in crate::emit) struct HeldFunctions {
     functions: Vec<HeldFunction>,
 }
 
-impl HeldFunctions {
-    pub(super) fn bare(source: FunctionSource) -> Self {
+impl From<FunctionSource> for HeldFunctions {
+    fn from(source: FunctionSource) -> Self {
         Self {
-            functions: vec![HeldFunction::bare(source)],
+            functions: vec![source.into()],
+        }
+    }
+}
+
+impl HeldFunctions {
+    pub(super) fn joined(parts: impl Iterator<Item = Option<Self>>) -> Option<Self> {
+        let mut joined = Self::default();
+        for part in parts {
+            joined.join(part?);
+        }
+        Some(joined)
+    }
+
+    fn join(&mut self, part: Self) {
+        for held in part.functions {
+            if self.are_changed_by(&held) {
+                self.functions.push(held);
+            }
         }
     }
 
-    pub(super) fn joined(parts: impl Iterator<Item = Option<Self>>) -> Option<Self> {
-        let parts: Vec<Self> = parts.collect::<Option<_>>()?;
-        Some(Self {
-            functions: parts.into_iter().flat_map(|part| part.functions).collect(),
-        })
+    fn are_changed_by(&self, later: &HeldFunction) -> bool {
+        let mut earlier = (self.functions.iter()).filter(|held| held.place() == later.place());
+        match (earlier.next(), earlier.next()) {
+            (None, _) => true,
+            (Some(only), None) => only.clashes_with(later),
+            (Some(_), Some(_)) => false,
+        }
     }
 
     pub(super) fn extend(&mut self, other: Self) {
@@ -26,45 +46,37 @@ impl HeldFunctions {
     }
 
     pub(super) fn within(self, part: usize) -> Self {
-        self.moved(|place| Some([&[part], place].concat()))
+        self.moved(|place| vec![[&[part], place].concat()])
     }
 
-    pub(super) fn moved(self, moved_place: impl Fn(&[usize]) -> Option<Vec<usize>>) -> Self {
-        let functions = (self.functions.into_iter()).filter_map(|function| {
-            let place = moved_place(function.place())?;
-            Some(function.moved_to(place))
+    pub(super) fn moved(self, moved_places: impl Fn(&[usize]) -> Vec<Vec<usize>>) -> Self {
+        let functions = self.functions.iter().flat_map(|function| {
+            (moved_places(function.place()).into_iter()).map(|place| function.moved_to(place))
         });
         Self {
             functions: functions.collect(),
         }
     }
 
-    pub(super) fn with_different_items_joined(self) -> Self {
-        let mut bare_items = self.functions.iter().filter(|held| held.place().len() == 1);
-        if !bare_items.any(|held| self.clashes_with(held)) {
-            return self;
+    pub(super) fn coerced_at(self, place: &[usize]) -> Self {
+        if self.places().clashing().iter().any(|clash| clash == place) {
+            self.map(HeldFunction::into_pointer)
+        } else {
+            self
         }
+    }
+
+    pub(super) fn typed_by_arguments(self) -> Self {
+        self.map(HeldFunction::typed_by_arguments)
+    }
+
+    fn map(self, change: impl Fn(HeldFunction) -> HeldFunction) -> Self {
         Self {
-            functions: (self.functions.into_iter())
-                .map(HeldFunction::into_pointer)
-                .collect(),
+            functions: self.functions.into_iter().map(change).collect(),
         }
     }
 
-    pub(super) fn places_shared_with(&self, entered: &Self) -> SharedPlaces {
-        let shared = (entered.functions.iter())
-            .filter(|held| self.clashes_with(held) && self.begin_as_item(held))
-            .map(|held| held.place().to_vec());
-        SharedPlaces::new(shared.collect())
-    }
-
-    fn clashes_with(&self, held: &HeldFunction) -> bool {
-        self.functions.iter().any(|other| other.clashes_with(held))
-    }
-
-    fn begin_as_item(&self, held: &HeldFunction) -> bool {
-        (self.functions.iter())
-            .find(|other| other.place() == held.place())
-            .is_some_and(|first| !first.is_pointer())
+    pub(in crate::emit) fn places(&self) -> HeldPlaces<'_> {
+        HeldPlaces::of(&self.functions)
     }
 }

@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_functions_inside_another_form.knv
+---
+2
+2
+2
+2
+2
+true
+3

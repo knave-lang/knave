@@ -23,13 +23,14 @@ impl<'a> DeclaredParts<'a> {
     }
 
     pub fn holder(&self) -> Type {
-        let parameters = self.parameters.iter().map(|param| Type::Generic(param.id));
-        Type::Named(self.owner, parameters.collect())
+        Type::Named(self.owner, self.generics().map(Type::Generic).collect())
+    }
+
+    pub fn generics(&self) -> impl Iterator<Item = GenericId> {
+        self.parameters.iter().map(|param| param.id)
     }
 
     pub fn arguments<T: Clone>(&self, used: &[T]) -> FxHashMap<GenericId, T> {
-        (self.parameters.iter().map(|param| param.id))
-            .zip(used.iter().cloned())
-            .collect()
+        (self.generics()).zip(used.iter().cloned()).collect()
     }
 }

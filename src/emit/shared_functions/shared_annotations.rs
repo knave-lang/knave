@@ -1,16 +1,16 @@
 use crate::emit::unnamed_type::UnnamedType;
 use crate::types::{OpaqueTypes, Type, TypedProgram};
 
-pub(super) struct SharedAnnotations<'a> {
+pub(in crate::emit) struct SharedAnnotations<'a> {
     program: &'a TypedProgram,
 }
 
 impl<'a> SharedAnnotations<'a> {
-    pub(super) fn new(program: &'a TypedProgram) -> Self {
+    pub(in crate::emit) fn new(program: &'a TypedProgram) -> Self {
         Self { program }
     }
 
-    pub(super) fn can_annotate(&self, ty: &Type) -> bool {
+    pub(in crate::emit) fn can_annotate(&self, ty: &Type) -> bool {
         let rust_types = self.program.declarations.types().rust_types();
         !OpaqueTypes::new(rust_types).occur_in(ty) && self.can_name_functions_of(ty)
     }
@@ -28,7 +28,7 @@ impl<'a> SharedAnnotations<'a> {
         }
     }
 
-    pub(super) fn annotation_of(&self, ty: &Type) -> Type {
+    pub(in crate::emit) fn annotation_of(&self, ty: &Type) -> Type {
         match ty {
             Type::Function(kind, parameters, result) if self.program.type_holds_borrow(result) => {
                 Type::Function(

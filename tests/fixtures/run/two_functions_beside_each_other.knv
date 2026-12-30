@@ -1,0 +1,50 @@
+(defenum (crate a) (packed a a))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn first-name () "first")
+
+(defn second-name () "second")
+
+(defn in-a-vec ()
+  (let (actions (vec (some seven) (some eight)))
+    (println (len actions)))
+  (println (len (vec (some seven) none (some eight))))
+  (println (len (vec (vec seven) (vec eight))))
+  (println (len (vec (some first-name) (some second-name) none))))
+
+(defn in-a-map ()
+  (println (len (hash-map "a" seven "b" eight)))
+  (println (len (sorted-map "a" (some seven) "b" (some eight)))))
+
+(defn in-a-payload ()
+  (match (crate/packed seven eight)
+    ((crate/packed f g) (println (f) (g))))
+  (match (crate/packed (some seven) (some eight))
+    ((crate/packed f g) (println ((unwrap f)) ((unwrap g))))))
+
+(defn in-an-if ()
+  (println ((unwrap (if (= 1 1) (some seven) (some eight))))
+           ((unwrap (if (= 1 2) (some seven) (some eight))))))
+
+(defn in-a-match ()
+  (println ((unwrap (match 2
+                      (1 (some seven))
+                      (2 (some eight))
+                      (_ none))))))
+
+(defn in-an-argument ()
+  (println ((unwrap-or (some seven) eight))
+           ((unwrap-or none eight))
+           ((unwrap (unwrap-or none
+                               (if (= 1 2) (some seven) (some eight)))))))
+
+(defn main ()
+  (in-a-vec)
+  (in-a-map)
+  (in-a-payload)
+  (in-an-if)
+  (in-a-match)
+  (in-an-argument))

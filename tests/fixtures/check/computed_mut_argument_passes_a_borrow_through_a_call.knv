@@ -41,7 +41,39 @@
 
 (defn chosen (first? x y) (if first? x y))
 
+(type applied
+  (where (a b) (fn ((fn (a) b) a) b)))
+
+(defn applied (change x) (change x))
+
+(type given-back!
+  (fn ((mut (vec int))) (mut (vec int))))
+
+(defn given-back! (xs) xs)
+
+(type fill-through-written!
+  (where ('a)
+    (fn ((fn ((mut 'a (vec int)) (ref (vec int)))
+           (mut 'a (vec int)))
+         (mut 'a (vec int)))
+      int)))
+
+(defn fill-through-written! (change! w)
+  (local v (vec 1))
+  (local k (vec 1))
+  (fill! (mut v)
+         (change! w (ref k))
+         (+ (len v) (len w))))
+
 (deftrait choosing
+  (placed!
+    (fn (self (mut (vec int)))
+      (mut (vec int))))
+
+  (joined!
+    (fn ((mut self) (ref (vec int)))
+      (mut (vec int))))
+
   (other!
     (fn ((ref self) (mut (vec int)))
       (mut (vec int))))
@@ -55,6 +87,12 @@
       (mut (vec int)))))
 
 (impl choosing (vec int)
+  (placed! (_ xs) xs)
+
+  (joined! (self ys)
+    (push! self (len ys))
+    self)
+
   (other! (_ xs) xs)
 
   (own! (self _) self)
@@ -92,6 +130,9 @@
   (local w (vec 1))
   (local k (vec 1))
   (local grow! grown!)
+  (local (annotated! (fn ((mut (vec int)) (ref (vec int)))
+                       (mut (vec int))))
+    append!)
   (local held (->grower :grow grown!))
   (local both (pair grown! 1))
   (println (fill! (mut v)
@@ -137,4 +178,16 @@
                   (other! k
                           (kept! (mut w) (ref (vec (len k)))))
                   (len w)))
+  (println (fill! (mut v)
+                  (applied given-back! (mut w))
+                  (+ (len v) (len w))))
+  (println (fill! (mut v)
+                  (placed! (vec 1) (mut w))
+                  (+ (len v) (len w))))
+  (println (fill! (mut v)
+                  (joined! (mut w) (ref k))
+                  (+ (len v) (len w))))
+  (println (fill! (mut v)
+                  (annotated! (mut w) (ref k))
+                  (do (push! k 1) (len k))))
   (println (fill-through append!)))

@@ -52,6 +52,35 @@
                   (ref (vec (next! (mut n)))))
          (+ (len v) (* 10 n))))
 
+(type fill-through-written!
+  (where ('a)
+    (fn ((fn ((mut 'a (vec int)) (ref (vec int)))
+           (mut 'a (vec int)))
+         (mut 'a (vec int)))
+      int)))
+
+(defn fill-through-written! (change! w)
+  (local v (vec 1))
+  (local k (vec 1))
+  (fill! (mut v)
+         (change! w (ref k))
+         (do (push! k 1) (len k))))
+
+(type applied
+  (where (a b) (fn ((fn (a) b) a) b)))
+
+(defn applied (change x) (change x))
+
+(deftrait joining
+  (joined!
+    (fn ((mut self) (ref (vec int)))
+      (mut (vec int)))))
+
+(impl joining (vec int)
+  (joined! (self ys)
+    (push! self (len ys))
+    self))
+
 (defn main ()
   (local v (vec 1))
   (local w (vec 1))
@@ -92,4 +121,18 @@
                   (change! (first (ident (pair (mut w) 1)))
                            (ref (vec (len k))))
                   (len k)))
-  (println (fill-through append!)))
+  (println (fill-through append!))
+  (println (fill! (mut v)
+                  (applied (fn ((xs (mut (vec int))))
+                             (push! xs (len k))
+                             xs)
+                           (mut w))
+                  (do (push! k 1) (len k))))
+  (println (fill! (mut v)
+                  (joined! (mut w) (ref k))
+                  (do (push! k 1) (len k))))
+  (println (fill-through-written! (fn ((xs (mut (vec int)))
+                                       (ys (ref (vec int))))
+                                    (push! xs (len ys))
+                                    xs)
+                                  (mut w))))

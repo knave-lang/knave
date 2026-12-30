@@ -1,0 +1,12 @@
+(defn look (value) (prn value))
+
+(defn bind-again (both)
+  (match both
+    ((pair _ _) (println "again")))
+  (let (part (first both)) (look part))
+  (look (first both)))
+
+(defn main ()
+  (let (years (pair 1 2))
+    (bind-again years)
+    (prn years)))

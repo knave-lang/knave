@@ -1,0 +1,7 @@
+(defn count-up! (count)
+  (prn (do (set! count (+ count 1)) count)))
+
+(defn main ()
+  (let (count 1)
+    (count-up! count)
+    (prn count)))

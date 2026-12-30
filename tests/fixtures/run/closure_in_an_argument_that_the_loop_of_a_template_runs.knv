@@ -1,0 +1,73 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep-the-last-pass
+  (rust "{{ let mut kept = None; for _ in 0..2 {{ kept = Some({0}()); }} let value = kept.unwrap(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn same (work) work)
+
+(defn after-a-do (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (keep-the-last-pass (do (println "made") size))))
+
+(defn after-a-let (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (keep-the-last-pass (let (again size) again))))
+
+(defn after-an-if (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (keep-the-last-pass (if (> 1 0) size size))))
+
+(defn after-a-pair (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (keep-the-last-pass (first (pair size 1)))))
+
+(defn after-a-function (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (keep-the-last-pass (same size))))
+
+(defn out-of-a-pair-made-before (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (let (sizes (pair size 1))
+      (keep-the-last-pass (do (println "made") (first sizes))))))
+
+(defn in-a-local (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (keep-the-last-pass size)))
+
+(defn made-in-place (word)
+  (let (name (str word))
+    (keep-the-last-pass (fn () (len name)))))
+
+(defn made-in-a-let (word)
+  (let (name (str word))
+    (keep-the-last-pass (let (size (fn () (len name))
+                              again size)
+                          again))))
+
+(defn made-in-a-pair (word)
+  (let (name (str word))
+    (keep-the-last-pass (first (pair (fn () (len name)) 1)))))
+
+(defn main ()
+  (println (force (after-a-do "abc")))
+  (println (force (after-a-let "abc")))
+  (println (force (after-an-if "abc")))
+  (println (force (after-a-pair "abc")))
+  (println (force (after-a-function "abc")))
+  (println (force (out-of-a-pair-made-before "abc")))
+  (println (force (in-a-local "abc")))
+  (println (force (made-in-place "abc")))
+  (println (force (made-in-a-let "abc")))
+  (println (force (made-in-a-pair "abc"))))

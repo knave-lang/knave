@@ -1,0 +1,72 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-once-kind
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a)
+      (fn ((fn-once () a)) (thunk a)))))
+
+(def call-borrowed
+  (rust "{0}()"
+    (fn ((ref (fn () int))) int)))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn call (work) (work))
+
+(defn bound-to-an-alias (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-once (fn () (let (again size) (again))))))
+
+(defn passed-on (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-once (fn () (call size)))))
+
+(defn taken-out-of-a-pair (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-once (fn () ((first (pair size 1)))))))
+
+(defn passed-on-after-a-loop (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-once (fn ()
+                (loop (i 0)
+                  (if (< i 2) (recur (+ i 1)) (call size)))))))
+
+(defn only-called (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-once (fn () (size)))))
+
+(defn only-lent (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-once (fn () (call-borrowed (ref size))))))
+
+(defn run-by-another-template (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-once (fn () (force (run-once size))))))
+
+(defn passed-on-by-a-closure-of-a-once-kind (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-once-kind (fn () (call size)))))
+
+(defn main ()
+  (println (force (bound-to-an-alias "abc")))
+  (println (force (passed-on "abc")))
+  (println (force (taken-out-of-a-pair "abc")))
+  (println (force (passed-on-after-a-loop "abc")))
+  (println (force (only-called "abc")))
+  (println (force (only-lent "abc")))
+  (println (force (run-by-another-template "abc")))
+  (println (force (passed-on-by-a-closure-of-a-once-kind "abc"))))

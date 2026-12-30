@@ -1,6 +1,6 @@
 use crate::emit::bound_literal::BoundLiteral;
-use crate::emit::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use crate::emit::plan::EmitPlan;
+use crate::emit::plan::{CalleeDefinition, CalleeDefinitions};
 use crate::source::Span;
 use crate::types::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 

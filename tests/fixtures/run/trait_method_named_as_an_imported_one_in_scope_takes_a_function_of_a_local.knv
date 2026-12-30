@@ -1,0 +1,33 @@
+(use trait_method_given_a_function_of_a_local_named_as_an_imported_one/warehouse ->crate
+                                                                                 crate
+                                                                                 tag)
+
+(deftrait shaped
+  (grade!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl shaped crate
+  (grade! (c shorten n)
+    (set! (:weight c)
+          (+ n (len (shorten " abc "))))
+    (:weight c)))
+
+(type parameter-grade!
+  (fn ((mut crate) (ref str)) int))
+
+(defn parameter-grade! (c text)
+  (grade! c
+          (do
+            (local r text)
+            (fn ((s (ref str)))
+              (println (len r))
+              (trim s)))
+          (:weight c)))
+
+(defn main ()
+  (local c (->crate :weight 6))
+  (println (tag c))
+  (println (parameter-grade! (mut c) "outer")))

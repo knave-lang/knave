@@ -1,0 +1,27 @@
+(use warehouse/book apply-all book)
+(use warehouse/model ledger-error)
+(use warehouse/parsing parse-events parse-stock)
+
+(type opened
+  (fn ((ref str) (ref str))
+    (result book ledger-error)))
+
+(defn opened (stock-source event-source)
+  (local stock (try (parse-stock stock-source)))
+  (local events (try (parse-events event-source)))
+  (ok (apply-all stock (ref events))))
+
+(deftest a-shipment-within-stock-is-applied
+  (match (opened "BOLT-01,short bolt,32,3043,25" "ship BOLT-01 12")
+    ((ok finished) (assert (= (len (:entries finished)) 1)))
+    ((err _) (assert false))))
+
+(deftest a-shipment-beyond-stock-is-rejected
+  (match (opened "BOLT-01,short bolt,32,3043,25" "ship BOLT-01 40")
+    ((ok finished) (assert (= (len (:rejected finished)) 1)))
+    ((err _) (assert false))))
+
+(deftest a-row-without-every-field-fails
+  (match (opened "BOLT-01,short bolt" "ship BOLT-01 40")
+    ((ok _) (assert false))
+    ((err _) (assert true))))

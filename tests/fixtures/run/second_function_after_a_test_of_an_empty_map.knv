@@ -1,0 +1,11 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (let (actions (hash-map))
+    (when (none? (get actions "a"))
+      (set! actions (assoc actions "a" seven)))
+    (when (none? (get actions "b"))
+      (set! actions (assoc actions "b" eight)))
+    (println (len actions))))

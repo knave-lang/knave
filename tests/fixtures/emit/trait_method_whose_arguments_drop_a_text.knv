@@ -1,0 +1,42 @@
+(defstruct crate
+  :name string)
+
+(deftrait shaped
+  (size (fn ((ref self)) int))
+
+  (weigh!
+    (fn ((mut self) int int) int)))
+
+(impl shaped (vec int)
+  (size (xs) (len xs))
+
+  (weigh! (xs added n)
+    (push! xs added)
+    (+ n added)))
+
+(type name-length
+  (fn ((ref crate)) int))
+
+(defn name-length (c) (len (:name c)))
+
+(type text-length (fn ((ref str)) int))
+
+(defn text-length (text) (len text))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (println (weigh! xs
+                   (text-length (as-str (str "a" "b")))
+                   (size xs)))
+  (println (weigh! xs
+                   (name-length (ref (->crate :name (str "c"))))
+                   (size xs)))
+  (println (weigh! xs
+                   (count (filter (iter xs)
+                            (fn (n) (> (deref n) 1))))
+                   (size xs)))
+  (println (weigh! xs
+                   (do
+                     (println "text")
+                     (text-length (as-str (str "a" "b"))))
+                   (size xs))))

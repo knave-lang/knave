@@ -1,0 +1,34 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn beside-a-closure ((step int))
+  (let (held (pair (vec) (vec)))
+    (push! (second held) (fn () step))
+    (println (len (second held)))
+    (set! held (pair (vec seven) (vec)))
+    (println (len (first held)))
+    (set! held (pair (vec eight) (vec)))
+    (println (len (first held)))))
+
+(defn beside-one-function ()
+  (let (held (pair (some seven) (some seven)))
+    (println (some? (second held)))
+    (set! held
+          (pair (some eight) (some seven)))
+    (println (some? (first held)))))
+
+(defn moved-into-a-let-that-shows-its-type ()
+  (let (slot none)
+    (println (some? slot))
+    (set! slot (some seven))
+    (let (counted (pair slot (the u8 1)))
+      (println (some? (first counted))
+               (second counted)))
+    (set! slot (some eight))
+    (println (some? slot))))
+
+(defn main ()
+  (beside-a-closure 5)
+  (beside-one-function)
+  (moved-into-a-let-that-shows-its-type))

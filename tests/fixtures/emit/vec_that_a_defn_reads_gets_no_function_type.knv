@@ -1,0 +1,10 @@
+(defn seven () 7)
+
+(defn size (items) (len items))
+
+(defn main ()
+  (let (held (vec))
+    (println (size held))
+    (push! held seven)
+    (push! held seven)
+    (println (len held))))

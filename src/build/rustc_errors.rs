@@ -190,7 +190,6 @@ mod tests {
                 span_map: SpanMap::default(),
                 names: Vec::new(),
                 emission: EmissionWork::default(),
-                formatting: None,
             };
             let mapper = RustcDiagnosticMapper::new(&emitted, Span::new(SourceId::default(), 0..1));
             [mapper.errors_of(messages), mapper.map(&messages.join("\n"))]

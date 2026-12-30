@@ -1,0 +1,105 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def call-borrowed
+  (rust "{0}()"
+    (fn ((ref (fn () int))) int)))
+
+(def bind-borrowed
+  (rust "{{ let work = {0}; work() }}"
+    (fn ((ref (fn () int))) int)))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct (labeled first-part second-part)
+  :label first-part
+  :value second-part)
+
+(defn handed-over-once ((entry (labeled (mut (vec int)) int)))
+  (let (size (fn () (len (:label entry))))
+    (keep size)))
+
+(defn kept-over-a-mut-type-argument-and-called-later ((entry (labeled (mut (vec int))
+                                                                      int)))
+  (let (size (fn () (len (:label entry))))
+    (let (kept (keep size))
+      (println (size))
+      kept)))
+
+(defn called-only-before-a-template-takes-it ((entry (labeled (mut (vec int))
+                                                              int)))
+  (let (size (fn () (len (:label entry))))
+    (println (size))
+    (keep size)))
+
+(defn lent-by-a-written-borrow ((entry (labeled (mut (vec int)) int)))
+  (let (size (fn () (len (:label entry))))
+    (println (call-borrowed (ref size)))
+    (keep size)))
+
+(defn used-only-through-its-alias ((entry (labeled (mut (vec int)) int)))
+  (let (size (fn () (len (:label entry))))
+    (let (alias size) (keep alias))))
+
+(defn called-after-a-pair-took-it ((entry (labeled (mut (vec int)) int)))
+  (let (size (fn () (len (:label entry))))
+    (let (sizes (pair size 1)
+          kept (keep (first sizes)))
+      (println (size))
+      kept)))
+
+(defn called-by-a-local-closure ((entry (labeled (mut (vec int)) int)))
+  (let (size (fn () (len (:label entry))))
+    (let (run (fn ((work (fn () int))) (work)))
+      (println (run size))
+      (keep size))))
+
+(defn captured-after-a-template-took-it ((entry (labeled (mut (vec int)) int)))
+  (let (size (fn () (len (:label entry))))
+    (let (kept (keep size)
+          again (fn () (size)))
+      (println (again))
+      kept)))
+
+(defn borrowed-by-a-call ((entry (labeled (mut (vec int)) int)))
+  (let (size (fn () (len (:label entry))))
+    (println (bind-borrowed size))
+    (keep size)))
+
+(defn beside-a-closure-used-again ((entry (labeled (mut (vec int)) int))
+                                   (next-entry (labeled (mut (vec int)) int)))
+  (let (size (fn () (len (:label entry)))
+        next-size (fn () (len (:label next-entry)))
+        kept (keep next-size))
+    (println (next-size))
+    (println (force kept))
+    (keep size)))
+
+(defn main ()
+  (let (years (vec 2024 2025)
+        next-years (vec 2026))
+    (println (force (handed-over-once (->labeled :label (mut years) :value 1))))
+    (println (force (kept-over-a-mut-type-argument-and-called-later
+                      (->labeled :label (mut years) :value 1))))
+    (println (force (called-only-before-a-template-takes-it
+                      (->labeled :label (mut years) :value 1))))
+    (println (force (lent-by-a-written-borrow (->labeled :label (mut years)
+                                                         :value 1))))
+    (println (force (used-only-through-its-alias (->labeled :label (mut years)
+                                                            :value 1))))
+    (println (force (called-after-a-pair-took-it (->labeled :label (mut years)
+                                                            :value 1))))
+    (println (force (called-by-a-local-closure (->labeled :label (mut years)
+                                                          :value 1))))
+    (println (force (captured-after-a-template-took-it (->labeled :label (mut years)
+                                                                  :value 1))))
+    (println (force (borrowed-by-a-call (->labeled :label (mut years)
+                                                   :value 1))))
+    (println (force (beside-a-closure-used-again
+                      (->labeled :label (mut years) :value 1)
+                      (->labeled :label (mut next-years) :value 1))))))

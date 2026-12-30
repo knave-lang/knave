@@ -1,5 +1,4 @@
-use super::callee_definitions::CalleeDefinitions;
-use super::plan::EmitPlan;
+use super::plan::{CalleeDefinitions, EmitPlan};
 use super::short_form::ShortForm;
 use crate::ownership::OwnershipChecker;
 use crate::typed_fixtures::TypedProgramFixture;
@@ -45,6 +44,10 @@ impl TestProgram {
 
     pub fn last_let_value(&self, function: &str) -> &TypedExpr {
         self.fixture.last_let_value(function)
+    }
+
+    pub fn definition_value(&self, name: &str) -> &TypedExpr {
+        self.fixture.definition_value(name)
     }
 
     pub fn arguments(call: &TypedExpr) -> &[TypedArgument] {

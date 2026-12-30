@@ -1,7 +1,7 @@
 use super::exit_status::ExitStatus;
 use super::interruption::Interruption;
 use super::standard_error::StandardError;
-use crate::build::{EmittedFormatting, FormattingError};
+use crate::build::{EmittedFormatting, FormattedCrate, FormattingError};
 use crate::emit::EmittedCrate;
 
 pub struct InterruptibleFormatting<'a> {
@@ -17,17 +17,14 @@ impl<'a> InterruptibleFormatting<'a> {
         }
     }
 
-    pub fn format_or_keep_unformatted(
-        &self,
-        emitted: EmittedCrate,
-    ) -> Result<EmittedCrate, ExitStatus> {
-        match self.formatting.apply(&emitted) {
-            Ok(formatted) => Ok(formatted),
+    pub fn format(&self, emitted: &EmittedCrate) -> Result<Option<FormattedCrate>, ExitStatus> {
+        match self.formatting.apply(emitted) {
+            Ok(formatted) => Ok(Some(formatted)),
             Err(FormattingError::Interrupted) => Err(ExitStatus::Interrupted),
             Err(_) if self.interruption.caused_a_failure() => Err(ExitStatus::Interrupted),
             Err(error) => {
                 StandardError::write_line(format_args!("note: {error}; writing unformatted Rust"));
-                Ok(emitted)
+                Ok(None)
             }
         }
     }
@@ -62,18 +59,18 @@ mod tests {
     #[test]
     fn formats_the_emitted_rust() {
         let fixture = FormattingFixture::new();
-        let written = fixture
+        let formatted = fixture
             .formatting(EmittedFormatting::TIME_LIMIT)
-            .format_or_keep_unformatted(FakeStages::emitted(FakePrograms::PRINTS_A_SUM));
-        assert!(written.is_ok_and(|written| written.formatting.is_some()));
+            .format(&FakeStages::emitted(FakePrograms::PRINTS_A_SUM));
+        assert!(formatted.is_ok_and(|formatted| formatted.is_some()));
     }
 
     #[test]
-    fn keeps_the_rust_unformatted_when_formatting_fails() {
+    fn gives_no_formatted_rust_when_formatting_fails() {
         let fixture = FormattingFixture::new();
-        let written = fixture
+        let formatted = fixture
             .formatting(Duration::ZERO)
-            .format_or_keep_unformatted(FakeStages::emitted(FakePrograms::PRINTS_A_SUM));
-        assert!(written.is_ok_and(|written| written.formatting.is_none()));
+            .format(&FakeStages::emitted(FakePrograms::PRINTS_A_SUM));
+        assert!(formatted.is_ok_and(|formatted| formatted.is_none()));
     }
 }

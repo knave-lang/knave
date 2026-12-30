@@ -1,0 +1,16 @@
+(defstruct (box t)
+  :size int
+  :item t)
+
+(defn keep (value) value)
+
+(defn reset! (box item)
+  (keep box)
+  (set! box (->box 9 item)))
+
+(defn main ()
+  (let (count (->box 1 2)
+        ready (->box 1 true))
+    (reset! count 3)
+    (reset! ready false)
+    (println "reset")))

@@ -1,7 +1,7 @@
 use std::ops::Range;
 
-use super::identifier::Identifier;
 use super::panic_kinds::PanicKinds;
+use super::template::Identifier;
 
 enum Piece {
     End,

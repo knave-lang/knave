@@ -6,7 +6,6 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::EmissionWork;
 use super::body_names::BodyNames;
-use super::emitted_code::EmittedCode;
 use super::emitted_types::EmittedTypes;
 use super::expected_types::ExpectedTypes;
 use super::expressions::ExpressionEmitter;
@@ -26,7 +25,7 @@ use super::outer_references::OuterReferences;
 use super::parameter_showings::ParameterShowings;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
-use super::runtime::RuntimeModule;
+use super::runtime::{EmittedCode, RuntimeModule};
 use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;

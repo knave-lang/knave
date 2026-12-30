@@ -1,4 +1,4 @@
-use super::identifier::Identifier;
+use super::template::Identifier;
 
 pub struct RuntimeFunction;
 

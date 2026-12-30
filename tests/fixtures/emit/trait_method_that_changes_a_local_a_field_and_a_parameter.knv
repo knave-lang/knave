@@ -1,0 +1,69 @@
+(defstruct crate
+  :weight int)
+
+(defenum parcel
+  (letter int)
+  empty)
+
+(deftrait measured
+  (grow! (fn ((mut self) int) unit))
+
+  (extend!
+    (fn ((mut self) int) unit)))
+
+(impl measured crate
+  (grow! (c n) (set! (:weight c) n))
+
+  (extend! (c n) (set! (:weight c) n)))
+
+(impl measured parcel
+  (grow! (p n) (set! p (parcel/letter n)))
+
+  (extend! (p n)
+    (set! p (parcel/letter n))))
+
+(impl measured float
+  (grow! (n _more) (set! n 1.0))
+
+  (extend! (n _more) (set! n 2.0)))
+
+(defstruct pallet
+  :load crate
+  :height float)
+
+(type crate-parameter (fn (crate) crate))
+
+(defn crate-parameter (c)
+  (grow! c 1)
+  (extend! c 2)
+  c)
+
+(type parcel-parameter!
+  (fn ((mut parcel)) unit))
+
+(defn parcel-parameter! (p)
+  (grow! p 1)
+  (extend! p 2))
+
+(type weight-of-mail
+  (fn ((ref parcel)) int))
+
+(defn weight-of-mail (p)
+  (match p
+    ((letter n) (deref n))
+    (empty 0)))
+
+(defn main ()
+  (local p parcel/empty)
+  (local height 1.5)
+  (grow! height 1)
+  (println height)
+  (parcel-parameter! (mut p))
+  (println (weight-of-mail (ref p)))
+  (local pallet
+    (->pallet :load (->crate :weight 1) :height height))
+  (extend! (:load pallet) 3)
+  (grow! (:height pallet) 4)
+  (println (:weight (:load pallet))
+           (:height pallet))
+  (println (:weight (crate-parameter (->crate :weight 5)))))

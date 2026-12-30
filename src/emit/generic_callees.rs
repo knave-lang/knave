@@ -5,7 +5,7 @@ use std::rc::Rc;
 use super::generic_positions::GenericPositions;
 use super::plan::EmitPlan;
 use super::result_only_functions::ResultOnlyFunctions;
-use super::shared_functions::SharingStructs;
+use super::struct_functions::SharingStructs;
 use crate::core::BindingId;
 use crate::types::TypedProgram;
 

@@ -31,6 +31,12 @@ impl<T> PointIndex<T> {
         Self::of(entries.collect(), points)
     }
 
+    pub fn entries(&self) -> impl Iterator<Item = (PointId, &T)> {
+        (0..self.points())
+            .map(PointId::new)
+            .flat_map(|point| self.at(point).iter().map(move |item| (point, item)))
+    }
+
     pub fn at(&self, point: PointId) -> &[T] {
         &self.items[self.starts[point.index()]..self.starts[point.index() + 1]]
     }

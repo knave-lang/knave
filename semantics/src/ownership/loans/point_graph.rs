@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use rustc_hash::FxHashSet;
 
-use super::holders::ReplacedLocals;
+use super::holders::{EndedValues, ReplacedLocals};
 use super::indexed_points::IndexedPoints;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
@@ -20,10 +20,10 @@ impl PointGraph {
 
     pub fn replacing(self, replaced: ReplacedLocals) -> Self {
         let used = (self.facts.used).retaining(|used| !replaced.include(used));
-        let points = self.facts.successors.points();
+        let ended = EndedValues::new(replaced, &self.facts.defined, &self.facts.successors);
         Self::new(IndexedPoints {
             used,
-            replaced: Some(replaced.indexed(points)),
+            ended: Some(ended),
             ..self.facts
         })
     }
@@ -52,13 +52,8 @@ impl PointGraph {
     }
 
     pub fn defines(&self, point: PointId, binding: BindingId) -> bool {
-        self.facts(point).binds(binding) || self.replaces(point, binding)
-    }
-
-    fn replaces(&self, point: PointId, binding: BindingId) -> bool {
-        (self.facts.replaced.iter())
-            .flat_map(|replaced| replaced.at(point))
-            .any(|replaced| replaced.binding == binding)
+        let ended = self.facts.ended.as_ref();
+        self.facts(point).binds(binding) || ended.is_some_and(|ended| ended.include(binding, point))
     }
 
     pub fn used_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {

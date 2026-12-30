@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_of_a_do_ends_with_each_turn_of_a_loop.knv
+---
+1
+u
+bqq
+bqqq
+bqqq

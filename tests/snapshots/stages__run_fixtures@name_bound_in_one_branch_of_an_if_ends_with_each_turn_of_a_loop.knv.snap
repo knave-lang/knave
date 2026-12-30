@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/name_bound_in_one_branch_of_an_if_ends_with_each_turn_of_a_loop.knv
+---
+1
+u
+bqq
+bqqq
+bqqq

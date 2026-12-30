@@ -66,7 +66,7 @@ impl ControlFlowGraph {
         let points = self.points;
         PointGraph::new(IndexedPoints {
             defined: self.defined.indexed(points),
-            replaced: None,
+            ended: None,
             used: self.used.indexed(points),
             received: self.received.indexed(points),
             accesses: self.accesses.indexed(points),

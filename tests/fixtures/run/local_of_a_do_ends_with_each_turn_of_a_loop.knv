@@ -1,0 +1,15 @@
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first-of 1 2))
+  (local line (str "b"))
+  (loop (i 0)
+    (when (< i 3)
+      (set! line (str line "q"))
+      (println (if (> i 0)
+                 (do
+                   (local t (first-of (as-str line) 1))
+                   t)
+                 "u"))
+      (recur (+ i 1))))
+  (println line))

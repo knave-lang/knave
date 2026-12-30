@@ -1,3 +1,4 @@
+use super::holders::EndedValues;
 use super::loan_id::LoanId;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
@@ -7,7 +8,7 @@ use crate::core::BindingId;
 
 pub struct IndexedPoints {
     pub defined: PointIndex<BindingId>,
-    pub replaced: Option<PointIndex<ValueUse>>,
+    pub ended: Option<EndedValues>,
     pub used: PointIndex<ValueUse>,
     pub received: PointIndex<LoanId>,
     pub accesses: PointIndex<PlaceAccess>,

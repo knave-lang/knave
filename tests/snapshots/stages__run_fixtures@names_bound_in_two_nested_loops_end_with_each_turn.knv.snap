@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/names_bound_in_two_nested_loops_end_with_each_turn.knv
+---
+1
+u
+bo
+v
+u
+boo
+boo
+boo

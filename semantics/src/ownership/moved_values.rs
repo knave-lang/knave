@@ -1,5 +1,6 @@
 pub mod call_refills;
 pub mod first_value_moves;
+pub mod immediate_call;
 pub mod refill_search;
 pub mod refills;
 

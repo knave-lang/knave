@@ -1,5 +1,5 @@
 use crate::types::ty::Type;
-use crate::types::typed::{TypedArgument, TypedBlock, TypedExpr, TypedExprKind};
+use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub struct PassedCall<'e> {
@@ -19,9 +19,9 @@ impl<'e> PassedCall<'e> {
         }
     }
 
-    pub fn immediate_body(self) -> Option<&'e TypedBlock> {
+    pub fn immediate_lambda(self) -> Option<&'e TypedLambda> {
         match &self.callee.kind {
-            TypedExprKind::Fn(lambda) => Some(&lambda.body),
+            TypedExprKind::Fn(lambda) => Some(lambda),
             _ => None,
         }
     }

@@ -14,17 +14,17 @@ impl<'e> Refills<'e> {
     }
 
     pub(in crate::ownership) fn end_moves(&self, moved: MovedValues) -> MovedValues {
-        self.end_moves_unread_in(moved, &[])
+        self.end_moves_unless_read_before_set(moved, &[])
     }
 
-    pub(super) fn end_moves_unread_in(
+    pub(super) fn end_moves_unless_read_before_set(
         &self,
         mut moved: MovedValues,
-        read: &[FieldPlace],
+        read_before_set: &[FieldPlace],
     ) -> MovedValues {
         moved.retain(|root, field| {
             let mut refilled = self.places.iter().filter(|place| place.root == root);
-            let mut read = read.iter().filter(|place| place.root == root);
+            let mut read = read_before_set.iter().filter(|place| place.root == root);
             !refilled.any(|place| MovedField::is_refilled_by(field, place))
                 || read.any(|place| MovedField::is_read_by(field, place))
         });

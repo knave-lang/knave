@@ -3,9 +3,7 @@ use rustc_hash::FxHashSet;
 use super::{MovedField, MovedValues};
 use crate::core::BindingId;
 use crate::ownership::subtree::Subtree;
-use crate::types::{
-    TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLambda, WholeWrite,
-};
+use crate::types::{TypedArgument, TypedControl, TypedExpr, TypedExprKind, WholeWrite};
 
 pub struct FirstValueMoves<'e> {
     first_values: &'e [TypedArgument],
@@ -18,13 +16,6 @@ impl<'e> FirstValueMoves<'e> {
             first_values,
             moved,
         }
-    }
-
-    pub fn closures(&self) -> impl Iterator<Item = &'e TypedLambda> + use<'e> {
-        (self.first_values.iter()).filter_map(|argument| match &argument.value.kind {
-            TypedExprKind::Fn(closure) => Some(&**closure),
-            _ => None,
-        })
     }
 
     pub fn repeated_by(&self, body: &MovedValues) -> MovedValues {

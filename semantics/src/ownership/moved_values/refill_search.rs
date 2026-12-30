@@ -7,12 +7,12 @@ use crate::types::{
 
 pub(super) struct RefillSearch<'l, 'e> {
     locals: &'l ClosureLocals,
-    read_first: Vec<FieldPlace<'e>>,
+    read_before_set: Vec<FieldPlace<'e>>,
 }
 
 pub(super) struct FoundRefills<'e> {
     on_every_path: Refills<'e>,
-    read_first: Vec<FieldPlace<'e>>,
+    read_before_set: Vec<FieldPlace<'e>>,
 }
 
 impl FoundRefills<'_> {
@@ -20,8 +20,8 @@ impl FoundRefills<'_> {
         self.on_every_path.end_moves(moved)
     }
 
-    pub(super) fn end_unread_moves(&self, moved: MovedValues) -> MovedValues {
-        (self.on_every_path).end_moves_unread_in(moved, &self.read_first)
+    pub(super) fn end_moves_unless_read_before_set(&self, moved: MovedValues) -> MovedValues {
+        (self.on_every_path).end_moves_unless_read_before_set(moved, &self.read_before_set)
     }
 }
 
@@ -29,7 +29,7 @@ impl<'l, 'e> RefillSearch<'l, 'e> {
     pub(super) fn new(locals: &'l ClosureLocals) -> Self {
         Self {
             locals,
-            read_first: Vec::new(),
+            read_before_set: Vec::new(),
         }
     }
 
@@ -40,7 +40,7 @@ impl<'l, 'e> RefillSearch<'l, 'e> {
         let on_every_path = self.path(expressions, &Refills::default());
         FoundRefills {
             on_every_path,
-            read_first: self.read_first,
+            read_before_set: self.read_before_set,
         }
     }
 
@@ -78,7 +78,7 @@ impl<'l, 'e> RefillSearch<'l, 'e> {
 
     fn read(&mut self, place: FieldPlace<'e>, refills: &Refills<'e>) {
         if !refills.covers(&place) {
-            self.read_first.push(place);
+            self.read_before_set.push(place);
         }
     }
 
@@ -106,8 +106,8 @@ impl<'l, 'e> RefillSearch<'l, 'e> {
     }
 
     fn call(&mut self, call: PassedCall<'e>, refills: &mut Refills<'e>) {
-        match call.immediate_body() {
-            Some(body) => *refills = self.path(body.expressions(), refills),
+        match call.immediate_lambda() {
+            Some(lambda) => *refills = self.path(lambda.body.expressions(), refills),
             None => self.expr(call.callee, refills),
         }
         for argument in call.arguments {

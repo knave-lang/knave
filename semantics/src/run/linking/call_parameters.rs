@@ -12,7 +12,7 @@ impl CallParameters {
 
     fn taken(written: &Type, argument: &TypedArgument) -> Type {
         let is_changed = matches!(argument.borrow, Borrow::Mutable | Borrow::Reborrow);
-        if is_changed && !written.is_reference() {
+        if is_changed && !matches!(written, Type::Mut(..)) {
             Type::mutable(written.clone())
         } else {
             written.clone()

@@ -43,7 +43,7 @@ impl CodeStage {
         Self::stage_prefix(code) == Self::stage_prefix(&self.member)
     }
 
-    fn codes(&self) -> impl Iterator<Item = (String, DiagnosticCode)> {
+    pub fn codes(&self) -> impl Iterator<Item = (String, DiagnosticCode)> {
         DiagnosticCode::named()
             .filter(|(_, code)| self.contains(code))
             .map(|(constant, code)| (Self::source_name(constant), code))

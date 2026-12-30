@@ -45,7 +45,7 @@ A `use` in a library that the module loads counts too. `eval` then checks no eva
 
 **`eval` finds what the evaluated forms reach in these steps:**
 
-1. `eval` checks the module without the evaluated forms, as `check` does. A module that checks takes this one round. A lint at level `deny` is an error of the module, as `check` prints it. A type that only the evaluated forms would fix is an error too.
+1. `eval` checks the module without the evaluated forms, as `check` does. A module that checks takes this one round. `eval` prints no [lint](lints.md) and stops for none, at any level. A type that only the evaluated forms would fix is an error too.
 2. `eval` locates each error at a top-level form of the module, by the prompt's rule of [locating an error](prompt.md). An error inside the evaluated forms, or at no top-level form, is the evaluated forms' own error.
 3. A form reaches each top-level form that defines a name it uses, directly or through other top-level forms. It also reaches these forms:
    - each form that fails and would define or import a name that it uses, whether the name is a value, a macro, a type or a case. The prelude or a sound `use` MAY give the same name: `(inc 1)` reaches a failed `(defn inc)`. A macro call that fails counts for each name that it writes and could define, the head of each list in the call included: `(defnn f (x) (+ x 1))` stops the forms that use `+`
@@ -74,7 +74,7 @@ Here `(g 1)` prints `2` beside a note about `f`. `(f 1)` and `(h 1)` report the 
 
 | Exit code | When |
 | --- | --- |
-| 1 | the forms have errors or reach a form of the module that has one, a lint at level `deny` included |
+| 1 | the forms have errors or reach a form of the module that has one |
 | 2 | a usage error |
 | 128 + N | signal N stops the program: `eval` dies by signal N, as `env` does, so a closed output in `knave eval f '(g)' \| head -1` shows 141 |
 | the program's code | otherwise |

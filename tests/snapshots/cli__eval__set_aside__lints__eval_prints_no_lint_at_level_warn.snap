@@ -1,0 +1,8 @@
+---
+source: tests/cli/eval/set_aside/lints.rs
+expression: "evaluation.transcript(\"(h 1)\")"
+---
+exit code: Some(0)
+--- stdout
+1
+--- stderr

@@ -1,0 +1,15 @@
+---
+source: tests/cli/eval/set_aside/lints.rs
+expression: "evaluation.transcript(\"(h 1)\")"
+---
+exit code: Some(0)
+--- stdout
+1
+--- stderr
+note: `eval` set aside `f`, which does not check
+ --> session.knv:4:8
+  |
+4 |   (+ x "one"))
+  |        ^^^^^ this needs `number`
+  |
+  = note: error[L0404]: `(ref str)` does not implement `number`

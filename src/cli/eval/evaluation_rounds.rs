@@ -73,12 +73,10 @@ impl<'a> EvaluationRounds<'a> {
                 return self.set_aside_mistyped(round, errors);
             }
         };
-        let warnings = typed.warnings;
-        if let Err(diagnostics) = self.leveled(terminal, &warnings) {
-            let errors = self.located(terminal, round, &diagnostics);
-            return self.set_aside_round(round, errors);
-        }
-        Ok(Some(CheckedModule { program, warnings }))
+        Ok(Some(CheckedModule {
+            program,
+            warnings: typed.warnings,
+        }))
     }
 
     fn expand(
@@ -93,14 +91,6 @@ impl<'a> EvaluationRounds<'a> {
     fn typed(program: &Program, terminal: &mut Terminal) -> Result<TypedProgram, Diagnostics> {
         let mut checking = terminal.checking();
         checking.check_unreported::<EnforcedOwnership>(program)
-    }
-
-    fn leveled(&self, terminal: &Terminal, warnings: &Diagnostics) -> Result<(), Diagnostics> {
-        if !self.inputs.module.is_reported() {
-            return Ok(());
-        }
-        let leveled = terminal.source_report().leveled(warnings);
-        leveled.into_result(())
     }
 
     fn set_aside_unexpanded(
@@ -164,8 +154,7 @@ impl<'a> EvaluationRounds<'a> {
         round: &Round,
         diagnostics: &Diagnostics,
     ) -> RoundErrors {
-        let leveled = terminal.source_report().leveled(diagnostics);
-        RoundErrors::located(&leveled, &self.locator(round), |source| {
+        RoundErrors::located(diagnostics, &self.locator(round), |source| {
             terminal.source_file(source).name().to_string()
         })
     }

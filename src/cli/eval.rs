@@ -18,6 +18,7 @@ use super::evaluation_output::EvaluationOutput;
 use super::evaluation_request::EvaluationRequest;
 use super::exit_status::ExitStatus;
 use super::library_walk::FetchingStore;
+use super::lint_levels::LintLevels;
 use super::located_program::LocatedProgram;
 use super::located_project::LocatedProject;
 use super::module_of_sources::ModuleOfSources;
@@ -115,8 +116,14 @@ impl EvalCommand {
     }
 
     fn load_module(&self, terminal: &mut Terminal) -> Result<ModuleOfSources, ExitStatus> {
+        let file = self.module_file(terminal)?;
+        if self.module.is_reported() {
+            terminal.configure(|settings| {
+                settings.leveling_lints_by(LintLevels::allowing_every_lint())
+            });
+        }
         Ok(ModuleOfSources {
-            file: self.module_file(terminal)?,
+            file,
             sources: self.module.load(terminal)?,
         })
     }

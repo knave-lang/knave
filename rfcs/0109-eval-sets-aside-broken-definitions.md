@@ -41,7 +41,7 @@ The prompt already answers the same question for its own buffer. When an input b
 
 `eval` treats the module's top-level forms as the prompt treats its buffered inputs, and the evaluated forms as the prompt treats the entered input:
 
-1. `eval` checks the module without the forms, as `knave check` does. A lint at level `deny` is an error of the module, as `knave check` prints it.
+1. `eval` checks the module without the forms, as `knave check` does.
 2. Each error is located by the prompt's rule of [The prompt](../docs/language/prompt.md), with the forms as the new input. An error located at no input, or inside the forms where they are text of the module, is the forms' error: `eval` reports it and runs nothing, as it does today. Every other error is located at a top-level form of the module: the input of its outermost `in this macro call` label, then the input of its primary label, then the earliest `use` that reaches the file of its primary label.
 3. `eval` sets aside each top-level form that holds an error, and in the same round each top-level form that names a set-aside definition, directly or through other top-level forms. An `impl` or a `derive` is named by every form that names its trait or its type.
 4. `eval` checks the rest, again without the forms. If the rest has a new error, as `nothing` does above, `eval` repeats from step 2. Each round sets aside at least one form, so the rounds end.
@@ -117,7 +117,7 @@ The project owner accepted the recommendation on 2026-12-20 (decision rm-8962, o
 The project owner settled three points on 2026-12-29 and 2026-12-30:
 
 - **Each round checks the module without the forms** (decision rm-65e1, option `module-alone`). The accepted text checked the module together with the forms, so a form could decide whether the file is correct. With `(def nothing none)`, the form `(unwrap-or nothing 1)` would then run, though `knave check` reports `L0407` for the file. It now reports that `L0407` and runs nothing.
-- **A lint at level `deny` is an error like any other** (decision rm-9d1d, option `like-any-error`). `eval` sets aside a definition that holds one, with a note, and a form that reaches the definition reports the lint as `knave check` prints it.
+- **A lint has no role in `eval`, at any level** (decision rm-03ec, option `lint-only`). Only `knave lint` reports lints. `eval` prints no lint, sets no definition aside for one, and stops for none.
 - **`eval` knows every name that a `use` brings in, or it runs nothing** (decision rm-f56c, option `stop-if-unknown`). A `use` hides its names if it is malformed, if its module is not found or cannot be read, if the module does not export a name of the `use`, or if the definition behind such a name does not expand. `eval` then reports the errors of that `use` and checks no evaluated form. A `use` in a library counts the same. With a misspelled `(use trr big)`, where `big` is a trait with a method `inc`, the form `(inc 5)` would otherwise run the prelude's `inc` and print a wrong value. A library that expands but has a type error is set aside like any other broken form.
 
 Three rulings of 2026-12-29 settle what a form reaches when the form that it needs fails before it defines anything:

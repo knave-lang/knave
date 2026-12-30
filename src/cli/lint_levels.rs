@@ -18,6 +18,11 @@ impl LintLevels {
             .collect()
     }
 
+    pub fn allowing_every_lint() -> Self {
+        let lints = CodeStage::LINTS.codes();
+        lints.map(|(_, code)| (code, LintLevel::Allow)).collect()
+    }
+
     pub(super) fn is_empty(&self) -> bool {
         self.settings.is_empty()
     }
@@ -86,6 +91,15 @@ mod tests {
         assert_eq!(
             levels.level_of(&DiagnosticCode::NEEDLESS_TYPE),
             Some(LintLevel::Deny)
+        );
+    }
+
+    #[test]
+    fn allowing_every_lint_allows_a_lint_with_no_default() {
+        let levels = LintLevels::allowing_every_lint();
+        assert_eq!(
+            levels.level_of(&DiagnosticCode::UNREACHABLE_ARM),
+            Some(LintLevel::Allow)
         );
     }
 

@@ -1,5 +1,5 @@
 use super::{EVALUATED_GEOMETRY, SESSION};
-use crate::support::programs::{AREA_OF_A_STRING, UNREACHABLE_ARM};
+use crate::support::programs::{AREA_OF_A_STRING, SECOND_TRAIT_PATH, UNREACHABLE_ARM};
 use crate::support::sandbox::Sandbox;
 use crate::support::snapshots::assert_snapshot;
 
@@ -94,30 +94,25 @@ fn eval_rejects_a_line_without_a_column() {
 }
 
 #[test]
-fn eval_prints_a_warning_of_the_module_once_beside_a_warning_of_a_form() {
-    let sandbox = Sandbox::admitted("eval_warnings").with_file("pick.knv", UNREACHABLE_ARM);
-    let eval = sandbox.compiler(&["eval", "pick.knv", "(match 3 (_ 1) (_ 2))"]);
+fn eval_prints_a_warning_of_the_module_once() {
+    let sandbox = Sandbox::admitted("eval_warnings").with_file("shows.knv", SECOND_TRAIT_PATH);
+    let eval = sandbox.compiler(&["eval", "shows.knv", "1"]);
     let stderr = eval.assert_exit_code(0).stderr();
-    assert_eq!(stderr.matches("--> pick.knv").count(), 1, "{stderr}");
-    assert_eq!(stderr.matches("--> <eval>").count(), 1, "{stderr}");
+    assert_eq!(stderr.matches("warning[L0217]").count(), 1, "{stderr}");
     assert_eq!(eval.stdout(), "1\n");
 }
 
 #[test]
 fn eval_prints_a_warning_of_the_module_once_beside_a_failing_form() {
-    let sandbox = Sandbox::admitted("eval_warning_beside_error")
-        .with_file("pick.knv", UNREACHABLE_ARM_IN_A_BODY);
-    let eval = sandbox.compiler(&["eval", "pick.knv", "(square \"a\")"]);
+    let sandbox =
+        Sandbox::admitted("eval_warning_beside_error").with_file("shows.knv", SECOND_TRAIT_PATH);
+    let eval = sandbox.compiler(&["eval", "shows.knv", "(+ 1 \"a\")"]);
     let stderr = eval.assert_exit_code(1).stderr();
-    assert_eq!(
-        stderr.matches("unreachable `match` arm").count(),
-        1,
-        "{stderr}"
-    );
+    assert_eq!(stderr.matches("warning[L0217]").count(), 1, "{stderr}");
 }
 
 #[test]
-fn eval_prints_a_warning_of_a_form_inside_a_definition_once() {
+fn eval_prints_no_lint_of_a_form_inside_a_definition() {
     let sandbox =
         Sandbox::admitted("eval_warning_inside").with_file("pick.knv", UNREACHABLE_ARM_IN_A_BODY);
     let eval = sandbox.compiler(&[
@@ -129,24 +124,16 @@ fn eval_prints_a_warning_of_a_form_inside_a_definition_once() {
         "pick.knv",
         "(match 3 (_ 1) (_ 2))",
     ]);
-    let stderr = eval.assert_exit_code(0).stderr();
-    assert_eq!(
-        stderr.matches("unreachable `match` arm").count(),
-        1,
-        "{stderr}"
-    );
-    assert_eq!(eval.stdout(), "1\n");
+    assert_eq!(eval.assert_silent_success().stdout(), "1\n");
 }
 
 #[test]
-fn eval_prints_a_warning_of_a_form_at_the_range_of_a_module_warning() {
+fn eval_prints_no_lint_of_a_form_at_the_range_of_a_module_lint() {
     let sandbox =
         Sandbox::admitted("eval_warning_same_range").with_file("pick.knv", UNREACHABLE_ARM);
     let indented = format!("{}(match 3 (_ 1) (_ 2))", " ".repeat(15));
     let eval = sandbox.compiler(&["eval", "pick.knv", &indented]);
-    let stderr = eval.assert_exit_code(0).stderr();
-    assert_eq!(stderr.matches("--> pick.knv").count(), 1, "{stderr}");
-    assert_eq!(stderr.matches("--> <eval>").count(), 1, "{stderr}");
+    assert_eq!(eval.assert_silent_success().stdout(), "1\n");
 }
 
 #[test]

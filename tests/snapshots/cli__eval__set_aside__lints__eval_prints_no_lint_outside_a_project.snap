@@ -1,0 +1,8 @@
+---
+source: tests/cli/eval/set_aside/lints.rs
+expression: evaluation.transcript(LINTED_FORM)
+---
+exit code: Some(0)
+--- stdout
+1
+--- stderr

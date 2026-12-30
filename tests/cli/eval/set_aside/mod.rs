@@ -1,9 +1,9 @@
 mod attached_forms;
-mod denied_lints;
 mod evaluation;
 mod failed_names;
 mod failed_uses;
 mod field_readers;
+mod lints;
 mod naming_forms;
 mod pattern_names;
 mod prelude_names;

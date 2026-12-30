@@ -18,6 +18,19 @@ pub struct FieldTraitPlan {
     pub implementors: Vec<Type>,
 }
 
+impl FieldTraitPlan {
+    pub fn owners(&self) -> impl Iterator<Item = BindingId> {
+        (self.implementors.iter()).filter_map(|implementor| match implementor {
+            Type::Named(owner, _) => Some(*owner),
+            _ => None,
+        })
+    }
+
+    pub fn first_owner(&self) -> Option<BindingId> {
+        self.owners().next()
+    }
+}
+
 impl FieldTraits {
     pub const MODULE: &'static str = "field_traits";
 
@@ -31,6 +44,26 @@ impl FieldTraits {
 
     pub(in crate::types) fn settle(&mut self, binding: BindingId, plan: FieldTraitPlan) {
         self.plans.insert(binding, plan);
+    }
+
+    pub fn plans_reading<'t>(&'t self, label: &'t str) -> impl Iterator<Item = &'t FieldTraitPlan> {
+        (self.plans.iter())
+            .filter(move |(binding, _)| {
+                (self.bindings.field_of(**binding)).is_some_and(|field| field.as_ref() == label)
+            })
+            .map(|(_, plan)| plan)
+    }
+
+    pub(in crate::types) fn settle_text(
+        &mut self,
+        settled: impl Fn(BindingId, &str, &Type) -> Type,
+    ) {
+        for (binding, plan) in &mut self.plans {
+            let field = self.bindings.field_of(*binding);
+            if let (Some(owner), Some(field)) = (plan.first_owner(), field) {
+                plan.read = settled(owner, &field, &plan.read);
+            }
+        }
     }
 
     pub fn plans(&self) -> impl Iterator<Item = (BindingId, &FieldTraitPlan)> {

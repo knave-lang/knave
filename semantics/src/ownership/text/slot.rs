@@ -1,3 +1,5 @@
+pub mod slot_depth;
+
 use super::slot_owner::SlotOwner;
 use super::text_names::TextNames;
 use super::type_path::TypePath;
@@ -29,10 +31,15 @@ impl Slot {
     }
 
     pub fn is_stored_place(&self) -> bool {
-        matches!(
-            self.owner,
-            SlotOwner::Field(..) | SlotOwner::Global(_) | SlotOwner::Written(_)
-        )
+        match self.owner {
+            SlotOwner::Field(..) | SlotOwner::Global(_) => true,
+            SlotOwner::Written(_) => self.is_whole(),
+            _ => false,
+        }
+    }
+
+    pub fn is_whole(&self) -> bool {
+        self.path.is_top()
     }
 
     pub fn owner(&self) -> &SlotOwner {
@@ -44,10 +51,6 @@ impl Slot {
             SlotOwner::Parameter(binding) if self.path.is_top() => Some(binding),
             _ => None,
         }
-    }
-
-    pub fn is_local(&self) -> bool {
-        matches!(self.owner, SlotOwner::Local(_)) && self.path.is_top()
     }
 
     fn owner_label(&self, names: TextNames<'_>) -> String {
@@ -65,7 +68,8 @@ impl Slot {
             | SlotOwner::Argument(_)
             | SlotOwner::Query(_)
             | SlotOwner::CallResult(_)
-            | SlotOwner::Written(_) => String::new(),
+            | SlotOwner::Written(_)
+            | SlotOwner::Branches(_) => String::new(),
         }
     }
 }

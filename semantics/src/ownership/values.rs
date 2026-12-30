@@ -303,9 +303,9 @@ impl<'a> FunctionValueModes<'a> {
             .adjustments
             .of_each(expected_parameters, actual_parameters)
         {
-            Ok(adjustments) => adjustments,
+            Ok(found) => (self.function_values).fixing_generics(&function, expected, found),
             Err(parameter) => {
-                return function.reports_mismatch()
+                return function.reports_mismatch(expected)
                     && self.mismatch(value, binding, actual, expected, parameter);
             }
         };

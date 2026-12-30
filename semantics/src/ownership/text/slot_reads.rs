@@ -19,7 +19,7 @@ impl<'g> SlotReads<'g> {
         if !TextPositions::holds_top_text(read.ty) {
             return self.nested_onto(TextValue::default(), base, read.ty);
         }
-        let top = self.graph.node(base.clone());
+        let top = self.graph.nodes_mut().node(base.clone());
         let value = TextValue::from(Source::Slot(top), read.span).transferred(read.transfer);
         self.nested_onto(value, base, read.ty)
     }
@@ -29,7 +29,7 @@ impl<'g> SlotReads<'g> {
             .into_iter()
             .filter(|position| !position.path.is_top())
             .fold(read, |value, position| {
-                let nested = self.graph.node(base.nested(&position.path));
+                let nested = self.graph.nodes_mut().node(base.nested(&position.path));
                 value.nesting(position.path, nested)
             })
     }

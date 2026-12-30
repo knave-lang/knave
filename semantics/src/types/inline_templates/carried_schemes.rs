@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::inline_scheme::InlineScheme;
+use super::inline_shapes::InlineShapes;
 use crate::core::RustTemplate;
 use crate::types::ty::Scheme;
 
@@ -35,7 +35,7 @@ impl TextSchemes {
 
     fn starts_with(&self, carried: Option<&Scheme>) -> bool {
         match (&self.first, carried) {
-            (Some(first), Some(carried)) => InlineScheme::same_shape(first, carried),
+            (Some(first), Some(carried)) => InlineShapes::same(first, carried),
             (first, carried) => first.is_none() && carried.is_none(),
         }
     }

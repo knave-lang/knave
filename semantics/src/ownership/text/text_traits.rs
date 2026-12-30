@@ -1,5 +1,5 @@
 use crate::core::{ClosureKind, PrimitiveType};
-use crate::types::{Bound, GenericAnswer, GenericId, TraitTable, Type};
+use crate::types::{Bound, GenericAnswer, GenericId, Implementor, TraitTable, Type};
 
 #[derive(Clone, Copy)]
 pub struct TextTraits<'p> {
@@ -18,6 +18,19 @@ impl<'p> TextTraits<'p> {
         let views_hold = holds(Type::Primitive(PrimitiveType::Str))
             || holds(Type::str_ref()) && !holds_for_every_reference;
         holds(Type::Primitive(PrimitiveType::String)) && !views_hold
+    }
+
+    pub fn hold_for_every(&self, bound: &Bound, implementor: &Type) -> bool {
+        (self.table).satisfies(bound, implementor, &GenericAnswer::never())
+    }
+
+    pub fn rows_for(
+        &self,
+        bound: &Bound,
+        implementor: &Type,
+    ) -> impl Iterator<Item = &'p Implementor> {
+        let rows = self.table.rows(bound.binding);
+        (rows.candidate_rows(implementor).collect::<Vec<_>>()).into_iter()
     }
 
     fn function_type() -> Type {

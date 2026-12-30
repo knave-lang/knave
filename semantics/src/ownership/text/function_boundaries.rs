@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::flow_graph::FlowGraph;
 use super::flow_origin::FlowOrigin;
 use super::reaching_text::ReachingText;
@@ -5,6 +7,7 @@ use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_owner::SlotOwner;
 use super::source::Source;
+use super::stored_parameters::StoredParameters;
 use super::text_position::TextPositions;
 use super::text_program::TextProgram;
 use super::text_value::TextValue;
@@ -31,15 +34,36 @@ impl<'b, 'p> FunctionBoundaries<'b, 'p> {
     }
 
     pub fn seed(&self, graph: &mut FlowGraph) {
-        let seeds: Vec<(Slot, ReachingText)> = (graph.partition().classes().values())
+        let read_only = self.read_only_parameters(graph);
+        let seeds: Vec<(Slot, ReachingText)> = (graph.nodes().partition().classes().values())
             .flatten()
-            .map(|node| graph.slot(*node))
-            .filter_map(|slot| Some((slot.clone(), self.emitted_text(slot)?)))
+            .map(|node| graph.nodes().slot(*node))
+            .filter_map(|slot| {
+                let read_only = (slot.parameter()).is_some_and(|own| read_only.contains(&own));
+                let emitted = self.emitted_text(slot)?;
+                let handed = if read_only && emitted == ReachingText::OWNED {
+                    ReachingText::BORROWED
+                } else {
+                    emitted
+                };
+                Some((slot.clone(), handed))
+            })
             .collect();
         for (slot, text) in seeds {
             let given = TextValue::from(Source::Text(text), self.function.span);
             graph.receive(&slot, &given, FlowOrigin::Written);
         }
+    }
+
+    fn read_only_parameters(&self, graph: &FlowGraph) -> FxHashSet<BindingId> {
+        let parameters = StoredParameters::new(graph, graph.nodes().partition().classes());
+        let mut taken = parameters.find();
+        taken.extend(parameters.kept_in_elements());
+        taken.extend(parameters.moved_beside_lent_text());
+        (self.lambda.params.iter())
+            .map(|parameter| parameter.binding)
+            .filter(|binding| !taken.contains(binding))
+            .collect()
     }
 
     fn emitted_text(&self, slot: &Slot) -> Option<ReachingText> {
@@ -74,11 +98,18 @@ impl<'b, 'p> FunctionBoundaries<'b, 'p> {
     }
 
     fn global(&self, global: BindingId) -> Option<Type> {
-        Some(self.program.definition(global)?.value.ty.clone())
+        Some(self.program.definitions().get(global)?.value.ty.clone())
     }
 
     fn trait_method_result(&self, declared: BindingId) -> Option<Type> {
-        Some(self.program.definition(declared)?.scheme.body.clone())
+        Some(
+            self.program
+                .definitions()
+                .get(declared)?
+                .scheme
+                .body
+                .clone(),
+        )
     }
 
     fn own_parameter(&self, parameter: BindingId) -> Option<Type> {
@@ -91,7 +122,7 @@ impl<'b, 'p> FunctionBoundaries<'b, 'p> {
         if callee == self.function.binding {
             return None;
         }
-        match &self.program.definition(callee)?.value.ty {
+        match &self.program.definitions().get(callee)?.value.ty {
             Type::Function(_, _, result) => Some((**result).clone()),
             _ => None,
         }
@@ -99,7 +130,8 @@ impl<'b, 'p> FunctionBoundaries<'b, 'p> {
 
     fn field(&self, owner: BindingId, name: &str) -> Option<Type> {
         let types = self.program.types();
-        let Some((_, structure)) = types.structure_of(&Type::Named(owner, Vec::new())) else {
+        let Some((_, structure)) = types.fields().structure_of(&Type::Named(owner, Vec::new()))
+        else {
             return types.payloads().labeled(owner, name).cloned();
         };
         (structure.fields.iter())

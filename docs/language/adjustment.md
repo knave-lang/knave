@@ -82,15 +82,13 @@ So with `y : (ref (ref int))`, `(> (deref y) 2020)` emits `**y > 2020`, as `(> y
 
 Any other result of a written `deref` is not adjusted.
 
-## Bare text
+## Bare slices
 
-A bare `str` states no representation, and the compiler holds bare text as a view.
+A bare `(slice a)` as a type argument in a `type` signature, a parameter's type, a binding's type or a `the`, as in `(the (vec (slice int)) (vec))`, is `L0474`, because Rust stores no value without a size in another type.
 
-A `str` parameter is always borrowed, a parameter of a closure bound by `local` included, so `(let (build (fn (make) (->car make 2025))) ...)` takes `make` as `&str`, and a function whose result is a `str` returns `(ref str)`.
+`(box (slice a))` is allowed, because a `rust-type` parameter marked `unsized` takes such a type.
 
-A bare `str` or `(slice a)` as a type argument in a `type` signature, a parameter's type, a binding's type or a `the`, as in `(the (vec str) (vec))`, is `L0474`, because Rust stores no value without a size in another type.
-
-`(box str)` is allowed, because a `rust-type` parameter marked `unsized` takes such a type.
+A bare `str` has a size, because the ownership stage decides how Rust holds it, as [Text](text.md) says.
 
 ## The four places
 

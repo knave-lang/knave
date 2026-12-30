@@ -149,7 +149,7 @@ mod tests {
                     "(defn tidy (s) (trim s))
                     (type read-twice (where ((a copy) b) (fn (a (fn (a a) b)) b)))
                     (defn read-twice (value read) (read value value))
-                    (type either (fn (str str) str))
+                    (type either (fn ((ref str) (ref str)) (ref str)))
                     (defn either (left right) (if (> 1 2) left right))
                     {}
                     (defn main () (println (chosen \"b\" 1)))",

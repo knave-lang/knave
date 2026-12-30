@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use crate::core::{BindingId, ClosureKind};
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::ty::{Scheme, Type};
 
@@ -23,14 +23,11 @@ impl ComponentSignatures {
         self.lowered.get(&binding)
     }
 
-    pub(super) fn writes_function_result(&self, binding: BindingId) -> bool {
-        self.get(binding).is_some_and(|signature| {
-            matches!(
-                &signature.body,
-                Type::Function(_, _, result)
-                    if matches!(result.as_ref(), Type::Function(kind, _, _) if *kind != ClosureKind::Fn)
-            )
-        })
+    pub(super) fn written_result(&self, binding: BindingId) -> Option<&Type> {
+        match &self.get(binding)?.body {
+            Type::Function(_, _, result) => Some(result),
+            _ => None,
+        }
     }
 
     pub(super) fn most_params(&self) -> usize {
@@ -87,25 +84,14 @@ mod tests {
     }
 
     #[test]
-    fn a_written_result_of_another_closure_kind_is_a_function_result() {
-        let result = WrittenSignature::function(ClosureKind::FnMut, Type::unit());
-        assert!(WrittenSignature::returning(result).writes_function_result(MEMBER));
+    fn a_written_signature_states_its_result() {
+        let signatures = WrittenSignature::returning(Type::unit());
+        assert_eq!(signatures.written_result(MEMBER), Some(&Type::unit()));
     }
 
     #[test]
-    fn a_written_result_of_the_plain_closure_kind_is_no_function_result() {
-        let result = WrittenSignature::function(ClosureKind::Fn, Type::unit());
-        assert!(!WrittenSignature::returning(result).writes_function_result(MEMBER));
-    }
-
-    #[test]
-    fn a_written_result_that_is_no_function_is_no_function_result() {
-        assert!(!WrittenSignature::returning(Type::unit()).writes_function_result(MEMBER));
-    }
-
-    #[test]
-    fn an_unwritten_signature_has_no_function_result() {
-        assert!(!ComponentSignatures::default().writes_function_result(MEMBER));
+    fn an_unwritten_signature_states_no_result() {
+        assert_eq!(ComponentSignatures::default().written_result(MEMBER), None);
     }
 
     #[test]

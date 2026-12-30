@@ -4,7 +4,7 @@ use super::access::Access;
 use super::reaching_text::ReachingText;
 use crate::core::PrimitiveType;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Representation {
     Owned,
     View,
@@ -25,7 +25,7 @@ impl Representation {
         "lent",
         "lent mixed",
         "mutable",
-        "generic over AsRef<str>",
+        "generic",
     ];
 
     pub fn written(primitive: PrimitiveType, access: Access) -> Option<Self> {
@@ -155,7 +155,7 @@ mod tests {
                 "lent",
                 "lent mixed",
                 "mutable",
-                "generic over AsRef<str>"
+                "generic"
             ]
         );
     }

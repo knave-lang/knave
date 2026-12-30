@@ -16,6 +16,7 @@ impl<'u, 'p> FunctionValueUses<'u, 'p> {
             used: FxHashSet::default(),
         };
         for definition in program
+            .definitions()
             .written_modules()
             .flat_map(|module| &module.definitions)
         {
@@ -48,13 +49,12 @@ impl<'u, 'p> FunctionValueUses<'u, 'p> {
     }
 
     fn takes_a_function_at(&self, function: BindingId, position: usize) -> bool {
-        let parameter =
-            (self.program.definition(function)).and_then(|definition| {
-                match &definition.value.kind {
-                    TypedExprKind::Fn(lambda) => lambda.params.get(position),
-                    _ => None,
-                }
-            });
+        let parameter = (self.program.definitions().get(function)).and_then(|definition| {
+            match &definition.value.kind {
+                TypedExprKind::Fn(lambda) => lambda.params.get(position),
+                _ => None,
+            }
+        });
         parameter.is_some_and(|parameter| parameter.ty.holds_function())
     }
 

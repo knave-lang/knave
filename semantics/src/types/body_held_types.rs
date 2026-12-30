@@ -158,7 +158,7 @@ mod tests {
                 scheme,
                 span: value.span,
                 value,
-                written_result: false,
+                written_result: None,
             };
             self.held.record(&definition, &self.unifier);
         }

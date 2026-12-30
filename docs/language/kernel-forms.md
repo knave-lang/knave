@@ -154,7 +154,11 @@ A program holds one row for each lent type, and the prelude's row counts, so a s
 
 The prelude also views an `option` and an `iterator` of lent text, by `{0}.map(String::as_str)`.
 
-A row whose lent type is neither a `(ref string)` nor a type whose one type argument is a `(ref string)` would never take effect and is `L0471`.
+The prelude views an `option` and an `iterator` of `(ref (ref str))` too, by `{0}.copied()`.
+
+A row over generic text, `(text-view (where ((a readable-text)) (ref a)) (ref str) "{&0}.as_ref()")`, views an element that a function reads as [generic text](text.md#the-elements-of-a-collection-parameter). Its bounds are the ones that the compiler writes on the type parameter.
+
+A lent type is a `(ref (own str))` or a `(ref a)` over a type variable of the row's `where`, alone or as the one type argument of a type, or a type whose one type argument is a `(ref (ref str))`. Any other lent type would never take effect and is `L0471`.
 
 ## Why `rust` has a `lent` clause
 

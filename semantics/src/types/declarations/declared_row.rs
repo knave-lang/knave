@@ -1,5 +1,5 @@
 use crate::types::mismatch_helps::MismatchHelpRow;
-use crate::types::text_views::TextViewRow;
+use crate::types::texts::TextViewRow;
 
 pub(in crate::types) enum DeclaredRow {
     MismatchHelp(MismatchHelpRow),

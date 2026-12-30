@@ -12,10 +12,12 @@ use super::refusal_sites::RefusalSites;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_classes::SlotClasses;
+use super::slot_listing::SlotListing;
 use super::slot_owner::SlotOwner;
 use super::source::Source;
 use super::text_decision_table::TextDecisionTable;
 use super::text_facts::TextFacts;
+use super::text_program::site::Site;
 use super::text_refusals::TextRefusals;
 use super::text_value::TextValue;
 use super::transfer::Transfer;
@@ -50,12 +52,16 @@ impl FlowFixture {
         Span::new(SourceId::new(0), at..at + 1)
     }
 
+    pub fn site(at: usize) -> Site {
+        Site::from(Self::span(at))
+    }
+
     pub fn field() -> SlotOwner {
         SlotOwner::Field(BindingId::from_index(5), "name".into())
     }
 
     pub fn variable() -> SlotOwner {
-        SlotOwner::Variable(Self::span(90), GenericId::new(0))
+        SlotOwner::Variable(Self::site(90), GenericId::new(0))
     }
 
     pub fn text(mut self, kind: ReachingText, (into, at): (SlotOwner, usize)) -> Self {
@@ -76,19 +82,14 @@ impl FlowFixture {
         self
     }
 
-    pub fn in_generated_code(mut self) -> Self {
-        self.origin = FlowOrigin::Generated;
-        self
-    }
-
     pub fn united(mut self, first: SlotOwner, second: SlotOwner) -> Self {
         let (first, second) = (self.node(&first), self.node(&second));
-        self.graph.unite(first, second);
+        self.graph.nodes_mut().unite(first, second);
         self
     }
 
     pub fn required(mut self, owner: SlotOwner, need: Need) -> Self {
-        self.graph.require(Slot::from(owner), need);
+        self.graph.nodes_mut().pin(Slot::from(owner), need);
         self
     }
 
@@ -96,7 +97,8 @@ impl FlowFixture {
         let classes = SlotClasses::new(&self.graph, ParameterRule::WholeProgram);
         let calls = CallResults::of(&self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
-        TextDecisionTable::decide(&self.graph, &classes, &facts).of_slot(&Slot::from(owner))
+        TextDecisionTable::decide(&self.graph, &classes, (&facts, &SlotListing::default()))
+            .of_slot(&Slot::from(owner))
     }
 
     pub fn viewed(&self) -> FxHashSet<BindingId> {
@@ -117,7 +119,8 @@ impl FlowFixture {
         let classes = SlotClasses::new(&self.graph, ParameterRule::WholeProgram);
         let calls = CallResults::of(&self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
-        let table = TextDecisionTable::decide(&self.graph, &classes, &facts);
+        let table =
+            TextDecisionTable::decide(&self.graph, &classes, (&facts, &SlotListing::default()));
         let found = TextRefusals::new(&classes, &facts, &table).found();
         RefusalSites::new(&classes, &facts)
             .placed(found)
@@ -128,6 +131,6 @@ impl FlowFixture {
     }
 
     fn node(&mut self, owner: &SlotOwner) -> NodeId {
-        self.graph.node(Slot::from(owner.clone()))
+        self.graph.nodes_mut().node(Slot::from(owner.clone()))
     }
 }

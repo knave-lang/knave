@@ -33,8 +33,8 @@ use crate::expand::Program;
 use crate::ownership::OwnershipGate;
 use crate::types::{
     CheckRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FormResult,
-    FormResults, InferredCopies, InheritedRules, InstantiationReport, LearnedFacts, MainResult,
-    ParameterBorrows, Pinning, RunRules, Type, TypedProgram,
+    FormResults, InferredCopies, InheritedRules, InstantiationReport, KeptInlineSchemes,
+    LearnedFacts, MainResult, ParameterBorrows, Pinning, RunRules, Type, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -155,7 +155,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn unpinned_types(&self, inherited: InheritedRules) -> Result<TypedProgram, Diagnostics> {
         let run = self.run(self.pinning.literal_pins(), inherited);
         let start = &self.learned.without_pins;
-        (start.or_from_nothing(|learned| run.check::<Gate::Schemes>(learned)))
+        (start.or_from_nothing(|learned| run.check::<KeptInlineSchemes>(learned)))
             .map(|checked| checked.program)
             .map_err(|refused| refused.diagnostics)
     }
@@ -270,7 +270,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         let ownership = OwnershipRun::<Gate>::new(self.program, &self.graph);
         (self.learned.latest).or_from_nothing(|learned| {
             let owned = |learned: &LearnedFacts, copied: &InferredCopies| {
-                ownership.owned(run.check::<Gate::Schemes>(learned)?, &inherited, copied)
+                ownership.owned(run.check::<KeptInlineSchemes>(learned)?, &inherited, copied)
             };
             owned(learned, &InferredCopies::default()).or_else(|refused| {
                 match self.unlearned_copies(&refused) {

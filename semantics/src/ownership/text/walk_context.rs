@@ -1,10 +1,11 @@
 use super::flow_graph::FlowGraph;
-use super::need::Need;
-use super::node_id::NodeId;
+use super::flow_graph::element_marks::ElementMarks;
+use super::flow_graph::slot_nodes::SlotNodes;
 use super::slot::Slot;
 use super::slot_reads::SlotReads;
 use super::text_read::TextRead;
 use super::text_value::TextValue;
+use super::type_path::TypePath;
 use super::walk_scope::WalkScope;
 
 pub struct WalkContext<'w, 'p> {
@@ -25,17 +26,16 @@ impl<'w, 'p> WalkContext<'w, 'p> {
         self.graph.receive(slot, value, self.scope.origin());
     }
 
-    pub fn node(&mut self, slot: Slot) -> NodeId {
-        self.graph.node(slot)
+    pub fn receive_element(&mut self, element: (&Slot, &TypePath), value: &TextValue) {
+        (self.graph).receive_element(element, value, self.scope.origin());
     }
 
-    pub fn unite(&mut self, first: NodeId, second: NodeId) {
-        self.graph.unite(first, second);
+    pub fn marks(&mut self) -> &mut ElementMarks {
+        self.graph.marks_mut()
     }
 
-    pub fn require(&mut self, node: NodeId, need: Need) {
-        let slot = self.graph.slot(node).clone();
-        self.graph.require(slot, need);
+    pub fn nodes(&mut self) -> &mut SlotNodes {
+        self.graph.nodes_mut()
     }
 
     pub fn read(&mut self, base: &Slot, read: TextRead<'_>) -> TextValue {

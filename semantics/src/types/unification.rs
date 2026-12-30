@@ -7,7 +7,6 @@ use super::literal_defaults::LiteralDefaults;
 use super::problems::{MismatchContext, TypeProblems};
 use super::result_reopening::ResultReopening;
 use super::spelled_apart::SpelledApart;
-use super::text_meet::TextMeet;
 use super::ty::{Type, TypeVar};
 use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
@@ -61,8 +60,7 @@ impl<'a> Unification<'a> {
         }
         let unified = (self.unifier).unify_erasing_text(expectation.expected, found, span);
         match unified {
-            Ok(TextMeet::Agreed) => Ok(()),
-            Ok(TextMeet::LayersDiffer) => Err(self.mismatch(expectation, found, span)),
+            Ok(()) => Ok(()),
             Err(UnifyError::Infinite) => Err(TypeProblems::infinite(span)),
             Err(_) => Err(self.explained_mismatch(expectation, found, span)),
         }
@@ -358,14 +356,11 @@ mod tests {
     }
 
     #[test]
-    fn text_behind_another_layer_of_reference_is_a_mismatch() {
+    fn text_behind_another_layer_of_reference_fits() {
         let mut fixture = UnificationFixture::new();
         let view = UnificationFixture::view();
         let view_of_a_view = UnificationFixture::view_of_a_view();
-        assert_eq!(
-            fixture.mismatch_label(&view, &view_of_a_view),
-            "expected `(ref str)`, found `(ref (ref str))`"
-        );
+        assert!(fixture.expect(&view, &view_of_a_view).is_ok());
     }
 
     #[test]
@@ -377,7 +372,7 @@ mod tests {
             UnificationFixture::view_of_a_view(),
             UnificationFixture::integer(),
         );
-        assert!(fixture.expect(&expected, &found).is_err());
+        assert!(fixture.expect(&expected, &found).is_ok());
         assert_eq!(
             fixture.unifier.resolve(&result),
             UnificationFixture::integer()
@@ -395,7 +390,7 @@ mod tests {
             UnificationFixture::view_of_a_view(),
             UnificationFixture::integer(),
         );
-        assert!(fixture.expect(&expected, &found).is_err());
+        assert!(fixture.expect(&expected, &found).is_ok());
         assert_eq!(
             fixture.unifier.resolve(&result),
             UnificationFixture::integer()
@@ -411,7 +406,7 @@ mod tests {
         let expected = UnificationFixture::function(Type::shared(settled), result.clone());
         let found =
             UnificationFixture::function(UnificationFixture::text(), UnificationFixture::integer());
-        assert!(fixture.expect(&expected, &found).is_err());
+        assert!(fixture.expect(&expected, &found).is_ok());
         assert_eq!(
             fixture.unifier.resolve(&result),
             UnificationFixture::integer()
@@ -445,11 +440,11 @@ mod tests {
     }
 
     #[test]
-    fn a_string_view_does_not_fit_a_borrowed_string() {
+    fn a_string_view_fits_a_borrowed_string() {
         let mut fixture = UnificationFixture::new();
         let view = Type::shared(UnificationFixture::text());
         let borrowed = Type::shared(UnificationFixture::string());
-        assert!(fixture.expect(&borrowed, &view).is_err());
+        assert!(fixture.expect(&borrowed, &view).is_ok());
     }
 
     #[test]

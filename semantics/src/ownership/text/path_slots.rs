@@ -1,54 +1,56 @@
+use std::rc::Rc;
+
+use super::fields::entered_slot::EnteredSlot;
 use super::slot::Slot;
-use super::slot_owner::SlotOwner;
+use super::text_types::TextTypes;
 use super::text_value::TextValue;
-use super::type_path::TypePath;
+use crate::core::BindingId;
 use crate::types::{AccessPath, AccessStep};
 
-pub struct PathSlots<'v> {
+pub struct PathSlots<'v, 'p> {
     path: &'v AccessPath<TextValue>,
+    types: TextTypes<'p>,
 }
 
-impl<'v> PathSlots<'v> {
+impl<'v, 'p> PathSlots<'v, 'p> {
     const KEY: usize = 0;
     const VALUE: usize = 1;
     const ELEMENT: usize = 0;
 
-    pub fn new(path: &'v AccessPath<TextValue>) -> Self {
-        Self { path }
+    pub fn new(path: &'v AccessPath<TextValue>, types: TextTypes<'p>) -> Self {
+        Self { path, types }
     }
 
     pub fn item_slot(&self, base: Slot) -> Slot {
-        let mut slot = base;
-        for step in self.path.steps() {
-            slot = Self::entered(step, &slot);
-        }
-        slot
+        (self.path.steps().iter())
+            .fold(EnteredSlot::from(base), |entered, step| {
+                self.entered(step, entered)
+            })
+            .settled()
     }
 
     pub fn placements(&self, base: Slot, item: &'v TextValue) -> Vec<(Slot, &'v TextValue)> {
         let mut placed = Vec::new();
-        let mut slot = base;
+        let mut entered = EnteredSlot::from(base);
         for step in self.path.steps() {
             if let AccessStep::MapKey(key) = step {
-                placed.push((Self::part(&slot, Self::KEY), key));
+                placed.push((entered.part(Self::KEY).settled(), key));
             }
-            slot = Self::entered(step, &slot);
+            entered = self.entered(step, entered);
         }
-        placed.push((slot, item));
+        placed.push((entered.settled(), item));
         placed
     }
 
-    fn entered(step: &AccessStep<TextValue>, slot: &Slot) -> Slot {
+    fn entered(&self, step: &AccessStep<TextValue>, slot: EnteredSlot) -> EnteredSlot {
         match step {
-            AccessStep::Field(owner, label) => {
-                Slot::from(SlotOwner::Field(*owner, label.name.clone()))
-            }
-            AccessStep::Index(_) => Self::part(slot, Self::ELEMENT),
-            AccessStep::MapKey(_) => Self::part(slot, Self::VALUE),
+            AccessStep::Field(owner, label) => self.field(slot, (*owner, &label.name)),
+            AccessStep::Index(_) => slot.part(Self::ELEMENT),
+            AccessStep::MapKey(_) => slot.part(Self::VALUE),
         }
     }
 
-    fn part(slot: &Slot, part: usize) -> Slot {
-        slot.nested(&TypePath::default().child(part))
+    fn field(&self, structure: EnteredSlot, (owner, name): (BindingId, &Rc<str>)) -> EnteredSlot {
+        structure.field((owner, name), self.types.fields().arguments(owner, name))
     }
 }

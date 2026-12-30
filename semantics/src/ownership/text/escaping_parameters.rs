@@ -19,7 +19,7 @@ impl<'g> EscapingParameters<'g> {
         let mut targets: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
         for flow in graph.flows() {
             if let Source::Slot(node) = flow.source {
-                let partition = graph.partition();
+                let partition = graph.nodes().partition();
                 (targets.entry(partition.class(node)).or_default())
                     .push(partition.class(flow.target));
             }
@@ -27,7 +27,7 @@ impl<'g> EscapingParameters<'g> {
         Self {
             graph,
             wrapped,
-            members: graph.partition().classes(),
+            members: graph.nodes().partition().classes(),
             targets,
         }
     }
@@ -62,14 +62,14 @@ impl<'g> EscapingParameters<'g> {
 
     fn shares_a_slot(&self, class: NodeId) -> bool {
         self.members[&class].iter().any(|member| {
-            let slot = self.graph.slot(*member);
+            let slot = self.graph.nodes().slot(*member);
             slot.parameter().is_none() && !self.wrapped.wraps(slot)
         })
     }
 
     fn holds_a_place(&self, class: NodeId) -> bool {
         self.members[&class].iter().any(|member| {
-            let slot = self.graph.slot(*member);
+            let slot = self.graph.nodes().slot(*member);
             !self.wrapped.wraps(slot)
                 && !matches!(
                     slot.owner(),
@@ -78,6 +78,7 @@ impl<'g> EscapingParameters<'g> {
                         | SlotOwner::Argument(_)
                         | SlotOwner::CallResult(_)
                         | SlotOwner::Written(_)
+                        | SlotOwner::Branches(_)
                 )
         })
     }
@@ -85,6 +86,6 @@ impl<'g> EscapingParameters<'g> {
     fn parameters(&self, class: NodeId) -> impl Iterator<Item = BindingId> + '_ {
         self.members[&class]
             .iter()
-            .filter_map(|member| self.graph.slot(*member).parameter())
+            .filter_map(|member| self.graph.nodes().slot(*member).parameter())
     }
 }

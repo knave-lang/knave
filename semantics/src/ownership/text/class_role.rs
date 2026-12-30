@@ -10,9 +10,11 @@ pub enum ClassRole {
     KeepsView,
     KeepsLent,
     Lendable,
+    Given,
     Stored,
     Parameter { tied: Option<NodeId> },
     ViewCandidate { tied: Option<NodeId> },
+    Moved { variable: NodeId },
     Local,
     ParameterElement,
     Held,
@@ -40,10 +42,12 @@ impl ClassRole {
             Self::Parameter { tied } => {
                 Self::parameter(tied, |variable| variable_text(variable).reaching)
             }
+            Self::Moved { variable } => Self::moved(variable_text(variable).reaching),
             Self::ViewCandidate { tied } => {
                 Self::parameter(tied, |variable| variable_text(variable).moved_onward)
             }
             Self::Lendable
+            | Self::Given
             | Self::Stored
             | Self::Local
             | Self::ParameterElement
@@ -56,14 +60,13 @@ impl ClassRole {
         match self {
             Self::Lendable => Self::lendable(reaching),
             Self::Stored => Representation::of_stored(reaching),
-            Self::Local => Representation::of_local(reaching),
-            Self::ParameterElement | Self::Held | Self::Passing => {
-                Representation::of_held(reaching)
-            }
+            Self::Given | Self::Local | Self::Passing => Representation::of_local(reaching),
+            Self::ParameterElement | Self::Held => Representation::of_held(reaching),
             Self::NeedsOwned
             | Self::KeepsView
             | Self::KeepsLent
             | Self::Parameter { .. }
+            | Self::Moved { .. }
             | Self::ViewCandidate { .. } => {
                 unreachable!("`decide` settles a role that reaching text does not decide")
             }
@@ -78,6 +81,14 @@ impl ClassRole {
         }
     }
 
+    fn moved(variable: ReachingText) -> Representation {
+        if variable.holds(ReachingText::OWNED) {
+            Representation::Owned
+        } else {
+            Representation::View
+        }
+    }
+
     fn parameter(
         tied: Option<NodeId>,
         reaching_at: impl Fn(NodeId) -> ReachingText,
@@ -85,6 +96,18 @@ impl ClassRole {
         tied.map_or(Representation::View, |variable| {
             Representation::of_tied_parameter(reaching_at(variable))
         })
+    }
+
+    pub fn stands_without_text(self) -> bool {
+        !matches!(
+            self,
+            Self::Given
+                | Self::Local
+                | Self::Held
+                | Self::Passing
+                | Self::ParameterElement
+                | Self::Lendable
+        )
     }
 
     pub fn hands_on_its_decision(self) -> bool {

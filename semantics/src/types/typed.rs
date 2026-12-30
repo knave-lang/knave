@@ -225,7 +225,7 @@ pub struct TypedDefinition {
     pub scheme: Scheme,
     pub value: TypedExpr,
     pub span: Span,
-    pub written_result: bool,
+    pub written_result: Option<Type>,
 }
 
 #[derive(Clone)]

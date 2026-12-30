@@ -43,7 +43,7 @@ They are also the two reads of a field that an `L0404` compares, and the error t
 
 A reference that writes its lifetime keeps its written form, as in `(ref 'a str)`.
 
-A list of a trait's implementors spells text the same way, so `clone`'s list names `(own str)`, and so does a help that writes a type for the program to use, such as a suggested `type` signature or an owned field type, and so does a `has` bound's read and the type a missing trait's error names, because a written bare `str` states a view.
+A list of a trait's implementors spells text the same way, so `clone`'s list names `(own str)`, and so does a help that writes a type for the program to use, such as a suggested `type` signature or an owned field type, and so does a `has` bound's read and the type a missing trait's error names, because a written bare `str` states no representation.
 
 Inference erases the shared references around text: where a value meets the type it must fit, a view of text and a view of that view are both `str`, and the rest of the two types still unify.
 

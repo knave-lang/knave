@@ -32,11 +32,12 @@ impl<'c, 'w, 'p> TraitMethodSlots<'c, 'w, 'p> {
             if receiver && path.below(0).is_some() {
                 continue;
             }
-            let own = self.context.node(own);
+            let own = self.context.nodes().node(own);
             let shared = self
                 .context
+                .nodes()
                 .node(Slot::new(SlotOwner::TraitMethod(self.declared), path));
-            self.context.unite(own, shared);
+            self.context.nodes().unite(own, shared);
         }
     }
 }

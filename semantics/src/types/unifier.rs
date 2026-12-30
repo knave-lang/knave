@@ -9,8 +9,7 @@ use super::obligations::{Obligation, ObligationQueue, ObligationSite};
 use super::occurs_check::OccursCheck;
 use super::projection::ProjectionTable;
 use super::result_reopening::{DefaultedResult, ResultReopening};
-use super::text_erasure::TextErasure;
-use super::text_meet::TextMeet;
+use super::texts::TextErasure;
 use super::ty::{Bound, GenericId, Type, TypeVar};
 use crate::core::BindingId;
 use crate::source::Span;
@@ -168,18 +167,17 @@ impl Unifier {
         expected: &Type,
         found: &Type,
         span: Span,
-    ) -> Result<TextMeet, UnifyError> {
+    ) -> Result<(), UnifyError> {
         self.text_erasure.begin();
         let unified = self.unify(expected, found, span);
-        let meet = self.text_erasure.finish();
-        unified.map(|()| meet)
+        self.text_erasure.finish();
+        unified
     }
 
     pub fn unify(&mut self, expected: &Type, found: &Type, span: Span) -> Result<(), UnifyError> {
         let (expected, found) = (self.shallow(expected), self.shallow(found));
         let shallow = |candidate: &Type| self.shallow(candidate);
-        if let Some(layers) = self.text_erasure.erased_layers(&expected, &found, shallow) {
-            self.text_erasure.meet(layers);
+        if self.text_erasure.erases(&expected, &found, shallow) {
             return Ok(());
         }
         match (expected, found) {

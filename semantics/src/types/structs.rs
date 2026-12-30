@@ -80,6 +80,17 @@ pub struct StructTable {
 }
 
 impl StructTable {
+    pub(in crate::types) fn settle_text(
+        &mut self,
+        settled: &impl Fn(BindingId, &str, &Type) -> Type,
+    ) {
+        for (binding, definition) in &mut self.structs {
+            for (name, field) in &mut definition.fields {
+                *field = settled(*binding, name, field);
+            }
+        }
+    }
+
     pub fn add(&mut self, binding: BindingId, definition: StructDefinition) {
         self.structs.insert(binding, definition);
     }

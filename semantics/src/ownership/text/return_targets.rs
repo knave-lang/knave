@@ -26,7 +26,7 @@ impl ReturnTargets {
     }
 
     fn result_type(function: BindingId, program: &TextProgram<'_>) -> Type {
-        match (program.definition(function)).map(|definition| &definition.value.ty) {
+        match (program.definitions().get(function)).map(|definition| &definition.value.ty) {
             Some(Type::Function(_, _, result)) => result.as_ref().clone(),
             _ => Type::unit(),
         }

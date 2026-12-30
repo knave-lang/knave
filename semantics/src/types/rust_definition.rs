@@ -38,7 +38,7 @@ impl<'d> RustDefinition<'d> {
             scheme: scheme.clone(),
             value: self.typed_template(scheme),
             span: self.member.span,
-            written_result: false,
+            written_result: None,
         }
     }
 

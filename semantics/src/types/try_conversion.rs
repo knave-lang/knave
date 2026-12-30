@@ -1,7 +1,6 @@
-use std::rc::Rc;
+mod conversion_candidate;
 
 use super::deferred_decisions::DeferredDecisions;
-use super::enums::VariantPayload;
 use super::passing::PassingTables;
 use super::problems::TypeProblems;
 use super::try_source::TrySource;
@@ -11,6 +10,7 @@ use super::unification::Unification;
 use super::unifier::Unifier;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use conversion_candidate::ConversionCandidate;
 
 pub(super) struct TryConversion<'a> {
     tables: PassingTables<'a>,
@@ -75,27 +75,16 @@ impl<'a> TryConversion<'a> {
         if definition.rust.is_some() || !definition.params.is_empty() {
             return Err(self.no_conversion(error, source, span));
         }
-        let candidates: Vec<(usize, Rc<str>, Type)> = definition
-            .variants
-            .iter()
-            .enumerate()
-            .filter_map(|(variant, candidate)| {
-                let VariantPayload::Positional(payloads) = &candidate.payload else {
-                    return None;
-                };
-                let [payload] = payloads.as_slice() else {
-                    return None;
-                };
-                (!types.is_box(payload) && Self::could_unify(payload, source))
-                    .then(|| (variant, Rc::clone(&candidate.name), payload.clone()))
-            })
-            .collect();
+        let candidates = ConversionCandidate::of(definition, source)
+            .into_iter()
+            .filter(|candidate| !types.is_box(&candidate.payload))
+            .collect::<Vec<_>>();
         if candidates.len() > 1 {
-            let payloads = candidates.iter().map(|(_, _, payload)| payload);
+            let payloads = candidates.iter().map(|candidate| &candidate.payload);
             let compared: Vec<&Type> = [source, error].into_iter().chain(payloads).collect();
             let described = self.unification().describe_all_apart(&compared);
             let variants: Vec<(String, String)> = (candidates.iter().zip(&described[2..]))
-                .map(|((_, name, _), payload)| (name.to_string(), payload.clone()))
+                .map(|(candidate, payload)| (candidate.name.to_string(), payload.clone()))
                 .collect();
             return Err(TypeProblems::try_ambiguous_conversion(
                 &described[0],
@@ -104,40 +93,22 @@ impl<'a> TryConversion<'a> {
                 span,
             ));
         }
-        let Some((variant, _, payload)) = candidates.first() else {
+        let Some(candidate) = candidates.into_iter().next() else {
             return Err(self.no_conversion(error, source, span));
         };
         self.unifier
-            .unify(payload, source, span)
+            .unify_erasing_text(&candidate.unified, source, span)
             .map_err(|_| self.no_conversion(error, source, span))?;
         Ok(TypedConversion {
             enum_binding: *binding,
-            variant: *variant,
-            error: payload.clone(),
+            variant: candidate.variant,
+            error: candidate.payload,
         })
     }
 
     fn no_conversion(&mut self, error: &Type, source: &Type, span: Span) -> Diagnostic {
         let described = self.unification().describe_all_apart(&[source, error]);
         TypeProblems::try_no_conversion(&described[0], &described[1], span)
-    }
-
-    fn could_unify(left: &Type, right: &Type) -> bool {
-        if !right.has_vars() {
-            return left == right;
-        }
-        match (left, right) {
-            (_, Type::Var(_)) => true,
-            (Type::Named(left, left_parts), Type::Named(right, right_parts)) => {
-                left == right
-                    && left_parts.len() == right_parts.len()
-                    && left_parts
-                        .iter()
-                        .zip(right_parts)
-                        .all(|(left, right)| Self::could_unify(left, right))
-            }
-            _ => false,
-        }
     }
 
     fn record(&mut self, conversion: TypedConversion) {
@@ -156,26 +127,9 @@ impl<'a> TryConversion<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::TryConversion;
-    use crate::core::PrimitiveType;
     use crate::diagnostic::DiagnosticCode;
+    use crate::types::Type;
     use crate::types::passing::PassingFixture;
-    use crate::types::{ClosureKind, Type, TypeVar};
-
-    #[test]
-    fn a_function_error_with_an_open_part_does_not_convert() {
-        let payload = Type::Function(
-            ClosureKind::Fn,
-            vec![Type::Primitive(PrimitiveType::I64)],
-            Box::new(Type::Primitive(PrimitiveType::I64)),
-        );
-        let error = Type::Function(
-            ClosureKind::Fn,
-            vec![Type::Primitive(PrimitiveType::I64)],
-            Box::new(Type::Var(TypeVar::new(0))),
-        );
-        assert!(!TryConversion::could_unify(&payload, &error));
-    }
 
     #[test]
     fn an_error_enum_with_a_type_parameter_takes_no_conversion() {

@@ -17,8 +17,10 @@ mod class_role;
 mod closure_slots;
 mod compound_queries;
 mod construction_flows;
+mod elements;
 mod enum_payloads;
 mod escaping_parameters;
+mod fields;
 mod flow;
 #[cfg(test)]
 mod flow_fixture;
@@ -38,19 +40,23 @@ mod lent_text_parameters;
 mod listed_section;
 mod listed_slot;
 mod map_queries;
+mod meetings;
 mod need;
 mod node_id;
 mod node_partition;
 mod parameter_pins;
 mod parameter_rule;
+mod parameters;
 mod path_slots;
 mod pattern_flows;
 mod place_writes;
 mod reaching_text;
 mod refusal;
 mod refusal_sites;
+pub mod refusals;
 mod representation;
 mod return_targets;
+pub mod retyping;
 mod scheme_position;
 mod scheme_positions;
 mod settled_classes;
@@ -99,10 +105,19 @@ mod wrapped_text_slots;
 mod written_bindings;
 
 use call_results::CallResults;
+use flow_graph::FlowGraph;
 use function_value_uses::FunctionValueUses;
+use need::Need;
 use parameter_rule::ParameterRule;
+use parameters::accumulated_parameters::AccumulatedParameters;
+use parameters::settled_parameters::SettledParameters;
 use refusal_sites::RefusalSites;
+pub use refusals::refused_stores::RefusedStores;
+use refusals::refused_texts::RefusedTexts;
+use retyping::ProgramRetyping;
+use slot::Slot;
 use slot_classes::SlotClasses;
+use slot_owner::SlotOwner;
 use text_decision_table::TextDecisionTable;
 use text_facts::TextFacts;
 use text_program::TextProgram;
@@ -113,9 +128,12 @@ use text_walk::TextWalk;
 use viewed_parameters::ViewedParameters;
 use wrapped_text_slots::WrappedTextSlots;
 
+use std::rc::Rc;
+
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
+use crate::diagnostic::Diagnostics;
 use crate::source::SourceMap;
 use crate::types::{TypedDefinition, TypedExprKind, TypedProgram};
 
@@ -141,22 +159,78 @@ impl<'p> TextDecisions<'p> {
             wrapped,
         };
         let used_as_values = FunctionValueUses::in_program(&self.program);
-        (self.program.written_modules())
+        (self.program.definitions().written_modules())
             .flat_map(|module| &module.definitions)
             .filter(|definition| !used_as_values.contains(&definition.binding))
             .flat_map(|definition| views.viewed_in(definition))
             .collect()
     }
 
+    pub fn retype(
+        program: &mut TypedProgram,
+        settled: &SettledParameters,
+    ) -> Result<(), Diagnostics> {
+        Self::retype_needing(program, settled, Vec::new())
+    }
+
+    fn retype_needing(
+        program: &mut TypedProgram,
+        settled: &SettledParameters,
+        mut needs: Vec<(Slot, Need)>,
+    ) -> Result<(), Diagnostics> {
+        let text = TextProgram::of(program);
+        let (mut graph, listing) = TextWalk::beside_views(&text, settled.viewed());
+        for parameter in settled.viewed() {
+            graph
+                .nodes_mut()
+                .pin(Slot::from(SlotOwner::Parameter(*parameter)), Need::View);
+        }
+        for (element, need) in &needs {
+            graph.nodes_mut().pin(element.clone(), *need);
+        }
+        Self::own_accumulated_parameters(&mut graph);
+        let classes = SlotClasses::new(
+            &graph,
+            ParameterRule::Settled(settled.beside_checked_views(program)),
+        );
+        let calls = CallResults::of(&graph, &classes);
+        let facts = TextFacts::spread(&classes, &calls);
+        let table = TextDecisionTable::decide(&graph, &classes, (&facts, &listing));
+        let unsettled = table.unsettled(&classes);
+        if !unsettled.is_empty() {
+            let slots = unsettled.into_iter();
+            needs.extend(slots.map(|(element, need)| (graph.nodes().slot(element).clone(), need)));
+            return Self::retype_needing(program, settled, needs);
+        }
+        let text_refusals = TextRefusals::new(&classes, &facts, &table);
+        let mut found = text_refusals.found();
+        found.extend(text_refusals.literals_beside_owned_text());
+        let refusals = RefusalSites::new(&classes, &facts).placed(found);
+        let refused =
+            RefusedTexts::new((&classes, &facts), &table, text.names()).diagnostics(&refusals);
+        let sites = Rc::clone(text.sites());
+        ProgramRetyping::new(&table, &listing, sites).apply(program);
+        refused.into_result(())
+    }
+
     pub fn report(&self, sources: &SourceMap) -> String {
-        let (graph, listing) = TextWalk::of(&self.program);
+        let (mut graph, listing) = TextWalk::of(&self.program);
+        Self::own_accumulated_parameters(&mut graph);
         let classes = SlotClasses::new(&graph, ParameterRule::WholeProgram);
         let calls = CallResults::of(&graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
-        let table = TextDecisionTable::decide(&graph, &classes, &facts);
+        let table = TextDecisionTable::decide(&graph, &classes, (&facts, &listing));
         let found = TextRefusals::new(&classes, &facts, &table).found();
         let refusals = RefusalSites::new(&classes, &facts).placed(found);
         TextReport::new(&self.program, &table, &refusals).written(&listing, sources)
+    }
+
+    fn own_accumulated_parameters(graph: &mut FlowGraph) {
+        for parameter in AccumulatedParameters::of(graph).found() {
+            graph
+                .nodes_mut()
+                .pin(Slot::from(SlotOwner::Parameter(parameter)), Need::Owned);
+        }
     }
 }
 

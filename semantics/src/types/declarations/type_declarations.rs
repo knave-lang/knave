@@ -7,7 +7,7 @@ use crate::types::fields::PrivateStructs;
 use crate::types::mismatch_helps::MismatchHelps;
 use crate::types::rust_types::RustTypeTable;
 use crate::types::structs::StructTable;
-use crate::types::text_views::TextViews;
+use crate::types::texts::TextViews;
 use crate::types::ty::Type;
 
 #[derive(Default)]

@@ -1,16 +1,16 @@
 use super::body_flows::BodyFlows;
-use super::enum_payloads::EnumPayloads;
 use super::flow_graph::FlowGraph;
 use super::flow_origin::FlowOrigin;
 use super::function_boundaries::FunctionBoundaries;
 use super::need::Need;
+use super::node_id::NodeId;
 use super::reaching_text::ReachingText;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_listing::SlotListing;
 use super::slot_owner::SlotOwner;
 use super::source::Source;
-use super::text_position::{TextPosition, TextPositions};
+use super::text_position::TextPositions;
 use super::text_program::TextProgram;
 use super::text_value::TextValue;
 use super::trait_method_slots::TraitMethodSlots;
@@ -30,26 +30,58 @@ pub struct TextWalk<'w, 'p> {
 
 impl<'w, 'p> TextWalk<'w, 'p> {
     pub fn of(program: &'w TextProgram<'p>) -> (FlowGraph, SlotListing) {
-        let mut walk = Self {
+        Self::empty(program).walked()
+    }
+
+    pub fn beside_views(
+        program: &'w TextProgram<'p>,
+        viewed: &'w FxHashSet<BindingId>,
+    ) -> (FlowGraph, SlotListing) {
+        let mut walk = Self::empty(program);
+        walk.lent_parameters = Some(viewed);
+        walk.walked()
+    }
+
+    fn empty(program: &'w TextProgram<'p>) -> Self {
+        Self {
             program,
             graph: FlowGraph::default(),
             listing: SlotListing::default(),
             lent_parameters: None,
-        };
-        for module in program.written_modules() {
-            walk.walk_module(module);
         }
-        (walk.graph, walk.listing)
+    }
+
+    fn walked(mut self) -> (FlowGraph, SlotListing) {
+        self.share_field_traits();
+        for module in self.program.definitions().written_modules() {
+            self.walk_module(module);
+        }
+        (self.graph, self.listing)
+    }
+
+    fn share_field_traits(&mut self) {
+        let types = self.program.types();
+        for (binding, plan) in types.fields().traits().plans() {
+            let Some(name) = types.fields().traits().bindings().field_of(binding) else {
+                continue;
+            };
+            for position in TextPositions::of(&plan.read) {
+                let slots = (plan.owners()).map(|owner| {
+                    Slot::new(SlotOwner::Field(owner, name.clone()), position.path.clone())
+                });
+                let nodes: Vec<NodeId> = slots
+                    .map(|slot| self.graph.nodes_mut().node(slot))
+                    .collect();
+                for pair in nodes.windows(2) {
+                    self.graph.nodes_mut().unite(pair[0], pair[1]);
+                }
+            }
+        }
     }
 
     pub fn of_types(program: &'w TextProgram<'p>) -> Self {
-        let mut walk = Self {
-            program,
-            graph: FlowGraph::default(),
-            listing: SlotListing::default(),
-            lent_parameters: None,
-        };
-        for module in program.written_modules() {
+        let mut walk = Self::empty(program);
+        for module in program.definitions().written_modules() {
             walk.list_types(module);
         }
         walk
@@ -98,6 +130,7 @@ impl<'w, 'p> TextWalk<'w, 'p> {
         let Some((_, structure)) = self
             .program
             .types()
+            .fields()
             .structure_of(&Type::Named(binding, Vec::new()))
         else {
             return;
@@ -114,29 +147,28 @@ impl<'w, 'p> TextWalk<'w, 'p> {
     }
 
     fn list_enum(&mut self, binding: BindingId) {
-        let Some(definition) = self.program.types().payloads().enumeration(binding) else {
+        let payloads = self.program.types().payloads();
+        if payloads.enumeration(binding).is_none() {
             return;
-        };
+        }
         let heading = format!("enum {}", self.program.names().name(binding));
         self.listing.open(Some(heading));
-        for case in &definition.variants {
-            for (field, ty) in case.payload_types().into_iter().enumerate() {
-                let owner = SlotOwner::Field(binding, EnumPayloads::label(case, field));
-                self.listing.list(&owner, ty);
-                if !case.is_bare_text(field) {
-                    self.keep_written_view(&owner, ty);
-                }
+        for (is_bare_text, label, ty) in payloads.labels(binding) {
+            let owner = SlotOwner::Field(binding, label);
+            self.listing.list(&owner, ty);
+            if !is_bare_text {
+                self.keep_written_view(&owner, ty);
             }
         }
     }
 
     fn keep_written_view(&mut self, field: &SlotOwner, ty: &Type) {
-        let views = TextPositions::of(ty)
-            .into_iter()
-            .filter(TextPosition::is_written_reference);
-        for position in views {
-            self.graph
-                .require(Slot::new(field.clone(), position.path), Need::View);
+        for position in TextPositions::of(ty) {
+            if let Some(need) = Need::written(position.written) {
+                self.graph
+                    .nodes_mut()
+                    .pin(Slot::new(field.clone(), position.path), need);
+            }
         }
     }
 
@@ -187,12 +219,12 @@ impl<'w, 'p> TextWalk<'w, 'p> {
         let slot = Slot::from(SlotOwner::Parameter(receiver.binding));
         let given = TextValue::from(Source::Text(given), receiver.span);
         self.graph.receive(&slot, &given, FlowOrigin::Written);
-        self.graph.require(slot, need);
+        self.graph.nodes_mut().pin(slot, need);
     }
 
     fn share_trait_method(&mut self, binding: BindingId, lambda: &TypedLambda) {
         let declared = self.program.written().trait_method(binding);
-        let definition = self.program.definition(binding);
+        let definition = self.program.definitions().get(binding);
         if let (Some(declared), Some(definition)) = (declared, definition)
             && let Type::Function(_, _, result) = &definition.value.ty
         {

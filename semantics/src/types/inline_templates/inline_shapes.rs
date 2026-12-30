@@ -1,31 +1,34 @@
-use std::rc::Rc;
-
 use rustc_hash::FxHashMap;
 
+use crate::types::GenericBinding;
 use crate::types::ty::{Bound, GenericId, Lifetime, Scheme, Type};
 
-pub enum InlineScheme {
-    One(Rc<Scheme>),
-    Several,
+#[derive(Default)]
+pub struct InlineShapes {
+    shapes: Vec<Scheme>,
 }
 
-impl InlineScheme {
-    pub fn widened(self, other: &Scheme) -> Self {
-        match self {
-            Self::One(scheme) if Self::same_shape(&scheme, other) => Self::One(scheme),
-            _ => Self::Several,
+impl InlineShapes {
+    pub fn add(&mut self, scheme: &Scheme) {
+        if !self.shapes.iter().any(|known| Self::same(known, scheme)) {
+            self.shapes.push(scheme.clone());
         }
     }
 
-    pub fn same_shape(scheme: &Scheme, other: &Scheme) -> bool {
+    pub fn same(scheme: &Scheme, other: &Scheme) -> bool {
         SchemeShape::of(scheme).matches(other)
     }
 
-    pub fn single(&self) -> Option<&Scheme> {
-        match self {
-            Self::One(scheme) => Some(scheme),
-            Self::Several => None,
-        }
+    pub fn instantiated_as(&self, used: &Type) -> Option<&Scheme> {
+        let mut instantiated =
+            (self.shapes.iter()).filter(|shape| Self::instantiates(&shape.body, used));
+        let only = instantiated.next()?;
+        instantiated.next().is_none().then_some(only)
+    }
+
+    fn instantiates(declared: &Type, used: &Type) -> bool {
+        let bound = GenericBinding::of(declared, used).into_bound();
+        declared.substitute(&bound).without_written_lifetimes() == used.without_written_lifetimes()
     }
 }
 
@@ -124,9 +127,8 @@ impl<'s> SchemeShape<'s> {
 
 #[cfg(test)]
 mod tests {
-    use super::InlineScheme;
+    use super::InlineShapes;
     use crate::types::ty::{GenericId, GenericParam, Scheme, Type};
-    use std::rc::Rc;
 
     struct Schemes;
 
@@ -147,47 +149,70 @@ mod tests {
                 ),
             }
         }
+
+        fn shared(generic: usize) -> Scheme {
+            let referent = Type::Generic(GenericId::new(generic));
+            Scheme {
+                body: Type::shared(referent),
+                ..Self::identity(generic)
+            }
+        }
+
+        fn mutable(generic: usize) -> Scheme {
+            let referent = Type::Generic(GenericId::new(generic));
+            Scheme {
+                body: Type::mutable(referent),
+                ..Self::identity(generic)
+            }
+        }
+
+        fn unit_identity() -> Type {
+            Type::Function(
+                crate::core::ClosureKind::Fn,
+                vec![Type::unit()],
+                Box::new(Type::unit()),
+            )
+        }
+
+        fn shapes<const COUNT: usize>(schemes: [Scheme; COUNT]) -> InlineShapes {
+            let mut shapes = InlineShapes::default();
+            schemes.iter().for_each(|scheme| shapes.add(scheme));
+            shapes
+        }
     }
 
     #[test]
-    fn a_scheme_with_renamed_generics_keeps_one_scheme() {
-        let widened =
-            InlineScheme::One(Rc::new(Schemes::identity(0))).widened(&Schemes::identity(7));
-        assert!(widened.single().is_some());
+    fn a_scheme_with_renamed_generics_keeps_one_shape() {
+        let shapes = Schemes::shapes([Schemes::identity(0), Schemes::identity(7)]);
+        assert!(shapes.instantiated_as(&Schemes::unit_identity()).is_some());
+        assert_eq!(shapes.shapes.len(), 1);
     }
 
     #[test]
-    fn a_reference_keeps_one_scheme_only_beside_the_same_reference() {
-        let referring = |generic: usize| {
-            let mut scheme = Schemes::identity(generic);
-            let id = GenericId::new(generic);
-            scheme.body = Type::shared(Type::Generic(id));
-            scheme
-        };
-        let kept = InlineScheme::One(Rc::new(referring(0))).widened(&referring(3));
-        assert!(kept.single().is_some());
-        let mut changed = referring(3);
-        changed.body = Type::mutable(Type::Generic(GenericId::new(3)));
-        let mut changed_again = referring(5);
-        changed_again.body = Type::mutable(Type::Generic(GenericId::new(5)));
-        let writes = InlineScheme::One(Rc::new(changed)).widened(&changed_again);
-        assert!(writes.single().is_some());
-        let mut shared = referring(3);
-        shared.body = Type::mutable(Type::Generic(GenericId::new(3)));
-        assert!(kept.widened(&shared).single().is_none());
+    fn a_reference_keeps_one_shape_only_beside_the_same_reference() {
+        let shared = Schemes::shapes([Schemes::shared(0), Schemes::shared(3)]);
+        assert_eq!(shared.shapes.len(), 1);
+        let writes = Schemes::shapes([Schemes::mutable(3), Schemes::mutable(5)]);
+        assert_eq!(writes.shapes.len(), 1);
+        let mixed = Schemes::shapes([Schemes::shared(0), Schemes::mutable(3)]);
+        assert_eq!(mixed.shapes.len(), 2);
     }
 
     #[test]
-    fn a_scheme_of_another_shape_makes_several() {
-        let mut other = Schemes::identity(7);
-        other.body = Type::unit();
-        let widened = InlineScheme::One(Rc::new(Schemes::identity(0))).widened(&other);
-        assert!(widened.single().is_none());
-        assert!(
-            InlineScheme::Several
-                .widened(&Schemes::identity(0))
-                .single()
-                .is_none()
+    fn a_use_that_two_shapes_instantiate_has_no_scheme() {
+        let mut concrete = Schemes::identity(7);
+        concrete.body = Schemes::unit_identity();
+        let shapes = Schemes::shapes([Schemes::identity(0), concrete]);
+        assert!(shapes.instantiated_as(&Schemes::unit_identity()).is_none());
+    }
+
+    #[test]
+    fn a_use_takes_the_one_shape_that_it_instantiates() {
+        let shapes = Schemes::shapes([Schemes::identity(0), Schemes::shared(3)]);
+        let taken = shapes.instantiated_as(&Schemes::unit_identity());
+        assert_eq!(
+            taken.map(|scheme| &scheme.body),
+            Some(&Schemes::identity(0).body)
         );
     }
 }

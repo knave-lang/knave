@@ -1,6 +1,8 @@
+use super::texts::HeldText;
 use super::ty::Type;
 use crate::source::Span;
 
+#[derive(Clone)]
 pub(super) struct KeyBorrow {
     pub(super) key: Type,
     pub(super) argument: Type,
@@ -14,6 +16,10 @@ impl KeyBorrow {
             argument: resolve(&self.argument),
             span: self.span,
         }
+    }
+
+    pub(super) fn of_views(&self) -> Self {
+        self.resolved_with(|side| HeldText::new(side).viewed())
     }
 
     pub(super) fn query(&self) -> &Type {

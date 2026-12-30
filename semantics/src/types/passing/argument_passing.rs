@@ -40,18 +40,19 @@ impl<'a> ArgumentPassing<'a> {
         parameter: &Type,
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
-        let parameter = self.unifier.shallow(parameter);
+        let declared = parameter;
+        let parameter = self.unifier.shallow(declared);
         let argument = self.slice_argument(&parameter, &value.ty, value.span);
+        if let Some(mismatch) = self.owned_text_mismatch(declared, (value, &argument)) {
+            return Err(mismatch);
+        }
         if self.facts().passes_as_written(value) {
             return self
                 .rules()
                 .fit(&parameter, &argument, value.span)
                 .map(|()| Borrow::None);
         }
-        let passed = PassedTypes {
-            parameter: &parameter,
-            argument: &argument,
-        };
+        let passed = PassedTypes::new(&parameter, &argument);
         match (&parameter, &argument) {
             (Type::Ref(_, inner), found) if !found.is_reference() => {
                 self.pass_unborrowed_to_shared(inner, &passed, value)
@@ -65,6 +66,35 @@ impl<'a> ArgumentPassing<'a> {
             }
             _ => self.rules().pass_types(&parameter, &argument, value.span),
         }
+    }
+
+    fn owned_text_mismatch(
+        &mut self,
+        parameter: &Type,
+        (value, argument): (&TypedExpr, &Type),
+    ) -> Option<Diagnostic> {
+        let resolved = self.unifier.resolve(parameter);
+        let (expected, help) =
+            if let Some(view) = PassedTypes::new(parameter, argument).view_given_a_string() {
+                (view, self.facts().as_str_help(value))
+            } else if PassedTypes::new(&resolved, argument).hands_a_string_to_a_view() {
+                (&resolved, self.lending_function_help(value))
+            } else {
+                return None;
+            };
+        let mismatch = (self.rules()).plain_mismatch(expected, argument, value.span);
+        Some(help.into_iter().fold(mismatch, Diagnostic::with_help))
+    }
+
+    fn lending_function_help(&self, value: &TypedExpr) -> Option<String> {
+        let function = value.function_value()?;
+        let [_] = value.ty.parameters()? else {
+            return None;
+        };
+        let name = self.tables.bindings.get(function.binding).name();
+        Some(format!(
+            "lend it the text with `(fn (text) ({name} (as-str text)))`"
+        ))
     }
 
     pub(in crate::types) fn pass_held_view(
@@ -156,15 +186,6 @@ impl<'a> ArgumentPassing<'a> {
                 .rules()
                 .fit(passed.parameter, passed.argument, value.span)
                 .map(|()| Borrow::None);
-        }
-        if let Some(help) = self
-            .facts()
-            .string_as_str_help(inner, passed.argument, value)
-        {
-            let mismatch = self
-                .rules()
-                .plain_mismatch(inner, passed.argument, value.span);
-            return Err(mismatch.with_help(help));
         }
         self.rules()
             .fit(inner, passed.argument, value.span)

@@ -56,6 +56,10 @@ impl WrittenBindings {
         self.receivers.contains(&method)
     }
 
+    pub fn methods_with_receivers(&self) -> &FxHashSet<BindingId> {
+        &self.receivers
+    }
+
     pub fn trait_method(&self, binding: BindingId) -> Option<BindingId> {
         self.trait_methods.get(&binding).copied()
     }
@@ -99,7 +103,7 @@ impl WrittenBindings {
             .iter()
             .flat_map(|definition| &definition.methods)
             .filter(|method| method.receiver.is_some())
-            .filter_map(|method| method.default);
+            .flat_map(|method| method.default.into_iter().chain([method.binding]));
         implemented.chain(defaults).collect()
     }
 }

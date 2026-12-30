@@ -406,7 +406,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn written(&mut self, expr: &TypedExpr) -> Code {
         match &expr.kind {
             TypedExprKind::Try { value, .. } => self.propagate(value),
-            TypedExprKind::Borrow(kind, value) => self.borrow(*kind, value),
+            TypedExprKind::Borrow(kind, value) => self.borrow(expr, (*kind, value)),
             TypedExprKind::Deref(value) => self.deref(value),
             _ => unreachable!("the caller matches a written form"),
         }
@@ -434,8 +434,8 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn borrow(&mut self, kind: ReferenceKind, value: &TypedExpr) -> Code {
-        if self.places().passes_as_is(kind, value) {
+    fn borrow(&mut self, borrow: &TypedExpr, (kind, value): (ReferenceKind, &TypedExpr)) -> Code {
+        if self.places().passes_as_is(borrow) {
             return self.expr_in(value, TypeContext::Known);
         }
         let place = self.borrowed_operand(value, TypeContext::Unknown);
@@ -1680,7 +1680,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         match &argument.value.kind {
             TypedExprKind::Borrow(ReferenceKind::Shared, place)
-                if !self.places().passes_as_is(ReferenceKind::Shared, place) =>
+                if !self.places().passes_as_is(&argument.value) =>
             {
                 Some(self.borrowed_operand(place, context))
             }

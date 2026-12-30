@@ -2,19 +2,27 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::branch_views::BranchViews;
 use super::callee::Callee;
+use super::meetings::compared_views::ComparedViews;
+use super::meetings::meeting_views::MeetingViews;
+use super::meetings::payload_views::PayloadViews;
+use super::meetings::stored_views::StoredViews;
 use super::text_program::TextProgram;
+use super::text_types::TextTypes;
 use super::text_view_node::TextViewNode;
 use super::tied_views::TiedViews;
 use super::viewed_values::ViewedValues;
 use crate::core::{BindingId, ClosureKind};
 use crate::types::{
-    RustTypeTable, Scheme, TemplateBorrows, TemplateName, TextViews, Type, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram,
+    AccessStep, RustTypeTable, Scheme, TemplateBorrows, TemplateName, TextViews, Type,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Default)]
 pub struct ViewNodes {
     signatures: FxHashMap<CalleeKey, Type>,
+    comparisons: FxHashSet<CalleeKey>,
+    receivers: FxHashSet<BindingId>,
+    payloads: PayloadViews,
 }
 
 impl ViewNodes {
@@ -23,12 +31,18 @@ impl ViewNodes {
         let mut signatures = Signatures {
             callee: Callee::new(&text),
             found: FxHashMap::default(),
+            comparisons: FxHashSet::default(),
+            types: TextTypes::new(program),
+            payloads: PayloadViews::default(),
         };
         (program.modules.iter())
             .flat_map(|module| &module.definitions)
             .for_each(|definition| signatures.visit(&definition.value));
         Self {
             signatures: signatures.found,
+            comparisons: signatures.comparisons,
+            payloads: signatures.payloads,
+            receivers: text.written().methods_with_receivers().clone(),
         }
     }
 
@@ -39,6 +53,9 @@ impl ViewNodes {
     ) -> ViewPlacement<'v> {
         ViewPlacement {
             signatures: &self.signatures,
+            comparisons: &self.comparisons,
+            receivers: &self.receivers,
+            payloads: &self.payloads,
             viewed: ViewedValues::new(viewed),
             rows,
             placed: Vec::new(),
@@ -61,6 +78,9 @@ impl CalleeKey {
 struct Signatures<'c, 't> {
     callee: Callee<'c, 't>,
     found: FxHashMap<CalleeKey, Type>,
+    comparisons: FxHashSet<CalleeKey>,
+    types: TextTypes<'t>,
+    payloads: PayloadViews,
 }
 
 impl<'c, 't> Signatures<'c, 't> {
@@ -74,8 +94,12 @@ impl<'c, 't> Signatures<'c, 't> {
         {
             let scheme =
                 Type::Function(ClosureKind::Fn, declared.to_vec(), Box::new(result.clone()));
+            if ComparedViews::compares(target.scheme()) {
+                self.comparisons.insert(key.clone());
+            }
             self.found.insert(key, scheme);
         }
+        self.payloads.plan(expr, self.types.payloads());
         for child in expr.children() {
             self.visit(child);
         }
@@ -84,18 +108,32 @@ impl<'c, 't> Signatures<'c, 't> {
 
 pub struct ViewPlacement<'v> {
     signatures: &'v FxHashMap<CalleeKey, Type>,
+    comparisons: &'v FxHashSet<CalleeKey>,
+    receivers: &'v FxHashSet<BindingId>,
+    payloads: &'v PayloadViews,
     viewed: ViewedValues<'v>,
     rows: &'v TextViews,
     placed: Vec<TextViewNode>,
 }
 
 impl ViewPlacement<'_> {
+    pub fn place_in(&mut self, definition: &mut TypedDefinition) {
+        self.place(&mut definition.value);
+        self.placed
+            .extend(StoredViews::new(self.rows).place_in_result(definition));
+    }
+
     pub fn place(&mut self, expr: &mut TypedExpr) {
         for child in expr.children_mut() {
             self.place(child);
+            let views = BranchViews::new(&self.viewed, self.rows).place_at_result(child);
+            self.placed.extend(views);
         }
         let branches = BranchViews::new(&self.viewed, self.rows).place(expr);
         self.placed.extend(branches);
+        self.placed
+            .extend(StoredViews::new(self.rows).place_in_locals(expr));
+        self.placed.extend(self.payloads.place(expr, self.rows));
         self.place_call(expr);
     }
 
@@ -113,6 +151,55 @@ impl ViewPlacement<'_> {
                 .extend(views.nodes().iter().map(|node| node.node().clone()));
             expr.ty = result;
         }
+        self.place_at_meetings(expr);
+        self.place_at_comparison(expr);
+        self.place_at_assignment(expr);
+    }
+
+    fn place_at_assignment(&mut self, expr: &mut TypedExpr) {
+        if let TypedExprKind::Assign(assignment) = &mut expr.kind {
+            let queries: Vec<usize> = (assignment.path.steps().iter())
+                .filter_map(AccessStep::map_key)
+                .copied()
+                .collect();
+            let views = MeetingViews::new(self.rows);
+            for query in queries {
+                let placed = views.place_query(
+                    &assignment.template.ty,
+                    (query, &mut assignment.arguments[query]),
+                );
+                self.placed.extend(placed);
+            }
+        }
+    }
+
+    fn place_at_comparison(&mut self, expr: &mut TypedExpr) {
+        if let TypedExprKind::Call(callee, arguments) = &mut expr.kind
+            && CalleeKey::of(callee).is_some_and(|key| self.comparisons.contains(&key))
+        {
+            self.placed
+                .extend(ComparedViews::new(self.rows).place(arguments));
+        }
+    }
+
+    fn place_at_meetings(&mut self, expr: &mut TypedExpr) {
+        let TypedExprKind::Call(callee, arguments) = &mut expr.kind else {
+            return;
+        };
+        if matches!(callee.kind, TypedExprKind::Fn(_)) {
+            return;
+        }
+        let declared = CalleeKey::of(callee).and_then(|key| self.signatures.get(&key));
+        let parameters = match declared {
+            Some(Type::Function(_, parameters, _)) => Some(parameters.as_slice()),
+            _ if CalleeKey::of(callee).is_some() => Some(&[][..]),
+            _ => None,
+        };
+        let receivers = CalleeKey::of(callee)
+            .filter(|CalleeKey(binding)| self.receivers.contains(binding))
+            .map_or(0, |_| 1);
+        let placed = MeetingViews::new(self.rows).place((callee, parameters), receivers, arguments);
+        self.placed.extend(placed);
     }
 
     pub fn register(&self, borrows: &mut TemplateBorrows, rust_types: &RustTypeTable) {
@@ -173,6 +260,7 @@ mod tests {
 
         fn placed(&mut self, function: &str, parameters: &[&str]) -> Vec<TextViewNode> {
             let viewed = self.viewed(function, parameters);
+            self.retype_to_views(&viewed);
             let nodes = ViewNodes::planned(self.program());
             let program = self.fixture.program_mut();
             let mut placement = nodes.placement(&viewed, program.declarations.types().text_views());
@@ -184,6 +272,22 @@ mod tests {
                 placement.place(&mut definition.value);
             }
             placement.placed
+        }
+
+        fn retype_to_views(&mut self, viewed: &FxHashSet<BindingId>) {
+            (self.fixture.program_mut().modules.iter_mut())
+                .flat_map(|module| &mut module.definitions)
+                .for_each(|definition| Self::retype_reads(&mut definition.value, viewed));
+        }
+
+        fn retype_reads(expr: &mut TypedExpr, viewed: &FxHashSet<BindingId>) {
+            if matches!(&expr.kind, TypedExprKind::Leaf(TypedLeaf::Local(binding)) if viewed.contains(binding))
+            {
+                expr.ty = Type::str_ref();
+            }
+            for child in expr.children_mut() {
+                Self::retype_reads(child, viewed);
+            }
         }
 
         fn retyped_calls(&mut self, function: &str, parameters: &[&str]) -> usize {

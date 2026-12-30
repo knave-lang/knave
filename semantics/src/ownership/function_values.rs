@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::function_value::FunctionValue;
+use super::parameter_adjustments::Adjustment;
 use crate::core::BindingId;
 use crate::types::{ClosureKind, GenericBinding, TemplateBorrows, Type, TypedExpr, TypedExprKind};
 
@@ -50,5 +51,29 @@ impl<'a> FunctionValues<'a> {
     pub(super) fn used_params(&self, binding: BindingId, used: &[Type]) -> Option<Vec<Type>> {
         let declared = self.function_params.get(&binding)?;
         Some(GenericBinding::of_each(declared, used).substitute(declared))
+    }
+
+    pub(super) fn fixing_generics(
+        &self,
+        function: &FunctionValue,
+        expected: &Type,
+        mut adjustments: Vec<Adjustment>,
+    ) -> Vec<Adjustment> {
+        if expected.function_result() != function.ty().function_result() {
+            return adjustments;
+        }
+        let declared = self.declared_params(function.binding()).unwrap_or_default();
+        let expected = expected.parameters().unwrap_or_default();
+        let actual = function.ty().parameters().unwrap_or_default();
+        let fixed = (declared.iter().zip(expected).zip(actual))
+            .zip(&mut adjustments)
+            .filter(|(((declared, _), _), _)| matches!(declared, Type::Generic(_)));
+        for (((_, expected), actual), adjustment) in fixed {
+            let extra = (expected.reference_depth()).saturating_sub(actual.reference_depth());
+            if *adjustment == Adjustment::None && extra > 0 {
+                *adjustment = Adjustment::Deref(extra);
+            }
+        }
+        adjustments
     }
 }

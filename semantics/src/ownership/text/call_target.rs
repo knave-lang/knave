@@ -2,6 +2,7 @@ use super::callee_scheme::CalleeScheme;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_owner::SlotOwner;
+use super::text_program::site::Site;
 use super::text_value::TextValue;
 use super::walk_context::WalkContext;
 use crate::source::Span;
@@ -23,8 +24,12 @@ pub trait CallTarget<'t> {
         None
     }
 
-    fn owned_argument(&self, _call: Span) -> Option<SlotOwner> {
+    fn owned_argument(&self, _call: Site) -> Option<SlotOwner> {
         None
+    }
+
+    fn writes_text_at(&self, _index: usize) -> bool {
+        true
     }
 
     fn changes_in_place(&self) -> bool {

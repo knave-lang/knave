@@ -1,14 +1,10 @@
 use crate::diagnostic::Diagnostics;
-use crate::types::{
-    DroppedInlineSchemes, InlineSchemes, InstantiationReport, KeptInlineSchemes, TypedProgram,
-};
+use crate::types::{InstantiationReport, TypedProgram};
 
 use super::returned::ReturnedTemporaries;
 use super::{OwnershipChecker, OwnershipVerdict, UntiedImplementors};
 
 pub trait OwnershipGate {
-    type Schemes: InlineSchemes;
-
     fn verdict(
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
@@ -24,8 +20,6 @@ pub struct WaivedOwnership;
 pub struct TextReportOwnership;
 
 impl OwnershipGate for EnforcedOwnership {
-    type Schemes = DroppedInlineSchemes;
-
     fn verdict(
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
@@ -39,8 +33,6 @@ impl OwnershipGate for EnforcedOwnership {
 }
 
 impl OwnershipGate for WaivedOwnership {
-    type Schemes = DroppedInlineSchemes;
-
     fn verdict(
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
@@ -54,8 +46,6 @@ impl OwnershipGate for WaivedOwnership {
 }
 
 impl OwnershipGate for TextReportOwnership {
-    type Schemes = KeptInlineSchemes;
-
     fn verdict(
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,

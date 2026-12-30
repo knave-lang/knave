@@ -32,6 +32,45 @@ impl TextPositions {
         Self::visited(ty, FunctionParts::Visited)
     }
 
+    pub fn written_out(ty: &Type) -> Vec<TextPosition> {
+        let bare = Self::bare(ty);
+        Self::of(ty)
+            .into_iter()
+            .filter(|position| !bare.contains(&position.path))
+            .collect()
+    }
+
+    fn bare(ty: &Type) -> Vec<TypePath> {
+        let mut found = Vec::new();
+        Self::add_bare(ty, &TypePath::default(), &mut found);
+        found
+    }
+
+    fn add_bare(ty: &Type, path: &TypePath, found: &mut Vec<TypePath>) {
+        match ty {
+            _ if Self::is_bare(ty) => found.push(path.clone()),
+            Type::Ref(_, inner) | Type::Mut(_, inner) if !Self::is_bare(inner) => {
+                Self::add_bare(inner, path, found)
+            }
+            Type::Named(_, parts) => Self::add_bare_parts(parts, path, found),
+            Type::Function(_, parameters, result) => {
+                Self::add_bare_parts(parameters, path, found);
+                Self::add_bare(result, &path.result(), found);
+            }
+            _ => {}
+        }
+    }
+
+    fn is_bare(ty: &Type) -> bool {
+        matches!(ty, Type::Primitive(PrimitiveType::Str))
+    }
+
+    fn add_bare_parts(parts: &[Type], path: &TypePath, found: &mut Vec<TypePath>) {
+        for (part, ty) in parts.iter().enumerate() {
+            Self::add_bare(ty, &path.child(part), found);
+        }
+    }
+
     pub fn elements(ty: &Type) -> Vec<TypePath> {
         Self::visited(ty, FunctionParts::Skipped)
             .into_iter()

@@ -7,6 +7,7 @@ use super::parameter_rule::ParameterRule;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_classes::SlotClasses;
+use super::slot_listing::SlotListing;
 use super::slot_owner::SlotOwner;
 use super::text_decision_table::TextDecisionTable;
 use super::text_facts::TextFacts;
@@ -55,8 +56,9 @@ impl<'v> ViewedParameters<'v> {
         );
         let calls = CallResults::of(self.graph, &classes);
         let facts = TextFacts::spread(&classes, &calls);
-        let table = TextDecisionTable::decide(self.graph, &classes, &facts);
-        let refused = TextRefusals::new(&classes, &facts, &table).refused_parameters(self.graph);
+        let table =
+            TextDecisionTable::decide(self.graph, &classes, (&facts, &SlotListing::default()));
+        let refused = TextRefusals::new(&classes, &facts, &table).refused_parameters();
         (self.lent.iter().copied())
             .filter(|parameter| {
                 table.of_slot(&Slot::from(SlotOwner::Parameter(*parameter))) == Representation::View
@@ -66,9 +68,9 @@ impl<'v> ViewedParameters<'v> {
     }
 
     fn settled_beside(&self, staying_lent: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
-        (self.graph.partition().classes().values())
+        (self.graph.nodes().partition().classes().values())
             .flatten()
-            .filter_map(|node| self.graph.slot(*node).parameter())
+            .filter_map(|node| self.graph.nodes().slot(*node).parameter())
             .filter(|parameter| !self.lent.contains(parameter) || staying_lent.contains(parameter))
             .collect()
     }
@@ -85,7 +87,7 @@ mod tests {
 
     #[test]
     fn a_refusal_upstream_of_a_lent_parameter_leaves_it_a_view() {
-        let owned = SlotOwner::Argument(FlowFixture::span(80));
+        let owned = SlotOwner::Argument(FlowFixture::site(80));
         let flows = FlowFixture::default()
             .required(owned.clone(), Need::Owned)
             .text(ReachingText::STATIC, (owned.clone(), 4))

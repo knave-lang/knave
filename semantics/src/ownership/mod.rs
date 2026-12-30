@@ -288,7 +288,7 @@ pub use signatures::{
 };
 pub use subtree::Subtree;
 pub use text::TextDecisions;
-use text::TextRewrite;
+use text::{RefusedStores, TextRewrite};
 pub use update_order::StructUpdateOrder;
 pub use verdict::{DecidedErrors, OwnershipErrors, OwnershipVerdict};
 
@@ -353,7 +353,8 @@ impl OwnershipChecker {
         diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
         slices.rewrite_declarations(program);
         let text = TextRewrite::of(program);
-        text.apply(program);
+        let refused = RefusedStores::of(text.apply(program));
+        diagnostics.extend(refused.diagnostics().clone());
         let viewed_modes = text.viewed_parameter_modes(program, rewrite.function_params());
         let changed_values = FunctionValueModes::apply(program, &viewed_modes, &copied_reads);
         diagnostics.extend(changed_values.into_iter().collect());
@@ -397,11 +398,10 @@ impl OwnershipChecker {
             diagnostics.extend(returned.diagnostics());
             local_borrows.extend(returned.into_local_borrows());
             moves.extend(reconciliation.of(definition, definition_moves.check(definition)));
-            let needs = OwnershipNeeds::new(program, &callees, pipelines)
-                .check(definition.binding, &definition.value);
-            diagnostics.extend(needs.into_iter().collect());
         }
-        diagnostics.extend(moves.refusals);
+        let mut needs = OwnershipNeeds::new(program, &callees, pipelines).check();
+        needs.extend(moves.refusals);
+        let mut diagnostics = refused.reported_with(diagnostics, needs, program);
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
         local_borrows.extend_with_escapes(&loans.problems);
         diagnostics.extend(loans.problems.into_diagnostics());

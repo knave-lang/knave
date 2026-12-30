@@ -1,5 +1,6 @@
 mod opaque_types;
 mod rust_defined_types;
+mod unsized_parameters;
 
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -13,6 +14,7 @@ use crate::core::{
 
 pub use opaque_types::OpaqueTypes;
 pub use rust_defined_types::RustDefinedTypes;
+pub use unsized_parameters::UnsizedParameters;
 
 pub struct RustType {
     pub template: Rc<ParsedTemplate>,

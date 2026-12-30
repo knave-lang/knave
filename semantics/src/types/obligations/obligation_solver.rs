@@ -11,6 +11,7 @@ use crate::types::boxed_object_bounds::BoxedObjectBounds;
 use crate::types::fields::FieldReadSelection;
 use crate::types::obligations::Obligation;
 use crate::types::row_settlement::RowSettlement;
+use crate::types::texts::LentString;
 use crate::types::ty::{Bound, GenericId, Type};
 use crate::types::unifier::Unifier;
 
@@ -87,6 +88,14 @@ impl<'a> ObligationSolver<'a> {
                 requirements,
                 argument,
             } => self.adopt_selection(obligation, requirements, argument),
+            Selection::Missing
+                if let Some(viewed) = LentString::new(&obligation.implementor).viewed() =>
+            {
+                self.select_implementor(Obligation {
+                    implementor: viewed,
+                    ..obligation
+                })
+            }
             Selection::Missing
                 if self
                     .missing_row_decision()

@@ -1,44 +1,40 @@
-use rustc_hash::FxHashMap;
+pub mod site;
+pub mod sites;
+pub mod text_definitions;
+
+use std::rc::Rc;
 
 use super::text_names::TextNames;
+use super::text_program::sites::Sites;
+use super::text_program::text_definitions::TextDefinitions;
 use super::text_traits::TextTraits;
 use super::text_types::TextTypes;
 use super::written_bindings::WrittenBindings;
-use crate::core::BindingId;
-use crate::modules::ModuleSources;
-use crate::types::{TypedDefinition, TypedModule, TypedProgram};
+use crate::types::TypedProgram;
 
 pub struct TextProgram<'p> {
     program: &'p TypedProgram,
-    definitions: FxHashMap<BindingId, &'p TypedDefinition>,
+    definitions: TextDefinitions<'p>,
     written: WrittenBindings,
+    sites: Rc<Sites>,
 }
 
 impl<'p> TextProgram<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
-        let definitions = program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .map(|definition| (definition.binding, definition))
-            .collect();
-
         Self {
             program,
-            definitions,
+            definitions: TextDefinitions::of(program),
             written: WrittenBindings::of(program),
+            sites: Rc::new(Sites::of(&program.modules)),
         }
     }
 
-    pub fn written_modules(&self) -> impl Iterator<Item = &'p TypedModule> + '_ {
-        self.program
-            .modules
-            .iter()
-            .filter(|module| !ModuleSources::is_prelude(&module.path))
+    pub fn definitions(&self) -> &TextDefinitions<'p> {
+        &self.definitions
     }
 
-    pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
-        self.definitions.get(&binding).copied()
+    pub fn sites(&self) -> &Rc<Sites> {
+        &self.sites
     }
 
     pub fn written(&self) -> &WrittenBindings {

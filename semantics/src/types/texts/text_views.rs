@@ -1,66 +1,27 @@
+mod generic_text_views;
+mod lent_text;
 mod text_view_problems;
+mod text_view_row;
 
 use std::rc::Rc;
 
-use super::ty::Type;
-use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TextView};
+use crate::core::{RustTemplate, TextOrigin};
 use crate::diagnostic::Diagnostic;
-use crate::source::Span;
+use crate::types::ty::Type;
+pub use generic_text_views::GenericTextViews;
+use lent_text::LentText;
 use text_view_problems::TextViewProblems;
+pub use text_view_row::TextViewRow;
 
 #[derive(Default)]
 pub struct TextViews {
     rows: Vec<TextViewRow>,
 }
 
-pub struct TextViewRow {
-    pub(super) lent: Type,
-    pub(super) view: Type,
-    pub(super) template: Rc<RustTemplate>,
-    pub(super) scheme: Type,
-    pub(super) span: Span,
-    pub(super) lent_span: Span,
-}
-
-impl TextViewRow {
-    pub(super) fn new(scheme: Type, view: &TextView, span: Span) -> Self {
-        Self {
-            lent_span: view.lent().span(),
-            ..Self::of_scheme(scheme, Rc::clone(&view.template), span)
-        }
-    }
-
-    fn of_scheme(scheme: Type, template: Rc<RustTemplate>, span: Span) -> Self {
-        let Type::Function(_, parameters, view) = &scheme else {
-            unreachable!("a text view's template holds its `(fn (lent) view)` scheme")
-        };
-        Self {
-            lent: parameters[0].clone(),
-            view: (**view).clone(),
-            template,
-            scheme,
-            span,
-            lent_span: span,
-        }
-    }
-
-    pub fn template(&self) -> &Rc<RustTemplate> {
-        &self.template
-    }
-
-    pub fn scheme(&self) -> &Type {
-        &self.scheme
-    }
-
-    pub fn view(&self) -> &Type {
-        &self.view
-    }
-}
-
 impl TextViews {
-    pub(super) fn add(&mut self, mut row: TextViewRow) -> Result<(), Diagnostic> {
+    pub(in crate::types) fn add(&mut self, mut row: TextViewRow) -> Result<(), Diagnostic> {
         row.lent = row.lent.without_written_lifetimes();
-        if !Self::is_lent_text(&row.lent) {
+        if !LentText::new(&row.lent).has_a_view() {
             return Err(TextViewProblems::no_lent_text(row.lent_span));
         }
         if let Some(first) = self.rows.iter().find(|first| first.lent == row.lent) {
@@ -70,26 +31,28 @@ impl TextViews {
         Ok(())
     }
 
-    fn is_lent_text(lent: &Type) -> bool {
-        match lent {
-            Type::Named(_, arguments) => {
-                matches!(arguments.as_slice(), [one] if Self::is_reference_to_owned_text(one))
-            }
-            reference => Self::is_reference_to_owned_text(reference),
-        }
-    }
-
-    fn is_reference_to_owned_text(lent: &Type) -> bool {
-        matches!(lent, Type::Ref(_, text) if **text == Type::Primitive(PrimitiveType::String))
-    }
-
-    pub(super) fn template_viewing(&self, lent: &Type) -> Option<&Rc<RustTemplate>> {
+    pub(in crate::types) fn template_viewing(&self, lent: &Type) -> Option<&Rc<RustTemplate>> {
         self.viewing(lent).map(TextViewRow::template)
     }
 
     pub fn viewing(&self, lent: &Type) -> Option<&TextViewRow> {
         let lent = lent.without_written_lifetimes();
         self.rows.iter().find(|row| row.lent == lent)
+    }
+
+    pub fn view_owned_text(&self, template: &RustTemplate) -> bool {
+        self.rows_of(template).any(TextViewRow::lends_owned_text)
+    }
+
+    pub fn rows_of<'v>(
+        &'v self,
+        template: &'v RustTemplate,
+    ) -> impl Iterator<Item = &'v TextViewRow> {
+        (self.rows.iter()).filter(|row| row.template.template == template.template)
+    }
+
+    pub fn over_generic_text(&self) -> GenericTextViews<'_> {
+        GenericTextViews::new(&self.rows)
     }
 
     pub fn embeds_view(&self, lent: &Type, template: &Rc<RustTemplate>) -> bool {
@@ -107,7 +70,7 @@ mod tests {
         BindingId, ClosureKind, PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind,
     };
     use crate::source::{SourceId, Span};
-    use crate::types::ty::{Lifetime, Type};
+    use crate::types::ty::{Lifetime, Scheme, Type};
 
     struct TextViewFixture;
 
@@ -132,7 +95,11 @@ mod tests {
         fn row_of(lent: Type, origin: TextOrigin) -> TextViewRow {
             let span = Span::new(SourceId::new(0), 0..0);
             let view = Type::str_ref();
-            let scheme = Type::Function(ClosureKind::Fn, vec![lent], Box::new(view));
+            let scheme = Scheme {
+                lifetimes: Vec::new(),
+                params: Vec::new(),
+                body: Type::Function(ClosureKind::Fn, vec![lent], Box::new(view)),
+            };
             let template = Rc::new(RustTemplate {
                 template: Rc::from("{0}.as_str()"),
                 type_expr: TypeExpr::new(TypeExprKind::Hole, span),
@@ -141,7 +108,7 @@ mod tests {
                 native: None,
                 origin,
             });
-            TextViewRow::of_scheme(scheme, template, span)
+            TextViewRow::new(scheme, template, (span, span))
         }
     }
 

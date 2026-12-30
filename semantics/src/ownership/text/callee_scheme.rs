@@ -1,29 +1,58 @@
-use super::text_traits::TextTraits;
-use crate::types::{GenericId, GenericParam, Type};
+use std::borrow::Cow;
 
-#[derive(Clone, Copy)]
+use crate::types::{GenericId, GenericParam, Scheme, Type};
+
+mod callee_bounds;
+
+use callee_bounds::CalleeBounds;
+
+#[derive(Clone)]
 pub struct CalleeScheme<'t> {
-    declared: &'t Type,
-    generics: &'t [GenericParam],
+    declared: Cow<'t, Type>,
+    generics: Cow<'t, [GenericParam]>,
 }
 
 impl<'t> CalleeScheme<'t> {
     pub fn new(declared: &'t Type, generics: &'t [GenericParam]) -> Self {
-        Self { declared, generics }
+        Self {
+            declared: Cow::Borrowed(declared),
+            generics: Cow::Borrowed(generics),
+        }
     }
 
-    pub fn signature(&self) -> Option<(&'t [Type], &'t Type)> {
-        match self.declared {
+    pub fn owned(scheme: Scheme) -> Self {
+        Self {
+            declared: Cow::Owned(scheme.body),
+            generics: Cow::Owned(scheme.params),
+        }
+    }
+
+    pub fn signature(&self) -> Option<(&[Type], &Type)> {
+        match &*self.declared {
             Type::Function(_, parameters, result) => Some((parameters, result)),
             _ => None,
         }
     }
 
-    pub fn needs_owned_text(&self, generic: GenericId, traits: TextTraits<'_>) -> bool {
-        self.generics
-            .iter()
-            .filter(|param| param.id == generic)
-            .flat_map(|param| &param.bounds)
-            .any(|bound| traits.owns_text_for(bound))
+    pub fn unbounded_variables_taken_once(&self) -> Vec<GenericId> {
+        (self.generics.iter())
+            .filter(|param| param.bounds.is_empty() && self.takes_once(param.id))
+            .map(|param| param.id)
+            .collect()
+    }
+
+    fn takes_once(&self, generic: GenericId) -> bool {
+        self.signature().is_some_and(|(parameters, _)| {
+            let taking = (parameters.iter()).filter(|parameter| parameter.mentions(generic));
+            taking.count() == 1
+        })
+    }
+
+    pub fn declared(&self) -> &Type {
+        &self.declared
+    }
+
+    pub fn bounds(&self) -> CalleeBounds<'_> {
+        CalleeBounds::new(&self.generics)
     }
 }

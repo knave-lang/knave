@@ -11,11 +11,11 @@ use super::place_read::PlaceRead;
 use super::place_text::PlaceText;
 use super::written_functions::WrittenFunctions;
 use crate::core::{BindingId, PrimitiveType};
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 use crate::types::{
-    Borrow, PassedCall, Pipelines, SuggestedType, Type, TypeDisplay, TypedArgument,
-    TypedAssignment, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
+    Borrow, PassedCall, Pipelines, ProgramDefinitions, SuggestedType, Type, TypeDisplay,
+    TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -55,7 +55,7 @@ pub struct OwnershipNeeds<'a> {
     program: &'a TypedProgram,
     callees: &'a CalleeParameters<'a>,
     pipelines: Pipelines<'a>,
-    diagnostics: Vec<Diagnostic>,
+    diagnostics: Diagnostics,
 }
 
 impl<'a> OwnershipNeeds<'a> {
@@ -68,11 +68,18 @@ impl<'a> OwnershipNeeds<'a> {
             program,
             callees,
             pipelines,
-            diagnostics: Vec::new(),
+            diagnostics: Diagnostics::default(),
         }
     }
 
-    pub fn check(mut self, binding: BindingId, value: &TypedExpr) -> Vec<Diagnostic> {
+    pub fn check(mut self) -> Diagnostics {
+        for definition in ProgramDefinitions::new(self.program).judged() {
+            self.definition(definition.binding, &definition.value);
+        }
+        self.diagnostics
+    }
+
+    fn definition(&mut self, binding: BindingId, value: &TypedExpr) {
         let current = (self.callees.types.get(&binding)).map(|parameters| EnclosingFunction {
             binding,
             parameters,
@@ -84,7 +91,6 @@ impl<'a> OwnershipNeeds<'a> {
                 .for_each(|child| self.value(child, current)),
             _ => self.value(value, current),
         }
-        self.diagnostics
     }
 
     fn value(&mut self, expr: &TypedExpr, current: Option<EnclosingFunction<'_>>) {
@@ -197,12 +203,7 @@ impl<'a> OwnershipNeeds<'a> {
     }
 
     fn place_read(&self, value: &TypedExpr) -> Option<PlaceRead<'a>> {
-        let place = value.field_place()?;
-        let bindings = &self.program.bindings;
-        Some(PlaceRead {
-            written: place.written(bindings),
-            field_owner: (place.reads_field()).then(|| bindings.get(place.root).name()),
-        })
+        PlaceRead::of(value, &self.program.bindings)
     }
 
     fn owner(&self, site: PassingSite<'_>, position: usize) -> Option<OwningParameter<'a>> {
@@ -259,6 +260,18 @@ impl<'a> OwnershipNeeds<'a> {
     }
 
     fn parameters(&self, callee: &TypedExpr) -> Vec<Type> {
+        let settled = callee.ty.parameters().unwrap_or_default();
+        (self.passed_parameters(callee).iter().enumerate())
+            .map(|(position, passed)| match settled.get(position) {
+                Some(settled) if settled.is_reference() && Self::is_text(settled.referent()) => {
+                    settled.clone()
+                }
+                _ => passed.clone(),
+            })
+            .collect()
+    }
+
+    fn passed_parameters(&self, callee: &TypedExpr) -> Vec<Type> {
         if let Some(function) = NamedCallee::of(callee)
             && let Some(parameters) = self.callees.types.get(&function)
         {

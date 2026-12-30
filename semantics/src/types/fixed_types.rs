@@ -168,7 +168,7 @@ mod tests {
                     span: GeneralizationFixture::span(),
                 },
                 span: GeneralizationFixture::span(),
-                written_result: false,
+                written_result: None,
             }
         }
 

@@ -82,7 +82,9 @@ impl<'e> LocalBorrows<'e> {
         let reached = arguments
             .iter()
             .zip(parameters)
-            .filter(|(_, parameter)| result_lifetimes.reached_by(parameter))
+            .filter(|(argument, parameter)| {
+                argument.borrow != Borrow::Passthrough && result_lifetimes.reached_by(parameter)
+            })
             .map(|(argument, _)| argument);
         self.reached_borrow(reached)
             .map(|dropped| LocalBorrow::new(span, dropped))

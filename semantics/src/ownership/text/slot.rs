@@ -65,6 +65,7 @@ impl Slot {
             | SlotOwner::Argument(_)
             | SlotOwner::Query(_)
             | SlotOwner::CallResult(_)
+            | SlotOwner::PairPart(_)
             | SlotOwner::Written(_) => String::new(),
         }
     }

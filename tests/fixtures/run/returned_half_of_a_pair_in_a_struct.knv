@@ -1,0 +1,27 @@
+(defstruct (view 'a)
+  :text (ref 'a string))
+
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn view-of (text) (->view :text text))
+
+(defn built (name)
+  (local years (vec 1 2))
+  (->view :text (first (pair (ref name) (ref years)))))
+
+(defn read-from-a-call (name)
+  (local years (vec 1 2))
+  (:text (view-of (first (pair (ref name) (ref years))))))
+
+(defn nested (name)
+  (local years (vec 1 2))
+  (->sides :left 1
+           :right (->sides :left (second (pair (ref years) (ref name)))
+                           :right 2)))
+
+(defn main ()
+  (println (:text (built (str "built"))))
+  (println (read-from-a-call (str "read")))
+  (println (:left (:right (nested (str "nested"))))))

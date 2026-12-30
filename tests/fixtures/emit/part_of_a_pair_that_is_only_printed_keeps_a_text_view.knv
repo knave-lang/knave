@@ -1,0 +1,15 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn print-the-half-of-a-half (name)
+  (match (pair (first (pair (ref name) 1)) 2)
+    ((pair half _) (println half))))
+
+(defn print-the-field-of-a-half (name)
+  (println (:left (->sides :left (second (pair 1 (ref name)))
+                           :right 1))))
+
+(defn main ()
+  (print-the-half-of-a-half (str "a"))
+  (print-the-field-of-a-half (str "b")))

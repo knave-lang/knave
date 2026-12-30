@@ -4,10 +4,9 @@ use super::text_read::TextRead;
 use super::text_value::TextValue;
 use super::transfer::Transfer;
 use super::type_path::TypePath;
-use super::value_parts::ValueParts;
 use super::walk_context::WalkContext;
-use crate::core::{BindingId, FieldLabel, FieldSpelling};
-use crate::types::TypedExpr;
+use crate::core::{BindingId, FieldLabel};
+use crate::types::{Type, TypedExpr};
 
 pub struct ConstructionFlows<'c, 'w, 'p> {
     context: &'c mut WalkContext<'w, 'p>,
@@ -27,31 +26,20 @@ impl<'c, 'w, 'p> ConstructionFlows<'c, 'w, 'p> {
         TextValue::default()
     }
 
-    pub fn field_read(
-        self,
-        (owner, value): (&TypedExpr, &TextValue),
-        label: &FieldLabel,
-    ) -> TextValue {
+    pub fn field_read(self, structure_type: &Type, label: &FieldLabel) -> TextValue {
         match self
             .context
             .scope()
             .program()
             .types()
-            .structure_of(&owner.ty)
+            .structure_of(structure_type)
         {
             Some((structure, _)) => {
                 let field = SlotOwner::Field(structure, label.name.clone());
                 self.read(&field, Transfer::Refer)
             }
-            None => self.pair_part(value, label),
+            None => TextValue::default(),
         }
-    }
-
-    fn pair_part(self, pair: &TextValue, label: &FieldLabel) -> TextValue {
-        let FieldSpelling::Pair(position) = label.spelling else {
-            return TextValue::default();
-        };
-        ValueParts::of(pair).part(position.index(), self.expr.span)
     }
 
     pub fn variant(self, variant: BindingId, payloads: &[(usize, TextValue)]) -> TextValue {

@@ -44,6 +44,14 @@ impl TextValue {
         &self.sources
     }
 
+    pub fn nodes(&self) -> impl Iterator<Item = NodeId> + '_ {
+        let sources = (self.sources.iter()).filter_map(|(source, ..)| match source {
+            Source::Slot(node) => Some(*node),
+            Source::Text(_) => None,
+        });
+        sources.chain(self.nested.iter().map(|(_, node)| *node))
+    }
+
     pub fn nested(&self) -> &[(TypePath, NodeId)] {
         &self.nested
     }

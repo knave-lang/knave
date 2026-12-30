@@ -77,3 +77,43 @@ A local `FnMut` closure emits as `let mut`, because Rust takes such a closure mu
 So does a local that holds an `FnMut` closure in a part of a `pair` that the program calls in place, and a pattern binder of such a value emits as `mut`: `((first held))` in `(let (held (pair (fn () (push! v 2) (len v)) 1)) ...)` emits `let mut held`.
 
 A call in place of an `FnOnce` closure in a `pair` moves that part, so a later use of the part or of the whole pair is `L0501`, and the other part stays usable.
+
+## Closures that an opaque value holds
+
+An opaque value is a value of a `deftype` whose Rust text starts with `impl `. A closure given to a `rust` template that returns one borrows its captures, unless the rules below make it a `move` closure. A type with a `yielded` parameter does not need them: its closure is one that the function returns.
+
+The closure takes its captures when all of this holds:
+
+- The closure is written as an argument of the template.
+- The call of the template is the result of a `defn`, alone or in an option, or a local that is the result holds it.
+- No other form of the `defn` names a captured local, and each captured local is bound in the same body as the closure, with no loop between the two.
+- The text of the template names the argument once, as its last value or as an argument of its outermost call.
+
+`"{0}"` and `"{{ f(); {0} }}"` give the argument back as their last value. `"{1}.map({0})"` and `"std::iter::repeat_with({0})"` pass it to their outermost call.
+
+```lisp
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+(def keep (rust "{0}" (where (a) (fn ((fn () a)) (thunk a)))))
+
+(defn adding (a b)
+  (keep (fn () (+ a b))))
+```
+
+`adding` returns `move || a + b`.
+
+A text such as `"move || {0}()"` takes the captures by its own `move`, so the compiler writes no second one, which would make the outer closure `FnOnce`.
+
+A closure that a text gives back borrows if it reaches every capture through a borrow, at least one of them a `mut` borrow. It can already leave the function, and a `mut` borrow that moved into it would keep it from being `Clone`.
+
+A call can also run the closure at once and keep nothing. Such a program runs when the closure borrows, so a closure that a text passes to a call borrows in each of these cases:
+
+- A captured value may run a destructor, because the value would end earlier.
+- It reaches a capture through a `mut` borrow, because it would no longer be `Clone` or `UnwindSafe`.
+- It captures a value that is not a borrow, and one of these holds:
+  - The value is not `Clone`, because the closure would not be either.
+  - The closure returns a borrow, or changes a parameter or a capture that can hold one. Such a borrow could not leave a closure that owns the value.
+  - The type of a capture, of a parameter or of the result is or holds a function, a trait object, or a Rust type that a `deftype` of the program names. Such a type can store a borrow unseen, as a `RefCell` or a `std::thread::Scope` does.
+
+The text does not show whether the function it calls needs a `Copy` closure. If a call runs the closure at once and needs it to be `Copy`, a capture that is not Copy ends in rustc `E0277`.
+
+If a template keeps its closure and the program uses a captured value again, the closure borrows, and rustc refuses the program with an error such as `E0373` or `E0597` (rm-013f).

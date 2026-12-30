@@ -1,4 +1,9 @@
 mod closure_marks;
+mod met_types;
+mod opaque_closures;
+mod sole_captures;
+mod taking_closures;
+mod written_body;
 
 use rustc_hash::FxHashSet;
 

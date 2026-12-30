@@ -198,7 +198,7 @@ pub use template_expression::{TemplateExpression, TemplateLiteral};
 pub use template_operation::TemplateOperation;
 pub use template_tokens::Unsupported;
 pub use template_value::TemplateValue;
-pub use text_arguments::PassedArguments;
+pub use text_arguments::{PassedArguments, TakenArgument};
 pub use text_origin::TextOrigin;
 pub use text_view::TextView;
 pub use tuple_template::TupleTemplate;

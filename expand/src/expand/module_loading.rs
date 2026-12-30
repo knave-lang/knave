@@ -359,43 +359,33 @@ impl Expander<'_> {
         symbol: &Symbol,
         span: Span,
     ) -> Result<Option<ImportedBindings>, Diagnostic> {
-        let Some(bindings) = self.bind_exported_namespaces(target, symbol, span)? else {
+        let found = Namespace::IMPORTED
+            .map(|namespace| self.modules.get(target).exported(symbol.name(), namespace));
+        let Some(bindings) = ImportedBindings::found(found) else {
             return Ok(None);
         };
         let tables = MemberTables::new(&self.tables.bindings, &self.tables.trait_methods);
         let members = ImportedMembers::new(self.modules.get(target), tables);
-        let members = members.of(symbol.name(), bindings);
-        self.bind_members(symbol, members, span)?;
+        let members = members.of(symbol.name(), bindings).into_iter();
+        let members = members.map(|(name, binding)| {
+            let member = Symbol::with_scopes(name, symbol.scopes().clone());
+            (member, Namespace::Value, binding)
+        });
+        let exported = Namespace::IMPORTED.into_iter().zip(found);
+        let exported =
+            exported.filter_map(|(namespace, binding)| Some((symbol.clone(), namespace, binding?)));
+        self.bind_every_import(exported.chain(members), span)?;
         Ok(Some(bindings))
     }
 
-    fn bind_exported_namespaces(
+    fn bind_every_import(
         &mut self,
-        target: ModuleId,
-        symbol: &Symbol,
-        span: Span,
-    ) -> Result<Option<ImportedBindings>, Diagnostic> {
-        let found = Namespace::IMPORTED
-            .map(|namespace| self.modules.get(target).exported(symbol.name(), namespace));
-        for (namespace, binding) in Namespace::IMPORTED.into_iter().zip(found) {
-            if let Some(binding) = binding {
-                self.bind_import(symbol, namespace, binding, span)?;
-            }
-        }
-        Ok(ImportedBindings::found(found))
-    }
-
-    fn bind_members(
-        &mut self,
-        symbol: &Symbol,
-        members: Vec<(Rc<str>, BindingId)>,
+        imports: impl Iterator<Item = (Symbol, Namespace, BindingId)>,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        for (name, binding) in members {
-            let member = Symbol::with_scopes(name, symbol.scopes().clone());
-            self.bind_import(&member, Namespace::Value, binding, span)?;
-        }
-        Ok(())
+        imports.fold(Ok(()), |bound, (symbol, namespace, binding)| {
+            bound.and(self.bind_import(&symbol, namespace, binding, span))
+        })
     }
 
     fn missing_export(

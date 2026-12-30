@@ -140,6 +140,14 @@ fn a_use_of_a_name_that_the_module_defines_leaves_a_note() {
 }
 
 #[test]
+fn a_use_that_repeats_one_method_of_a_trait_stops_the_users_of_the_others() {
+    let module = "(defn inc (x) x)\n(use tr big)\n";
+    let library = format!("(export big)\n{}\n", BIG.replace("huge", "dec"));
+    let failed = FailedUse::beside("eval_use_repeated_method", module, &library);
+    failed.assert_stops("(dec 5)", "error[L0203]: `inc` is defined more than once");
+}
+
+#[test]
 fn a_failed_use_leaves_a_note_for_each_other_failed_form() {
     let module = "(use trr big)\n(defn f (x)\n  (let))\n";
     let failed = FailedUse::beside("eval_use_beside_failed_form", module, "");

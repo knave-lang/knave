@@ -1,12 +1,9 @@
-use std::mem::take;
-
 use rustc_hash::FxHashMap;
 
 use super::body_facts::BodyFacts;
 use super::body_record::BodyRecord;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
-use super::holders::{HoldingRule, ReplacedLocals};
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::lent_place::LentPlace;
@@ -16,6 +13,7 @@ use super::lost_lenders::LostLenders;
 use super::lost_loans::LostLoans;
 use super::lost_slots::LostSlots;
 use super::lost_values::LostValues;
+use super::scope::RestoredLoans;
 use crate::core::BindingId;
 
 pub struct FinishedBody<'w> {
@@ -33,22 +31,14 @@ impl<'w> FinishedBody<'w> {
         }
     }
 
-    pub fn returning(
-        mut self,
-        returned: Holdings,
-        closures: Vec<Closure<'w>>,
-        replaced: ReplacedLocals,
-    ) -> Self {
+    pub fn returning(mut self, returned: Holdings, closures: Vec<Closure<'w>>) -> Self {
         self.record.returned = returned;
-        self.record.replaced = replaced;
         self.record.closures = closures;
         self
     }
 
-    pub fn facts(mut self, rule: &'static dyn HoldingRule) -> BodyFacts<'w> {
-        let replaced = take(&mut self.record.replaced);
-        let graph = rule.graph(self.graph.finished(), replaced);
-        BodyFacts::new((graph, self.record), rule)
+    pub fn facts(self) -> BodyFacts<'w> {
+        BodyFacts::new(self.graph.finished(), self.record)
     }
 
     pub fn loses_a_borrow(&self) -> bool {
@@ -78,12 +68,14 @@ impl<'w> FinishedBody<'w> {
     }
 
     pub fn restoring(mut self, lost: &LostLoans<'_>) -> Self {
-        let values = LostValues::within(&self.record.regions, self.lost_slots());
-        self.record.restored = (values.bindings())
-            .flat_map(|binding| {
-                (lost.held_by(binding).into_iter()).map(move |loan| (binding, loan))
-            })
-            .collect();
+        let values = LostValues::within(
+            self.record.regions_without_replacements(),
+            self.lost_slots(),
+        );
+        let held = values.bindings().flat_map(|binding| {
+            (lost.held_by(binding).into_iter()).map(move |loan| (binding, loan))
+        });
+        self.record.restored = RestoredLoans::new(held, lost.lenders().bindings().clone());
         if values.reach(&self.record.returned) {
             self.record.returned = self.record.returned.merged(lost.returned());
         }

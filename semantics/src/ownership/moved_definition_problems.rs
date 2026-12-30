@@ -1,23 +1,39 @@
 use super::problems::OwnershipProblems;
+use super::stored_definitions::StoredDefinitions;
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;
-use crate::types::{Pipelines, TypedExpr};
+use crate::types::{CopyRules, Pipelines, Type, TypedExpr, TypedProgram};
 
 pub struct MovedDefinitionProblems<'a> {
+    stored: &'a StoredDefinitions,
+    copy: CopyRules<'a>,
     pipelines: Pipelines<'a>,
     bindings: &'a BindingArena,
 }
 
 impl<'a> MovedDefinitionProblems<'a> {
-    pub fn new(pipelines: Pipelines<'a>, bindings: &'a BindingArena) -> Self {
+    pub fn new(program: &'a TypedProgram, stored: &'a StoredDefinitions) -> Self {
         Self {
-            pipelines,
-            bindings,
+            stored,
+            copy: CopyRules::new(&program.declarations, &program.generics),
+            pipelines: Pipelines::new(program.declarations.types().rust_types()),
+            bindings: &program.bindings,
         }
     }
 
-    pub fn moved(&self, definition: BindingId, value: &TypedExpr) -> Diagnostic {
+    pub fn moved(&self, definition: BindingId, value: &TypedExpr) -> Option<Diagnostic> {
+        self.moves_stored_value(definition, &value.ty)
+            .then(|| self.stored_value_moved(definition, value))
+    }
+
+    fn moves_stored_value(&self, definition: BindingId, value_type: &Type) -> bool {
+        self.stored.contains(definition)
+            && !self.copy.is_copy(value_type)
+            && !matches!(value_type, Type::Function(..))
+    }
+
+    fn stored_value_moved(&self, definition: BindingId, value: &TypedExpr) -> Diagnostic {
         let name = self.bindings.get(definition).name();
         let moved = Self::definition_move(name, value.span);
         if self.pipelines.is_pipeline(&value.ty) {

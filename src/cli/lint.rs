@@ -33,7 +33,7 @@ impl LintCommand {
         ProjectOutput::reroute(terminal);
         let probe_mode = self.arguments.probe_mode();
         let (loaded, scope) = self.loaded(terminal)?;
-        let linted = LintedPrograms::checked(terminal, loaded);
+        let linted = LintedPrograms::checked(terminal, loaded, &scope);
         let failure = linted.failure();
         let warnings = linted.warnings(terminal, probe_mode)?;
         let report = terminal.source_report();

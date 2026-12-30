@@ -39,7 +39,8 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
             .collect();
         let again = self.bound(read, at);
         self.walk.builder().loops().return_to_innermost(again);
-        Walked::at(again)
+        let never_reached = self.walk.builder().join(&[]);
+        Walked::at(never_reached)
     }
 
     fn bound(&mut self, given: Vec<(&'w TypedBinder, &'w TypedArgument)>, at: PointId) -> PointId {
@@ -52,10 +53,10 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let outlived = OutlivedBorrows::new(rules);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
-        let passed = values.pass(evaluated.held, &mut builder.lender(point));
+        let passed = values.pass(evaluated.operands, (&mut *builder, point));
         for ((parameter, _), passed) in given.into_iter().zip(passed) {
             let held = outlived.kept_as(&parameter.ty, passed.all());
-            builder.define(point, parameter, held);
+            builder.define(point, parameter.into(), &held);
         }
         point
     }

@@ -15,6 +15,19 @@ pub struct RegisteredTemplate {
 }
 
 impl RegisteredTemplate {
+    pub fn synthetic(text: &Rc<str>) -> Self {
+        Self::declared(
+            text,
+            SyntheticTemplate::named(text).map(SyntheticTemplate::ties),
+        )
+    }
+
+    pub fn inline(text: &Rc<str>, scheme: &Scheme, ties: TemplateTies) -> Self {
+        let mut template = Self::declared(text, Some(ties));
+        template.keep_signature(scheme);
+        template
+    }
+
     pub fn declared(text: &Rc<str>, ties: Option<TemplateTies>) -> Self {
         Self {
             text: Rc::clone(text),
@@ -24,21 +37,8 @@ impl RegisteredTemplate {
         }
     }
 
-    pub fn synthetic(text: &Rc<str>) -> Self {
-        Self::declared(
-            text,
-            SyntheticTemplate::named(text).map(SyntheticTemplate::ties),
-        )
-    }
-
-    pub fn inline(text: &Rc<str>, scheme: &Scheme, ties: Option<TemplateTies>) -> Self {
-        let mut template = Self::declared(text, ties);
-        template.keep_signature(scheme);
-        template
-    }
-
-    pub fn widen(&mut self, scheme: &Scheme, ties: Option<TemplateTies>) {
-        self.ties = TemplateTies::widened(self.ties.take(), ties);
+    pub fn widen(&mut self, scheme: &Scheme, ties: TemplateTies) {
+        self.ties = self.ties.take().map(|known| known | ties);
         self.keep_signature(scheme);
     }
 
@@ -139,13 +139,13 @@ mod tests {
         let mut template =
             RegisteredTemplate::declared(&Rc::from("{0}"), Some(TemplateTies::new(&[0], &[])));
         let scheme = RegisteredFixture::returning_its(0);
-        template.widen(&scheme, Some(TemplateTies::new(&[], &[0])));
+        template.widen(&scheme, TemplateTies::new(&[], &[0]));
         assert_eq!(template.ties(), Some(&TemplateTies::new(&[0], &[0])));
     }
 
     #[test]
     fn a_template_keeps_each_type_it_is_written_with_once() {
-        let ties = || Some(TemplateTies::new(&[], &[0]));
+        let ties = || TemplateTies::new(&[], &[0]);
         let [first, second] = [0, 1].map(RegisteredFixture::returning_its);
         let mut template = RegisteredTemplate::inline(&Rc::from("{0}"), &first, ties());
         template.widen(&first, ties());
@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn a_template_that_ties_no_argument_keeps_no_type() {
         let scheme = RegisteredFixture::returning_its(0);
-        let untied = Some(TemplateTies::default());
+        let untied = TemplateTies::default();
         let template = RegisteredTemplate::inline(&Rc::from("{0}"), &scheme, untied);
         assert!(template.signatures().is_empty());
     }

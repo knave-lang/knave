@@ -1,22 +1,23 @@
 use super::exit_status::ExitStatus;
-use super::project_program::ProjectProgram;
+use super::project_program::{ProgramRefusal, ProjectProgram};
 use super::project_roles::ProjectRoles;
 use super::walked_files::WalkedFiles;
 
 #[derive(Default)]
 pub struct LoadedPrograms {
-    results: Vec<Result<ProjectProgram, ExitStatus>>,
+    results: Vec<Result<ProjectProgram, ProgramRefusal>>,
     roles: Option<ProjectRoles>,
     walked: Option<WalkedFiles>,
 }
 
 impl LoadedPrograms {
-    pub fn add(&mut self, loaded: Result<ProjectProgram, ExitStatus>) {
+    pub fn add(&mut self, loaded: Result<ProjectProgram, ProgramRefusal>) {
         self.results.push(loaded);
     }
 
     pub fn require(&mut self, passed: Result<(), ExitStatus>) {
-        self.results.extend(passed.err().map(Err));
+        self.results
+            .extend(passed.err().map(|status| Err(status.into())));
     }
 
     pub fn keep_roles(&mut self, roles: ProjectRoles) {
@@ -37,12 +38,12 @@ impl LoadedPrograms {
 
     pub fn passing<Passed>(
         self,
-        mut check: impl FnMut(ProjectProgram) -> Result<Passed, ExitStatus>,
+        mut check: impl FnMut(Result<ProjectProgram, ProgramRefusal>) -> Result<Passed, ExitStatus>,
     ) -> (Vec<Passed>, Option<ExitStatus>) {
         let mut first_failure = None;
         let mut passed = Vec::new();
         for result in self.results {
-            match result.and_then(&mut check) {
+            match check(result) {
                 Ok(program) => passed.push(program),
                 Err(status) => {
                     first_failure.get_or_insert(status);

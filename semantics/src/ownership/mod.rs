@@ -275,6 +275,7 @@ pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use kept_values::KeptValueReports;
+pub use lambda_address::LambdaAddress;
 pub use loans::{BorrowHoldingTypes, LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
@@ -362,8 +363,7 @@ impl OwnershipChecker {
         program.ownership.lambdas.escaping = EscapingLambdas::in_program(program);
         program.ownership.lambdas.borrowing = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
-        let kinds = ClosureKinds::new(KindSources::of(program, &modules));
-        let report = kinds.run(&mut modules);
+        let report = ClosureKinds::new(KindSources::of(program, &modules)).run(&mut modules);
         program.modules = modules;
         program.ownership.lambdas.mutable_bindings = report.mutable_bindings;
         program.ownership.lasting_lenders.parameters = StoredLending::of(program);

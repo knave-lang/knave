@@ -6,7 +6,6 @@ use super::point_id::PointId;
 use super::point_lists::PointLists;
 use super::value_use::ValueUse;
 use crate::core::BindingId;
-use crate::source::Span;
 
 pub struct ControlFlowGraph {
     points: usize,
@@ -48,8 +47,8 @@ impl ControlFlowGraph {
         self.defined.push(point, binding);
     }
 
-    pub fn using(&mut self, point: PointId, binding: BindingId, span: Span) {
-        self.used.push(point, ValueUse { binding, span });
+    pub fn using(&mut self, point: PointId, used: ValueUse) {
+        self.used.push(point, used);
     }
 
     pub fn receive(&mut self, point: PointId, loans: impl IntoIterator<Item = LoanId>) {
@@ -66,7 +65,6 @@ impl ControlFlowGraph {
         let points = self.points;
         PointGraph::new(IndexedPoints {
             defined: self.defined.indexed(points),
-            ended: None,
             used: self.used.indexed(points),
             received: self.received.indexed(points),
             accesses: self.accesses.indexed(points),

@@ -52,7 +52,7 @@ A round removes at least one input, so the check ends.
 
 Once the buffer checks, the new input joins it, and the prompt prints one `L0249` for each input set aside, for each replaced input that binds a name the new input does not, and for each replaced input that documents a term a new lone `document` does not, with the new input's own warnings, as one report.
 
-A lint whose level in the project's `lints` section is `deny` rejects the input as an error does: the prompt prints the denied lints alone and keeps the buffer as it was.
+The prompt prints no lint, and a lint rejects no input, whatever its level in the project's `lints` section.
 
 `L0249` names the input's names, at most three and then `and N more`, or the input's source when it bound none.
 

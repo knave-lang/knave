@@ -1,0 +1,176 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def delay
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(deftype instant (rust "std::time::Instant"))
+
+(def now
+  (rust "std::time::Instant::now()" (fn () instant)))
+
+(def same-instant?
+  (rust "{0} == {1}"
+    (fn ((ref instant) (ref instant)) bool)))
+
+(def size
+  (rust "({0}.len() as i64)"
+    (fn ((vec int)) int)))
+
+(def stop (rust "panic!()" (fn () int)))
+
+(defstruct car
+  :make string
+  :year int)
+
+(defn text-of ((text (ref string)))
+  (as-str text))
+
+(defn total ((items (vec int)))
+  (sum items))
+
+(defn age! ((c (mut car)))
+  (set! (:year c) (+ (:year c) 1))
+  (:year c))
+
+(defn returned ()
+  (let (items (vec 1 2 3))
+    (loop (left (len items))
+      (if (> left 0)
+        (recur (- left 1))
+        (fn () (len items))))))
+
+(defn returned-from-an-inner-loop ()
+  (let (items (vec 1 2 3))
+    (loop (left (loop (inner (len items))
+                  (if (> inner 1)
+                    (recur (- inner 1))
+                    inner)))
+      (if (> left 0)
+        (recur (- left 1))
+        (fn () (len items))))))
+
+(defn called-at-once ()
+  (let (items (vec 1 2 3))
+    (loop (left (len items))
+      (if (> left 0)
+        (recur (- left 1))
+        (run-once (fn () (len items)))))))
+
+(defn moved-by-the-body ()
+  (let (items (vec 1 2 3))
+    (loop (left (len items))
+      (if (> left 0)
+        (recur (- left 1))
+        (total items)))))
+
+(defn matched-first-value! ((c (mut car)))
+  (loop (seen (match c
+                ((car :make make) (text-of make)))
+         index 0)
+    (if (< index 1)
+      (recur "a" (+ index 1))
+      (:year c))))
+
+(defn matched-before-a-closure! ((c (mut car)))
+  (loop (seen (match c
+                ((car :make make) (text-of make)))
+         index 0)
+    (if (< index 1)
+      (recur "a" (+ index 1))
+      (delay (fn () (:year c))))))
+
+(defn matched-part ()
+  (let (c (->car (str "ab") 3))
+    (loop (make (match c ((car :make make) make))
+           index 0)
+      (if (< index 1)
+        (recur make (+ index 1))
+        (+ (len make) (:year c))))))
+
+(defn matched-beside-a-closure ()
+  (let (names (pair (str "ab") (str "cde")))
+    (loop (seen (match names ((pair name _) name))
+           index 0)
+      (if (< index 1)
+        (recur seen (+ index 1))
+        (fn () (len (second names)))))))
+
+(defn refilled-first ()
+  (let (items (vec 1 2 3))
+    (loop (measured (do (set! items (vec 4)) (size items))
+           index 0)
+      (if (< index 1)
+        (recur measured (+ index 1))
+        (+ measured (total items))))))
+
+(defn measured-by-a-template ()
+  (let (items (vec 1 2 3))
+    (loop (measured (size items)
+           index 0)
+      (if (< index 1)
+        (recur measured (+ index 1))
+        (+ measured (len items))))))
+
+(defn copied-by-rust ()
+  (let (start (now))
+    (loop (seen start
+           index 0)
+      (if (< index 1)
+        (recur seen (+ index 1))
+        (same-instant? seen start)))))
+
+(defn renamed-change ()
+  (let (owned (->car (str "ab") 3)
+        c (mut owned))
+    (loop (same c
+           index 0)
+      (if (< index 1)
+        (recur same (+ index 1))
+        (age! c)))))
+
+(defn read-after-a-stop (stops)
+  (let (items (vec 1 2 3))
+    (loop (sums (map (range 0 3)
+                  (fn (x) (+ x (len items)))))
+      (if stops
+        (do (stop) (println (len items)) sums)
+        sums))))
+
+(defn read-beside-a-stop (stops)
+  (let (items (vec 1 2 3))
+    (loop (sums (if stops
+                  (some (map (range 0 (stop))
+                          (fn (x) (+ x (len items)))))
+                  none)
+           index 0)
+      (if (< index 1)
+        (recur sums (+ index 1))
+        (do (println (len items)) sums)))))
+
+(defn main ()
+  (println ((returned)))
+  (println ((returned-from-an-inner-loop)))
+  (println (force (called-at-once)))
+  (println (moved-by-the-body))
+  (let (c (->car (str "ab") 3))
+    (println (matched-first-value! c))
+    (println (force (matched-before-a-closure! c))))
+  (println (matched-part))
+  (println ((matched-beside-a-closure)))
+  (println (refilled-first))
+  (println (measured-by-a-template))
+  (println (copied-by-rust))
+  (println (renamed-change))
+  (println (sum (read-after-a-stop false)))
+  (println (match (read-beside-a-stop false)
+             ((some sums) (sum sums))
+             (none 0))))

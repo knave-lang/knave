@@ -1,0 +1,28 @@
+(defn replace! (place next)
+  (set! place next)
+  (ref place))
+
+(defn replace-part! (place next)
+  (set! place next)
+  (match place ((pair left _) (ref left))))
+
+(defn replace-held! (place next)
+  (set! place next)
+  (let (held (vec (ref place)))
+    (push! held (ref place))
+    held))
+
+(defn replace-behind! (place next)
+  (let (seen (ref place)) (prn seen))
+  (set! place next)
+  (let (seen (ref place)) seen))
+
+(defn main ()
+  (let (option (some "a"))
+    (prn (replace! option (some "b"))))
+  (let (texts (pair "a" "b"))
+    (prn (replace-part! texts (pair "c" "d"))))
+  (let (option (some "a"))
+    (prn (replace-held! option (some "b"))))
+  (let (option (some "a"))
+    (prn (replace-behind! option (some "b")))))

@@ -2,10 +2,10 @@ use std::collections::VecDeque;
 
 use rustc_hash::FxHashSet;
 
-use super::holders::{EndedValues, ReplacedLocals};
 use super::indexed_points::IndexedPoints;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
+use super::value_use::ValueUse;
 use crate::core::BindingId;
 use crate::source::Span;
 
@@ -16,16 +16,6 @@ pub struct PointGraph {
 impl PointGraph {
     pub fn new(facts: IndexedPoints) -> Self {
         Self { facts }
-    }
-
-    pub fn replacing(self, replaced: ReplacedLocals) -> Self {
-        let used = (self.facts.used).retaining(|used| !replaced.include(used));
-        let ended = EndedValues::new(replaced, &self.facts.defined, &self.facts.successors);
-        Self::new(IndexedPoints {
-            used,
-            ended: Some(ended),
-            ..self.facts
-        })
     }
 
     pub fn points(&self) -> impl DoubleEndedIterator<Item = (PointId, PointFacts<'_>)> + '_ {
@@ -52,12 +42,15 @@ impl PointGraph {
     }
 
     pub fn defines(&self, point: PointId, binding: BindingId) -> bool {
-        let ended = self.facts.ended.as_ref();
-        self.facts(point).binds(binding) || ended.is_some_and(|ended| ended.include(binding, point))
+        self.facts.defined.at(point).contains(&binding)
     }
 
-    pub fn used_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
-        self.facts.used.at(point).iter().map(|used| used.binding)
+    pub fn defined_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
+        self.facts.defined.at(point).iter().copied()
+    }
+
+    pub fn uses(&self, point: PointId) -> &[ValueUse] {
+        self.facts.used.at(point)
     }
 
     pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {

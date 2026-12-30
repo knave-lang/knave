@@ -1,0 +1,7 @@
+(defn main ()
+  (local a (vec 1))
+  (local x (vec (ref a)))
+  (println (len x))
+  (set! x
+        (first (pair (vec (ref a)) (do (push! a 2) 1))))
+  (println (len x)))

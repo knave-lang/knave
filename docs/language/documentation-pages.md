@@ -48,7 +48,7 @@ The fragment percent-encodes each character other than a letter, a digit, `-`, `
 
 A name that resolves to no term that a listed module exports, a name with a space, a bracket followed by `(` or `[`, and brackets inside backticks or a fence stay as written.
 
-`knave doc --write` warns with `L0802` of each name that resolves to no term that a listed module exports, labeled at the name in its docstring.
+`knave doc --write` prints no warning of such a name, because [only `knave lint` reports lints](lints.md#rules-and-levels). A program that expands `documentation-page` itself gets the lint `L0802` from `knave lint` at each name that resolves to no term that a listed module exports, labeled at the name in its docstring.
 
 The help suggests only a spelling that links, from the first of these rules that finds one:
 

@@ -8,7 +8,6 @@ use super::borrow_holding_types::BorrowHoldingTypes;
 use super::divided_values::DividedValues;
 use super::finished_body::FinishedBody;
 use super::generic_results::{CheckedBody, FollowedBorrows, GenericResultTies};
-use super::holders::{OnPaths, WhileLive};
 use super::kept_reads::KeptReads;
 use super::loan_rules::LoanRules;
 use super::whole_values::WholeValues;
@@ -54,7 +53,7 @@ impl<'p> BodyLoans<'p> {
 
     fn restored<'w>(&'w self, body: FinishedBody<'w>, lambda: &'w TypedLambda) -> BodyFacts<'w> {
         let Some(lenders) = body.lost_lenders() else {
-            return body.facts(&WhileLive);
+            return body.facts();
         };
         BodyWalks::new(body, self.whole(lambda), lenders).restored()
     }
@@ -68,7 +67,7 @@ impl<'p> BodyLoans<'p> {
                 KeptReads::new(program, FollowedBorrows::new(program)),
             )
         });
-        BodyWalk::new(rules).finished(lambda).facts(&OnPaths)
+        (BodyWalk::new(rules).finished(lambda)).facts()
     }
 
     fn whole<'w>(&'w self, lambda: &'w TypedLambda) -> FinishedBody<'w> {

@@ -6,9 +6,8 @@ input_file: tests/fixtures/check/replaced_half_of_a_pair_keeps_the_source_of_the
 error[L0518]: `two` changes while `kept` still borrows it
  --> check/replaced_half_of_a_pair_keeps_the_source_of_the_other_half.knv:8:9
   |
-5 |     (some (second (pair (as-str two) (as-str one)))))
-  |                                 --- `kept` borrows `two` here
-...
+7 |   (set! kept (some (as-str two)))
+  |                            --- `kept` borrows `two` here
 8 |   (set! two (str "c"))
   |         ^^^ `two` changes here
 9 |   (println (unwrap-or kept "n") two))

@@ -1,0 +1,115 @@
+(defstruct sack
+  :items (vec int))
+
+(deftrait filled
+  (fill! (fn ((mut self) int) int)))
+
+(impl filled sack
+  (fill! (self added)
+    (push! (:items self) added)
+    (len (:items self))))
+
+(def last-or
+  (rust "{0}.pop().unwrap_or({1})"
+    (fn ((mut (vec int)) int) int)))
+
+(defn bump! ((numbers (mut (vec int))) (added int))
+  (push! numbers added)
+  (len numbers))
+
+(defn bump-twice! ((numbers (mut (vec int)))
+                   (first int)
+                   (second int))
+  (push! numbers first)
+  (push! numbers second)
+  (len numbers))
+
+(defn held-by-a-vector ()
+  (local a (vec 1))
+  (local r (vec (ref a)))
+  (println (bump! (mut a) (len r))))
+
+(defn held-by-a-reference ()
+  (local a (vec 1))
+  (local r (ref a))
+  (println (bump! (mut a) (len r))))
+
+(defn held-by-a-mut-reference ()
+  (local a (vec 1))
+  (local r (mut a))
+  (println (bump! (mut a) (len r))))
+
+(defn held-by-a-closure ()
+  (local a (vec 1))
+  (local r (fn () (len a)))
+  (println (bump! (mut a) (r))))
+
+(defn read-on-one-arm ((x int))
+  (local a (vec 1))
+  (local r (vec (ref a)))
+  (println (bump! (mut a) (if (> x 0) (len r) 2))))
+
+(defn read-after-the-last-bound-argument ()
+  (local a (vec 1))
+  (local r (vec (ref a)))
+  (println (bump-twice! (mut a) (len a) (len r))))
+
+(defn in-a-local ()
+  (local a (vec 1))
+  (local r (vec (ref a)))
+  (local size (bump! (mut a) (len r)))
+  (println size))
+
+(defn in-a-whole-set ()
+  (local a (vec 1))
+  (local r (vec (ref a)))
+  (local size 0)
+  (set! size (bump! (mut a) (len r)))
+  (println size))
+
+(defn in-an-arm ((x int))
+  (local a (vec 1))
+  (local r (vec (ref a)))
+  (println (if (> x 0) (bump! (mut a) (len r)) 0)))
+
+(defn in-a-loop ()
+  (local a (vec 1))
+  (loop (i 0)
+    (when (< i 3)
+      (local r (vec (ref a)))
+      (println (bump! (mut a) (len r)))
+      (recur (+ i 1)))))
+
+(defn to-a-closure ()
+  (local a (vec 1))
+  (local r (vec (ref a)))
+  (local add!
+    (fn ((numbers (mut (vec int))) (added int))
+      (push! numbers added)
+      (len numbers)))
+  (println (add! (mut a) (len r))))
+
+(defn to-a-template ()
+  (local a (vec 1))
+  (local r (mut a))
+  (println (last-or (mut a) (len r))))
+
+(defn to-a-trait-method ()
+  (local s (->sack :items (vec 1)))
+  (local r (mut s))
+  (println (fill! (mut s) (len (:items r)))))
+
+(defn main ()
+  (held-by-a-vector)
+  (held-by-a-reference)
+  (held-by-a-mut-reference)
+  (held-by-a-closure)
+  (read-on-one-arm 1)
+  (read-after-the-last-bound-argument)
+  (in-a-local)
+  (in-a-whole-set)
+  (in-an-arm 1)
+  (in-a-loop)
+  (to-a-closure)
+  (to-a-template)
+  (to-a-trait-method))

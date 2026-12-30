@@ -1,0 +1,23 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put! (place value) (set! place value))
+
+(defn put-back! (tin other)
+  (put! (:item tin)
+        (match (pair (match (->tin (:item tin))
+                       ((tin item) item))
+                     other)
+          ((pair left _) left))))
+
+(defn put-back-and-print! (tin other)
+  (put-back! tin other)
+  (prn tin))
+
+(defn main ()
+  (let (tin (->tin (some "a")))
+    (put-back-and-print! tin (some "b"))
+    (prn tin))
+  (let (tin (->tin (some "a")))
+    (put-back! tin (some "b"))
+    (prn tin)))

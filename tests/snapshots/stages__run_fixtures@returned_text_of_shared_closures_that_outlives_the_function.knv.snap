@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_text_of_shared_closures_that_outlives_the_function.knv
+---
+s
+t
+s
+t
+s
+t
+2
+s

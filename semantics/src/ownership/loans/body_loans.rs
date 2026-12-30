@@ -47,7 +47,7 @@ impl<'p> BodyLoans<'p> {
 
     pub fn checked<'w>(&'w self, lambda: &'w TypedLambda) -> CheckedBody<'w> {
         let body = BodyWalk::new(&self.divided).finished(lambda);
-        let generic = (body.loses_a_borrow()).then(|| self.with_generic_results(lambda));
+        let generic = body.generic_results(|| self.with_generic_results(lambda));
         CheckedBody::new(self.restored(body, lambda), generic)
     }
 
@@ -58,7 +58,7 @@ impl<'p> BodyLoans<'p> {
         BodyWalks::new(body, self.whole(lambda), lenders).restored()
     }
 
-    fn with_generic_results<'w>(&'w self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
+    fn with_generic_results<'w>(&'w self, lambda: &'w TypedLambda) -> FinishedBody<'w> {
         let rules = self.generic.get_or_init(|| {
             let program = self.ties.program();
             LoanRules::new(
@@ -67,7 +67,7 @@ impl<'p> BodyLoans<'p> {
                 KeptReads::new(program, FollowedBorrows::new(program)),
             )
         });
-        (BodyWalk::new(rules).finished(lambda)).facts()
+        BodyWalk::new(rules).finished(lambda)
     }
 
     fn whole<'w>(&'w self, lambda: &'w TypedLambda) -> FinishedBody<'w> {

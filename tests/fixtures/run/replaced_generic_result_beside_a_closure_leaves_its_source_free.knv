@@ -1,0 +1,12 @@
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first-of 1 2))
+  (local one (str "a"))
+  (local two (str "b"))
+  (local kept (first-of (as-str one) 1))
+  (local reader (fn () (as-str one)))
+  (println kept (reader))
+  (set! kept (first-of (as-str two) 1))
+  (set! one (str "c"))
+  (println kept one))

@@ -41,8 +41,17 @@ impl<'w> FinishedBody<'w> {
         BodyFacts::new(self.graph.finished(), self.record)
     }
 
-    pub fn loses_a_borrow(&self) -> bool {
+    pub fn generic_results(&self, walked: impl FnOnce() -> Self) -> Option<BodyFacts<'w>> {
+        (self.loses_a_borrow()).then(|| walked().with_every_holder_in_sight().facts())
+    }
+
+    fn loses_a_borrow(&self) -> bool {
         !self.losses.unfollowed.is_empty()
+    }
+
+    fn with_every_holder_in_sight(mut self) -> Self {
+        self.record.unseen_holders.clear();
+        self
     }
 
     pub fn lost_lenders(&self) -> Option<LostLenders> {

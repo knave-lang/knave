@@ -96,37 +96,7 @@ When the function's own result type can hold a closure, the call's result keeps 
 
 The result keeps these loans whether the function returns the argument or not, as rustc ties an `impl` result to every `impl` parameter, every type parameter and, beside an `impl` parameter, every lifetime: the result of `(defn first-of (f g) f)` keeps the loans of `g` too.
 
-This rule does not apply to a function that another call makes generic over its result.
-
-The result of a call to such a function keeps the loans of an argument when the result's type names every type parameter through which the argument holds a loan, so with a call `(first-of 1 2)` in the program, the result of `(first-of f g)` keeps the loans of `f` and no loan of `g`.
-
-The argument may be a closure, an iterator, a reference or a value that holds one, such as an `option`, and the function may take the value out of a `mut` parameter, as `(pop! values)` does.
-
-The result keeps no such loan in three cases, and rustc checks the argument:
-
-- The parameter's own type is an iterator or a function type, as `f` is in `(defn made (f) (f))`.
-- The result has another part that a later use could read as a borrow, such as a `pair` of two closures, a `pair` of a text and a `string`, or a struct of two fields. A `copy` value that borrows nothing, such as a number, is no such part.
-- The argument is or holds a written `ref` of an indexed item, as in `(same (ref (at items 0)))`, or of a field copied out of a call's borrowed result, as in `(same (ref (:size (at notes 0))))`. For these, Rust borrows less than the types say. A `ref` of a local, or of a field of a local, keeps its loan.
-
-Such a result also keeps no loan that a closure takes on a captured local whose own type holds a shared borrow, such as a text, an `option` of a text or a struct with a `ref` field. Rust may capture only what the local refers to, so rustc checks the local:
-
-- With `(local show (first-of (fn () (len label)) 1))`, a `set!` of the text `label` runs while `show` is still used.
-- With `(fn () (str label "!"))` as the closure, rustc refuses that `set!` with E0506.
-
-When a closure returns another closure, alone or in an `option`, a `pair` or an iterator, and passes through such a function before or after its call, what the call gives back keeps no such loan on a captured local of a `copy` type. The returned closure usually holds a copy of the local:
-
-- With `(local g ((same (fn () (fn () n)))))`, a `set!` of the number `n` runs while `g` is still used. A closure that is not called yet, as in `(local make (same (fn () (fn () n))))`, keeps its loan of `n`.
-- A returned closure that changes `n`, or that also captures a local of a type that is not `copy`, borrows `n` instead, and rustc checks a later `set!` of `n`.
-
-A `pair` of a borrow and a number, or an enum case with such payloads, keeps the loan in the part that borrows. With `(local kept (both-of (as-str base) 7))`, the arm `((pair _ n) (do (set! base (str "b")) (println n)))` can change `base`, and an arm that still uses the text after the change is `L0518`.
-
-A `set!` of a whole local ends the loans that the local holds only through such a result, so after `(set! kept "z")` the text that `(local kept (first-of (as-str one) 1))` lent can change. A path that skips the `set!` keeps them. A `set!` ends no other loan.
-
-rustc checks a borrow that the new value brings in through such a result. It also checks an old borrow that another name still holds at the `set!`, as `k` does after `(local k kept)`: rustc may count it for `kept` too.
-
-A name of a `loop` keeps such a loan through each `recur` that passes it on, unchanged, through a call or in one branch. A `recur` that gives it another value ends the loan. A name that nothing reads, except a `recur` that passes it on unchanged, holds no such loan.
-
-A name that the body of a `loop` binds gives up these loans at the end of each turn, so a source that a `match` arm lent in one turn can change in the next.
+This rule does not apply to a function that another call makes generic over its result. [generic-result-loans.md](generic-result-loans.md) says which loans such a result keeps.
 
 A call whose result cannot hold a closure ends them, so `(collect (filter ...))` or `(max (filter ...))` leaves the captures free to change.
 

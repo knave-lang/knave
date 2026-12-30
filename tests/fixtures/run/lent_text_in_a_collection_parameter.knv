@@ -1,0 +1,12 @@
+(defstruct film
+  :name str)
+
+(defn put! (film names)
+  (push! names (:name film)))
+
+(defn main ()
+  (let (film (->film (str "Alien"))
+        first-name (str "Brazil"))
+    (local names (vec (ref first-name)))
+    (put! film names)
+    (println (len names) (at names 1))))

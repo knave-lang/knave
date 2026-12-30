@@ -1,0 +1,12 @@
+(defstruct user
+  :name (own str))
+
+(defstruct tag
+  :label str)
+
+(defn main ()
+  (let (ana (->user :name (str "ana"))
+        first-tag (->tag :label "x")
+        second-tag (->tag :label (str "y" 1)))
+    (println (:name (->user :name (:name ana))))
+    (println (:label first-tag) (:label second-tag))))

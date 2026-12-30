@@ -1,0 +1,20 @@
+(type size (fn ((option (ref str))) int))
+(defn size (name) (match name ((some text) (len text)) (none 0)))
+
+(defn shout (name) (match name ((some text) (upper-case text)) (none (str "none"))))
+
+(defn first-or-none (names) (if (empty? names) (some "none") (first names)))
+
+(type each-name (fn ((ref (vec (own str)))) (iterator (ref str))))
+(defn each-name (names) (iter names))
+
+(defn main ()
+  (let (owned (vec (str "ana") (str "bo")) views (vec "calm") held (first owned))
+    (println (size (first owned)) (size (first views)) (size held) (size none))
+    (println (shout (first owned)) (shout (some "q")))
+    (println (unwrap (first-or-none owned)))
+    (println (len (vec (some "a") (first owned))) (len (vec (first owned) (some "a"))))
+    (local kept (vec (some "a")))
+    (push! kept (first owned))
+    (println (len kept))
+    (for-each (each-name owned) (fn (name) (println name)))))

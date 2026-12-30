@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/text_templates_as_function_values.knv
+---
+ana1
+CALM,LOUD
+ANA
+ANA
+ANA
+ANA
+2
+2

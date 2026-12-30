@@ -1,0 +1,14 @@
+(def roomy?
+  (rust "({0}.capacity() > 100)"
+    (fn ((ref (own str))) bool)))
+
+(defn has-room? (text) (roomy? text))
+
+(defn has-room-too? (text) (has-room? text))
+
+(defn main ()
+  (let (padded " a ")
+    (println (roomy? "a")
+             (roomy? (trim padded)))
+    (println (has-room? "b") (has-room-too? "c"))
+    (println (roomy? (str "d")))))

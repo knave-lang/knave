@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_reads_a_text_field.knv
+---
+"ana"
+ana
+"ana"
+3

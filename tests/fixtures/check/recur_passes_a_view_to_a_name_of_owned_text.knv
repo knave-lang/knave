@@ -1,0 +1,6 @@
+(defn main ()
+  (loop (count 0
+         label (str "none"))
+    (if (< count 3)
+      (recur (+ count 1) "some")
+      (println label))))

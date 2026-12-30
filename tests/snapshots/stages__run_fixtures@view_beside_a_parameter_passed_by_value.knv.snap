@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/view_beside_a_parameter_passed_by_value.knv
+---
+false

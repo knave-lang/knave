@@ -1,0 +1,14 @@
+(defstruct user
+  :name str)
+
+(defn show-it ((value (ref _)))
+  (prn value))
+
+(defn main ()
+  (let (user (->user "ana")
+        read (fn (value) (println value)))
+    ((fn (value) (println (pr-str value)))
+     (:name user))
+    (read (:name user))
+    (show-it (:name user))
+    (show-it 3)))

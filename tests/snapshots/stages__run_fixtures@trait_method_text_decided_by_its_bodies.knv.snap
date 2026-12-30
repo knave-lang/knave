@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_text_decided_by_its_bodies.knv
+---
+rex barks at bo
+purr cy
+rex barks at anarex barks at tom
+truez

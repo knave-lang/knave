@@ -1,0 +1,8 @@
+(defn add! (names) (push! names "none"))
+
+(defn main ()
+  (local views (vec "bo"))
+  (local owned (vec (str "ana")))
+  (add! owned)
+  (add! views)
+  (println (len owned) (len views)))

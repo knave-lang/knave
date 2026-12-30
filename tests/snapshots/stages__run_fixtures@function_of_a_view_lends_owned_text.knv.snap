@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_of_a_view_lends_owned_text.knv
+---
+A1
+A2

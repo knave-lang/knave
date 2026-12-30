@@ -1,0 +1,6 @@
+(defstruct theater
+  :seats (hash-map (pair str int) int))
+
+(defn main ()
+  (let (theater (->theater :seats (hash-map (pair "b" 2) 20)))
+    (println (unwrap (get (:seats theater) (pair "b" 2))))))

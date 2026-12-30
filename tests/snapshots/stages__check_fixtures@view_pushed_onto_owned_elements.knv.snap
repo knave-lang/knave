@@ -1,0 +1,46 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/view_pushed_onto_owned_elements.knv
+---
+warning[L0804]: `add` changes an argument, so its name should end with `!`
+ --> check/view_pushed_onto_owned_elements.knv:1:7
+  |
+1 | (defn add (names) (push! names "none"))
+  |       ^^^ this function changes an argument
+  |
+  = help: rename it `add!`
+  = note: run `knave doc L0804` for an explanation
+
+error[L0503]: this value is literal text, but the text inside `names` needs owned text
+ --> check/view_pushed_onto_owned_elements.knv:1:32
+  |
+1 | (defn add (names) (push! names "none"))
+  |                                ^^^^^^ this needs owned text
+...
+9 |   (add names)
+  |        ----- the text inside `names` needs owned text because of this value
+  |
+  = help: make owned text with `(str "none")`
+  = note: run `knave doc L0503` for an explanation
+
+warning[L0804]: `add-trimmed` changes an argument, so its name should end with `!`
+ --> check/view_pushed_onto_owned_elements.knv:3:7
+  |
+3 | (defn add-trimmed (names text)
+  |       ^^^^^^^^^^^ this function changes an argument
+  |
+  = help: rename it `add-trimmed!`
+  = note: run `knave doc L0804` for an explanation
+
+error[L0503]: this value is a view of text, but the text inside `names` needs owned text
+  --> check/view_pushed_onto_owned_elements.knv:4:16
+   |
+ 4 |   (push! names (trim text)))
+   |                ^^^^^^^^^^^ this needs owned text
+...
+10 |   (add-trimmed others " c ")
+   |                ------ the text inside `names` needs owned text because of this value
+   |
+   = help: make owned text with `(str (trim text))`
+   = note: run `knave doc L0503` for an explanation

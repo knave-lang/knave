@@ -1,0 +1,9 @@
+(defn kind-of ((items (ref (vec int))))
+  (println (len items))
+  "kind")
+
+(defn of-a-template-of-constants ()
+  (kind-of (ref (vec 1))))
+
+(defn main ()
+  (println (of-a-template-of-constants)))

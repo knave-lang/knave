@@ -1,0 +1,46 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/view_given_where_a_template_takes_owned_text.knv
+---
+error[L0503]: this value is literal text, but this use needs owned text
+  --> check/view_given_where_a_template_takes_owned_text.knv:11:22
+   |
+11 |     (println (roomy? "a")
+   |                      ^^^ this needs owned text
+   |
+   = help: make owned text with `(str "a")`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is a view of text, but this use needs owned text
+  --> check/view_given_where_a_template_takes_owned_text.knv:12:22
+   |
+12 |              (roomy? (trim padded)))
+   |                      ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (trim padded))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is literal text, but `has-room?` needs owned text in `text`
+  --> check/view_given_where_a_template_takes_owned_text.knv:13:25
+   |
+ 5 | (defn has-room? (text) (roomy? text))
+   |                                ---- `has-room?` needs owned text in `text` because of this use
+...
+13 |     (println (has-room? "b") (has-room-too? "c"))
+   |                         ^^^ this needs owned text
+   |
+   = help: make owned text with `(str "b")`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is literal text, but `has-room-too?` needs owned text in `text`
+  --> check/view_given_where_a_template_takes_owned_text.knv:13:45
+   |
+ 7 | (defn has-room-too? (text) (has-room? text))
+   |                                       ---- `has-room-too?` needs owned text in `text` because of this use
+...
+13 |     (println (has-room? "b") (has-room-too? "c"))
+   |                                             ^^^ this needs owned text
+   |
+   = help: make owned text with `(str "c")`
+   = note: run `knave doc L0503` for an explanation

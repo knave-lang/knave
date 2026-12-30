@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/change_of_elements_that_every_caller_owns.knv
+---
+2

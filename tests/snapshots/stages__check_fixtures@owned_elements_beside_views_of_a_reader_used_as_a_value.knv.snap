@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/owned_elements_beside_views_of_a_reader_used_as_a_value.knv
+---
+error[L0526]: this value holds owned text, but `names` holds views of text
+ --> check/owned_elements_beside_views_of_a_reader_used_as_a_value.knv:8:21
+  |
+5 |   (read (vec "cy")))
+  |         ---------- `names` holds views because of this
+...
+8 |   (println (loudest (vec (str "ana")))
+  |                     ^^^^^^^^^^^^^^^^^ this holds owned text
+  |
+  = help: build it from views of the text, as `(collect (map (iter (vec (str "ana"))) (fn (n) n)))` does for a vector
+  = note: run `knave doc L0526` for an explanation

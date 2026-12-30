@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/lent_text_inside_a_built_value_passed_as_views.knv
+---
+error[L0525]: this value holds references to owned text, but `names` holds views of text
+  --> check/lent_text_inside_a_built_value_passed_as_views.knv:26:27
+   |
+26 |     (println (count-names (ref names)))
+   |                           ^^^^^^^^^^^ this holds references to owned text
+   |
+   = help: build it from views of the text, as `(collect (map (iter (ref names)) (fn (n) n)))` does for a vector
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: this value holds references to owned text, but `entry` holds views of text
+  --> check/lent_text_inside_a_built_value_passed_as_views.knv:27:17
+   |
+27 |     (show-entry (ref entry))
+   |                 ^^^^^^^^^^^ this holds references to owned text
+   |
+   = help: build it from views of the text
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: this value holds references to owned text, but `labels` holds views of text
+  --> check/lent_text_inside_a_built_value_passed_as_views.knv:28:26
+   |
+28 |     (println (count-keys (ref labels)))))
+   |                          ^^^^^^^^^^^^ this holds references to owned text
+   |
+   = help: build it from views of the text
+   = note: run `knave doc L0525` for an explanation

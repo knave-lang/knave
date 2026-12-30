@@ -1,0 +1,8 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defn main ()
+  (let (name (str "Leaf")
+        car (->car (ref name) 2019))
+    (println (:make car))))

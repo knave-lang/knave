@@ -1,0 +1,7 @@
+(defn keep! (names)
+  (push! names (str "x")))
+
+(defn main ()
+  (local names (vec (str "ada")))
+  (keep! names)
+  (println (len names)))

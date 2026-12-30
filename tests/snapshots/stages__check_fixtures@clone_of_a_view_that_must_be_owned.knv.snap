@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/clone_of_a_view_that_must_be_owned.knv
+---
+error[L0503]: `name` is a reference to text, but this call needs owned text
+ --> check/clone_of_a_view_that_must_be_owned.knv:5:24
+  |
+5 |   (->user :name (clone name)))
+  |                 -------^^^^-
+  |                 |      |
+  |                 |      this needs owned text
+  |                 this call takes owned text
+  |
+  = help: make owned text with `(str name)`
+  = note: run `knave doc L0503` for an explanation

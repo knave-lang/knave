@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/views_collected_into_an_owned_field.knv
+---
+error[L0503]: the text inside this value is a view of text, but the text inside `names` needs owned text
+ --> check/views_collected_into_an_owned_field.knv:6:38
+  |
+6 |         crew (->team :names (collect (split (as-str line) " "))))
+  |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^ this needs owned text
+  |
+  = help: make each text owned, as `(map (split (as-str line) " ") str)` does
+  = note: run `knave doc L0503` for an explanation

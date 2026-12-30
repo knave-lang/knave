@@ -1,0 +1,34 @@
+(defstruct user
+  :name str
+  :age i64)
+
+(defn made (name) (->user (str name) 3))
+
+(defn first-name (users)
+  (match (first users)
+    ((some u) (:name u))
+    (none "nobody")))
+
+(defn main ()
+  (let (u (made "ada")
+        v (made "bo")
+        names (vec (str "x") (str "y")))
+    (println (unwrap-or (first names) "none"))
+    (println (len (vec (:name u) (:name v))))
+    (local pushed (vec (:name u)))
+    (push! pushed "z")
+    (println (len pushed) (at pushed 1))
+    (println (first (pair (:name u) 1)))
+    (println (unwrap (some (:name v))))
+    (local by-name (hash-map (:name u) 1 "lit" 2))
+    (println (unwrap (get by-name "lit")))
+    (local to-name
+      (into-hash-map (vec (pair 1 (:name u)) (pair 2 "w"))))
+    (println (unwrap (get to-name 2)))
+    (local kept
+      (the (vec str)
+           (collect (map (iter names) (fn (n) n)))))
+    (println (len kept))
+    (println (unwrap-or (max (iter names)) "none"))
+    (println (if (> (:age u) 1) (:name u) "y"))
+    (println (first-name (vec u v)))))

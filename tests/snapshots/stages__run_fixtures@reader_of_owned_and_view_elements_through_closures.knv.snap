@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/reader_of_owned_and_view_elements_through_closures.knv
+---
+A
+B
+1a
+2b
+ano
+truefalse
+13

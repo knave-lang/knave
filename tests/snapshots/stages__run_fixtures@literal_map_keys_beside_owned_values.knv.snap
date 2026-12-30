@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_map_keys_beside_owned_values.knv
+---
+ay
+Kangoo
+a
+b
+ay
+bee
+5
+6
+a
+b
+2
+Micra!
+2

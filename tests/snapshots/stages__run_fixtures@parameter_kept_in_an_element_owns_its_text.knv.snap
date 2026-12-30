@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parameter_kept_in_an_element_owns_its_text.knv
+---
+a
+a
+c
+d
+e
+2
+1

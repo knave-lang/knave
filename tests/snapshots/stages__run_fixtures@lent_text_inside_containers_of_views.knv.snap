@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/lent_text_inside_containers_of_views.knv
+---
+x
+2
+2z
+ada
+bo
+2
+w
+2
+y
+ada
+ada

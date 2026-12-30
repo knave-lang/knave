@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/text_parts_read_from_pairs.knv
+---
+111
+falseac

@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/view_beside_an_owned_branch.knv
+---
+error[L0503]: `(:name person)` is a reference to `person`'s text, but the result of `shown` needs owned text
+ --> check/view_beside_an_owned_branch.knv:5:14
+  |
+5 |   (if named? (:name person) (str "none" 1)))
+  |              ^^^^^^^^^^^^^^ -------------- the result of `shown` needs owned text because of this value
+  |              |
+  |              this needs owned text
+  |
+  = help: make owned text with `(str (:name person))`
+  = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `picked` needs owned text
+  --> check/view_beside_an_owned_branch.knv:10:18
+   |
+10 |                  (:name ana)
+   |                  ^^^^^^^^^^^ this needs owned text
+11 |                  (str "none" 2)))
+   |                  -------------- `picked` needs owned text because of this value
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation

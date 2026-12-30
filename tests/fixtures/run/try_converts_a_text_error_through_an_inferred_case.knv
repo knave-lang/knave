@@ -1,0 +1,33 @@
+(defenum label-error (text str))
+
+(defenum count-error (message str))
+
+(defn labeled (count)
+  (if (> count 0) (ok count) (err "none")))
+
+(defn counted (count)
+  (if (> count 0)
+    (ok count)
+    (err (str "only " count))))
+
+(type labels
+  (fn (int) (result int label-error)))
+
+(defn labels (count)
+  (local value (try (labeled count)))
+  (ok value))
+
+(type counts
+  (fn (int) (result int count-error)))
+
+(defn counts (count)
+  (local value (try (counted count)))
+  (ok value))
+
+(defn main ()
+  (match (labels 0)
+    ((err (label-error/text text)) (println text))
+    ((ok count) (println count)))
+  (match (counts -1)
+    ((err (count-error/message text)) (println text))
+    ((ok count) (println count))))

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/texts_collected_into_an_owned_field.knv
+---
+bo

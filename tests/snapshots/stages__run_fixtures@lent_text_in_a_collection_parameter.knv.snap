@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/lent_text_in_a_collection_parameter.knv
+---
+2Alien

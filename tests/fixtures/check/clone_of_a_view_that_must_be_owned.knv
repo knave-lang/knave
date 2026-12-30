@@ -1,0 +1,9 @@
+(defstruct user
+  :name (own str))
+
+(defn made (name)
+  (->user :name (clone name)))
+
+(defn main ()
+  (println (:name (made "ana")))
+  (println (:name (made (trim " bo ")))))

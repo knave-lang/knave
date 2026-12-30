@@ -1,0 +1,35 @@
+(defn f (names other)
+  (println other)
+  (upper-case (at names 0)))
+
+(defn g (names more)
+  (println (upper-case (at names 0))
+           (upper-case (at more 0))))
+
+(defn h (names)
+  (map (iter names) upper-case))
+
+(defn total (groups)
+  (len (at (at groups 0) 0)))
+
+(defn walk (names n)
+  (if (= n 0)
+    (upper-case (at names 0))
+    (walk names (- n 1))))
+
+(defstruct user
+  :name (own str))
+
+(defn main ()
+  (local u (->user :name (str "ada")))
+  (println (f (vec (str "a")) 1)
+           (f (vec "b") true)
+           (f (vec (ref (:name u))) 1))
+  (println (walk (vec (str "a")) 1)
+           (walk (vec "b") 2))
+  (for-each (h (vec (str "a")))
+    (fn (n) (println n)))
+  (for-each (h (vec "k"))
+    (fn (n) (println n)))
+  (g (vec (str "a")) (vec "c"))
+  (g (vec "b") (vec (str "d"))))

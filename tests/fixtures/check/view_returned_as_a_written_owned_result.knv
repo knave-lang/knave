@@ -1,0 +1,13 @@
+(type name-of
+  (fn ((ref str)) (own str)))
+
+(defn name-of (text) text)
+
+(type names-of
+  (fn (int) (vec (own str))))
+
+(defn names-of (count) (vec "ada"))
+
+(defn main ()
+  (println (name-of "ada")
+           (len (names-of 1))))

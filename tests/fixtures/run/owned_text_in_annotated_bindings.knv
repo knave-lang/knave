@@ -1,0 +1,23 @@
+(defn f (value)
+  (local (kept (own str)) value)
+  (println kept))
+
+(defn g (value)
+  (local (kept str) value)
+  (println kept))
+
+(defn h ((value (own str)))
+  (println value))
+
+(defn i ((value str)) (println value))
+
+(defn main ()
+  (f (str "a"))
+  (g (str "a"))
+  (h (str "a"))
+  (i (str "a"))
+  (local (z (own str)) (str "q"))
+  (println z)
+  (local (w (vec (own str)))
+    (vec (str "q")))
+  (println (len w)))

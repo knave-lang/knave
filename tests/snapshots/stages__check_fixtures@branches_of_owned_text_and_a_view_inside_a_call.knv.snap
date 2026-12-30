@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/branches_of_owned_text_and_a_view_inside_a_call.knv
+---
+error[L0401]: mismatched types
+  --> check/branches_of_owned_text_and_a_view_inside_a_call.knv:12:9
+   |
+12 |     (show (if (< (len names) 1)
+   |  _________^
+13 | |           (str "none")
+14 | |           "one"))
+   | |________________^ expected `str`, found `(own str)`
+   |
+   = note: run `knave doc L0401` for an explanation

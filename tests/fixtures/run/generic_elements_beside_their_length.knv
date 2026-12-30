@@ -1,0 +1,16 @@
+(defn count-of (names) (len names))
+
+(defn last-loud (names)
+  (println (empty? names) (count-of names))
+  (upper-case (at names (- (len names) 1))))
+
+(defn first-loud (names)
+  (let (name (if (empty? names) "none" (at names 0)))
+    (upper-case name)))
+
+(defn main ()
+  (println (count-of (vec 1 2 3)))
+  (println (last-loud (vec "a" "b"))
+           (last-loud (vec (str "c"))))
+  (println (first-loud (vec "a"))
+           (first-loud (vec (str "d")))))

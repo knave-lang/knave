@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/view_returned_as_a_written_owned_result.knv
+---
+error[L0503]: `text` is a view of text, but the result of `name-of` needs owned text
+ --> check/view_returned_as_a_written_owned_result.knv:4:22
+  |
+4 | (defn name-of (text) text)
+  |                      ^^^^ this needs owned text
+  |
+  = help: make owned text with `(str text)`
+  = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is literal text, but the text inside the result of `names-of` needs owned text
+ --> check/view_returned_as_a_written_owned_result.knv:9:29
+  |
+9 | (defn names-of (count) (vec "ada"))
+  |                             ^^^^^ this needs owned text
+  |
+  = help: make owned text with `(str "ada")`
+  = note: run `knave doc L0503` for an explanation

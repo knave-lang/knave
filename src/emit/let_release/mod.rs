@@ -1,5 +1,6 @@
 mod definition_lets;
 mod early_release;
-mod mentioned_name;
+mod mentions;
+mod rust_words;
 
 pub use definition_lets::DefinitionLets;

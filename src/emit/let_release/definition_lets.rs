@@ -1,5 +1,7 @@
+use std::cell::OnceCell;
+
 use super::early_release::EarlyRelease;
-use super::mentioned_name::MentionedName;
+use super::mentions::Mentions;
 use crate::emit::fragment::{Code, Fragment};
 use crate::emit::plan::EmitPlan;
 use crate::emit::preceded_code::PrecededCode;
@@ -8,7 +10,9 @@ use crate::types::{TypedBinder, TypedExpr, TypedProgram};
 
 pub struct DefinitionLets<'a> {
     program: &'a TypedProgram,
+    plan: &'a EmitPlan<'a>,
     definition: Option<&'a TypedExpr>,
+    mentions: OnceCell<Mentions<'a>>,
     closures: UnnamedClosures<'a>,
     early_release: EarlyRelease<'a>,
 }
@@ -17,7 +21,9 @@ impl<'a> DefinitionLets<'a> {
     pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
         Self {
             program,
+            plan,
             definition: None,
+            mentions: OnceCell::new(),
             closures: UnnamedClosures::new(program, plan),
             early_release: EarlyRelease::new(program, plan),
         }
@@ -26,6 +32,7 @@ impl<'a> DefinitionLets<'a> {
     pub fn within(self, definition: &'a TypedExpr) -> Self {
         Self {
             definition: Some(definition),
+            mentions: OnceCell::new(),
             closures: self.closures.within(definition),
             ..self
         }
@@ -53,8 +60,10 @@ impl<'a> DefinitionLets<'a> {
     }
 
     fn is_never_mentioned(&self, binder: &TypedBinder) -> bool {
+        let name = self.program.bindings.get(binder.binding).name();
         self.definition.is_some_and(|definition| {
-            !MentionedName::of(binder, self.program).appears_in(definition)
+            let mentions = (self.mentions).get_or_init(|| Mentions::within(definition, self.plan));
+            !mentions.include(binder.binding, name)
         })
     }
 }

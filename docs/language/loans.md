@@ -116,7 +116,9 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A Rust type that borrows from the program writes that lifetime in its text, as in `(deftype view (rust "std::slice::Iter<'_, i64>"))`. If the text leaves the lifetime out, rustc can refuse a program in which a template stores a borrow of the temporary.
 
-  A `rust` template in the definition that writes the emitted name mentions it, as `(rust "**xyz" i64)` mentions `xyz`.
+  Rust text mentions a name when it holds the emitted name as a word, as `(rust "**xyz" i64)` mentions `xyz`. The word counts with or without the `r#` of a keyword and the number that shadowing adds, so `xyz_2` mentions each `xyz` of the definition.
+
+  Rust text is each text of a `rust` template that the program writes in the definition, or that a `def` of the program names and the definition uses. The templates of the prelude do not count, and a string literal is no Rust text.
 
   In every other case the temporaries live until the body ends. So `(let (x (push-view! v (peek (lock-it c)))) ...)` keeps the lock, and so does `(let (x (ref (lock-it c))) ...)`.
 

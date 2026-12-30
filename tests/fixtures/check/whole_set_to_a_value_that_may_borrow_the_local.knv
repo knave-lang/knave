@@ -1,0 +1,22 @@
+(defstruct node
+  :next (option (ref node)))
+
+(type front
+  (where (a b) (fn ((pair a b)) a)))
+
+(defn front (halves)
+  (let-match ((pair kept _) halves) kept))
+
+(defn main ()
+  (local held (->node :next none))
+  (local other (->node :next none))
+  (set! held
+        (->node :next (match (:next other)
+                        ((some _)
+                         (second (pair (some (ref held))
+                                       (some (ref other)))))
+                        (none (front (pair (some (ref held))
+                                           (some (ref other))))))))
+  (println (match (:next held)
+             ((some _) 1)
+             (none 0))))

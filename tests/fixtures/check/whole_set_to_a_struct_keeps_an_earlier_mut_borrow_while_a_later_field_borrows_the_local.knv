@@ -1,0 +1,28 @@
+(defstruct two
+  :left (mut (vec int))
+  :right (mut (vec int)))
+
+(defn first-lent-by-the-same-local ()
+  (local a (vec 1))
+  (local c (vec 1))
+  (local x
+    (->two :left (mut a) :right (mut c)))
+  (println (len (:left x)))
+  (set! x
+        (->two :left (mut a) :right (mut a)))
+  (println (len (:left x))))
+
+(defn first-lent-by-another-local ()
+  (local a (vec 1))
+  (local c (vec 1))
+  (local b (vec 1))
+  (local x
+    (->two :left (mut b) :right (mut c)))
+  (println (len (:left x)))
+  (set! x
+        (->two :left (mut a) :right (mut a)))
+  (println (len (:left x))))
+
+(defn main ()
+  (first-lent-by-the-same-local)
+  (first-lent-by-another-local))

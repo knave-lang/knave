@@ -2,6 +2,7 @@ use super::body_builder::BodyBuilder;
 use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::loan_place::LoanPlace;
+use super::pending::PendingPoints;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::types::{TypedBlock, TypedExpr};
@@ -15,12 +16,19 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
 
     fn held_by_a_lost_borrow(&self) -> &Holdings;
 
+    fn expr_beside(&mut self, held: &Holdings, expr: &'w TypedExpr, at: PointId) -> Walked {
+        let walked = self.expr(expr, at);
+        let pending = PendingPoints::through_a_later_part(at, walked.end);
+        self.builder().locals().pending().hold(held, pending);
+        walked
+    }
+
     fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
-        let rules = self.rules();
-        let point = self.builder().join(&[read.end]);
-        if let Some(place) = LoanPlace::of(value).filter(|_| rules.moves(&value.ty)) {
-            self.builder().lender(point).move_out(place, value.span);
+        let owned = self.rules().owned_types();
+        let read = read.stepped(self.builder());
+        if let Some(place) = LoanPlace::of(value).filter(|_| owned.move_when_read(&value.ty)) {
+            self.builder().lender(read.end).move_out(place, value.span);
         }
-        Walked::holding(point, read.held)
+        read
     }
 }

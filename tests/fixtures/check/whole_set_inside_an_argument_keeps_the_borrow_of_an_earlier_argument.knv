@@ -1,0 +1,14 @@
+(defn longer (x y)
+  (if (> (len y) 0) y x))
+
+(defn main ()
+  (local a (str "a"))
+  (local x (vec (as-str a)))
+  (println (len x))
+  (local z
+    (longer (vec (as-str a))
+            (do
+              (set! x (vec "q"))
+              (push! a (char "b"))
+              (vec "z"))))
+  (println (len x) (len z)))

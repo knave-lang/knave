@@ -1,0 +1,15 @@
+(deftrait echo
+  (echoed
+    (fn ((ref self) (ref str)) (ref str))))
+
+(defstruct tool
+  :id i64)
+
+(impl echo tool (echoed (self text) "x"))
+
+(defn main ()
+  (local y (str "b"))
+  (local tool (->tool 1))
+  (local kept (echoed tool (as-str y)))
+  (push! y "z")
+  (println kept y))

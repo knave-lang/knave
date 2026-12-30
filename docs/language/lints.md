@@ -32,15 +32,17 @@ A lint is a diagnostic with an `L08xx` code, whether the check, a macro or a rul
 
 Each lint is at one of three levels, and the level alone decides how `knave lint` prints the lint and exits ([RFC 0095](../../rfcs/0095-three-lint-levels.md)):
 
-| Level | `knave lint` prints the lint | `knave lint` exit |
-| --- | --- | --- |
-| `allow` | no | 0 |
-| `warn` | yes, as a warning | 0 |
-| `deny` | yes, as an error | 1 |
+| Level | `knave lint` prints the lint | `knave lint` exit | `knave lint --deny-warnings` prints the lint | `knave lint --deny-warnings` exit |
+| --- | --- | --- | --- | --- |
+| `allow` | no | 0 | no | 0 |
+| `warn` | yes, as a warning | 0 | yes, as an error | 1 |
+| `deny` | yes, as an error | 1 | yes, as an error | 1 |
 
 An exit of 0 means that the lint does not fail the command: `knave lint` exits 1 when it prints at least one lint at `deny`.
 
-A warning that is no lint, such as `L0217`, leaves the exit code at 0.
+`--deny-warnings` treats each lint at `warn` as `deny`, whether the project or the default gives the level.
+
+A warning that is no lint, such as `L0217`, leaves the exit code at 0, under `--deny-warnings` too.
 
 The project file's `lints` section sets a lint's level, and a lint that the section leaves out is at its default level.
 

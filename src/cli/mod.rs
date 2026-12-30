@@ -195,6 +195,7 @@ mod value_marker;
 mod versioned_text;
 mod walk_start;
 mod walked_files;
+mod warned_lints;
 mod whole_characters;
 mod working_directory;
 mod written_printer;

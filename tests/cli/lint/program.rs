@@ -79,6 +79,15 @@ fn lint_of_a_program_whose_only_warning_is_no_lint_exits_zero() {
 }
 
 #[test]
+fn lint_denying_warnings_passes_on_a_warning_that_is_no_lint() {
+    let sandbox =
+        Sandbox::admitted("lint_no_lint_denied").with_file("shows.knv", SECOND_TRAIT_PATH);
+    let lint = sandbox.compiler(&["lint", "--deny-warnings", "shows.knv"]);
+    let stderr = lint.assert_exit_code(0).stderr();
+    assert!(stderr.starts_with("warning[L0217]: "), "{stderr}");
+}
+
+#[test]
 fn lint_exits_one_on_an_unreachable_definition() {
     let sandbox = Sandbox::admitted("lint_unreachable_definition")
         .with_file("helper.knv", UNREACHABLE_DEFINITION);

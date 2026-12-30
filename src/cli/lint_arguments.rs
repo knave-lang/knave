@@ -3,11 +3,17 @@ use std::path::{Path, PathBuf};
 use clap::Args;
 
 use super::probe_mode::ProbeMode;
+use super::warned_lints::WarnedLints;
 
 #[derive(Args)]
 pub struct LintArguments {
     #[arg(help = "A file or a directory to lint [default: every file of the project]")]
     path: Option<PathBuf>,
+    #[arg(
+        long,
+        help = "Treat each lint at the level `warn` as if it were at `deny`"
+    )]
+    deny_warnings: bool,
     #[arg(long, hide = true)]
     skip_body_probe: bool,
 }
@@ -15,6 +21,14 @@ pub struct LintArguments {
 impl LintArguments {
     pub fn path(&self) -> Option<&Path> {
         self.path.as_deref()
+    }
+
+    pub fn warned_lints(&self) -> WarnedLints {
+        if self.deny_warnings {
+            WarnedLints::Fail
+        } else {
+            WarnedLints::Pass
+        }
     }
 
     pub fn probe_mode(&self) -> ProbeMode {

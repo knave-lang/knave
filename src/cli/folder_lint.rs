@@ -101,7 +101,7 @@ mod tests {
             Self {
                 rules: RuleProgram::of_built_prelude(),
                 terminal: Terminal::new(
-                    TerminalSettings::reporting_to(output).leveling_lints_by(levels),
+                    TerminalSettings::reporting_to(output).leveling_lints(|_| levels),
                 ),
             }
         }

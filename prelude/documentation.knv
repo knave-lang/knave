@@ -895,15 +895,15 @@
   module's own or that of a name the module exports, as a link to a term in
   the scope of the page's module. A link to a term outside that scope writes
   the module path, `/` and the name, such as `[geometry/area/size]`. This
-  warning reports a name that resolves to no term that a listed module
+  lint reports a name that resolves to no term that a listed module
   exports. It suggests the module path when another module exports the name,
   or else a close name that links, when one is near. The page keeps the
   brackets as written.
 
-  Only `knave lint` prints the warning, for a program that expands
+  Only `knave lint` prints the lint, for a program that expands
   `documentation-page`, as the example does. `knave doc --write` writes the
-  same page, prints no warning and exits with status 0. A macro may report the
-  same warning, with `warn` and `(quote (:code unmatched-link))`.
+  same page, prints no lint and exits with status 0. A macro may report the
+  same lint, with `warn` and `(quote (:code unmatched-link))`.
 
   ## Erroneous example
 

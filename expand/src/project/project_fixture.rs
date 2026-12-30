@@ -1,14 +1,17 @@
 use super::level_words::LevelWords;
 use super::section_names::SectionNames;
 use super::{LintLevel, Project, ProjectReader, ProjectVocabulary};
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{CodeStage, Diagnostics};
 use crate::reader::{Form, Reader};
 use crate::source::{SourceId, SourceMap, Span};
 
 pub struct ProjectFixture;
 
 impl ProjectFixture {
-    const LINT_DEFAULTS: &str = "(needless-type allow 15) (unreachable-arm deny 9)";
+    const THRESHOLD_DEFAULTS: [(&str, &str); 2] = [
+        ("needless-type", "(needless-type allow 15)"),
+        ("unreachable-arm", "(unreachable-arm deny 9)"),
+    ];
 
     pub fn read(text: &str) -> Result<Project, Diagnostics> {
         let mut sources = SourceMap::default();
@@ -26,8 +29,23 @@ impl ProjectFixture {
 
     fn lint_defaults() -> Vec<Form> {
         let mut sources = SourceMap::default();
-        let source = sources.add("lint", Self::LINT_DEFAULTS);
+        let source = sources.add("lint", Self::lint_default_entries());
         Self::forms(&sources, source)
+    }
+
+    fn lint_default_entries() -> String {
+        CodeStage::LINTS
+            .names()
+            .iter()
+            .map(|lint| Self::lint_default_entry(lint))
+            .collect()
+    }
+
+    fn lint_default_entry(lint: &str) -> String {
+        Self::THRESHOLD_DEFAULTS
+            .into_iter()
+            .find(|(name, _)| *name == lint)
+            .map_or_else(|| format!("({lint} deny)"), |(_, entry)| entry.to_string())
     }
 
     fn vocabulary() -> ProjectVocabulary {

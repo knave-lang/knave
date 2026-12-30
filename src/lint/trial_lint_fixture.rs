@@ -149,12 +149,12 @@ impl TrialLintFixture {
     }
 
     pub fn type_warning_titles(self, run: ScriptedRun) -> Vec<String> {
-        self.type_warning_titles_at(Some(LintLevel::Warn), run).0
+        self.type_warning_titles_at(LintLevel::Warn, run).0
     }
 
     pub fn type_warning_titles_at(
         self,
-        written: Option<LintLevel>,
+        written: LintLevel,
         run: ScriptedRun,
     ) -> (Vec<String>, usize) {
         self.titles_of(run, |run, programs| {
@@ -164,7 +164,7 @@ impl TrialLintFixture {
 
     pub fn derive_warning_titles_at(
         self,
-        written: Option<LintLevel>,
+        written: LintLevel,
         run: ScriptedRun,
     ) -> (Vec<String>, usize) {
         self.titles_of(run, |run, programs| {
@@ -239,7 +239,7 @@ impl TrialLintFixture {
             },
         ];
         let titles = NeedlessTypeLint::new(&mut run)
-            .warnings(Some(LintLevel::Warn), &mut programs)
+            .warnings(LintLevel::Warn, &mut programs)
             .into_iter()
             .map(|warning| warning.title().to_string())
             .collect();

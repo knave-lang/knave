@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use knave_expand::diagnostic::DiagnosticCode;
+use knave_expand::diagnostic::{CodeStage, DiagnosticCode};
 
 use crate::subject_program::SubjectProgram;
 use crate::top_level_definitions::TopLevelDefinitions;
@@ -21,6 +21,12 @@ struct Location {
     column: usize,
 }
 
+impl Heading {
+    fn refuses_the_program(&self) -> bool {
+        !(self.code.as_ref()).is_some_and(|code| CodeStage::LINTS.contains(code))
+    }
+}
+
 impl<'a> KnaveStandardError<'a> {
     const ERROR: &'static str = "error";
     const LOCATION_ARROW: &'static str = "--> ";
@@ -37,7 +43,7 @@ impl<'a> KnaveStandardError<'a> {
         let mut heading: Option<Heading> = None;
         for line in standard_error.lines() {
             if let Some(found) = Self::heading(line) {
-                heading = Some(found);
+                heading = Some(found).filter(Heading::refuses_the_program);
             } else if let (Some(open), Some(location)) = (&heading, Self::location(line)) {
                 rejections.push(self.rejection(open.code.clone(), location));
                 heading = None;
@@ -152,6 +158,20 @@ mod tests {
             "v"
         );
         assert_eq!(rejections[0].function.as_deref(), Some("main"));
+    }
+
+    #[test]
+    fn skips_a_denied_lint_beside_an_error() {
+        let fixture = StandardErrorFixture::new();
+        let report = format!(
+            "error[L0801]: `w` is never read\n --> moved.knv:3:10\n\n{}",
+            StandardErrorFixture::REPORT
+        );
+        let rejections = KnaveStandardError::of(&fixture.program).rejections(&report);
+        let codes: Vec<_> = (rejections.iter())
+            .map(|rejection| rejection.code.as_ref().map(|code| code.as_str()))
+            .collect();
+        assert_eq!(codes, [Some("L0501")]);
     }
 
     #[test]

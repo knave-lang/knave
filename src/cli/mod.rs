@@ -92,7 +92,6 @@ mod lint;
 mod lint_arguments;
 mod lint_levels;
 mod lint_report;
-mod lint_setting;
 mod linted_programs;
 mod loaded_programs;
 mod loan_report_command;

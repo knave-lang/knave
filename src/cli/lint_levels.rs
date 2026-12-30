@@ -1,7 +1,6 @@
 use rustc_hash::FxHashMap;
 
 use super::embedded_prelude::EmbeddedPrelude;
-use super::lint_setting::LintSetting;
 use crate::diagnostic::{CodeStage, Diagnostic, DiagnosticCode};
 use crate::project::{LintLevel, LintTable, LintThreshold, RuleSetting};
 
@@ -18,21 +17,14 @@ impl LintLevels {
             .collect()
     }
 
-    pub(super) fn is_empty(&self) -> bool {
-        self.settings.is_empty()
-    }
-
-    pub(super) fn setting_of(&self, diagnostic: &Diagnostic) -> Option<LintSetting> {
-        let code = diagnostic
+    pub(super) fn level_of_lint(&self, diagnostic: &Diagnostic) -> Option<LintLevel> {
+        diagnostic
             .code()
-            .filter(|code| CodeStage::LINTS.contains(code))?;
-        Some(
-            self.level_of(code)
-                .map_or(LintSetting::Unset, LintSetting::Level),
-        )
+            .filter(|code| CodeStage::LINTS.contains(code))
+            .map(|code| self.level_of(code))
     }
 
-    pub(super) fn level_of(&self, code: &DiagnosticCode) -> Option<LintLevel> {
+    pub(super) fn level_of(&self, code: &DiagnosticCode) -> LintLevel {
         EmbeddedPrelude::project_vocabulary()
             .lints()
             .level_of(code, self.written(code).map(|setting| setting.level))
@@ -74,7 +66,7 @@ mod tests {
         let levels = LintLevels::default();
         assert_eq!(
             levels.level_of(&DiagnosticCode::NEEDLESS_TYPE),
-            Some(LintLevel::Allow)
+            LintLevel::Allow
         );
     }
 
@@ -85,13 +77,7 @@ mod tests {
             .collect();
         assert_eq!(
             levels.level_of(&DiagnosticCode::NEEDLESS_TYPE),
-            Some(LintLevel::Deny)
+            LintLevel::Deny
         );
-    }
-
-    #[test]
-    fn a_lint_with_no_default_and_no_written_level_has_none() {
-        let levels = LintLevels::default();
-        assert_eq!(levels.level_of(&DiagnosticCode::UNUSED_BINDING), None);
     }
 }

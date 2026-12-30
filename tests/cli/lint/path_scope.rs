@@ -30,7 +30,7 @@ fn lint_prints_a_lint_of_a_module_that_a_task_loads_once() {
     let sandbox = LintedProject::with_an_unreachable_arm("path_whole", "");
     for arguments in [&["lint"][..], &["lint", "src"]] {
         let stderr = sandbox.compiler(arguments).assert_exit_code(1).stderr();
-        assert_eq!(stderr.matches("warning[L0803]").count(), 1, "{stderr}");
+        assert_eq!(stderr.matches("error[L0803]").count(), 1, "{stderr}");
         assert!(stderr.contains("--> src/shapes.knv:"), "{stderr}");
     }
 }
@@ -41,7 +41,7 @@ fn lint_prints_a_lint_of_a_module_that_only_a_task_loads() {
         .with_file("src/main.knv", "(defn main () (println 1))\n")
         .without_file("tests/naming.knv");
     let stderr = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
-    assert_eq!(stderr.matches("warning[L0803]").count(), 1, "{stderr}");
+    assert_eq!(stderr.matches("error[L0803]").count(), 1, "{stderr}");
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn lint_prints_the_lints_of_a_failing_program_beside_its_errors_under_the_path_a
             .assert_exit_code(1)
             .stderr();
         assert!(stderr.contains("error[L0401]"), "{stderr}");
-        assert_eq!(stderr.matches("warning[L0803]").count(), lints, "{stderr}");
+        assert_eq!(stderr.matches("error[L0803]").count(), lints, "{stderr}");
     }
 }
 
@@ -97,7 +97,7 @@ fn lint_prints_the_lints_of_a_module_that_only_a_failing_task_loads_under_the_pa
     ] {
         let stderr = sandbox.compiler(arguments).assert_exit_code(1).stderr();
         assert_eq!(stderr.matches("error[L0401]").count(), 1, "{stderr}");
-        assert_eq!(stderr.matches("warning[L0803]").count(), lints, "{stderr}");
+        assert_eq!(stderr.matches("error[L0803]").count(), lints, "{stderr}");
     }
 }
 
@@ -108,5 +108,5 @@ fn lint_prints_a_lint_once_of_a_module_that_a_failing_task_and_another_program_l
         .assert_exit_code(1)
         .stderr();
     assert_eq!(stderr.matches("error[L0401]").count(), 1, "{stderr}");
-    assert_eq!(stderr.matches("warning[L0803]").count(), 1, "{stderr}");
+    assert_eq!(stderr.matches("error[L0803]").count(), 1, "{stderr}");
 }

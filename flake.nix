@@ -869,7 +869,7 @@
             fi
           done
           (( warned == 0 )) ||
-            { echo "run knave lint on the files above and clear each warning" >&2; exit 1; }
+            { echo "run knave lint on the files above and clear each lint" >&2; exit 1; }
           touch $out
         '';
 

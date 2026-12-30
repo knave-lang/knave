@@ -130,7 +130,7 @@ impl<'r> RuleSettingReader<'r> {
         match self.threshold {
             None => written.map(RuleSetting::from),
             Some((threshold, span)) => {
-                let level = self.vocabulary.level_of(self.lint.code, written)?;
+                let level = self.vocabulary.level_of(self.lint.code, written);
                 if level == LintLevel::Allow {
                     self.report_unread(span);
                     return None;

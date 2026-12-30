@@ -1,5 +1,7 @@
 use std::process::Output;
 
+use knave_expand::diagnostic::{CodeStage, DiagnosticCode};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RunOutcome {
     Accepted,
@@ -10,6 +12,7 @@ pub enum RunOutcome {
 impl RunOutcome {
     const REPORTED_PROBLEMS_EXIT_CODE: i32 = 1;
     const ERROR_HEADINGS: [&'static str; 2] = ["error", "note: error"];
+    const CODED_ERROR: &'static str = "error[";
 
     pub fn of(output: &Output) -> Self {
         match output.status.code() {
@@ -23,11 +26,22 @@ impl RunOutcome {
     }
 
     fn reports_error(stderr: &[u8]) -> bool {
-        String::from_utf8_lossy(stderr).lines().any(|line| {
-            Self::ERROR_HEADINGS
-                .iter()
-                .any(|heading| line.starts_with(heading))
-        })
+        String::from_utf8_lossy(stderr)
+            .lines()
+            .any(|line| Self::heads_an_error(line) && !Self::heads_a_denied_lint(line))
+    }
+
+    fn heads_an_error(line: &str) -> bool {
+        Self::ERROR_HEADINGS
+            .iter()
+            .any(|heading| line.starts_with(heading))
+    }
+
+    fn heads_a_denied_lint(line: &str) -> bool {
+        line.strip_prefix(Self::CODED_ERROR)
+            .and_then(|rest| rest.split_once(']'))
+            .map(|(code, _)| DiagnosticCode::from_text(code.to_string()))
+            .is_some_and(|code| CodeStage::LINTS.contains(&code))
     }
 }
 
@@ -48,6 +62,15 @@ mod tests {
 
         const UNUSED_IMPORT: &'static str = "\
 warning[L0808]: `len` is imported but never used
+ --> macro_heavy.knv:1:31
+  |
+1 | (use code concat empty? first len list number-add rest
+  |                               ^^^ never used
+  |
+  = help: remove `len` from this `use`
+";
+        const DENIED_UNUSED_IMPORT: &'static str = "\
+error[L0808]: `len` is imported but never used
  --> macro_heavy.knv:1:31
   |
 1 | (use code concat empty? first len list number-add rest
@@ -132,6 +155,33 @@ note: error[L0325]: macro code built a list nested too deeply
                 RunOutcomeFixture::UNUSED_IMPORT
             ),
             RunOutcome::Accepted
+        ));
+    }
+
+    #[test]
+    fn a_run_that_fails_on_denied_lints_alone_is_accepted() {
+        assert!(matches!(
+            RunOutcomeFixture::reporting(
+                RunOutcomeFixture::EXITED_WITH_REPORTED_PROBLEMS,
+                RunOutcomeFixture::DENIED_UNUSED_IMPORT
+            ),
+            RunOutcome::Accepted
+        ));
+    }
+
+    #[test]
+    fn a_run_that_reports_a_program_error_beside_a_denied_lint_is_rejected() {
+        let denied_and_failed = format!(
+            "{}{}",
+            RunOutcomeFixture::DENIED_UNUSED_IMPORT,
+            RunOutcomeFixture::UNKNOWN_NAME
+        );
+        assert!(matches!(
+            RunOutcomeFixture::reporting(
+                RunOutcomeFixture::EXITED_WITH_REPORTED_PROBLEMS,
+                &denied_and_failed
+            ),
+            RunOutcome::Rejected
         ));
     }
 

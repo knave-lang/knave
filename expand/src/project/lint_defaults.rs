@@ -23,23 +23,28 @@ pub(crate) enum LintDefaultProblem {
     },
     UnknownLint(Span, String, Option<Rc<str>>),
     UnknownLevel(Span, String, Option<Rc<str>>),
+    Unstated(Rc<str>),
 }
 
 impl LintDefaultProblem {
     pub(crate) fn message(&self, written: &impl WrittenEntries) -> String {
-        let refusal = format!("{} {}", written.quoted_call(self.site()), self.fault());
+        let refusal = match self.site() {
+            Some(site) => format!("{} {}", written.quoted_call(site), self.fault()),
+            None => self.fault(),
+        };
         match self.first_site() {
             Some(first) => format!("{refusal}; the first is at {}", written.location(first)),
             None => refusal,
         }
     }
 
-    fn site(&self) -> Span {
+    fn site(&self) -> Option<Span> {
         match self {
             Self::Malformed(site)
             | Self::Repeated { site, .. }
             | Self::UnknownLint(site, ..)
-            | Self::UnknownLevel(site, ..) => *site,
+            | Self::UnknownLevel(site, ..) => Some(*site),
+            Self::Unstated(_) => None,
         }
     }
 
@@ -64,6 +69,7 @@ impl LintDefaultProblem {
                 let suggestion = Self::suggestion("level", closest.as_deref());
                 format!("names `{level}`, which is no lint level{suggestion}")
             }
+            Self::Unstated(lint) => format!("no entry gives `{lint}` a default level"),
         }
     }
 
@@ -83,6 +89,21 @@ impl LintDefaults {
             reading.add(note, words)?;
         }
         Ok(reading.defaults)
+    }
+
+    pub(super) fn stating_every_lint(self) -> Result<Self, LintDefaultProblem> {
+        match self.first_unstated() {
+            Some(lint) => Err(LintDefaultProblem::Unstated(lint)),
+            None => Ok(self),
+        }
+    }
+
+    fn first_unstated(&self) -> Option<Rc<str>> {
+        CodeStage::LINTS.names().into_iter().find(|lint| {
+            CodeStage::LINTS
+                .code_named(lint)
+                .is_some_and(|code| self.position_of(&code).is_none())
+        })
     }
 
     pub(super) fn setting_of(&self, code: &DiagnosticCode) -> Option<RuleSetting> {
@@ -199,7 +220,7 @@ impl LintDefaultsReading {
 #[cfg(test)]
 mod tests {
     use super::{LintDefaultProblem, LintDefaults};
-    use crate::diagnostic::DiagnosticCode;
+    use crate::diagnostic::{CodeStage, DiagnosticCode};
     use crate::project::level_words::LevelWords;
     use crate::project::{LintLevel, LintThreshold, WrittenEntries};
     use crate::reader::{Form, Reader};
@@ -244,7 +265,8 @@ mod tests {
 
         fn refusal(&self) -> (&str, String) {
             let problem = self.problem();
-            (self.text_at(problem.site()), problem.fault())
+            let site = problem.site().expect("the refusal points at a default");
+            (self.text_at(site), problem.fault())
         }
 
         fn message(&self) -> String {
@@ -320,6 +342,31 @@ mod tests {
     }
 
     #[test]
+    fn a_lint_without_a_default_is_refused_by_its_name() {
+        let defaults = DefaultsFixture::read("(unused-binding stop)").defaults();
+        let problem = defaults
+            .stating_every_lint()
+            .expect_err("most lints have no default");
+        assert_eq!(
+            problem.message(&DefaultsFixture::read("")),
+            "no entry gives `unmatched-link` a default level"
+        );
+    }
+
+    #[test]
+    fn a_default_for_every_lint_is_accepted_at_any_level() {
+        for level in ["hush", "note", "stop"] {
+            let entries: Vec<String> = CodeStage::LINTS
+                .names()
+                .iter()
+                .map(|lint| format!("({lint} {level})"))
+                .collect();
+            let defaults = DefaultsFixture::read(&entries.join(" ")).defaults();
+            assert!(defaults.stating_every_lint().is_ok(), "{level}");
+        }
+    }
+
+    #[test]
     fn a_default_of_an_unknown_lint_is_refused_at_the_lint() {
         let fixture = DefaultsFixture::read("(tidy-names hush)");
         assert_eq!(
@@ -349,7 +396,8 @@ mod tests {
         let Err(problem) = &fixture.read else {
             panic!("the second default is refused");
         };
-        assert!(problem.site().range().start > "(needless-type hush)".len());
+        let second = problem.site().expect("a repeat points at the second");
+        assert!(second.range().start > "(needless-type hush)".len());
     }
 
     #[test]

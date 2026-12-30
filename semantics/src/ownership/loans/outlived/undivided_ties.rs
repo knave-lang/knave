@@ -7,6 +7,7 @@ use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loans::call_rules::exit_templates::ExitTemplates;
 use crate::ownership::loans::call_rules::template_places::TemplatePlaces;
+use crate::ownership::loans::type_variables::FilledVariables;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{DefinitionTable, PassedCall, Pipelines, TemplateTies, Type, TypedExpr};
 
@@ -14,17 +15,19 @@ pub struct UndividedTies<'p> {
     ties: Rc<ResultTies<'p>>,
     borrows: SideBySideBorrows<'p>,
     items: IteratedItems<'p>,
+    variables: Rc<FilledVariables<'p>>,
     definitions: DefinitionTable<'p>,
 }
 
 impl<'p> UndividedTies<'p> {
-    pub fn new(ties: Rc<ResultTies<'p>>) -> Self {
+    pub fn new(ties: Rc<ResultTies<'p>>, variables: Rc<FilledVariables<'p>>) -> Self {
         let program = ties.program();
         Self {
             borrows: SideBySideBorrows::new(program),
             definitions: DefinitionTable::of(program),
             items: IteratedItems::new(Pipelines::new(program.declarations.types().rust_types())),
             ties,
+            variables,
         }
     }
 
@@ -38,6 +41,7 @@ impl CallTies for UndividedTies<'_> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
         let ties =
             (self.ties.of(call)).or_else(|| self.ties.of_a_closure_of_one_lifetime(call.callee))?;
+        let ties = ties | self.variables.ties_of(call);
         let Type::Function(_, _, result) = &call.callee.ty else {
             return Some(ties);
         };

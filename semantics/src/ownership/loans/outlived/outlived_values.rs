@@ -18,9 +18,18 @@ impl<'b, 'w> OutlivedValues<'b, 'w> {
     }
 
     pub fn loans(&self) -> Vec<OutlivedLoan<'b>> {
-        let outlived = OutlivedLoans::new(self.graph, &self.record.loans, &self.record.regions);
+        let outlived = self.outlived_loans();
         (self.record.endings.iter())
             .flat_map(|ending| outlived.at(ending))
             .collect()
+    }
+
+    pub fn drop_a_lender(&self) -> bool {
+        let outlived = self.outlived_loans();
+        (self.record.endings.iter()).any(|ending| outlived.end_a_lender_at(ending))
+    }
+
+    fn outlived_loans(&self) -> OutlivedLoans<'b> {
+        OutlivedLoans::new(self.graph, &self.record.loans, &self.record.regions)
     }
 }

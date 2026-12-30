@@ -59,16 +59,24 @@ impl<'b> OutlivedLoans<'b> {
         }
     }
 
+    pub fn end_a_lender_at(&self, ending: &'b ScopeEnding<'b>) -> bool {
+        !self.lent_by(&ending.dropped).is_empty()
+    }
+
     pub fn at(&self, ending: &'b ScopeEnding<'b>) -> Vec<OutlivedLoan<'b>> {
-        let mut lent = self.lent_by_locals(&ending.dropped);
-        lent.extend(Self::lent_by_temporaries(&ending.dropped));
-        lent.into_iter()
+        (self.lent_by(&ending.dropped).into_iter())
             .filter_map(|(loan, lent)| {
                 let kept = self.kept_after(loan, ending)?;
                 Some(OutlivedLoan { lent, kept })
             })
             .filter(|_| self.is_reached(ending.point))
             .collect()
+    }
+
+    fn lent_by(&self, dropped: &DroppedStorage<'b>) -> Vec<(LoanId, OutlivedStorage<'b>)> {
+        let mut lent = self.lent_by_locals(dropped);
+        lent.extend(Self::lent_by_temporaries(dropped));
+        lent
     }
 
     fn lent_by_locals(&self, dropped: &DroppedStorage<'b>) -> Vec<(LoanId, OutlivedStorage<'b>)> {

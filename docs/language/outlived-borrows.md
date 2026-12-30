@@ -61,6 +61,8 @@ A type with two type parameters or two lifetimes says that the result borrows fr
         (ref 'b str)))))
 ```
 
+A type parameter of a function ties in the same way when a call fills it with a type that holds a borrow, whether the program writes the type or `check` infers it. So `(push! seen (last-of (as-str own) "Di"))` is an error for `(type last-of (where (a) (fn (a a) a)))` and `(defn last-of (x y) y)` too.
+
 A result that holds no borrow, such as a `string`, ties to no argument.
 
 ## Borrows still in use
@@ -112,7 +114,6 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow stored through a `local` that holds a `mut` borrow
 - a borrow of a temporary or of another `local`, when a template that binds its arguments takes the borrow and gives its result to a closure bound by a `local`, as in `(g (longer (as-str (str "Zoe")) "z"))` with `(local g (fn ((s (ref str))) s))`
 - a borrow of a temporary in a `local` with a written type, when the value calls a template that binds its arguments and whose text ends in a method call without arguments, such as `{1}.trim_start_matches({0}).trim()`, and a block gives that `local` to the code around it
-- a borrow that a function gives back through a type parameter that its written type shares between two arguments, as `last-of` does with `(type last-of (where (a) (fn (a a) a)))` and `(defn last-of (x y) y)`
 - a borrow that `collect` puts in the vector it builds
 - a borrow that a struct in a `local` held before a `set!` replaced the struct, which rustc still counts
 - a borrow in a part, such as `(second both)`, of a value that holds several borrows side by side

@@ -1,6 +1,7 @@
 use super::lending_parameter::LendingParameters;
 use super::outlived_borrow_problems::{KeptBorrow, OutlivedBorrow, OutlivedBorrowProblems};
 use super::outlived_loans::{OutlivedLoan, OutlivedStorage};
+use super::reported_result::ReportedResult;
 use super::stored_values::KeptBy;
 use crate::core::{BindingArena, BindingId};
 use crate::ownership::block_calls::DefinitionLocals;
@@ -38,10 +39,12 @@ impl<'b> OutlivedBorrowReport<'b> {
 
     pub fn problems(&self, facts: &BodyFacts<'_>, labeled: &LabeledSpans) -> Vec<LoanProblem> {
         let returned = ReturnedTemporaries::of(self.program).temporaries_of(self.definition);
+        let reported = ReportedResult::of(self.definition, facts, labeled);
         (facts.outlived().loans().iter())
             .filter(|outlived| !outlived.lent.is_among(&returned))
             .filter_map(|outlived| self.borrow(outlived))
             .filter(|borrow| !labeled.cover_any(&[borrow.borrowed, borrow.dropped.span()]))
+            .filter(|borrow| !reported.holds(borrow))
             .map(|borrow| LoanProblem::conflict(OutlivedBorrowProblems::outlived(borrow)))
             .collect()
     }

@@ -17,6 +17,15 @@ impl<'p> BodyForm<'p> {
             Self::Value(value) => walk.finished_value(value),
         }
     }
+
+    pub fn steps(self) -> Vec<&'p TypedExpr> {
+        match self {
+            Self::Function(_, lambda) | Self::Closure(lambda) => {
+                lambda.body.expressions().collect()
+            }
+            Self::Value(value) => vec![value],
+        }
+    }
 }
 
 impl<'p> From<&'p TypedDefinition> for BodyForm<'p> {

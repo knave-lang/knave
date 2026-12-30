@@ -1,0 +1,35 @@
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(type last-of
+  (where (a b) (fn (a b) b)))
+
+(defn last-of (x y) y)
+
+(defn push-an-owned-value ()
+  (local seen (vec (str "a")))
+  (do
+    (local own (str "q"))
+    (push! seen (same own)))
+  (println (len seen)))
+
+(defn push-the-result-of-another-type-parameter ()
+  (local seen (vec "a"))
+  (do
+    (local own (str "q"))
+    (push! seen (last-of (as-str own) "Di")))
+  (println (len seen)))
+
+(defn push-a-borrow-out-of-a-dropped-vector ()
+  (local seen (vec "a"))
+  (do
+    (local names (vec "Zoe"))
+    (push! seen (same (at names 0))))
+  (println (len seen)))
+
+(defn main ()
+  (println (same 1))
+  (push-an-owned-value)
+  (push-the-result-of-another-type-parameter)
+  (push-a-borrow-out-of-a-dropped-vector))

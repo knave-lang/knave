@@ -87,7 +87,6 @@ impl<'p> PlainForms<'p> {
                 text,
                 TemplateExpression::Assignment(..)
                     | TemplateExpression::Block(_)
-                    | TemplateExpression::If(..)
                     | TemplateExpression::Match(..)
             ),
         }

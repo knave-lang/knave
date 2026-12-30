@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_field_passed_as_a_typed_parameter.knv
+---
+(->tin :item 2)
+(->tin :item 3)

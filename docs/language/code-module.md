@@ -168,7 +168,7 @@ The warning carries the lint's name as its rule, so a filter of lints can match 
 
 A warning whose form stands for a folder of the project, as in a project rule of `prelude/lint`, cannot take `:label`, `:earlier`, `:earlier-label` or `:suggest`, because a folder has no text to label or edit.
 
-The compiler prints the warning with its other warnings and goes on.
+The expansion goes on after the warning, and [only `knave lint`](lints.md#rules-and-levels) prints it.
 
 A warning that a discarded trial reports, such as one inside `expand-call`, goes away with the trial.
 

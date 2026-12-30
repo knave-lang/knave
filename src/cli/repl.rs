@@ -240,15 +240,12 @@ impl PromptSession {
     }
 
     fn accept(&mut self, terminal: &Terminal, accepted: AcceptedDefinition) {
-        if let Some(denied) = terminal.source_report().lints().denied(&accepted.report) {
-            return self.reject(terminal, &denied, accepted.records);
-        }
         self.annotations
             .borrow_mut()
             .commit(accepted.records, accepted.buffer.bound_names());
         self.buffer = accepted.buffer;
         self.loaders = accepted.loaders;
-        let _undenied = terminal.source_report().print(&accepted.report);
+        let _ = terminal.source_report().print(&accepted.report);
     }
 
     fn reject(&self, terminal: &Terminal, errors: &Diagnostics, pending: NameRecords) {

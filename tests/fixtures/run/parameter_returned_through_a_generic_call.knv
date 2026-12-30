@@ -1,0 +1,41 @@
+(defn in-option (item) (some item))
+
+(defn with-one (item) (pair item 1))
+
+(defn call-with (function item) (function item))
+
+(type place-in-option
+  (fn ((ref (option (ref str))))
+    (option (ref (option (ref str))))))
+
+(defn place-in-option (place) (in-option place))
+
+(type place-with-one
+  (fn ((ref (vec (ref str))))
+    (pair (ref (vec (ref str))) int)))
+
+(defn place-with-one (place) (with-one place))
+
+(type place-in-option-through-a-closure
+  (fn ((ref (option (ref str))))
+    (option (ref (option (ref str))))))
+
+(defn place-in-option-through-a-closure (place)
+  (call-with (fn (item) (some item))
+             place))
+
+(defn show-callees-at-int ()
+  (prn (in-option 1) (with-one 1))
+  (prn (call-with (fn (item) (+ item 1)) 1)))
+
+(defn show-lent-places ()
+  (local text (some "a"))
+  (local texts (vec "a"))
+  (prn (place-in-option text)
+       (place-in-option-through-a-closure text)
+       text)
+  (prn (place-with-one texts) texts))
+
+(defn main ()
+  (show-callees-at-int)
+  (show-lent-places))

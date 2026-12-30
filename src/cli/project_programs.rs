@@ -7,7 +7,7 @@ use super::library_tasks::LibraryTasks;
 use super::loaded_programs::LoadedPrograms;
 use super::located_project::LocatedProject;
 use super::program_file::ProgramFile;
-use super::project_program::ProjectProgram;
+use super::project_program::{ProgramRefusal, ProjectProgram};
 use super::project_roles::ProjectRoles;
 use super::source_files::SourceFiles;
 use super::task_catalog::TaskCatalog;
@@ -78,7 +78,7 @@ impl<'t> ProjectPrograms<'t> {
         self.loaded.add(program);
     }
 
-    fn entry(&mut self, file: ProgramFile) -> Result<ProjectProgram, ExitStatus> {
+    fn entry(&mut self, file: ProgramFile) -> Result<ProjectProgram, ProgramRefusal> {
         let source = self.terminal.sources().load(file.path())?;
         let program = self.terminal.expansion().expand(&file, source)?;
         Ok(ProjectProgram { file, program })
@@ -99,7 +99,7 @@ impl<'t> ProjectPrograms<'t> {
         !project.placement().tests_directory().is_dir()
     }
 
-    fn test_program(&mut self, tree: &EntryTree) -> Result<ProjectProgram, ExitStatus> {
+    fn test_program(&mut self, tree: &EntryTree) -> Result<ProjectProgram, ProgramRefusal> {
         let module = tree.load(self.terminal)?;
         let file = module.file.clone();
         let program = TestRunnerProgram::new(None).program(self.terminal, module)?;
@@ -111,7 +111,7 @@ impl<'t> ProjectPrograms<'t> {
         if tree.holds_tasks() {
             match TaskCatalog::load(&tree, self.terminal, "") {
                 Ok(catalog) => self.load_task_program(&catalog),
-                Err(status) => self.loaded.add(Err(status)),
+                Err(status) => self.loaded.require(Err(status)),
             }
             walked.add_tree(tree.modules());
         }
@@ -145,7 +145,7 @@ impl<'t> ProjectPrograms<'t> {
                 walked.add_sources(paths);
             }
             Err(status) => {
-                self.loaded.add(Err(status));
+                self.loaded.require(Err(status));
                 walked.record_failure(status);
             }
         }
@@ -186,6 +186,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::ProjectPrograms;
+    use crate::cli::exit_status::ExitStatus;
     use crate::cli::library_walk::FetchingStore;
     use crate::cli::located_project::LocatedProject;
     use crate::cli::recorded_output::RecordedOutput;
@@ -256,7 +257,7 @@ mod tests {
             let (programs, failure) = ProjectPrograms::new(&mut terminal)
                 .with_project(project)
                 .into_loaded()
-                .passing(Ok);
+                .passing(|loaded| loaded.map_err(|_| ExitStatus::ProgramErrors));
             assert!(failure.is_none());
             programs.len()
         }

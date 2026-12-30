@@ -48,7 +48,7 @@ impl<'a> Checking<'a> {
         program: &Program,
     ) -> Result<TypedProgram, ExitStatus> {
         self.check_unreported::<Gate>(program)
-            .map_err(|diagnostics| self.report.report(&diagnostics))
+            .map_err(|refusal| self.report.report(&refusal))
     }
 
     pub fn check_unreported<Gate: OwnershipGate>(
@@ -83,7 +83,10 @@ mod tests {
     }
 
     impl CheckingFixture {
-        const TWO_WARNINGS: &str = "(defenum shape (circle f64) point)\n\n(defn area (s)\n  (match s (_ 0.0) (point 1.0)))\n\n(defn add-one (items) (push! items 1))\n";
+        const SECOND_TRAIT_PATH: &str = "(deftrait shows (rust \"std::fmt::Display\") i64)\n";
+
+        const TWO_WARNINGS: &str =
+            "(deftrait shows (rust \"std::fmt::Display\") i64)\n\n(defstruct u8 :n bool)\n";
 
         const MOVED_THEN_READ: &str =
             "(defn main ()\n  (local v (vec 1))\n  (local w v)\n  (println (len v) (len w)))\n";
@@ -109,8 +112,8 @@ mod tests {
             );
         }
 
-        fn is_unreachable_arm(warning: &Diagnostic) -> bool {
-            warning.code() == Some(&DiagnosticCode::UNREACHABLE_ARM)
+        fn is_second_trait_path(warning: &Diagnostic) -> bool {
+            warning.code() == Some(&DiagnosticCode::SECOND_TRAIT_PATH)
         }
 
         fn checking(&mut self) -> Checking<'_> {
@@ -146,7 +149,7 @@ mod tests {
     #[test]
     fn prints_every_warning_of_a_checked_program() {
         let mut fixture = CheckingFixture::new();
-        let program = FakeStages::expanded(FakePrograms::UNREACHABLE_ARM);
+        let program = FakeStages::expanded(CheckingFixture::SECOND_TRAIT_PATH);
         let typed = fixture
             .checking()
             .check(&program)
@@ -161,7 +164,7 @@ mod tests {
         let program = FakeStages::expanded(CheckingFixture::TWO_WARNINGS);
         let typed = fixture
             .checking()
-            .check_showing::<EnforcedOwnership>(&program, CheckingFixture::is_unreachable_arm)
+            .check_showing::<EnforcedOwnership>(&program, CheckingFixture::is_second_trait_path)
             .expect("the program checks");
         let codes: Vec<&DiagnosticCode> = typed
             .warnings
@@ -169,14 +172,14 @@ mod tests {
             .into_iter()
             .filter_map(|warning| warning.code())
             .collect();
-        assert_eq!(codes, [&DiagnosticCode::UNREACHABLE_ARM]);
+        assert_eq!(codes, [&DiagnosticCode::SECOND_TRAIT_PATH]);
         assert_eq!(fixture.output.writes(), ["1 diagnostics"]);
     }
 
     #[test]
     fn checks_silently_without_printing_a_warning() {
         let mut fixture = CheckingFixture::new();
-        let program = FakeStages::expanded(FakePrograms::UNREACHABLE_ARM);
+        let program = FakeStages::expanded(CheckingFixture::SECOND_TRAIT_PATH);
         let typed = fixture
             .checking()
             .check_silently(&program)

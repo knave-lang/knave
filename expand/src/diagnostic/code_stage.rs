@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::DiagnosticCode;
+use super::{Diagnostic, DiagnosticCode};
 
 pub struct CodeStage {
     member: DiagnosticCode,
@@ -43,7 +43,11 @@ impl CodeStage {
         Self::stage_prefix(code) == Self::stage_prefix(&self.member)
     }
 
-    pub fn codes(&self) -> impl Iterator<Item = (String, DiagnosticCode)> {
+    pub fn reports(&self, diagnostic: &Diagnostic) -> bool {
+        diagnostic.code().is_some_and(|code| self.contains(code))
+    }
+
+    fn codes(&self) -> impl Iterator<Item = (String, DiagnosticCode)> {
         DiagnosticCode::named()
             .filter(|(_, code)| self.contains(code))
             .map(|(constant, code)| (Self::source_name(constant), code))

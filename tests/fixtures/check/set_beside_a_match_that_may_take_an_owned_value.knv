@@ -1,0 +1,11 @@
+(defn look (value) (prn value))
+
+(defn look-and-replace! (place next old?)
+  (match (if old? place next)
+    (whole (look whole)))
+  (set! place next))
+
+(defn main ()
+  (let (name (str "one"))
+    (look-and-replace! name (str "two") true)
+    (prn name)))

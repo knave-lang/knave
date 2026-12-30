@@ -62,6 +62,10 @@
     (->sides :left (ref name) :right (ref years)))
   (first (pair (:left entry) 1)))
 
+(defn inside-a-closure ((name (ref string)))
+  (let (halves (fn (count) (pair (ref name) count)))
+    (println (first (halves 1)))))
+
 (defn main ()
   (local text (str "leaf"))
   (println (pair-of-string (ref text)))
@@ -76,4 +80,5 @@
   (println (local-struct-of-str "stem"))
   (println (beside-an-inferred-parameter (ref text) (vec 1)))
   (println (half-of-a-half (str "root")))
-  (println (half-inside-a-pair (str "seed"))))
+  (println (half-inside-a-pair (str "seed")))
+  (inside-a-closure (ref text)))

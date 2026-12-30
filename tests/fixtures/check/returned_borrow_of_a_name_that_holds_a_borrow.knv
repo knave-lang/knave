@@ -33,6 +33,17 @@
       (:left entry)
       (recur (+ count 1) entry))))
 
+(defn name-that-a-loop-carries ((name (ref string)))
+  (loop (count 0
+         held name)
+    (if (> count 2)
+      (match (pair (ref held) count)
+        ((pair item index) item))
+      (recur (+ count 1) held))))
+
+(defn borrow-of-a-half ((name (ref string)))
+  (ref (:left (->sides :left (ref name) :right 1))))
+
 (defn main ()
   (local text (str "leaf"))
   (println (first (inside-a-pair (ref text))))
@@ -40,4 +51,6 @@
   (println (matched-behind-a-reference (ref text)))
   (println (half-of-a-mapped-struct (ref text)))
   (parameter-of-a-closure (str "root"))
-  (println (field-of-a-loop-value (str "bark"))))
+  (println (field-of-a-loop-value (str "bark")))
+  (println (name-that-a-loop-carries (ref text)))
+  (println (borrow-of-a-half (ref text))))

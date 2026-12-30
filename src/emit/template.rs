@@ -22,7 +22,7 @@ pub(super) use let_statement::LetStatement;
 pub(super) use plan_templates::PlanTemplates;
 pub(super) use preceded_code::PrecededCode;
 pub(super) use template_arguments::TemplateArguments;
-pub(super) use text::{Identifier, RustOperator, RustText, Side, StatementStart};
+pub(super) use text::{Identifier, OwnerBlock, RustOperator, RustText, Side, StatementStart};
 pub(super) use type_names::TypeNames;
 
 use std::cell::OnceCell;
@@ -342,7 +342,7 @@ impl Template {
         statements.extend(self.substitute(&replaced, types, &[])?.fragments);
         Ok(Code::block(vec![
             Fragment::Text("{".to_string()),
-            Fragment::Indented(statements),
+            Fragment::indented(statements),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]))

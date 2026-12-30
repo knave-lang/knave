@@ -8,7 +8,7 @@ use super::lifted_value::LiftedValue;
 use super::locals::LocalNames;
 use super::plan::EmitPlan;
 use super::temporary_search::TemporarySearch;
-use crate::types::{TypedExpr, TypedMatch, TypedProgram};
+use crate::types::{TypedExpr, TypedExprKind, TypedMatch, TypedProgram};
 
 pub struct ScopedLifts<'p, 'n> {
     program: &'p TypedProgram,
@@ -39,7 +39,7 @@ impl<'p, 'n> ScopedLifts<'p, 'n> {
 
     pub fn lift_matched<'v>(self, matched: &'v TypedMatch) -> LiftedValue<'v, TypedExpr> {
         let value = matched.value.as_ref();
-        if !self.binds_a_borrow(matched) {
+        if matches!(value.kind, TypedExprKind::Leaf(_)) || !self.binds_a_borrow(matched) {
             return LiftedValue::unlifted(value);
         }
         let search = TemporarySearch::of_plain_temporaries(self.program, self.plan);

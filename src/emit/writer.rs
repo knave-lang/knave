@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use super::fragment::Fragment;
+use super::fragment::{Fragment, Nesting};
 use crate::source::Span;
 
 #[derive(Default)]
@@ -51,8 +51,8 @@ impl RustWriter {
             match fragment {
                 Fragment::Text(text) => self.text(text),
                 Fragment::Newline => self.newline(),
-                Fragment::Indented(inner) => self.indented(inner),
-                Fragment::OwnerBlock(inner) => self.write(inner),
+                Fragment::Nested(Nesting::Indented, inner) => self.indented(inner),
+                Fragment::Nested(Nesting::OwnerBlock, inner) => self.write(inner),
                 Fragment::Spanned(span, inner) => self.spanned(*span, inner),
             }
         }

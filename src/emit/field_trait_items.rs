@@ -89,7 +89,7 @@ impl<'a> FieldTraitItems<'a> {
         let visibility = FieldTraitPath::new(self.program).visibility();
         vec![
             Fragment::Text(format!("{visibility}mod {} {{", FieldTraits::MODULE)),
-            Fragment::Indented(inner),
+            Fragment::indented(inner),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]
@@ -120,7 +120,7 @@ impl<'a> FieldTraitItems<'a> {
         let read = Self::trait_read(types, field_trait.plan);
         vec![
             Fragment::Text(format!("pub trait {} {{", field_trait.name)),
-            Fragment::Indented(vec![Fragment::Text(format!(
+            Fragment::indented(vec![Fragment::Text(format!(
                 "fn {}(&self) -> {read};",
                 field_trait.getter
             ))]),
@@ -140,9 +140,9 @@ impl<'a> FieldTraitItems<'a> {
             Fragment::Text(format!(
                 "impl<T: {name} + ?Sized> {name} for {reference}T {{"
             )),
-            Fragment::Indented(vec![
+            Fragment::indented(vec![
                 Fragment::Text(format!("fn {getter}(&self) -> {read} {{")),
-                Fragment::Indented(vec![Fragment::Text(format!("T::{getter}(self)"))]),
+                Fragment::indented(vec![Fragment::Text(format!("T::{getter}(self)"))]),
                 Fragment::Newline,
                 Fragment::Text("}".to_string()),
             ]),
@@ -168,9 +168,9 @@ impl<'a> FieldTraitItems<'a> {
                 "impl{impl_generics} {} for {implementor_name} {{",
                 field_trait.path
             )),
-            Fragment::Indented(vec![
+            Fragment::indented(vec![
                 Fragment::Text(format!("fn {}(&self) -> {read} {{", field_trait.getter)),
-                Fragment::Indented(vec![Fragment::Text(format!(
+                Fragment::indented(vec![Fragment::Text(format!(
                     "{borrow}self.{}",
                     field_trait.getter
                 ))]),

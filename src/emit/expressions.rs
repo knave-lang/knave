@@ -45,7 +45,8 @@ use super::scoped_lifts::ScopedLifts;
 use super::short_circuit::ShortCircuit;
 use super::stored_functions::StoredFunctions;
 use super::template::{
-    ArgumentRole, PrecededCode, RustOperator, Side, Template, TemplateArguments, TypeNames,
+    ArgumentRole, OwnerBlock, PrecededCode, RustOperator, Side, Template, TemplateArguments,
+    TypeNames,
 };
 use super::template_problems::TemplateProblems;
 use super::tied_let::TiedLet;
@@ -559,7 +560,7 @@ impl<'a> ExpressionEmitter<'a> {
             self.locals.leave();
         }
         Self::add_fallback(&mut inner, matched.coverage.exhaustive_without_guards);
-        fragments.push(Fragment::Indented(inner));
+        fragments.push(Fragment::indented(inner));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));
         Code::block(fragments)
@@ -1613,7 +1614,7 @@ impl<'a> ExpressionEmitter<'a> {
             self.inline_with_places(inlined.template(), codes, types, &places, span)
         });
         self.locals.leave();
-        code.written_by(template.origin)
+        OwnerBlock::marked(code, template.origin)
     }
 
     fn compares_borrowed_operands(&self, template: &Template, roles: &[ArgumentRole]) -> bool {
@@ -2141,7 +2142,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut fragments = vec![Fragment::Text("if ".to_string())];
         fragments.extend(test.fragments);
         fragments.push(Fragment::Text(" {".to_string()));
-        fragments.push(Fragment::Indented(self.branch(then)));
+        fragments.push(Fragment::indented(self.branch(then)));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));
         if let TypedExprKind::Control(TypedControl::If(next_test, next_then, next_otherwise)) =
@@ -2154,7 +2155,7 @@ impl<'a> ExpressionEmitter<'a> {
             );
         } else if !Self::is_empty_block(otherwise) {
             fragments.push(Fragment::Text(" else {".to_string()));
-            fragments.push(Fragment::Indented(self.branch(otherwise)));
+            fragments.push(Fragment::indented(self.branch(otherwise)));
             fragments.push(Fragment::Newline);
             fragments.push(Fragment::Text("}".to_string()));
         }
@@ -2166,7 +2167,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut fragments = vec![Fragment::Text("if ".to_string())];
         fragments.extend(test.fragments);
         fragments.push(Fragment::Text(" {".to_string()));
-        fragments.push(Fragment::Indented(self.branch(branch)));
+        fragments.push(Fragment::indented(self.branch(branch)));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));
         Code::block(fragments)

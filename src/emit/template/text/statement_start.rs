@@ -1,4 +1,4 @@
-use crate::emit::fragment::{Code, Fragment};
+use crate::emit::fragment::{Code, Fragment, Nesting};
 
 pub(in crate::emit) struct StatementStart {
     code: Code,
@@ -6,10 +6,10 @@ pub(in crate::emit) struct StatementStart {
 }
 
 impl StatementStart {
-    const PREFIX_OPERATORS: [char; 4] = ['&', '*', '-', '!'];
+    const PREFIX_OPERATORS: &'static [u8] = b"&*-!";
     const INDEX_START: char = '[';
-    const STATEMENT_ENDS: [char; 3] = ['{', '}', ';'];
-    const ARM_ARROW: &'static str = "=>";
+    const STATEMENT_ENDS: &'static [u8] = b"{};";
+    const ARM_ARROW: &'static [u8] = b"=>";
 
     pub fn new(code: Code) -> Self {
         Self {
@@ -19,8 +19,11 @@ impl StatementStart {
     }
 
     pub fn follows(text: &str) -> bool {
-        let before = text.trim_end_matches(Self::is_prefix);
-        before.ends_with(Self::STATEMENT_ENDS) || before.ends_with(Self::ARM_ARROW)
+        let bytes = text.as_bytes();
+        let Some(last) = bytes.iter().rposition(|byte| !Self::is_prefix(*byte)) else {
+            return false;
+        };
+        Self::STATEMENT_ENDS.contains(&bytes[last]) || bytes[..=last].ends_with(Self::ARM_ARROW)
     }
 
     pub fn continued_by(self, continuation: &str) -> Self {
@@ -31,42 +34,54 @@ impl StatementStart {
     }
 
     pub fn into_code(mut self) -> Code {
-        Self::enclose_indexed_owner(&mut self.code.fragments, self.continuation);
+        if Self::starts_with_owner(&self.code.fragments) {
+            Self::enclose_indexed_owner(&mut self.code.fragments, self.continuation);
+        }
         self.code
+    }
+
+    fn starts_with_owner(fragments: &[Fragment]) -> bool {
+        match fragments.iter().find(|part| Self::starts_operand(part)) {
+            Some(Fragment::Nested(Nesting::OwnerBlock, _)) => true,
+            Some(Fragment::Nested(_, inner) | Fragment::Spanned(_, inner)) => {
+                Self::starts_with_owner(inner)
+            }
+            _ => false,
+        }
     }
 
     fn enclose_indexed_owner(fragments: &mut Vec<Fragment>, continuation: Option<char>) {
         let Some(start) = fragments.iter().position(Self::starts_operand) else {
             return;
         };
-        let next = Self::first_character(&fragments[start + 1..]).or(continuation);
+        let after = Self::first_character(&fragments[start + 1..]).or(continuation);
         match &mut fragments[start] {
-            Fragment::Indented(inner) | Fragment::Spanned(_, inner) => {
-                Self::enclose_indexed_owner(inner, next);
-            }
-            Fragment::OwnerBlock(_) if next == Some(Self::INDEX_START) => {
+            Fragment::Nested(Nesting::OwnerBlock, _) if after == Some(Self::INDEX_START) => {
                 fragments.insert(start + 1, Fragment::Text(")".to_string()));
                 fragments.insert(start, Fragment::Text("(".to_string()));
             }
-            Fragment::OwnerBlock(_) | Fragment::Text(_) | Fragment::Newline => {}
+            Fragment::Nested(Nesting::Indented, inner) | Fragment::Spanned(_, inner) => {
+                Self::enclose_indexed_owner(inner, after);
+            }
+            _ => {}
         }
     }
 
     fn starts_operand(fragment: &Fragment) -> bool {
-        !matches!(fragment, Fragment::Text(text) if text.chars().all(Self::is_prefix))
+        !matches!(fragment, Fragment::Text(text) if text.bytes().all(Self::is_prefix))
     }
 
-    fn is_prefix(character: char) -> bool {
-        character.is_whitespace() || Self::PREFIX_OPERATORS.contains(&character)
+    fn is_prefix(byte: u8) -> bool {
+        byte.is_ascii_whitespace() || Self::PREFIX_OPERATORS.contains(&byte)
     }
 
     fn first_character(fragments: &[Fragment]) -> Option<char> {
         fragments.iter().find_map(|fragment| match fragment {
             Fragment::Text(text) => text.trim_start().chars().next(),
             Fragment::Newline => None,
-            Fragment::Indented(inner)
-            | Fragment::OwnerBlock(inner)
-            | Fragment::Spanned(_, inner) => Self::first_character(inner),
+            Fragment::Nested(_, inner) | Fragment::Spanned(_, inner) => {
+                Self::first_character(inner)
+            }
         })
     }
 }
@@ -76,6 +91,7 @@ mod tests {
     use super::StatementStart;
     use crate::core::TextOrigin;
     use crate::emit::fragment::{Code, Fragment, Precedence};
+    use crate::emit::template::OwnerBlock;
     use crate::source::{SourceId, Span};
 
     struct StartFixture;
@@ -92,7 +108,7 @@ mod tests {
         }
 
         fn owner_block() -> Code {
-            Code::atom("{ &v }").written_by(TextOrigin::OwnerBlock)
+            OwnerBlock::marked(Code::atom("{ &v }"), TextOrigin::OwnerBlock)
         }
 
         fn around(block: Code, before: &str, after: &str) -> Code {
@@ -143,14 +159,17 @@ mod tests {
             "&{ &v }[0]",
         ] {
             for origin in [TextOrigin::Written, TextOrigin::Embedded] {
-                assert!(StartFixture::unchanged(Code::atom(text).written_by(origin)));
+                assert!(StartFixture::unchanged(OwnerBlock::marked(
+                    Code::atom(text),
+                    origin
+                )));
             }
         }
     }
 
     #[test]
     fn leaves_an_owner_block_inside_a_block_of_the_program() {
-        let code = StartFixture::around(Code::indexed_owner_block(), "{ show(", "); } [4]");
+        let code = StartFixture::around(OwnerBlock::indexed(), "{ show(", "); } [4]");
         assert!(StartFixture::unchanged(code));
     }
 
@@ -170,7 +189,7 @@ mod tests {
 
     #[test]
     fn adds_the_parentheses_once() {
-        let once = StatementStart::new(Code::indexed_owner_block()).into_code();
+        let once = StatementStart::new(OwnerBlock::indexed()).into_code();
         assert_eq!(once.text(), "({ &v })[0]");
         assert!(StartFixture::unchanged(once));
     }
@@ -192,7 +211,7 @@ mod tests {
 
     #[test]
     fn leaves_an_owner_block_on_a_later_line() {
-        let mut code = Code::indexed_owner_block();
+        let mut code = OwnerBlock::indexed();
         code.fragments.insert(0, Fragment::Newline);
         assert!(StartFixture::unchanged(code));
     }
@@ -201,7 +220,7 @@ mod tests {
     fn finds_an_index_on_a_later_line() {
         let code = StartFixture::around(StartFixture::owner_block(), "", "[0]");
         let mut fragments = code.fragments;
-        fragments.insert(2, Fragment::Newline);
+        fragments.insert(fragments.len() - 1, Fragment::Newline);
         let written = StatementStart::new(Code::block(fragments)).into_code();
         assert_eq!(written.text(), "({ &v })\n[0]");
     }
@@ -211,7 +230,7 @@ mod tests {
         let span = Span::new(SourceId::new(0), 0..1);
         for wrap in [
             |code: Code, span| code.spanned(span),
-            |code: Code, _| Code::block(vec![Fragment::Indented(code.fragments)]),
+            |code: Code, _| Code::block(vec![Fragment::indented(code.fragments)]),
         ] {
             let block = wrap(StartFixture::owner_block(), span);
             let index = wrap(Code::atom("[0]"), span);

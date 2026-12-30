@@ -113,7 +113,7 @@ impl EmittedValue for ExpressionStatement<'_> {
 mod tests {
     use super::{ExpressionStatement, StatementPlace};
     use crate::emit::fragment::{Code, Fragment};
-    use crate::emit::template::PrecededCode;
+    use crate::emit::template::{OwnerBlock, PrecededCode};
     use crate::emit::test_program::TestProgram;
 
     struct StatementFixture;
@@ -121,7 +121,7 @@ mod tests {
     impl StatementFixture {
         fn terminated(place: StatementPlace) -> String {
             Self::at(place, |statement| {
-                statement.terminated(Code::indexed_owner_block())
+                statement.terminated(OwnerBlock::indexed())
             })
         }
 

@@ -14,8 +14,8 @@ impl<'t> ArgumentSurroundings<'t> {
     pub fn at(pieces: &'t [Piece], position: usize) -> Self {
         let previous = position.checked_sub(1).and_then(|index| pieces.get(index));
         Self {
-            before: Self::literal(previous).trim_end(),
-            after: Self::literal(pieces.get(position + 1)).trim_start(),
+            before: Self::literal(previous),
+            after: Self::literal(pieces.get(position + 1)),
         }
     }
 
@@ -41,13 +41,13 @@ impl<'t> ArgumentSurroundings<'t> {
     }
 
     fn isolate(&self) -> bool {
-        self.before.ends_with(Self::SEPARATORS_BEFORE)
-            && self.after.starts_with(RustText::ARGUMENT_ENDS)
+        (self.before.trim_end()).ends_with(Self::SEPARATORS_BEFORE)
+            && (self.after.trim_start()).starts_with(RustText::ARGUMENT_ENDS)
     }
 
     fn keep_prefix(&self, argument: &Code) -> bool {
         argument.precedence == Precedence::Prefix
-            && !self.after.starts_with(Self::POSTFIX_OPERATORS)
+            && !(self.after.trim_start()).starts_with(Self::POSTFIX_OPERATORS)
     }
 }
 
@@ -56,6 +56,7 @@ mod tests {
     use super::ArgumentSurroundings;
     use crate::core::{ParsedTemplate, Piece, TextOrigin};
     use crate::emit::fragment::{Code, Precedence};
+    use crate::emit::template::OwnerBlock;
 
     struct SurroundingsFixture;
 
@@ -71,7 +72,7 @@ mod tests {
         }
 
         fn owner_block() -> Code {
-            Code::atom("{ &v }").written_by(TextOrigin::OwnerBlock)
+            OwnerBlock::marked(Code::atom("{ &v }"), TextOrigin::OwnerBlock)
         }
 
         fn of<T>(template: &str, answer: impl Fn(ArgumentSurroundings<'_>) -> T) -> T {
@@ -97,7 +98,7 @@ mod tests {
             assert_eq!(SurroundingsFixture::placed(template, &block), "({ &v })");
         }
         assert_eq!(
-            SurroundingsFixture::placed("{{ {0}.len() }}", &Code::indexed_owner_block()),
+            SurroundingsFixture::placed("{{ {0}.len() }}", &OwnerBlock::indexed()),
             "({ &v })[0]"
         );
     }

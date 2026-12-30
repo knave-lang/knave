@@ -1,18 +1,15 @@
 use crate::source::Span;
 use crate::types::ty::Type;
-use crate::types::typed::TypedProgram;
 use crate::types::unifier::Unifier;
 
-pub(super) struct TypeHoles<'p> {
-    program: &'p TypedProgram,
+pub(super) struct TypeHoles {
     unifier: Unifier,
     span: Span,
 }
 
-impl<'p> TypeHoles<'p> {
-    pub(super) fn new(program: &'p TypedProgram, span: Span) -> Self {
+impl TypeHoles {
+    pub(super) fn new(span: Span) -> Self {
         Self {
-            program,
             unifier: Unifier::default(),
             span,
         }
@@ -26,19 +23,16 @@ impl<'p> TypeHoles<'p> {
         !self.unifier.resolve(ty).has_vars()
     }
 
-    pub(super) fn beneath_borrows_and_boxes(&self, ty: &Type) -> Type {
+    pub(super) fn beneath_borrows(&self, ty: &Type) -> Type {
         match self.unifier.shallow(ty) {
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.beneath_borrows_and_boxes(&inner),
-            boxed if self.program.is_box(&boxed) => {
-                self.beneath_borrows_and_boxes(boxed.parts()[0])
-            }
+            Type::Ref(_, inner) | Type::Mut(_, inner) => self.beneath_borrows(&inner),
             other => other,
         }
     }
 
     pub(super) fn meet(&mut self, left: &Type, right: &Type) {
-        let left = self.beneath_borrows_and_boxes(left);
-        let right = self.beneath_borrows_and_boxes(right);
+        let left = self.beneath_borrows(left);
+        let right = self.beneath_borrows(right);
         match (&left, &right) {
             (Type::Var(_), _) | (_, Type::Var(_)) => self.fill(&left, &right),
             (Type::Named(..), Type::Named(..)) | (Type::Function(..), Type::Function(..)) => {

@@ -18,7 +18,7 @@ impl<'r, R: StatingRules> OperationTypes<'r, R> {
     pub(super) fn of_definition(
         &self,
         (binding, ty): (BindingId, &Type),
-        holes: &mut TypeHoles<'_>,
+        holes: &mut TypeHoles,
     ) -> Type {
         let definition = self.rules.definition(binding);
         match definition.filter(|definition| !definition.scheme.params.is_empty()) {
@@ -26,20 +26,20 @@ impl<'r, R: StatingRules> OperationTypes<'r, R> {
                 let traits = self.rules.program().declarations.traits().table();
                 GenericInstance::new(&definition.scheme, traits).open(ty, holes)
             }
-            None => TypeOpening::known(ty, holes),
+            None => ty.clone(),
         }
     }
 
     pub(super) fn of_template(
         (template, ty): (&RustTemplate, &Type),
-        holes: &mut TypeHoles<'_>,
+        holes: &mut TypeHoles,
     ) -> Type {
         match template.type_expr.kind() {
             TypeExprKind::Hole | TypeExprKind::Where(..) => {
                 let written = WrittenNumbers::of(&template.type_expr);
                 TypeOpening::of_numbers_except(written).open(ty, holes)
             }
-            _ => TypeOpening::known(ty, holes),
+            _ => ty.clone(),
         }
     }
 }

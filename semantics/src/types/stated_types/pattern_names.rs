@@ -6,11 +6,11 @@ use crate::types::typed::{TypedPattern, TypedPatternKind};
 
 pub(super) struct PatternNames<'n, 'p> {
     constructed: &'n ConstructedTypes<'p>,
-    holes: &'n mut TypeHoles<'p>,
+    holes: &'n mut TypeHoles,
 }
 
 impl<'n, 'p> PatternNames<'n, 'p> {
-    pub(super) fn new(constructed: &'n ConstructedTypes<'p>, holes: &'n mut TypeHoles<'p>) -> Self {
+    pub(super) fn new(constructed: &'n ConstructedTypes<'p>, holes: &'n mut TypeHoles) -> Self {
         Self { constructed, holes }
     }
 

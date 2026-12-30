@@ -19,7 +19,7 @@ use crate::types::typed::{
 pub(super) struct TypeReading<'r, R> {
     rules: &'r R,
     constructed: ConstructedTypes<'r>,
-    holes: TypeHoles<'r>,
+    holes: TypeHoles,
     locals: FxHashMap<BindingId, Type>,
     rounds: Vec<Vec<Type>>,
 }
@@ -29,7 +29,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
         Self {
             rules,
             constructed: ConstructedTypes::new(rules.program()),
-            holes: TypeHoles::new(rules.program(), span),
+            holes: TypeHoles::new(span),
             locals: FxHashMap::default(),
             rounds: Vec::new(),
         }
@@ -49,11 +49,25 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, &expr.ty),
             TypedExprKind::Fn(closure) => self.closure(closure),
             TypedExprKind::Call(callee, arguments) => self.call(callee, arguments),
+            TypedExprKind::Control(control) => self.control(control, &expr.ty),
+            TypedExprKind::Struct(structure) => self.structure(structure, &expr.ty),
+            TypedExprKind::Recur(_)
+            | TypedExprKind::Try { .. }
+            | TypedExprKind::Infer(_)
+            | TypedExprKind::Borrow(..)
+            | TypedExprKind::Deref(_)
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::Assoc(..)
+            | TypedExprKind::Assign(_)
+            | TypedExprKind::TraitObject(..) => self.operation(expr),
+        }
+    }
+
+    fn operation(&mut self, expr: &TypedExpr) -> Type {
+        match &expr.kind {
             TypedExprKind::Recur(arguments) => self.next_round(arguments),
             TypedExprKind::Try { value, .. } => self.carried_by(value),
             TypedExprKind::Borrow(_, value) | TypedExprKind::Deref(value) => self.read(value),
-            TypedExprKind::Control(control) => self.control(control, &expr.ty),
-            TypedExprKind::Struct(structure) => self.structure(structure, &expr.ty),
             TypedExprKind::Variant(variant, payloads, order) => {
                 self.variant(*variant, &order.in_field_order(payloads))
             }
@@ -61,7 +75,13 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
             TypedExprKind::Assign(assignment) => {
                 self.call(&assignment.template, &assignment.arguments)
             }
-            TypedExprKind::Infer(_) | TypedExprKind::TraitObject(..) => self.known(&expr.ty),
+            TypedExprKind::Infer(_)
+            | TypedExprKind::TraitObject(..)
+            | TypedExprKind::Leaf(_)
+            | TypedExprKind::Fn(_)
+            | TypedExprKind::Call(..)
+            | TypedExprKind::Control(_)
+            | TypedExprKind::Struct(_) => expr.ty.clone(),
         }
     }
 
@@ -72,7 +92,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
             {
                 self.holes.hole()
             }
-            TypedLeaf::Literal(_) => self.known(ty),
+            TypedLeaf::Literal(_) => ty.clone(),
             TypedLeaf::Local(local) => self.local(*local, ty),
             TypedLeaf::Global(global, _) => {
                 OperationTypes::new(self.rules).of_definition((*global, ty), &mut self.holes)
@@ -97,7 +117,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
                 self.name_parts(pattern, &read);
             }
             None => {
-                let known = self.known(ty);
+                let known = ty.clone();
                 self.locals.insert(local, known);
             }
         }
@@ -116,7 +136,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
         let stated = self.rules.stated_parameter_types(closure);
         let types: Vec<Type> = (stated.into_iter())
             .map(|stated| match stated {
-                Some(stated) => self.known(stated),
+                Some(stated) => stated.clone(),
                 None => self.holes.hole(),
             })
             .collect();
@@ -193,7 +213,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
     fn binding(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Type {
         let read = self.read(value);
         let bound = if self.rules.let_states_its_type(binder, value) {
-            let stated = self.known(&binder.ty);
+            let stated = binder.ty.clone();
             self.holes.meet(&stated, &read);
             stated
         } else {
@@ -224,7 +244,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
                 let owner = self.read(owner);
                 self.constructed
                     .field(&owner, label, &self.holes)
-                    .unwrap_or_else(|| self.known(ty))
+                    .unwrap_or_else(|| ty.clone())
             }
         }
     }
@@ -255,9 +275,5 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
         self.holes.meet(&changed, &owner);
         self.holes.meet(&stored, &value);
         changed
-    }
-
-    fn known(&mut self, ty: &Type) -> Type {
-        TypeOpening::known(ty, &mut self.holes)
     }
 }

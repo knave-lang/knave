@@ -11,14 +11,10 @@ pub(super) struct TypeOpening {
 }
 
 impl TypeOpening {
-    pub(super) fn known(ty: &Type, holes: &mut TypeHoles<'_>) -> Type {
-        Self::of(|part| matches!(part, Type::Var(_))).open(ty, holes)
-    }
-
     pub(super) fn of_numbers() -> Self {
         Self::of(|part| match part {
             Type::Primitive(primitive) => primitive.is_integer() || primitive.is_float(),
-            Type::Generic(_) | Type::Var(_) => true,
+            Type::Generic(_) => true,
             _ => false,
         })
     }
@@ -38,7 +34,7 @@ impl TypeOpening {
         }
     }
 
-    pub(super) fn open(&mut self, ty: &Type, holes: &mut TypeHoles<'_>) -> Type {
+    pub(super) fn open(&mut self, ty: &Type, holes: &mut TypeHoles) -> Type {
         if (self.opens)(ty) && !self.kept.include(ty) {
             return (self.holes.entry(ty.clone()))
                 .or_insert_with(|| holes.hole())

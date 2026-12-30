@@ -26,11 +26,7 @@ impl WrittenNumbers {
                 self.add(result);
             }
             TypeExprKind::Reference(_, _, inner) | TypeExprKind::Where(_, inner) => self.add(inner),
-            TypeExprKind::With(left, right) => {
-                self.add(left);
-                self.add(right);
-            }
-            TypeExprKind::Hole | TypeExprKind::Trait(_) => {}
+            TypeExprKind::Hole | TypeExprKind::Trait(_) | TypeExprKind::With(..) => {}
         }
     }
 

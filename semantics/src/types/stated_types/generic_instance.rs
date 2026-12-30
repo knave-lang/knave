@@ -16,7 +16,7 @@ impl<'s> GenericInstance<'s> {
         Self { scheme, traits }
     }
 
-    pub(super) fn open(&self, instantiated: &Type, holes: &mut TypeHoles<'_>) -> Type {
+    pub(super) fn open(&self, instantiated: &Type, holes: &mut TypeHoles) -> Type {
         let opened: FxHashMap<GenericId, Type> = (self.scheme.params.iter())
             .map(|param| (param.id, holes.hole()))
             .collect();
@@ -28,7 +28,7 @@ impl<'s> GenericInstance<'s> {
         &self,
         instantiated: &Type,
         opened: &FxHashMap<GenericId, Type>,
-        holes: &mut TypeHoles<'_>,
+        holes: &mut TypeHoles,
     ) {
         let given = SchemeBindings::new(self.scheme).by_generic(instantiated);
         for param in &self.scheme.params {
@@ -48,6 +48,6 @@ impl<'s> GenericInstance<'s> {
 
     fn projected<'b>(&self, bound: &'b Bound) -> Option<&'b Type> {
         let table = self.traits.get(bound.binding)?;
-        (bound.argument.as_ref()).filter(|_| table.associated.is_some() || table.reads_field)
+        (bound.argument.as_ref()).filter(|_| table.reads_field)
     }
 }

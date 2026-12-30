@@ -1,0 +1,44 @@
+(defstruct (pair a b)
+  :left a
+  :right b)
+
+(defenum (pick a b)
+  (one a)
+  (other b))
+
+(defn carried (choice) (unwrap-or choice 300))
+
+(defn lent (xs)
+  (reduce (iter xs) 301
+    (fn (a b) (+ a b))))
+
+(defn copied (x) (+ x 302))
+
+(defn updated (held)
+  (+ (:left held) 303))
+
+(defn rebuilt (held)
+  (+ (:left held) 304))
+
+(defn stored (xs)
+  (reduce (iter xs) 305
+    (fn (a b) (+ a b))))
+
+(defn left-part (x) (+ x 306))
+
+(defn payload-part (x) (+ x 307))
+
+(defn main ()
+  (println (carried ((fn () (some (try (some (the u8 5))))))))
+  (println (lent (ref (vec (the u8 1) 2))))
+  (println (copied (deref (ref (the u8 5)))))
+  (println (updated (assoc (->pair (the u8 5) 1) :right 2)))
+  (println (rebuilt (assoc (->pair 5 1) :left (the u8 6))))
+  (println (stored (assoc (vec (the u8 1) 2) 0 5)))
+  (let ((narrow u8) (left-part (match (->pair 1 (the i16 2))
+                                 ((pair :left a :right _) a))))
+    (println narrow))
+  (let ((narrow u8) (payload-part (match (pick/one 1)
+                                    ((pick/one a) a)
+                                    ((pick/other b) (the u8 b)))))
+    (println narrow)))

@@ -13,14 +13,14 @@ impl<'p> ConstructedTypes<'p> {
         Self { program }
     }
 
-    pub(super) fn owner(&self, structure: BindingId, holes: &mut TypeHoles<'_>) -> Type {
+    pub(super) fn owner(&self, structure: BindingId, holes: &mut TypeHoles) -> Type {
         self.structure(structure, holes).0
     }
 
     pub(super) fn structure(
         &self,
         structure: BindingId,
-        holes: &mut TypeHoles<'_>,
+        holes: &mut TypeHoles,
     ) -> (Type, Vec<Type>) {
         let structs = self.program.declarations.types().structs();
         let definition = (structs.get(structure)).expect("a typed struct form has a definition");
@@ -31,11 +31,7 @@ impl<'p> ConstructedTypes<'p> {
         (Type::Named(structure, arguments), fields)
     }
 
-    pub(super) fn variant(
-        &self,
-        variant: BindingId,
-        holes: &mut TypeHoles<'_>,
-    ) -> (Type, Vec<Type>) {
+    pub(super) fn variant(&self, variant: BindingId, holes: &mut TypeHoles) -> (Type, Vec<Type>) {
         let types = self.program.declarations.types();
         let cases = EnumCases::new(types, &self.program.bindings);
         let owner = (cases.owner_of(variant)).expect("a typed variant names a variant binding");
@@ -49,15 +45,15 @@ impl<'p> ConstructedTypes<'p> {
         &self,
         owner: &Type,
         label: &FieldLabel,
-        holes: &TypeHoles<'_>,
+        holes: &TypeHoles,
     ) -> Option<Type> {
         let structs = self.program.declarations.types().structs();
-        let owner = holes.beneath_borrows_and_boxes(owner);
+        let owner = holes.beneath_borrows(owner);
         let owner = structs.behind(&owner)?;
         (owner.definition).instantiated_field(&label.name, owner.arguments)
     }
 
-    fn holes_for(params: &[GenericParam], holes: &mut TypeHoles<'_>) -> Vec<Type> {
+    fn holes_for(params: &[GenericParam], holes: &mut TypeHoles) -> Vec<Type> {
         params.iter().map(|_| holes.hole()).collect()
     }
 }

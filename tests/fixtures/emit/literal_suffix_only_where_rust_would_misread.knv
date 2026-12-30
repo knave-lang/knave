@@ -1,0 +1,55 @@
+(use kernel new)
+
+(def type-name
+  (rust "{{ let value = {0}; std::any::type_name_of_val(&value).to_string() }}"
+    (where (a) (fn (a) string))))
+
+(defstruct (duo a b)
+  :left a
+  :right b)
+
+(type both
+  (where (a) (fn (a a) (vec a))))
+
+(defn both (first second) (vec first second))
+
+(type given-by
+  (where (a) (fn ((fn () a)) a)))
+
+(defn given-by (make) (make))
+
+(def typed-by-its-definition
+  (assoc (new duo (left none) (right (str "b")))
+         :left (some 1)))
+
+(type typed-by-the-result
+  (fn () (duo (option int) string)))
+
+(defn typed-by-the-result ()
+  (assoc (new duo (left none) (right (str "b")))
+         :left (some 1)))
+
+(defn typed-by-a-suffix (ready)
+  (some (type-name (try (if ready
+                          (some (some 1))
+                          (some (some 2)))))))
+
+(defn in-place-of-a-block ()
+  (some (type-name (try (some (let (kept 1) kept))))))
+
+(defn beside-an-open-block ()
+  (type-name (both (let (size (len "fig"))
+                     (println size)
+                     none)
+                   (some 1))))
+
+(defn in-a-given-closure ()
+  (type-name (given-by (fn () 1))))
+
+(defn main ()
+  (println (type-name (clone typed-by-its-definition)))
+  (println (type-name (typed-by-the-result)))
+  (prn (typed-by-a-suffix true))
+  (prn (in-place-of-a-block))
+  (println (beside-an-open-block))
+  (println (in-a-given-closure)))

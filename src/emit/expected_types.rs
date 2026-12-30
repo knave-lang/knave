@@ -70,11 +70,11 @@ mod tests {
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
-    struct TraitRowsFixture {
+    struct SuffixesFixture {
         program: TestProgram,
     }
 
-    impl TraitRowsFixture {
+    impl SuffixesFixture {
         const SOURCE: &str = r#"
             (deftrait grows (rust "Grows")
               (where () (with i32 int))
@@ -99,6 +99,13 @@ mod tests {
               (where () (with int (option int))))
             (deftrait shrinks (rust "Shrinks")
               (where () (with i32 int)))
+            (deftrait doubles (rust "Doubles")
+              (where () (with i32 i32))
+              (where () (with int int)))
+
+            (deftrait shape (area (fn ((ref self)) int)))
+            (defstruct square :side int)
+            (impl shape square (area (tile) (:side tile)))
 
             (type grown? (where ((a (grows step)) step) (fn (a step) bool)))
             (defn grown? (size step) true)
@@ -167,6 +174,17 @@ mod tests {
                               (fn (a (option b)) (option b))))
                           (len "fig")
                           (if ready (some 4) none)))))
+            (type doubled
+              (where ((a (doubles step)) step)
+                (fn (a step) (option (option (pair a step))))))
+            (defn doubled (size step) (some (some (pair size step))))
+            (defn result-of-rows-that-a-suffix-decides ()
+              (some (println (len (vec (try (doubled 3 4)))))))
+            (defn given-to-a-called-closure (tile)
+              ((fn ((shape (ref (box shape))) (count int))
+                 (println count (area shape)))
+               (ref tile)
+               3))
             (defn type-argument-that-a-row-fixes ()
               (println (+ (the int 1) (raised (shrunk (the i32 2))))))
             (defn type-argument-that-two-rows-leave-open ()
@@ -185,6 +203,8 @@ mod tests {
               (println (result-of-a-chain-of-rows true))
               (println (result-of-a-row-of-a-nested-type true))
               (println (result-of-an-unnamed-template true))
+              (prn (result-of-rows-that-a-suffix-decides))
+              (given-to-a-called-closure (box (->square 2)))
               (type-argument-that-a-row-fixes)
               (type-argument-that-two-rows-leave-open))"#;
 
@@ -236,39 +256,42 @@ mod tests {
 
     #[test]
     fn a_literal_takes_a_suffix_where_no_single_row_types_it() {
-        let rows = TraitRowsFixture::new();
-        assert_eq!(rows.suffixed_literals("beside-two-rows"), ["3"]);
+        let suffixes = SuffixesFixture::new();
+        assert_eq!(suffixes.suffixed_literals("beside-two-rows"), ["3"]);
         assert_eq!(
-            rows.suffixed_literals("beside-rows-of-unequal-numbers"),
+            suffixes.suffixed_literals("beside-rows-of-unequal-numbers"),
             ["3"]
         );
         assert_eq!(
-            rows.suffixed_literals("beside-a-row-with-a-type-parameter"),
+            suffixes.suffixed_literals("beside-a-row-with-a-type-parameter"),
             ["3"]
         );
         assert_eq!(
-            rows.suffixed_literals("beside-an-untyped-method"),
+            suffixes.suffixed_literals("beside-an-untyped-method"),
             ["1", "2"]
         );
     }
 
     #[test]
     fn a_literal_that_a_row_types_takes_no_suffix() {
-        let rows = TraitRowsFixture::new();
-        assert_eq!(rows.suffixed_literals("beside-one-row-of-a-number"), ["3"]);
-        assert_eq!(rows.suffixed_literals("beside-a-chain-of-rows"), ["4"]);
+        let suffixes = SuffixesFixture::new();
         assert_eq!(
-            rows.suffixed_literals("beside-a-row-of-a-nested-type"),
+            suffixes.suffixed_literals("beside-one-row-of-a-number"),
+            ["3"]
+        );
+        assert_eq!(suffixes.suffixed_literals("beside-a-chain-of-rows"), ["4"]);
+        assert_eq!(
+            suffixes.suffixed_literals("beside-a-row-of-a-nested-type"),
             ["4"]
         );
-        assert!(rows.suffixed_literals("bounded?").is_empty());
+        assert!(suffixes.suffixed_literals("bounded?").is_empty());
     }
 
     #[test]
     fn a_row_types_a_literal_in_the_result_of_its_call() {
-        let rows = TraitRowsFixture::new();
+        let suffixes = SuffixesFixture::new();
         assert_eq!(
-            rows.suffixed_literals("result-of-a-row-with-a-type-parameter"),
+            suffixes.suffixed_literals("result-of-a-row-with-a-type-parameter"),
             ["3"]
         );
         for typed_by_a_row in [
@@ -276,14 +299,33 @@ mod tests {
             "result-of-a-row-of-a-nested-type",
             "result-of-an-unnamed-template",
         ] {
-            assert!(rows.suffixed_literals(typed_by_a_row).is_empty());
+            assert!(suffixes.suffixed_literals(typed_by_a_row).is_empty());
         }
     }
 
     #[test]
+    fn the_suffix_of_one_literal_decides_the_row_that_types_another() {
+        let suffixes = SuffixesFixture::new();
+        assert_eq!(
+            suffixes.suffixed_literals("result-of-rows-that-a-suffix-decides"),
+            ["3"]
+        );
+    }
+
+    #[test]
+    fn a_closure_called_in_place_types_the_literals_given_to_it() {
+        let suffixes = SuffixesFixture::new();
+        assert!(
+            suffixes
+                .suffixed_literals("given-to-a-called-closure")
+                .is_empty()
+        );
+    }
+
+    #[test]
     fn a_row_types_the_argument_of_a_generic_function() {
-        let rows = TraitRowsFixture::new();
-        assert!(rows.writes_a_type_argument("type-argument-that-two-rows-leave-open"));
-        assert!(!rows.writes_a_type_argument("type-argument-that-a-row-fixes"));
+        let suffixes = SuffixesFixture::new();
+        assert!(suffixes.writes_a_type_argument("type-argument-that-two-rows-leave-open"));
+        assert!(!suffixes.writes_a_type_argument("type-argument-that-a-row-fixes"));
     }
 }

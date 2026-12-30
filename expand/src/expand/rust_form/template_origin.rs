@@ -1,4 +1,4 @@
-use crate::core::TextOrigin;
+use crate::core::{ModuleId, TextOrigin};
 use crate::expand::Expander;
 use crate::modules::ModuleSources;
 use crate::reader::Form;
@@ -17,7 +17,12 @@ impl<'e, 'x> TemplateOrigin<'e, 'x> {
         match head.as_symbol() {
             Some(head) if introductions.carried_by(head) => {
                 let macros = &self.expander.tables.macro_origins.introducing_macros;
-                macros.text_origin(introductions.on(head))
+                let is_embedded = |module| self.origin_of(module) == TextOrigin::Embedded;
+                if macros.come_only_from(introductions.on(head), is_embedded) {
+                    TextOrigin::Embedded
+                } else {
+                    TextOrigin::Written
+                }
             }
             _ => self.in_module(),
         }
@@ -25,9 +30,15 @@ impl<'e, 'x> TemplateOrigin<'e, 'x> {
 
     pub(in crate::expand) fn in_module(&self) -> TextOrigin {
         let module = self.expander.current_module;
-        match module.map(|module| self.expander.modules.get(module)) {
-            Some(module) if ModuleSources::is_prelude(module.path()) => TextOrigin::Embedded,
-            _ => TextOrigin::Written,
+        module.map_or(TextOrigin::Written, |module| self.origin_of(module))
+    }
+
+    fn origin_of(&self, module: ModuleId) -> TextOrigin {
+        let path = self.expander.modules.get(module).path();
+        if ModuleSources::is_embedded_prelude(path) {
+            TextOrigin::Embedded
+        } else {
+            TextOrigin::Written
         }
     }
 }

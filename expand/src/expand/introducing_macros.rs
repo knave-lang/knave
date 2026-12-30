@@ -5,7 +5,7 @@ use rustc_hash::FxHashMap;
 use super::binder_site::BinderSite;
 use super::expanded_call::ExpandedCall;
 use super::macro_origin::MacroOrigin;
-use crate::core::{BindingId, TextOrigin};
+use crate::core::{BindingId, ModuleId};
 use crate::reader::Symbol;
 use crate::scope::Scope;
 use crate::source::{SourceMap, Span};
@@ -40,6 +40,7 @@ impl ProjectWriter {
 
 struct Expansion {
     origin: MacroOrigin,
+    defining_module: Option<ModuleId>,
     call_writer: Option<Scope>,
     generator: Option<Scope>,
 }
@@ -60,22 +61,22 @@ impl IntroducingMacros {
     pub fn record(&mut self, introduction: Scope, call: &ExpandedCall<'_>) {
         let expansion = Expansion {
             origin: call.origin.clone(),
+            defining_module: call.defining_module,
             call_writer: call.head_writer.filter(|writer| *writer < introduction),
             generator: self.generators.get(&call.binding).copied(),
         };
         self.expansions.insert(introduction, expansion);
     }
 
-    pub fn text_origin(&self, mut introductions: impl Iterator<Item = Scope>) -> TextOrigin {
-        let all_in_the_prelude = introductions.all(|introduction| {
+    pub fn come_only_from(
+        &self,
+        mut introductions: impl Iterator<Item = Scope>,
+        admits: impl Fn(ModuleId) -> bool,
+    ) -> bool {
+        introductions.all(|introduction| {
             let expansion = self.expansions.get(&introduction);
-            expansion.is_some_and(|expansion| expansion.origin.through_prelude)
-        });
-        if all_in_the_prelude {
-            TextOrigin::Embedded
-        } else {
-            TextOrigin::Written
-        }
+            (expansion.and_then(|expansion| expansion.defining_module)).is_some_and(&admits)
+        })
     }
 
     pub fn project_writer_of(&self, binder: &Symbol) -> Option<ProjectWriter> {
@@ -105,7 +106,7 @@ mod tests {
     use std::time::Duration;
 
     use super::IntroducingMacros;
-    use crate::core::{BindingId, TextOrigin};
+    use crate::core::{BindingId, ModuleId};
     use crate::expand::expanded_call::ExpandedCall;
     use crate::expand::origins_fixture::OriginsFixture;
     use crate::scope::{Scope, ScopeKind, Scopes};
@@ -119,6 +120,8 @@ mod tests {
         const DEADLINE: Duration = Duration::from_secs(5);
         const CALLED: BindingId = BindingId::from_index(1);
         const DEFINED: BindingId = BindingId::from_index(2);
+        const PRELUDE: usize = 0;
+        const PROGRAM: usize = 1;
 
         fn new() -> Self {
             Self {
@@ -147,7 +150,7 @@ mod tests {
             let call = ExpandedCall {
                 binding: Self::CALLED,
                 calling_module: None,
-                defining_module: None,
+                defining_module: Some(ModuleId::new(Self::PROGRAM)),
                 written_by: None,
                 head_writer: None,
                 origin: &origin,
@@ -161,7 +164,7 @@ mod tests {
             let call = ExpandedCall {
                 binding: Self::CALLED,
                 calling_module: None,
-                defining_module: None,
+                defining_module: Some(ModuleId::new(Self::PRELUDE)),
                 written_by: None,
                 head_writer: Some(head_writer),
                 origin: &origin,
@@ -171,15 +174,18 @@ mod tests {
     }
 
     #[test]
-    fn a_text_is_embedded_only_if_the_prelude_made_each_of_its_introductions() {
+    fn introductions_come_only_from_a_module_that_made_each_of_them() {
         let mut fixture = WalkFixture::new();
         let (prelude, program, unrecorded) = (fixture.fresh(), fixture.fresh(), fixture.fresh());
         fixture.record_prelude_call(prelude, prelude);
         fixture.record_program_call(program);
-        let origin = |scopes: &[Scope]| fixture.macros.text_origin(scopes.iter().copied());
-        assert_eq!(origin(&[prelude]), TextOrigin::Embedded);
-        assert_eq!(origin(&[prelude, program]), TextOrigin::Written);
-        assert_eq!(origin(&[unrecorded]), TextOrigin::Written);
+        let come_from_the_prelude = |scopes: &[Scope]| {
+            let is_prelude = |module| module == ModuleId::new(WalkFixture::PRELUDE);
+            (fixture.macros).come_only_from(scopes.iter().copied(), is_prelude)
+        };
+        assert!(come_from_the_prelude(&[prelude]));
+        assert!(!come_from_the_prelude(&[prelude, program]));
+        assert!(!come_from_the_prelude(&[unrecorded]));
     }
 
     #[test]

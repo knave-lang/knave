@@ -121,7 +121,9 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   Rust text mentions a name when it holds the emitted name as a word, as `(rust "**xyz" i64)` mentions `xyz`. The word counts with or without the `r#` of a keyword and the number that shadowing adds, so `xyz_2` mentions each `xyz` of the definition.
 
-  Rust text is each text of a `rust` template that the program writes in the definition, or that a `def` of the program names and the definition uses. The templates of the prelude do not count, and a string literal is no Rust text.
+  Rust text is each text of a `rust` template that the program writes in the definition, or that a `def` of the program names and the definition uses.
+
+  A template that a macro of the program writes counts, and so does a template of a program's own module under a `prelude/` directory. The templates of the prelude do not count, and a string literal is no Rust text.
 
   In every other case the temporaries live until the body ends. So `(let (x (push-view! v (peek (lock-it c)))) ...)` keeps the lock, and so does `(let (x (ref (lock-it c))) ...)`.
 

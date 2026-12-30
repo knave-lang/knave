@@ -1,0 +1,94 @@
+(use code list)
+
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defmacro seen-text ()
+  (quote (rust "**seen" i64)))
+
+(defmacro rust-text (text)
+  (list (quote rust) text (quote i64)))
+
+(defmacro def-reader (name text)
+  (list (quote def)
+        name
+        (list (quote rust)
+              text
+              (quote (fn () i64)))))
+
+(def-reader read-seen "**seen")
+
+(defmacro call-reader ()
+  (quote (read-seen)))
+
+(def add-one
+  (rust "{0} + 1" (fn (i64) i64)))
+
+(defmacro lent-numbers ()
+  (quote (rust "vec![1i64, 2]"
+           (vec i64)
+           (lent (ref (slice i64)) "&[**seen, 2]"))))
+
+(type total
+  (fn ((ref (slice i64))) i64))
+
+(defn total (xs) (sum xs))
+
+(defn fixed-text ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "fixed text" (free? c) (seen-text)))))
+
+(defn passed-text ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "passed text" (free? c) (rust-text "**seen")))))
+
+(defn written-def ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "written def" (free? c) (read-seen)))))
+
+(defn written-call ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "written call" (free? c) (call-reader)))))
+
+(defn threaded ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "threaded"
+               (free? c)
+               (-> (read-seen) (add-one))))))
+
+(defn lent-clause ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "lent clause"
+               (free? c)
+               (total (lent-numbers))))))
+
+(defn main ()
+  (fixed-text)
+  (passed-text)
+  (written-def)
+  (written-call)
+  (threaded)
+  (lent-clause))

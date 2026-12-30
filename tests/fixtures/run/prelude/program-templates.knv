@@ -1,0 +1,9 @@
+(use prelude/macros defmacro)
+
+(export read-seen seen-text)
+
+(def read-seen
+  (rust "**seen" (fn () i64)))
+
+(defmacro seen-text ()
+  (quote (rust "**seen" i64)))

@@ -1,0 +1,109 @@
+(use kernel new)
+
+(def type-name
+  (rust "{{ let value = {0}; std::any::type_name_of_val(&value).to_string() }}"
+    (where (a) (fn (a) string))))
+
+(def first-of
+  (rust "({0}, {1}).0"
+    (where (a) (fn (a _) a))))
+
+(defstruct (duo a b)
+  :left a
+  :right b)
+
+(type both
+  (where (a) (fn (a a) (vec a))))
+
+(defn both (first second) (vec first second))
+
+(type twin
+  (where (a b) (fn (a b) (pair a b))))
+
+(defn twin (first second) (pair first second))
+
+(def updated
+  (assoc (new duo (left none) (right "b"))
+         :left (some 1)))
+
+(defn of-a-try ()
+  (some (type-name (try (if true (some (some 1)) none)))))
+
+(defn of-an-associated-item ()
+  (type-name (assoc (hash-map "a" none) "b" (some 1))))
+
+(defn of-an-associated-owner ()
+  (type-name (assoc (hash-map "a" (some 1)) "b" none)))
+
+(defn of-an-updated-field ()
+  (type-name (new _
+               (new duo (left none) (right "b"))
+               (left (some 1)))))
+
+(defn of-a-local ()
+  (let (held (fn () none))
+    (type-name (both (held) (some 1)))))
+
+(defn of-a-local-beside-a-closure (word)
+  (let (held (pair (fn () (len word)) none))
+    (match held
+      ((pair _ kept) (type-name (both kept (some 1)))))))
+
+(defn of-a-matched-name ()
+  (match (pair none "b")
+    ((pair held _) (type-name (both held (some 1))))))
+
+(defn of-a-called-closure ()
+  (type-name ((fn (held) held) (some 1))))
+
+(defn of-a-closure-parameter ()
+  ((fn (held)
+     (type-name (both held (some 1))))
+   none))
+
+(defn of-a-local-closure ()
+  (let (keep (fn (held) held))
+    (type-name (keep (some 1)))))
+
+(defn beside-an-association ()
+  (type-name (both (assoc (new duo (left none) (right "b"))
+                          :right "c")
+                   (new duo (left (some 1)) (right "d")))))
+
+(defn beside-one-open-type-argument ()
+  (type-name (both (twin "a" none)
+                   (pair "b" (some 1)))))
+
+(defn beside-an-open-if (ready)
+  (type-name (both (if ready none none) (some 1))))
+
+(defn beside-an-open-match (ready)
+  (type-name (both (match ready (true none) (false none))
+                   (some 1))))
+
+(defn of-an-open-branch (ready)
+  (type-name (if ready
+               (pair 1 none)
+               (pair 2 (some 3)))))
+
+(defn beside-a-type-left-out ()
+  (type-name (first-of (some 1) 2.5)))
+
+(defn main ()
+  (println (type-name (clone updated)))
+  (prn (of-a-try))
+  (println (of-an-associated-item))
+  (println (of-an-associated-owner))
+  (println (of-an-updated-field))
+  (println (of-a-local))
+  (println (of-a-local-beside-a-closure "fig"))
+  (println (of-a-matched-name))
+  (println (of-a-called-closure))
+  (println (of-a-closure-parameter))
+  (println (of-a-local-closure))
+  (println (beside-an-association))
+  (println (beside-one-open-type-argument))
+  (println (beside-an-open-if true))
+  (println (beside-an-open-match true))
+  (println (of-an-open-branch true))
+  (println (beside-a-type-left-out)))

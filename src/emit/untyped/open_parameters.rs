@@ -2,11 +2,13 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
+use super::literal_suffixes::LiteralSuffixes;
 use super::open_functions::{OpenFunction, OpenFunctions};
+use super::rust_type_rules::RustTypeRules;
 use super::untyped_values::UntypedValues;
 use crate::emit::generic_callees::GenericCallees;
 use crate::emit::place::Place;
-use crate::types::{GenericId, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{GenericId, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(in crate::emit) struct OpenParameters<'a> {
     functions: &'a OpenFunctions,
@@ -16,12 +18,16 @@ pub(in crate::emit) struct OpenParameters<'a> {
 impl<'a> OpenParameters<'a> {
     pub(in crate::emit) fn in_function(
         function: &'a TypedExpr,
-        program: &'a TypedProgram,
         callees: &'a GenericCallees<'a>,
+        suffixes: &'a LiteralSuffixes,
     ) -> Self {
         Self {
             functions: callees.open_functions(),
-            untyped: UntypedValues::in_function(function, program, callees.plan()),
+            untyped: UntypedValues::new(RustTypeRules::new(
+                function,
+                (callees.program(), callees.plan()),
+                suffixes,
+            )),
         }
     }
 

@@ -35,6 +35,12 @@
 
   So `(larger 1 odometer)` emits `larger(1, odometer)`.
 
+  `none`, an empty collection and another literal without a suffix fix no type, wherever they stand beside the literal. So `(prn (vec none (some 3)))` emits `vec![None, Some(3_i64)]`. A type argument that the call writes does fix the type.
+
+  A `_` in the type of a Rust template fixes no type either.
+
+  A trait bound fixes the literal's type only when one implementation of the trait fits the types that are already fixed.
+
 - A block that binds a literal to a name and returns that name emits the literal alone. As an argument of a Rust template, the literal carries its type's suffix, so `(println (the u16 0))` emits `0_u16`. Elsewhere it carries a suffix only where a literal of that type would, so `(port-of (the u16 0))` emits `port_of(0)` when `port-of` takes a `u16`.
 - A block that binds a call to a name of a written type and returns that name, as `the` does, emits the call alone when the call fixes its own Rust type.
 

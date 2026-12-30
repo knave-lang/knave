@@ -1,0 +1,11 @@
+(defn seats-or-seven (seats) (unwrap-or seats 7))
+
+(defn main ()
+  (println (seats-or-seven (some 1.5)))
+  (println (seats-or-seven (if true (some 3000000000) none)))
+  (println (seats-or-seven (match 1 (1 (some 3000000000)) (_ none))))
+  (println (seats-or-seven (cond
+                             (false none)
+                             (else (some 3000000000)))))
+  (println (* 1000000000
+              (seats-or-seven (if true (some 3) none)))))

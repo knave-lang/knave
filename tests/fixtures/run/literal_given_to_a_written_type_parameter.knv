@@ -1,0 +1,17 @@
+(type total
+  (where ((a number))
+    (fn ((option a) (option a)) a)))
+
+(defn total (adults children)
+  (+ (unwrap-or adults 1) (unwrap-or children 2)))
+
+(type pick
+  (where (a) (fn ((option a) a) a)))
+
+(defn pick (seats fallback) (unwrap-or seats fallback))
+
+(defn main ()
+  (println (total (some 3000000000) none))
+  (println (total none (some 3000000000)))
+  (println (pick (if true (some 3000000000) none) 7))
+  (println (pick none 3000000000)))

@@ -1,0 +1,8 @@
+(defn total (adults children)
+  (+ (unwrap-or adults 1) (unwrap-or children 2)))
+
+(defn main ()
+  (println (total (some 1.5) (some 2.5)))
+  (println (total (some 3000000000) none))
+  (println (total none (some 3000000000)))
+  (println (total none none)))

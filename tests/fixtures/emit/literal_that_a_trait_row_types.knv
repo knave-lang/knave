@@ -1,0 +1,89 @@
+(deftrait packs
+  (rust "Packs")
+  (where (a) (with (option a) u8)))
+
+(deftrait chains
+  (rust "Chains")
+  (where () (with i32 int))
+  (where () (with int int))
+  (where () (with u8 int)))
+
+(deftrait holds
+  (rust "Holds")
+  (where () (with int (option int))))
+
+(deftrait grows
+  (rust "Grows")
+  (where () (with i32 int)))
+
+(type both
+  (where (a) (fn (a a) (vec a))))
+
+(defn both (first second) (vec first second))
+
+(type packed
+  (where ((a (packs step)) step)
+    (fn (a step) a)))
+
+(defn packed (size step) size)
+
+(type chained
+  (where ((b (chains c)) (a (chains b)) c)
+    (fn (a (option b) (option c))
+      (option b))))
+
+(defn chained (first second third) second)
+
+(def held
+  (rust "{0}.held({1})"
+    (where ((a (holds (option b))) b)
+      (fn (a (option b)) (option b)))))
+
+(def grown
+  (rust "{0}.grown()"
+    (where ((a (grows step)) step)
+      (fn (a) (option step)))))
+
+(type raised
+  (where ((a number)) (fn ((option a)) a)))
+
+(defn raised (total)
+  (+ (unwrap-or total 2) 1))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(defn beside-a-row-with-a-type-parameter (ready)
+  (len (both none
+             (packed (if ready none (some 3))
+                     (the u8 4)))))
+
+(defn beside-a-chain-of-rows (ready)
+  (len (both none
+             (chained (the i32 2)
+                      (if ready (some 3) none)
+                      (if ready (some 4) none)))))
+
+(defn beside-a-row-of-a-nested-type (ready)
+  (len (both none
+             (held (len "fig")
+                   (if ready (some 4) none)))))
+
+(defn beside-a-row-of-an-unnamed-template (ready)
+  (len (both none
+             ((rust "{0}.held({1})"
+                (where ((a (holds (option b))) b)
+                  (fn (a (option b)) (option b))))
+              (len "fig")
+              (if ready (some 4) none)))))
+
+(defn type-argument-that-a-row-fixes ()
+  (println (raised (grown (the i32 2)))))
+
+(defn main ()
+  (prn (beside-a-row-with-a-type-parameter true))
+  (prn (beside-a-chain-of-rows true))
+  (prn (beside-a-row-of-a-nested-type true))
+  (prn (beside-a-row-of-an-unnamed-template true))
+  (type-argument-that-a-row-fixes))

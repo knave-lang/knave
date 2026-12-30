@@ -1,0 +1,41 @@
+(def type-name
+  (rust "{{ let value = {0}; std::any::type_name_of_val(&value).to_string() }}"
+    (where (a) (fn (a) string))))
+
+(def shown
+  (rust "{{ let (value, _) = ({0}, {1}); std::any::type_name_of_val(&value).to_string() }}"
+    _))
+
+(def second
+  (rust "{{ let (_, value) = ({0}, {1}); std::any::type_name_of_val(&value).to_string() }}"
+    (fn ((ref str) _) string)))
+
+(defn of-a-defined (ready)
+  (the string
+       (shown (if ready (some 1) none) 2.5)))
+
+(defn of-a-second (ready)
+  (second "fig" (if ready (some 1) none)))
+
+(defn beside-a-known-receiver (ready)
+  ((rust "{{ let (_, value) = ({0}, {1}); std::any::type_name_of_val(&value).to_string() }}"
+     (fn ((ref str) _) string))
+   "fig"
+   (if ready (some 1) none)))
+
+(defn of-an-iterator (ready)
+  ((fn (items) (type-name (collect items)))
+   (map (range 0 2)
+     (fn (_) (if ready none (some 1))))))
+
+(def first-of
+  (rust "({0}, {1}).0"
+    (where (a) (fn (a _) a))))
+
+(defn main ()
+  (println (of-a-defined true))
+  (println (of-a-second true))
+  (println (beside-a-known-receiver true))
+  (println (of-an-iterator true))
+  (prn (first-of 1.5 (some 3000000000)))
+  (println (the int ((rust "({0}, {1}).1" _) 1 3000000000))))

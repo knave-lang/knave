@@ -7,7 +7,7 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     let scores: Vec<i64> = vec![1_i64];
-    println!("{}", scores.contains(&3))
+    println!("{}", scores.contains(&3_i64))
 }
 
 mod rt {
@@ -169,4 +169,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_argument_two_rows_wait.knv"]; const ENCODED: &'static str = r"'&#D$I$#/H$'##?J$#/C$'$#7=#07'##H$I$#0>###7J$#0/'##(K$#0&'$($%#.$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_argument_two_rows_wait.knv"]; const ENCODED: &'static str = r"'&#D$I$#/H$'##?J$#/C$'$#7=#07'##H$M$#0>###7N$#0/'##(O$#0&'$($%#.$"; }

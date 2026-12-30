@@ -33,6 +33,22 @@ impl RustTemplate {
         !matches!(self.type_expr.kind(), TypeExprKind::Hole)
     }
 
+    pub fn has_a_type_left_out_of(written: &TypeExpr) -> bool {
+        match written.where_body().kind() {
+            TypeExprKind::Hole => true,
+            TypeExprKind::Named(_, arguments) => arguments.iter().any(Self::has_a_type_left_out_of),
+            TypeExprKind::Function(_, parameters, result) => {
+                parameters.iter().any(Self::has_a_type_left_out_of)
+                    || Self::has_a_type_left_out_of(result)
+            }
+            TypeExprKind::Reference(_, _, inner) => Self::has_a_type_left_out_of(inner),
+            TypeExprKind::Primitive(_)
+            | TypeExprKind::Where(..)
+            | TypeExprKind::With(..)
+            | TypeExprKind::Trait(_) => false,
+        }
+    }
+
     pub fn takes_a_function(&self, position: usize) -> bool {
         let TypeExprKind::Function(_, parameters, _) = self.type_expr.where_body().kind() else {
             return false;

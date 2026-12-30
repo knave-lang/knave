@@ -1,0 +1,10 @@
+(defn counted (count)
+  (unwrap-or (count) 7))
+
+(defn seats-or-seven (seats) (unwrap-or seats 7))
+
+(defn main ()
+  (println (counted (fn () (some 1.5))))
+  (println (counted (fn () (if true (some 3000000000) none))))
+  (println (seats-or-seven (some 1.5)))
+  (println (seats-or-seven (deref (ref (some 3000000000))))))

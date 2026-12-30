@@ -4,6 +4,7 @@ use super::open_instantiations::OpenInstantiations;
 use super::open_literals::OpenLiterals;
 use super::slice_coercions::SliceCoercions;
 use super::type_context::TypeContext;
+use super::untyped::{BareLiterals, LiteralSuffixes};
 use crate::core::RustTemplate;
 use crate::source::Span;
 use crate::types::{TypedExpr, TypedProgram};
@@ -11,7 +12,7 @@ use crate::types::{TypedExpr, TypedProgram};
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
     open_instantiations: OpenInstantiations,
-    open_literals: OpenLiterals,
+    literal_suffixes: LiteralSuffixes,
     slice_coercions: Option<SliceCoercions<'a>>,
 }
 
@@ -24,15 +25,24 @@ impl<'a> ExpectedTypes<'a> {
     where
         'c: 'a,
     {
+        let chosen = OpenLiterals::of(program, callees, item);
+        let open_instantiations = OpenInstantiations::of(item, callees, &chosen.suffixes);
+        let misread = if chosen.presume_a_type {
+            let type_arguments = open_instantiations.written_type_arguments();
+            BareLiterals::in_function(item, callees, (&chosen.suffixes, type_arguments))
+                .that_rust_would_misread()
+        } else {
+            Vec::new()
+        };
         Self {
-            open_instantiations: OpenInstantiations::of(program, callees, item),
-            open_literals: OpenLiterals::of(program, callees, item),
+            literal_suffixes: chosen.suffixes.with(misread),
+            open_instantiations,
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
         }
     }
 
     pub(super) fn literal_context(&self, literal: &TypedExpr, context: TypeContext) -> TypeContext {
-        if self.open_literals.contains(literal) {
+        if self.literal_suffixes.contain(literal) {
             TypeContext::Unknown
         } else {
             context

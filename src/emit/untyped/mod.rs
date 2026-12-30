@@ -1,6 +1,24 @@
+mod bare_literals;
+mod certain_types;
+mod literal_context;
+mod literal_contexts;
+mod literal_suffixes;
+mod number_traits;
 mod open_functions;
 mod open_parameters;
+mod passed_values;
+mod rust_type_rules;
+mod template_literals;
 mod untyped_values;
+mod written_type_arguments;
 
+pub(super) use bare_literals::BareLiterals;
+pub(super) use certain_types::CertainTypes;
+pub(super) use literal_context::LiteralContext;
+pub(super) use literal_contexts::LiteralContexts;
+pub(super) use literal_suffixes::LiteralSuffixes;
+pub(super) use number_traits::NumberTraits;
 pub(super) use open_functions::{OpenFunction, OpenFunctions};
 pub(super) use open_parameters::OpenParameters;
+pub(super) use template_literals::TemplateLiterals;
+pub(super) use written_type_arguments::WrittenTypeArguments;

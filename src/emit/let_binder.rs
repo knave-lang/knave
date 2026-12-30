@@ -16,7 +16,11 @@ impl<'a> LetBinder<'a> {
     }
 
     pub(super) fn context(&self, binder: &TypedBinder, value: &TypedExpr) -> TypeContext {
-        LetAnnotation::new(self.program).context(&self.annotated(binder, value))
+        let annotation = LetAnnotation::new(self.program);
+        match annotation.context(binder) {
+            TypeContext::Known => TypeContext::Known,
+            TypeContext::Unknown => annotation.context(&self.annotated(binder, value)),
+        }
     }
 
     pub(super) fn annotated(&self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {

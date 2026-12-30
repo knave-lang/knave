@@ -8,7 +8,9 @@
 
 - A call also writes the type argument of a number type that its arguments hold only inside a larger type, if none of them states the type. With `(defn default-of (choice) (unwrap-or choice 7))` called with an `int` and a `float`, `(println (default-of none))` emits `default_of::<i64>(None)`.
 
-  An argument states the type if Rust can read it from the argument alone, or from a local that the argument names. `none` and `(->box :v none)` state none.
+  So `(println (default-of (if ready (some 3) none)))` emits `default_of::<i64>(if ready { Some(3) } else { None })`.
+
+  An argument states the type if Rust can read it from the argument alone, or from a local that the argument names. `none` and `(->box :v none)` state none. A number literal states the type if it carries a suffix or if its type is Rust's default.
 
   A closure and a call of a closure state what the body returns, so `(lazily (fn () none))` emits `lazily::<i64>(|| None)`.
 

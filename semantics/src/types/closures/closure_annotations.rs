@@ -1,6 +1,6 @@
 use crate::types::rust_types::OpaqueTypes;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedLambda, TypedProgram};
+use crate::types::typed::{TypedExpr, TypedLambda, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct ClosureAnnotations<'p> {
@@ -12,11 +12,29 @@ impl<'p> ClosureAnnotations<'p> {
         Self { program }
     }
 
+    pub fn called_parameter_types<'l>(
+        &self,
+        callee: &TypedExpr,
+        lambda: &'l TypedLambda,
+    ) -> Vec<Option<&'l Type>> {
+        if TypedLambda::inlinable_literal(callee).is_some() {
+            self.nameable_parameter_types(lambda)
+        } else {
+            self.written_parameter_types(lambda)
+        }
+    }
+
     pub fn written_parameter_types<'l>(&self, lambda: &'l TypedLambda) -> Vec<Option<&'l Type>> {
-        let are_left_out = self.are_left_out(lambda);
+        if self.are_left_out(lambda) {
+            return vec![None; lambda.params.len()];
+        }
+        self.nameable_parameter_types(lambda)
+    }
+
+    fn nameable_parameter_types<'l>(&self, lambda: &'l TypedLambda) -> Vec<Option<&'l Type>> {
         let opaque = OpaqueTypes::new(self.program.declarations.types().rust_types());
         (lambda.params.iter())
-            .map(|param| (!are_left_out && !opaque.occur_in(&param.ty)).then_some(&param.ty))
+            .map(|param| (!opaque.occur_in(&param.ty)).then_some(&param.ty))
             .collect()
     }
 

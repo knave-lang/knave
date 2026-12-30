@@ -1,4 +1,4 @@
-use super::type_holes::TypeHoles;
+use super::holes::TypeHoles;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::declared_types::EnumCases;
 use crate::types::ty::{GenericParam, Type};
@@ -48,7 +48,7 @@ impl<'p> ConstructedTypes<'p> {
         holes: &TypeHoles,
     ) -> Option<Type> {
         let structs = self.program.declarations.types().structs();
-        let owner = holes.beneath_borrows(owner);
+        let owner = holes.beneath_pointers(owner);
         let owner = structs.behind(&owner)?;
         (owner.definition).instantiated_field(&label.name, owner.arguments)
     }

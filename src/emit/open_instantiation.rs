@@ -27,6 +27,10 @@ impl OpenInstantiation {
         }
     }
 
+    pub(super) fn parameters(&self) -> impl Iterator<Item = GenericId> {
+        self.parameters.iter().copied()
+    }
+
     pub(super) fn written(&self, types: &TypeArguments) -> Option<String> {
         let arguments: Vec<String> = (self.function.scheme().params.iter())
             .map(|param| {

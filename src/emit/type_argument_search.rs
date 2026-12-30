@@ -9,7 +9,7 @@ use super::generic_callees::GenericCallees;
 use super::open_instantiation::OpenInstantiation;
 use super::place::Place;
 use super::plan::EmitPlan;
-use super::untyped::OpenParameters;
+use super::untyped::{LiteralSuffixes, OpenParameters};
 use super::written_types::WrittenTypes;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
@@ -34,15 +34,15 @@ pub(super) struct TypeArgumentSearch<'a> {
 impl<'a> TypeArgumentSearch<'a> {
     pub(super) fn in_function(
         function: &'a TypedExpr,
-        program: &'a TypedProgram,
         callees: &'a GenericCallees<'a>,
+        suffixes: &'a LiteralSuffixes,
     ) -> Self {
-        let plan = callees.plan();
+        let (program, plan) = (callees.program(), callees.plan());
         Self {
             function,
             program,
             plan,
-            open_parameters: OpenParameters::in_function(function, program, callees),
+            open_parameters: OpenParameters::in_function(function, callees, suffixes),
             declared: DeclaredPlaces::new(program, plan),
             written: WrittenTypes::new(program),
             closure_reach: ClosureReach::new(plan),
@@ -261,6 +261,7 @@ mod tests {
     use super::TypeArgumentSearch;
     use crate::emit::generic_callees::GenericCallees;
     use crate::emit::test_program::TestProgram;
+    use crate::emit::untyped::LiteralSuffixes;
 
     struct SearchFixture {
         program: TestProgram,
@@ -312,7 +313,8 @@ mod tests {
             let program = self.program.program();
             let callees = GenericCallees::new(program, &plan);
             let closure = self.program.last_let_value(function);
-            let search = TypeArgumentSearch::in_function(closure, program, &callees);
+            let suffixes = LiteralSuffixes::default();
+            let search = TypeArgumentSearch::in_function(closure, &callees, &suffixes);
             !search.open_functions().is_empty()
         }
 

@@ -1,7 +1,7 @@
 use crate::core::BindingId;
 use crate::types::definition_table::DefinitionTable;
 use crate::types::stated_types::{LocalSource, SoughtNumber, StatedTypes, StatingRules};
-use crate::types::ty::Type;
+use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedBinder, TypedDefinition, TypedExpr, TypedLambda, TypedProgram};
 
 pub(in crate::types) struct OwnTypes<'t> {
@@ -37,7 +37,15 @@ impl StatingRules for OwnTypeRules<'_> {
         self.definitions.definition(binding)
     }
 
-    fn number_literals_state_their_type(&self) -> bool {
+    fn number_literal_states_its_type(&self, _: &TypedExpr) -> bool {
+        false
+    }
+
+    fn literal_that_replaces<'e>(&self, _: &'e TypedExpr) -> Option<&'e TypedExpr> {
+        None
+    }
+
+    fn writes_type_argument(&self, _: &TypedExpr, _: GenericId) -> bool {
         false
     }
 

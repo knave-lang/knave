@@ -1,3 +1,5 @@
+use rustc_hash::FxHashMap;
+
 use crate::types::ty::{GenericId, Type};
 
 #[derive(Clone, Copy)]
@@ -15,11 +17,8 @@ impl<'t> SoughtNumber<'t> {
         self.parameter.mentions(self.generic)
     }
 
-    pub(super) fn parameter(&self) -> &'t Type {
-        self.parameter
-    }
-
-    pub(super) fn number(&self) -> Type {
-        Type::Generic(self.generic)
+    pub(super) fn parameter_with(&self, number: &Type) -> Type {
+        let replacement = FxHashMap::from_iter([(self.generic, number.clone())]);
+        self.parameter.substitute(&replacement)
     }
 }

@@ -16,15 +16,16 @@ impl<'a> WrittenTypes<'a> {
         callee: &TypedExpr,
         closure: &TypedLambda,
     ) -> Vec<Place> {
-        if TypedLambda::inlinable_literal(callee).is_some() {
-            self.of_declared_parameters(closure)
-        } else {
-            self.of_closure_parameters(closure)
-        }
+        let annotations = ClosureAnnotations::new(self.program);
+        Self::of_parameters(annotations.called_parameter_types(callee, closure))
     }
 
     pub(super) fn of_closure_parameters(&self, closure: &TypedLambda) -> Vec<Place> {
-        let written = ClosureAnnotations::new(self.program).written_parameter_types(closure);
+        let annotations = ClosureAnnotations::new(self.program);
+        Self::of_parameters(annotations.written_parameter_types(closure))
+    }
+
+    fn of_parameters(written: Vec<Option<&Type>>) -> Vec<Place> {
         (written.into_iter())
             .map(|written| written.map_or(Place::Open, |_| Place::Stated))
             .collect()

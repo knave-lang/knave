@@ -1,0 +1,26 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn run-once-beside-another-closure (word)
+  (let (name (str word)
+        size (run-once (fn () (len name)))
+        again (fn () (len name)))
+    (println (again))
+    size))
+
+(defn run-once-before-a-read (word)
+  (let (name (str word)
+        size (run-once (fn () (len name))))
+    (println name)
+    size))
+
+(defn main ()
+  (println (force (run-once-beside-another-closure "abc")))
+  (println (force (run-once-before-a-read "abc"))))

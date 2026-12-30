@@ -1,3 +1,5 @@
+mod generic_stores;
+
 use rustc_hash::FxHashSet;
 
 use super::crossed_references::CrossedReferences;
@@ -5,16 +7,22 @@ use super::store::{Store, StoredPart};
 use crate::core::BindingId;
 use crate::types::{StoredFlows, TypedLambda};
 
+pub(super) use generic_stores::GenericStores;
+
 #[derive(Default)]
 pub struct DefinitionStores {
     pub flows: StoredFlows,
     pub(super) positions: Vec<Store>,
+    pub(super) generic: Vec<Store>,
 }
 
 impl DefinitionStores {
     pub(super) fn new(flows: StoredFlows, lambda: &TypedLambda) -> Self {
-        let positions = Self::positions(&flows, lambda);
-        Self { flows, positions }
+        Self {
+            positions: Self::positions(&flows, lambda),
+            generic: GenericStores::of(lambda).positions(),
+            flows,
+        }
     }
 
     fn positions(flows: &StoredFlows, lambda: &TypedLambda) -> Vec<Store> {

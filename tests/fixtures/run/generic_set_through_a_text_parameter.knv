@@ -1,0 +1,58 @@
+(defn show-then-set! (target next)
+  (let (old target)
+    (set! target next)
+    (prn old)))
+
+(defn replace-and-compare! (target next other)
+  (let (old target)
+    (set! target next)
+    (println (= old other))))
+
+(defn add! (items item) (push! items item))
+
+(defn announce! (name)
+  (println (str name "!"))
+  (show-then-set! name "q")
+  (println name))
+
+(type rename!
+  (fn ((ref str) (ref str)) unit))
+
+(defn rename! (name next)
+  (show-then-set! name next)
+  (println name))
+
+(type choose!
+  (fn ((option (ref str)) (option (ref str)))
+    unit))
+
+(defn choose! (choice next)
+  (show-then-set! choice next)
+  (prn choice))
+
+(defn add-name! (names name)
+  (println name)
+  (add! names name))
+
+(defn compare! (name next other)
+  (println name)
+  (replace-and-compare! name next other))
+
+(defn main ()
+  (let (name "a")
+    (announce! name)
+    (prn name))
+  (rename! "a" "b")
+  (choose! (some "a") (some "b"))
+  (let (names (vec "a")
+        sizes (vec 1))
+    (add-name! names "b")
+    (add! sizes 2)
+    (prn names sizes))
+  (let (name "a")
+    (compare! name "b" "a")
+    (prn name))
+  (let (count 1)
+    (show-then-set! count 2)
+    (replace-and-compare! count 3 4)
+    (println count)))

@@ -6,7 +6,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::body_flows::BodyFlows;
 use super::callee_parameters::{CalleeParameters, OpenCallees};
 use super::callee_visit::CalleeVisit;
-use super::definition_stores::DefinitionStores;
+use super::definition_stores::{DefinitionStores, GenericStores};
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::parameter_joins::ParameterJoins;
 use super::region_rules::RegionRules;
@@ -89,15 +89,13 @@ impl<'a> ResultBorrows<'a> {
     }
 
     fn may_receive_store(&self, lambda: &TypedLambda) -> bool {
-        lambda
-            .params
-            .iter()
-            .any(|param| self.referent_holds_borrow(&param.ty))
+        GenericStores::of(lambda).may_exist()
+            || (lambda.params.iter()).any(|param| self.referent_holds_borrow(&param.ty))
     }
 
     fn referent_holds_borrow(&self, ty: &Type) -> bool {
         match ty {
-            Type::Ref(..) => false,
+            Type::Ref(_, held) => held.is_held_as_view(),
             Type::Mut(_, referent) => self.program.type_holds_borrow(referent),
             owned => self.program.type_holds_borrow(owned),
         }

@@ -1,4 +1,5 @@
 use crate::core::{BindingId, FieldLabel, TemplateExpression, TemplateValue, UnpromotedCalls};
+use crate::emit::double_negation::DoubleNegation;
 use crate::emit::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
 use crate::types::{
     ClauseChoice, PassedCall, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
@@ -22,6 +23,9 @@ impl<'p> RuntimeValues<'p> {
 
     pub fn include_temporary(&self, value: &TypedExpr) -> bool {
         match &value.kind {
+            _ if let Some(operand) = DoubleNegation::operand_left_by(value, &self.clauses) => {
+                self.include_owned(operand)
+            }
             _ if let Some(call) = PassedCall::of(value) => {
                 self.computes(call, |text| self.is_built_by_a_text(text, call.arguments))
             }
@@ -94,10 +98,12 @@ impl<'p> RuntimeValues<'p> {
                     || (self.leaves_a_field_to_its_base(*structure, fields)
                         && self.is_no_constant(base))
             }
-            TypedStructExpr::Field(owner, _) => {
-                !owner.ty.is_reference() && self.include_temporary(owner)
-            }
+            TypedStructExpr::Field(owner, _) => self.include_owned(owner),
         }
+    }
+
+    fn include_owned(&self, value: &TypedExpr) -> bool {
+        !value.ty.is_reference() && self.include_temporary(value)
     }
 
     fn any_field_is_no_constant(&self, fields: &[(FieldLabel, TypedExpr)]) -> bool {
@@ -178,11 +184,16 @@ mod tests {
             (defn moved (x) (->point :x x :y x))
             (type seen (fn ((ref point)) (ref point)))
             (defn seen (spot) spot)
-            (defstruct mark :at point :size int)";
+            (defstruct mark :at point :size int)
+            (defstruct switch :on bool)
+            (type switched (fn (int) switch))
+            (defn switched (x) (->switch :on (> x 1)))
+            (type looked-at (fn ((ref bool)) (ref bool)))
+            (defn looked-at (lit) lit)";
 
         fn includes(value: &str) -> bool {
             let source = format!(
-                "{}\n(defn probed ()\n (local n (seven))\n (local f (fn () 1))\n (local spot (->point :x n :y 2))\n (local mark (->mark :at (moved n) :size n))\n (local xs (vec 1 2))\n (local spots (vec (moved n)))\n (local held {value})\n (some n))\n(defn main ())",
+                "{}\n(defn probed ()\n (local n (seven))\n (local f (fn () 1))\n (local spot (->point :x n :y 2))\n (local mark (->mark :at (moved n) :size n))\n (local xs (vec 1 2))\n (local spots (vec (moved n)))\n (local lit (> n 1))\n (local switch (switched n))\n (local lights (vec lit))\n (local held {value})\n (some n))\n(defn main ())",
                 Self::DEFINITIONS
             );
             let program = TestProgram::new(source.leak());
@@ -235,6 +246,15 @@ mod tests {
             "((:go (->steps :go negated-once)) n)",
             "(do (println 1) (seven))",
             "((fn (x) (println x) (+ x 1)) 1)",
+            "(not lit)",
+            "(not (not (not lit)))",
+            "(not (not (identity (not lit))))",
+            "(not (deref (ref (not (not lit)))))",
+            "(not (not (> n 1)))",
+            "(not (not (deref (ref (> n 1)))))",
+            "(not (not (odd? n)))",
+            "(not (not (:on (switched n))))",
+            "(some (not (not lit)))",
         ] {
             assert!(ValueFixture::includes(value), "{value}");
         }
@@ -278,6 +298,7 @@ mod tests {
             "(largest)",
             "(vec 1 2)",
             "((fn (x) (println x) 7) 1)",
+            "(not (not true))",
         ] {
             assert!(!ValueFixture::includes(value), "{value}");
         }
@@ -291,6 +312,16 @@ mod tests {
             "(same n)",
             "(:x spot)",
             "(:x (seen spot))",
+            "(not (not lit))",
+            "(not (not (not (not lit))))",
+            "(not (not (:on switch)))",
+            "(not (not (at lights 0)))",
+            "(not (not (looked-at lit)))",
+            "(not (not (deref (looked-at lit))))",
+            "(identity (not (not lit)))",
+            "(not (identity (not lit)))",
+            "(not (not (identity lit)))",
+            "(not (deref (ref (not lit))))",
         ] {
             assert!(!ValueFixture::includes(value), "{value}");
         }

@@ -155,7 +155,8 @@ Any lifetime or aliasing error that slips past these checks, such as one through
   - An `assoc` of a struct that writes every field counts only the values that it writes, whatever its base is, because Rust reads nothing from the base. Rust keeps the `One { x: 3, ..o }` of `(assoc o :x 3)` for the whole program when `x` is the only field. An `assoc` that leaves a field to its base counts the base too.
   - Each value that a block, an `if` or a `match` can give is certainly no constant either. Rust keeps the `7` of `(match n (_ 7))` for the whole program, and so it does with the `7` of an `if` whose other branch never returns. An `and` or an `or` is such an `if`, because it can give the constant `false` or `true`, so `(and c true)` and `(or c (> n 7))` stay in place.
   - A template with a [lent rendering](rust-templates.md#lent-rendering) builds it only from parts of which one is certainly no constant, because Rust keeps the `&[1, 2]` of `(leaves (vec 1 2))` for the whole program.
-  - It is not itself a place, such as an item that a template reads with `{0}[0]`, a field of a local, or `(deref (ref (+ n 1)))`, and no template builds it in a closure or a loop.
+  - It is not itself a place, such as an item that a template reads with `{0}[0]`, a field of a local, `(deref (ref (+ n 1)))` or `(not (not c))`, and no template builds it in a closure or a loop.
+  - Two negations of a `bool` cancel in the emitted Rust, also with an `identity` or a `(deref (ref ...))` between them, and what is left decides. So `(not (not c))` is the place `c` and stays in place, while `(not (not (not c)))` and `(not (not (> n 1)))` get an `owner`.
   - It is not the value of a `loop`, and not the value of a prelude template whose text is a block, an `if` or a `match`.
 
   Any other temporary stays in place, and Rust decides when it drops:

@@ -1,7 +1,9 @@
 use super::fragment::{Code, Fragment, Precedence};
 use super::template::TemplateArguments;
 use crate::core::{OperatorShape, ParsedTemplate, PrimitiveType, RustTemplate};
-use crate::types::{Type, TypedArgument};
+use crate::types::{
+    ClauseChoice, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, WrittenBorrows,
+};
 
 pub struct DoubleNegation<'a> {
     template: &'a RustTemplate,
@@ -24,7 +26,7 @@ impl<'a> DoubleNegation<'a> {
         };
         let negates_a_bool = argument.value.ty == Type::Primitive(PrimitiveType::Bool)
             && ParsedTemplate::parse(&self.template.template)
-                .is_ok_and(|parsed| parsed.operation().shape() == Some(OperatorShape::LogicalNot));
+                .is_ok_and(|parsed| Self::negates(&parsed));
         let negated = codes
             .written(0)
             .filter(|code| code.precedence == Precedence::Prefix)?;
@@ -34,6 +36,44 @@ impl<'a> DoubleNegation<'a> {
             precedence: Precedence::Atom,
             bare_struct_literal: negated.bare_struct_literal,
         })
+    }
+
+    pub fn operand_left_by<'e>(
+        value: &'e TypedExpr,
+        clauses: &ClauseChoice<'_>,
+    ) -> Option<&'e TypedExpr> {
+        let negated = Self::written_alone(Self::negated_by(value, clauses)?, clauses);
+        let operand = Self::negated_by(negated, clauses)?;
+        Some(Self::written_alone(operand, clauses))
+    }
+
+    fn negated_by<'e>(value: &'e TypedExpr, clauses: &ClauseChoice<'_>) -> Option<&'e TypedExpr> {
+        let PassedCall { callee, arguments } = PassedCall::of(value)?;
+        let [argument] = arguments else {
+            return None;
+        };
+        (clauses.read_selected_template(callee, false, Self::negates)).then_some(&argument.value)
+    }
+
+    fn written_alone<'e>(value: &'e TypedExpr, clauses: &ClauseChoice<'_>) -> &'e TypedExpr {
+        let value = WrittenBorrows::without_dereferenced(value);
+        let TypedExprKind::Call(callee, arguments) = &value.kind else {
+            return value;
+        };
+        (clauses.read_selected_template(callee, None, Self::sole_placeholder))
+            .and_then(|position| arguments.get(position))
+            .map_or(value, |argument| {
+                Self::written_alone(&argument.value, clauses)
+            })
+    }
+
+    fn sole_placeholder(template: &ParsedTemplate) -> Option<usize> {
+        let operation = template.operation();
+        operation.expression().ok()?.placeholder()
+    }
+
+    fn negates(template: &ParsedTemplate) -> bool {
+        template.operation().shape() == Some(OperatorShape::LogicalNot)
     }
 
     fn without_negation(fragments: &[Fragment]) -> Option<Vec<Fragment>> {

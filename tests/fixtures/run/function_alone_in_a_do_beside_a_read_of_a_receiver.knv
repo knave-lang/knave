@@ -1,0 +1,20 @@
+(deftrait viewed
+  (see!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl viewed (vec int)
+  (see! (xs shorten n)
+    (push! xs (len (shorten " abc ")))
+    n))
+
+(type function-is-alone! (fn () int))
+
+(defn function-is-alone! ()
+  (local xs (vec 1))
+  (see! xs (do trim) (len xs)))
+
+(defn main ()
+  (println (function-is-alone!)))

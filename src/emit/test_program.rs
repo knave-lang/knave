@@ -46,6 +46,10 @@ impl TestProgram {
         self.fixture.last_let_value(function)
     }
 
+    pub fn definition_value(&self, name: &str) -> &TypedExpr {
+        self.fixture.definition_value(name)
+    }
+
     pub fn arguments(call: &TypedExpr) -> &[TypedArgument] {
         match &call.kind {
             TypedExprKind::Call(_, arguments) => arguments,

@@ -129,6 +129,7 @@ mod rust_positions;
 mod rust_prelude_methods;
 mod rust_template_local;
 mod scoped_lifts;
+mod shared_functions;
 mod short_circuit;
 mod short_form;
 mod signature_parts;

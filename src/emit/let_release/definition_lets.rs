@@ -42,6 +42,10 @@ impl<'a> DefinitionLets<'a> {
         self.closures.annotated(binder, value)
     }
 
+    pub fn shared(&mut self, binder: &TypedBinder) -> TypedBinder {
+        self.closures.shared(binder)
+    }
+
     pub fn statement(
         &self,
         (binder, value): (&TypedBinder, &TypedExpr),

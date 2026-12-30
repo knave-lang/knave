@@ -1,0 +1,62 @@
+(use trait_method_given_a_function_of_a_local_named_as_an_imported_one/warehouse ->crate
+                                                                                 crate)
+
+(deftrait shaped
+  (grade!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl shaped crate
+  (grade! (c shorten n)
+    (set! (:weight c)
+          (+ n (len (shorten " abc "))))
+    (:weight c)))
+
+(defstruct pallet
+  :load crate)
+
+(type parameter-grade!
+  (fn ((mut crate) (ref str)) int))
+
+(defn parameter-grade! (c text)
+  (grade! c
+          (do
+            (local r text)
+            (fn ((s (ref str)))
+              (println (len r))
+              (trim s)))
+          (:weight c)))
+
+(type field-grade! (fn ((ref str)) int))
+
+(defn field-grade! (text)
+  (local p (->pallet :load (->crate :weight 5)))
+  (grade! (:load p)
+          (do
+            (local r text)
+            (fn ((s (ref str)))
+              (println (len r))
+              (trim s)))
+          (:weight (:load p))))
+
+(type matched-grade!
+  (fn ((ref str)) int))
+
+(defn matched-grade! (text)
+  (local c (->crate :weight 5))
+  (grade! c
+          (match (pair text 1)
+            ((pair r n)
+             (println n)
+             (fn ((s (ref str)))
+               (println (len r))
+               (trim s))))
+          (:weight c)))
+
+(defn main ()
+  (local c (->crate :weight 6))
+  (println (parameter-grade! (mut c) "outer"))
+  (println (field-grade! "outer"))
+  (println (matched-grade! "outer")))

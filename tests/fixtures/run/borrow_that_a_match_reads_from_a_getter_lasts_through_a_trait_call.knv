@@ -1,0 +1,131 @@
+(deftrait shaped
+  (show!
+    (fn ((mut self) (ref int) int) int))
+
+  (peek!
+    (fn ((mut self) (option (ref int)) int)
+      int))
+
+  (many (fn ((ref self)) int)))
+
+(deftrait grown
+  (extend!
+    (fn ((mut self) (ref int) int) int)))
+
+(impl shaped (vec int)
+  (show! (c shown n)
+    (push! c n)
+    (+ n (deref shown)))
+
+  (peek! (c shown n)
+    (push! c n)
+    (+ n
+       (match shown
+         ((some v) (deref v))
+         (none 100))))
+
+  (many (c) (len c)))
+
+(impl shaped int
+  (show! (c shown n)
+    (set! c n)
+    (+ n (deref shown)))
+
+  (peek! (c shown n)
+    (set! c n)
+    (+ n
+       (match shown
+         ((some v) (deref v))
+         (none 100))))
+
+  (many (c) (deref c)))
+
+(defstruct crate
+  :items (vec int))
+
+(impl grown crate
+  (extend! (c shown n)
+    (push! (:items c) n)
+    (+ n (deref shown))))
+
+(defstruct point
+  :w int
+  :o (option int))
+
+(defstruct plot
+  :w int
+  :o (option int)
+  :z int)
+
+(type same-number
+  (fn ((ref int)) (ref int)))
+
+(defn same-number (n) n)
+
+(type show-found
+  (where ((t (has :w int) (has :o (option int))))
+    (fn ((ref t) int) int)))
+
+(defn show-found (p other)
+  (local k (+ other 0))
+  (local c (vec 1 2))
+  (show! c
+         (match (ref (:o p))
+           ((some v) v)
+           (none (ref k)))
+         (len c)))
+
+(type show-each-shape
+  (where ((t (has :w int) (has :o (option int))))
+    (fn ((ref t) int) unit)))
+
+(defn show-each-shape (p other)
+  (local k (+ other 0))
+  (local c (vec 1 2))
+  (local n 7)
+  (local crate (->crate :items (vec 1 2 3)))
+  (println (show! n
+                  (match (ref (:o p))
+                    ((some v) v)
+                    (none (ref k)))
+                  (many n)))
+  (println (show! (:items crate)
+                  (match (ref (:o p))
+                    ((some v) v)
+                    (none (ref k)))
+                  (len (:items crate))))
+  (println (extend! crate
+                    (match (ref (:o p))
+                      ((some v) v)
+                      (none (ref k)))
+                    (len (:items crate))))
+  (println (show! c
+                  (same-number (match (ref (:o p))
+                                 ((some v) v)
+                                 (none (ref k))))
+                  (len c)))
+  (println (peek! c
+                  (match (ref (:o p))
+                    ((some v) (some v))
+                    (none none))
+                  (len c)))
+  (println (show! c
+                  (match (ref (:o p))
+                    ((some 4) (ref k))
+                    ((some v) v)
+                    (none (ref k)))
+                  (len c)))
+  (println (show! c
+                  (match (ref (:w p)) (3 (ref k)) (v v))
+                  (len c))))
+
+(defn main ()
+  (println (show-found (ref (->point :w 3 :o (some 4)))
+                       5))
+  (println (show-found (ref (->plot :w 3 :o (some 4) :z 1))
+                       5))
+  (show-each-shape (ref (->point :w 3 :o (some 4)))
+                   50)
+  (show-each-shape (ref (->plot :w 40 :o none :z 1)) 50)
+  (show-each-shape (ref (->plot :w 40 :o (some 6) :z 1))
+                   50))

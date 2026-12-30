@@ -1,0 +1,48 @@
+(defstruct crate
+  :weight int)
+
+(derive crate clone copy)
+
+(defenum parcel
+  (letter int)
+  empty)
+
+(derive parcel clone copy)
+
+(deftrait doubled
+  (extend! (fn ((mut self) int) int)))
+
+(impl doubled crate
+  (extend! (c more)
+    (set! (:weight c) (+ more (:weight c)))
+    (:weight c)))
+
+(impl doubled parcel
+  (extend! (p more)
+    (set! p (parcel/letter more))
+    (* 2 more)))
+
+(defstruct pallet
+  :load crate
+  :mail parcel)
+
+(type grams (fn (parcel) int))
+
+(defn grams (p)
+  (match p ((letter n) n) (empty 0)))
+
+(type parameter-extend!
+  (fn ((mut crate)) int))
+
+(defn parameter-extend! (c)
+  (extend! c (:weight c)))
+
+(defn main ()
+  (local c (->crate :weight 21))
+  (local p (parcel/letter 4))
+  (local pallet (->pallet :load c :mail p))
+  (println (extend! c 1))
+  (println (parameter-extend! (mut c)))
+  (println (extend! (:load pallet) 3))
+  (println (extend! p 5))
+  (println (grams p)))

@@ -109,7 +109,7 @@ fn eval_reports_a_use_of_a_missing_export_whose_struct_a_form_reads() {
 #[test]
 fn eval_runs_a_reader_of_a_field_that_a_sound_struct_also_declares() {
     let structs = format!("{UNTYPED_FIELD}\n(defstruct dot :x int)");
-    let reader = FieldReader::beside("eval_shared_field", &structs, READER);
+    let reader = FieldReader::beside("eval_shared_field_reader", &structs, READER);
     let outcome = reader.evaluation.outcome("(k (->dot :x 4))");
     assert_eq!(outcome.assert_exit_code(0).stdout(), "4\n");
 }

@@ -1,11 +1,9 @@
 use super::access_facts::AccessFacts;
 use super::body_record::BodyRecord;
 use super::closure::Closure;
-use super::holders_by_loan::HoldersByLoan;
+use super::holders::{HoldingRule, LoanHolders};
 use super::live_loan::LiveLoan;
-use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
-use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
@@ -14,25 +12,30 @@ use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
 use super::result_flows::ResultFlows;
-use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
-    values: LiveValues,
-    result: ResultLoans,
     lent: LoansByRoot,
-    holders: HoldersByLoan,
+    holders: Box<dyn LoanHolders + 'b>,
 }
 
 pub struct BodyFacts<'w> {
     graph: PointGraph,
     record: BodyRecord<'w>,
+    rule: &'static dyn HoldingRule,
 }
 
 impl<'w> BodyFacts<'w> {
-    pub fn new(graph: PointGraph, record: BodyRecord<'w>) -> Self {
-        Self { graph, record }
+    pub fn new(
+        (graph, record): (PointGraph, BodyRecord<'w>),
+        rule: &'static dyn HoldingRule,
+    ) -> Self {
+        Self {
+            graph,
+            record,
+            rule,
+        }
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {
@@ -80,15 +83,10 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.record.regions.of_holdings(&self.record.returned);
-        let restored = self.record.restored.iter().copied();
-        let holders = HoldersByLoan::of(self.record.regions.held().chain(restored));
         LiveLoanFinder {
             loans: &self.record.loans,
-            values: LiveValues::of(&self.graph, holders.holding_values()),
-            result: ResultLoans::of(&self.graph, &self.record.loans, &returned),
             lent: LoansByRoot::of(&self.record.loans),
-            holders,
+            holders: self.rule.holders(&self.graph, &self.record),
         }
     }
 
@@ -151,26 +149,12 @@ impl<'b> LiveLoanFinder<'b> {
             .filter_map(|loan| {
                 Some(LiveLoan::new(
                     self.loans.loan(loan),
-                    self.holder(loan, facts)?,
+                    self.holders.holder_at(facts, loan)?,
                 ))
             })
             .collect();
         live.sort_by_key(LiveLoan::source_order);
         live
-    }
-
-    fn holder(&self, loan: LoanId, facts: &PointFacts<'_>) -> Option<LoanHolder> {
-        let point = facts.point();
-        self.holders
-            .holders(loan)
-            .find(|value| self.values.holds_before(point, *value))
-            .map(LoanHolder::Value)
-            .or_else(|| facts.received().contains(&loan).then_some(LoanHolder::Call))
-            .or_else(|| {
-                self.result
-                    .holds_at(loan, point)
-                    .then_some(LoanHolder::Result)
-            })
     }
 }
 

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/number_matched_beside_a_borrow_in_a_generic_enum_leaves_its_source_free.knv
+---
+1
+7

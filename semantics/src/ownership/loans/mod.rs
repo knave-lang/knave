@@ -34,6 +34,7 @@ mod finished_body;
 mod fitted_passing;
 mod generic_results;
 mod held_value;
+mod holders;
 mod holders_by_loan;
 mod holdings;
 mod indexed_points;

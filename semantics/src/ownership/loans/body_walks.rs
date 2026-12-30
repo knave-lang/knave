@@ -1,5 +1,6 @@
 use super::body_facts::BodyFacts;
 use super::finished_body::FinishedBody;
+use super::holders::WhileLive;
 use super::lost_lenders::LostLenders;
 
 pub struct BodyWalks<'w> {
@@ -19,6 +20,6 @@ impl<'w> BodyWalks<'w> {
 
     pub fn restored(self) -> BodyFacts<'w> {
         let lost = self.whole.lost_loans(&self.lenders, &self.divided);
-        self.divided.restoring(&lost).facts()
+        self.divided.restoring(&lost).facts(&WhileLive)
     }
 }

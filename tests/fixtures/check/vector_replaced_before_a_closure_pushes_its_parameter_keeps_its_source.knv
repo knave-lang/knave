@@ -1,0 +1,9 @@
+(defn main ()
+  (local one (str "a"))
+  (local kept (vec (as-str one)))
+  (set! kept (vec "y"))
+  (local add
+    (fn (text) (push! kept text)))
+  (add (as-str one))
+  (set! one (str "w"))
+  (println (len kept) one))

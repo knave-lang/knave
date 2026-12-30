@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_result_of_two_references_leaves_the_part_not_read_free.knv
+---
+11
+13
+14

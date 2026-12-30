@@ -28,6 +28,10 @@ impl SingleInstantiations {
         ty.substitute(&self.types)
     }
 
+    pub fn leave_undecided(&self, ty: &Type) -> bool {
+        (self.undecided.iter()).any(|generic| ty.mentions(*generic))
+    }
+
     pub fn is_undecided(&self, generic: GenericId) -> bool {
         self.undecided.contains(&generic)
     }

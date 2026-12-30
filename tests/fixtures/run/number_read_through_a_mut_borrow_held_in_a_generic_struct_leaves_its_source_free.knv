@@ -1,0 +1,14 @@
+(defstruct (entry a b)
+  :count a
+  :value b)
+
+(defstruct (lender item)
+  :held (mut item))
+
+(defn main ()
+  (local title (str "Leaf"))
+  (local lent (->entry 1 (as-str title)))
+  (local holder (->lender (mut lent)))
+  (local count (:count (:held holder)))
+  (set! title (str "Ariya"))
+  (println count title))

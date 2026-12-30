@@ -2,6 +2,7 @@ use std::collections::VecDeque;
 
 use rustc_hash::FxHashSet;
 
+use super::holders::ReplacedLocals;
 use super::indexed_points::IndexedPoints;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
@@ -15,6 +16,16 @@ pub struct PointGraph {
 impl PointGraph {
     pub fn new(facts: IndexedPoints) -> Self {
         Self { facts }
+    }
+
+    pub fn replacing(self, replaced: ReplacedLocals) -> Self {
+        let used = (self.facts.used).retaining(|used| !replaced.include(used));
+        let points = self.facts.successors.points();
+        Self::new(IndexedPoints {
+            used,
+            replaced: Some(replaced.indexed(points)),
+            ..self.facts
+        })
     }
 
     pub fn points(&self) -> impl DoubleEndedIterator<Item = (PointId, PointFacts<'_>)> + '_ {
@@ -41,7 +52,13 @@ impl PointGraph {
     }
 
     pub fn defines(&self, point: PointId, binding: BindingId) -> bool {
-        self.facts.defined.at(point).contains(&binding)
+        self.facts(point).binds(binding) || self.replaces(point, binding)
+    }
+
+    fn replaces(&self, point: PointId, binding: BindingId) -> bool {
+        (self.facts.replaced.iter())
+            .flat_map(|replaced| replaced.at(point))
+            .any(|replaced| replaced.binding == binding)
     }
 
     pub fn used_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {

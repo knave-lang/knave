@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/alias_of_a_generic_result_borrows_its_source_after_a_replacement.knv
+---
+error[L0518]: `one` changes while `alias` still borrows it
+  --> check/alias_of_a_generic_result_borrows_its_source_after_a_replacement.knv:9:9
+   |
+ 6 |   (local kept (first-of (as-str one) 1))
+   |                                 --- `alias` borrows `one` here
+...
+ 9 |   (set! one (str "c"))
+   |         ^^^ `one` changes here
+10 |   (println alias kept))
+   |            ----- `alias` is used here, after the change
+   |
+   = help: finish using `alias` before changing `one`, or copy what you need out of `one` first
+   = note: run `knave doc L0518` for an explanation

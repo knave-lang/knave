@@ -1,0 +1,9 @@
+(defn main ()
+  (local one (str "a"))
+  (local two (str "b"))
+  (local kept
+    (some (second (pair (as-str two) (as-str one)))))
+  (println (unwrap-or kept "n"))
+  (set! kept (some (as-str two)))
+  (set! two (str "c"))
+  (println (unwrap-or kept "n") two))

@@ -1,0 +1,62 @@
+use std::rc::Rc;
+
+use super::readable_parts::ReadableParts;
+use super::variable_ties::VariableTies;
+use crate::ownership::call_ties::CallTies;
+use crate::ownership::kept_by_result::KeptByResult;
+use crate::ownership::loans::BorrowHoldingTypes;
+use crate::ownership::result_ties::ResultTies;
+use crate::types::{PassedCall, TemplateTies, TypedExpr};
+
+pub struct GenericResultTies<'p> {
+    shown: Rc<ResultTies<'p>>,
+    borrow_holding: BorrowHoldingTypes<'p>,
+}
+
+impl<'p> GenericResultTies<'p> {
+    pub fn beside(shown: Rc<ResultTies<'p>>) -> Self {
+        let borrow_holding = BorrowHoldingTypes::new(shown.program());
+        Self {
+            shown,
+            borrow_holding,
+        }
+    }
+
+    fn through_variables(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+        let declared = self.shown.declared_type(callee)?;
+        let instantiations = &self.shown.program().ownership.single_instantiations;
+        let declared = instantiations.instantiated(declared);
+        if instantiations.leave_undecided(&declared) {
+            return None;
+        }
+        VariableTies::of(&self.borrow_holding, &declared, &callee.ty)
+            .filter(|_| !self.result_has_several_readable_parts(callee))
+    }
+
+    fn result_has_several_readable_parts(&self, callee: &TypedExpr) -> bool {
+        let parts = ReadableParts::new(self.shown.program(), &self.borrow_holding);
+        (callee.ty.function_result()).is_some_and(|result| parts.are_several_in(result))
+    }
+}
+
+impl CallTies for GenericResultTies<'_> {
+    fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
+        let shown = self.shown.of(call)?;
+        Some(match self.through_variables(call.callee) {
+            Some(through_variables) => shown | through_variables,
+            None => shown,
+        })
+    }
+
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.shown.leave_out(callee, position)
+    }
+
+    fn references_declared(&self, callee: &TypedExpr, position: usize) -> usize {
+        self.shown.references_declared(callee, position)
+    }
+
+    fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
+        self.shown.kept_by_the_result_of(callee)
+    }
+}

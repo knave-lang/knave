@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_matched_before_a_replacement_leaves_the_other_source_free.knv
+---
+1
+z
+ww

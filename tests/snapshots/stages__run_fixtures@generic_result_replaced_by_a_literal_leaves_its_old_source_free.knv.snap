@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_result_replaced_by_a_literal_leaves_its_old_source_free.knv
+---
+1
+a
+zc

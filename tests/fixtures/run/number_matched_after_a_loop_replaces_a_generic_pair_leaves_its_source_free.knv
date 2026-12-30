@@ -1,0 +1,13 @@
+(defn both-of (a b) (pair a b))
+
+(defn main ()
+  (println (first (both-of 1 2)))
+  (local one (str "a"))
+  (local kept (both-of (as-str one) 7))
+  (loop (turn 0)
+    (when (< turn 2)
+      (set! kept (pair (as-str one) 8))
+      (recur (+ turn 1))))
+  (match (ref kept)
+    ((pair _ n) (do (set! one (str "w")) (println n))))
+  (println one))

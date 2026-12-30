@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_result_passed_beside_a_change_of_its_source_borrows_it.knv
+---
+error[L0518]: `words` changes while the call still borrows it
+  --> check/generic_result_passed_beside_a_change_of_its_source_borrows_it.knv:9:12
+   |
+ 9 |   (add-to! words
+   |            ^^^^^ `words` changes here
+10 |            (first-of (as-str (at words 0)) 1))
+   |                                  ----- the call borrows `words` here
+   |
+   = help: bind a `clone` of `words` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

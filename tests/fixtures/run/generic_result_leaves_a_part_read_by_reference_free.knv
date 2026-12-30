@@ -1,0 +1,48 @@
+(defenum (note a)
+  (marked string a)
+  unmarked)
+
+(defn both (a b) (pair a b))
+
+(defn first-of (a b) a)
+
+(defstruct badge
+  :title str)
+
+(type both-badges
+  (where (a b) (fn (a b) (pair a b))))
+
+(defn both-badges (a b) (pair a b))
+
+(defn main ()
+  (println (first (both-badges 1 2)))
+  (local other (str "Oak"))
+  (println (first (both 1 2))
+           (first-of 1 2))
+  (local title (str "Leaf"))
+  (local kept
+    (both (str "x") (as-str title)))
+  (local text (first kept))
+  (local noted
+    (first-of (note/marked (str "y") (as-str title))
+              1))
+  (local mark
+    (match (ref noted)
+      ((note/marked mark _) (as-str mark))
+      (note/unmarked "none")))
+  (local listed
+    (both (vec 1 2) (as-str title)))
+  (local items (iter (first listed)))
+  (local owned
+    (both (str "z") (as-str title)))
+  (local letter
+    (match (ref owned)
+      ((pair letter _) (as-str letter))))
+  (local badge
+    (first (both-badges (->badge (as-str other))
+                        (as-str title))))
+  (set! title (str "Ariya"))
+  (println text mark letter
+           (count items)
+           (:title badge)
+           title))

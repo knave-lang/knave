@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/text_matched_beside_a_number_in_a_generic_enum_borrows_its_source.knv
+---
+error[L0518]: `base` changes while `text` still borrows it
+  --> check/text_matched_beside_a_number_in_a_generic_enum_borrows_its_source.knv:16:14
+   |
+12 |   (local kept (tag-with (as-str base) 7))
+   |                                 ---- `text` borrows `base` here
+...
+16 |        (set! base (str "b"))
+   |              ^^^^ `base` changes here
+17 |        (println text n)))
+   |                 ---- `text` is used here, after the change
+   |
+   = help: finish using `text` before changing `base`, or copy what you need out of `base` first
+   = note: run `knave doc L0518` for an explanation

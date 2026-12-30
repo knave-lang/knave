@@ -1,0 +1,8 @@
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first-of 1 2))
+  (local words (vec "leaf"))
+  (local kept (first-of (at words 0) 1))
+  (push! words "bolt")
+  (println kept))

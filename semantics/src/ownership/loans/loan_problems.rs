@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::source::Span;
 
 pub struct LoanProblem {
     diagnostic: Diagnostic,
@@ -24,6 +25,10 @@ impl LoanProblem {
             escaping: Some(local),
         }
     }
+
+    fn place(&self) -> Span {
+        self.diagnostic.primary().span()
+    }
 }
 
 impl LoanProblems {
@@ -32,9 +37,21 @@ impl LoanProblems {
         Self(
             found
                 .into_iter()
-                .filter(|problem| reported_spans.insert(problem.diagnostic.primary().span()))
+                .filter(|problem| reported_spans.insert(problem.place()))
                 .collect(),
         )
+    }
+
+    pub fn apart_from(mut self, others: &Self) -> Self {
+        let reported: FxHashSet<Span> = others.0.iter().map(LoanProblem::place).collect();
+        (self.0).retain(|problem| !reported.contains(&problem.place()));
+        self
+    }
+
+    pub fn following(self, earlier: Vec<Diagnostic>) -> Diagnostics {
+        let mut diagnostics: Diagnostics = earlier.into_iter().collect();
+        diagnostics.extend(self.into_diagnostics());
+        diagnostics
     }
 
     pub fn escapes(&self) -> impl Iterator<Item = (BindingId, &Diagnostic)> {

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/text_matched_beside_a_number_in_a_generic_pair_borrows_its_source.knv
+---
+error[L0518]: `base` changes while `text` still borrows it
+ --> check/text_matched_beside_a_number_in_a_generic_pair_borrows_its_source.knv:8:30
+  |
+6 |   (local kept (both-of (as-str base) 7))
+  |                                ---- `text` borrows `base` here
+7 |   (match (ref kept)
+8 |     ((pair text n) (do (set! base (str "b")) (println text n)))))
+  |                              ^^^^ `base` changes here ---- `text` is used here, after the change
+  |
+  = help: finish using `text` before changing `base`, or copy what you need out of `base` first
+  = note: run `knave doc L0518` for an explanation

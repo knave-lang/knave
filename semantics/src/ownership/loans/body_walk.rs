@@ -9,6 +9,7 @@ use super::closure_captures::ClosureCaptures;
 use super::expression_walk::ExpressionWalk;
 use super::finished_body::FinishedBody;
 use super::held_value::HeldValue;
+use super::holders::{ReplacedLocals, WhileLive};
 use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::lending::Lending;
@@ -36,6 +37,7 @@ pub struct BodyWalk<'w> {
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
     held_by_a_lost_borrow: Holdings,
+    replaced: ReplacedLocals,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -45,11 +47,12 @@ impl<'w> BodyWalk<'w> {
             builder: BodyBuilder::default(),
             closures: Vec::new(),
             held_by_a_lost_borrow: Holdings::default(),
+            replaced: ReplacedLocals::default(),
         }
     }
 
     pub fn walk(self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
-        self.finished(lambda).facts()
+        self.finished(lambda).facts(&WhileLive)
     }
 
     pub fn finished(mut self, lambda: &'w TypedLambda) -> FinishedBody<'w> {
@@ -72,11 +75,11 @@ impl<'w> BodyWalk<'w> {
             .filter(|(position, _)| *position != closure)
             .map(|(_, (passed, links))| passed.all().moved(links))
             .fold(Holdings::default(), Holdings::merged);
-        self.returning(beside).facts()
+        self.returning(beside).facts(&WhileLive)
     }
 
     fn returning(self, returned: Holdings) -> FinishedBody<'w> {
-        FinishedBody::from(self.builder).returning(returned, self.closures)
+        FinishedBody::from(self.builder).returning(returned, self.closures, self.replaced)
     }
 
     fn links_to_an_item(&self, site: &CallSite<'w>, position: usize, item: &Type) -> SlotLinks {
@@ -91,10 +94,12 @@ impl<'w> BodyWalk<'w> {
 
     fn end_of(&mut self, expr: &'w TypedExpr, at: PointId) -> PointId {
         let site = PassedCall::of(expr).map(CallSite::new);
-        match site.filter(|site| site.repeated_lambda().is_none()) {
+        let end = match site.filter(|site| site.repeated_lambda().is_none()) {
             Some(site) => CallWalk::new(self, site).passed(at).0.end,
             None => self.expr_holding(expr, at).end,
-        }
+        };
+        self.replaced.record(expr, end);
+        end
     }
 
     fn expr_holding(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {

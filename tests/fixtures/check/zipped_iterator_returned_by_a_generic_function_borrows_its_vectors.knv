@@ -1,0 +1,11 @@
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first-of 1 2))
+  (local years (vec 1))
+  (local ages (vec 2))
+  (local kept
+    (first-of (zip (iter years) (iter ages))
+              1))
+  (push! years 3)
+  (println (count kept)))

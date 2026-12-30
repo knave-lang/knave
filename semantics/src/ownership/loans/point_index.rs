@@ -1,3 +1,5 @@
+use std::iter;
+
 use super::point_id::PointId;
 
 pub struct PointIndex<T> {
@@ -19,6 +21,14 @@ impl<T> PointIndex<T> {
             starts,
             items: entries.into_iter().map(|(_, item)| item).collect(),
         }
+    }
+
+    pub fn retaining(self, keeps: impl Fn(&T) -> bool) -> Self {
+        let points = self.points();
+        let held = |point: usize| self.starts[point + 1] - self.starts[point];
+        let owners = (0..points).flat_map(|point| iter::repeat_n(PointId::new(point), held(point)));
+        let entries = owners.zip(self.items).filter(|(_, item)| keeps(item));
+        Self::of(entries.collect(), points)
     }
 
     pub fn at(&self, point: PointId) -> &[T] {

@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/text_taken_out_of_a_vector_by_a_generic_function_borrows_its_source.knv
+---
+error[L0518]: `text` changes while `kept` still borrows it
+  --> check/text_taken_out_of_a_vector_by_a_generic_function_borrows_its_source.knv:13:9
+   |
+11 |   (local views (vec (as-str text)))
+   |                             ---- `kept` borrows `text` here
+12 |   (local kept (take-last! views 2))
+13 |   (set! text (str "y"))
+   |         ^^^^ `text` changes here
+14 |   (println (unwrap kept) text))
+   |                    ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `text`, or copy what you need out of `text` first
+   = note: run `knave doc L0518` for an explanation

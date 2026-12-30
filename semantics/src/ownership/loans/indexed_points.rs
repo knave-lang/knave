@@ -7,6 +7,7 @@ use crate::core::BindingId;
 
 pub struct IndexedPoints {
     pub defined: PointIndex<BindingId>,
+    pub replaced: Option<PointIndex<ValueUse>>,
     pub used: PointIndex<ValueUse>,
     pub received: PointIndex<LoanId>,
     pub accesses: PointIndex<PlaceAccess>,

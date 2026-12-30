@@ -1,0 +1,22 @@
+(type fst
+  (where (a b) (fn ((pair a b)) a)))
+
+(defn fst (p) (first p))
+
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (fst (pair 1 2))
+           (first-of 1 2))
+  (local one (str "a"))
+  (local two (str "b"))
+  (local three (str "d"))
+  (local kept
+    (first-of (vec (as-str two)) 1))
+  (println (len kept))
+  (set! kept (vec (as-str two)))
+  (println (len kept))
+  (set! kept
+        (vec (fst (pair (as-str one) (as-str three)))))
+  (set! two (str "c"))
+  (println (len kept) two))

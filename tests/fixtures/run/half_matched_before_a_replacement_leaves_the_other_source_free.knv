@@ -1,0 +1,12 @@
+(defn same (a b) a)
+
+(defn main ()
+  (println (same 1 2))
+  (local one (str "a"))
+  (local kept
+    (pair "z" (same (as-str one) 1)))
+  (match kept
+    ((pair left _) (do (set! one (str "w")) (println left))))
+  (set! kept
+        (pair (same (as-str one) 1) "y"))
+  (println (first kept) one))

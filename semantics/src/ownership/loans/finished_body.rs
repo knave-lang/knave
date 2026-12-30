@@ -1,9 +1,12 @@
+use std::mem::take;
+
 use rustc_hash::FxHashMap;
 
 use super::body_facts::BodyFacts;
 use super::body_record::BodyRecord;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
+use super::holders::{HoldingRule, ReplacedLocals};
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::lent_place::LentPlace;
@@ -30,14 +33,26 @@ impl<'w> FinishedBody<'w> {
         }
     }
 
-    pub fn returning(mut self, returned: Holdings, closures: Vec<Closure<'w>>) -> Self {
+    pub fn returning(
+        mut self,
+        returned: Holdings,
+        closures: Vec<Closure<'w>>,
+        replaced: ReplacedLocals,
+    ) -> Self {
         self.record.returned = returned;
+        self.record.replaced = replaced;
         self.record.closures = closures;
         self
     }
 
-    pub fn facts(self) -> BodyFacts<'w> {
-        BodyFacts::new(self.graph.finished(), self.record)
+    pub fn facts(mut self, rule: &'static dyn HoldingRule) -> BodyFacts<'w> {
+        let replaced = take(&mut self.record.replaced);
+        let graph = rule.graph(self.graph.finished(), replaced);
+        BodyFacts::new((graph, self.record), rule)
+    }
+
+    pub fn loses_a_borrow(&self) -> bool {
+        !self.losses.unfollowed.is_empty()
     }
 
     pub fn lost_lenders(&self) -> Option<LostLenders> {

@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/local_assigned_whole_at_the_end_of_a_loop_borrows_its_old_source.knv
+---
+error[L0518]: `one` changes while `kept` still borrows it
+  --> check/local_assigned_whole_at_the_end_of_a_loop_borrows_its_old_source.knv:9:13
+   |
+ 6 |   (local kept (first-of (as-str one) 1))
+   |                                 --- `kept` borrows `one` here
+...
+ 9 |       (set! one (str "c"))
+   |             ^^^ `one` changes here
+10 |       (println kept)
+   |                ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `one`, or copy what you need out of `one` first
+   = note: run `knave doc L0518` for an explanation

@@ -1,0 +1,11 @@
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first-of 1 2))
+  (local one (str "a"))
+  (local kept (first-of (as-str one) 1))
+  (println kept)
+  (set! kept "z")
+  (local alias kept)
+  (set! one (str "c"))
+  (println alias one))

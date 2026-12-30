@@ -28,6 +28,10 @@ impl<'p> PointFacts<'p> {
             .map(|used| used.span)
     }
 
+    pub fn binds(&self, binding: BindingId) -> bool {
+        self.facts.defined.at(self.point).contains(&binding)
+    }
+
     pub fn received(&self) -> &'p [LoanId] {
         self.facts.received.at(self.point)
     }

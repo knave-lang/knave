@@ -1,0 +1,9 @@
+(defn second-of (a b) b)
+
+(defn main ()
+  (println (second-of 1 2))
+  (local base 1)
+  (local kept
+    (second-of (fn () 2) (fn () base)))
+  (set! base 5)
+  (println (kept)))

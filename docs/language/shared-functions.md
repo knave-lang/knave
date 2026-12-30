@@ -6,22 +6,27 @@ In Rust, each named function and each closure has a type of its own.
 
 A struct shares a type parameter if two of its fields name the parameter, as `duo` does in `(defstruct (duo a) :first a :last a)`.
 
-If two different functions reach the shared parameter through two fields of one struct value, the compiler writes the `fn` type once, as a cast on the function that the source writes first.
+If the source writes two different functions in one struct value, and they reach the shared parameter through two fields, the compiler writes the `fn` type once, as a cast on the function that the source writes first.
 
-With `(defn seven () 7)`, `(defn eight () 8)` and `(defstruct (crew a) :lead a :others (vec a))`:
+This page promises the shapes that it shows. The examples use these definitions:
+
+- `(defn seven () 7)`, `(defn eight () 8)`, `(defn yes () "yes")` and `(defn no () "no")`
+- `(def chosen (if flag seven eight))`
+- `(defstruct (crew a) :lead a :others (vec a))` and `(defstruct (couple a) :first a :last (option a))`
+- `(defstruct (mix a b) :one a :two (pair a b))`
+- `(defenum (row a) (full a a) empty)` and `(defstruct (table a) :top (row a) :last a)`
 
 | Source | Emitted Rust |
 | --- | --- |
 | `(->duo seven eight)` | `make_duo(seven as fn() -> i64, eight)` |
 | `(->duo :last eight :first seven)` | `Duo { last: eight as fn() -> i64, first: seven }` |
-| `(->crew seven (vec eight))` | `make_crew(seven as fn() -> i64, vec![eight])` |
 | `(->duo (fn () 1) (fn () 2))` | `make_duo((\|\| 1_i64) as fn() -> i64, \|\| 2)` |
+| `(->crew seven (vec eight))` | `make_crew(seven as fn() -> i64, vec![eight])` |
+| `(->couple seven (some eight))` | `make_couple(seven as fn() -> i64, Some(eight))` |
+| `(->mix seven (pair eight 1))` | `make_mix(seven as fn() -> i64, (eight, 1))` |
+| `(->table (row/full seven eight) seven)` | `make_table(Row::Full(seven as fn() -> i64, eight), seven)` |
 
-A field can hold its function inside an option, a `vec`, a pair or the payload of an enum.
-
-When the function's result holds a borrow and its parameters hold none, that borrow is `'static` in the `fn` type.
-
-With `(defn yes () "yes")` and `(defn no () "no")`, `(->duo yes no)` emits `make_duo(yes as fn() -> &'static str, no)`.
+When the function's result holds a borrow and its parameters hold none, that borrow is `'static` in the `fn` type: `(->duo yes no)` emits `make_duo(yes as fn() -> &'static str, no)`.
 
 When a parameter holds a borrow, the `fn` type names no `'static`: two functions over a `(ref str)` that return it emit `as fn(&str) -> &str`.
 
@@ -29,19 +34,28 @@ The same rule holds in the type of a struct that shares a type parameter: a para
 
 It also holds in the type of a struct or an enum that holds such a struct at any depth: with `(defstruct (nest a) :in (duo a) :size int)`, `(->nest (->duo yes no) 1)` calls a constructor that returns `Nest<fn() -> &'static str>`.
 
+The receiver of a Rust method, the base of an `assoc` that writes no function and an entry of a `hash-map` or a `sorted-map` are places whose type Rust does not know. `(unwrap (some (->duo seven eight)))` emits `Some(make_duo(seven as fn() -> i64, eight)).unwrap()`.
+
 ## Where no type is written
 
 The emitted Rust holds no cast in each of these cases:
 
-- One function reaches the parameter, even through each field: `(->duo seven seven)` emits `make_duo(seven, seven)`.
-- Rust knows the type of the struct from its place, such as a `let` or a `def` with a written type, a parameter, a field with a declared type, or the result of a closure that goes to such a place.
+- One function reaches the parameter through each field, also a closure that captures a value: `(->duo seven seven)` emits `make_duo(seven, seven)`.
+- Rust knows the type of `(->duo seven eight)` from its place: a `let` or a `def` with a written type, a parameter, a field with a declared type, or the result of a closure that goes to such a place.
 - An earlier use can tell Rust the type of a local that starts empty: after `(let (held (vec)) (for-each held call) ...)`, `(push! held (->duo seven eight))` holds no cast. Only a use such as `(len held)` leaves the type open.
-- Rust reads a `vec` of two different functions before every other function of the struct, because rustc gives such a `vec` the `fn` type: `(->crew :others (vec seven eight) :lead seven)` holds no cast. Rust reads a closure that is itself an argument of a call after the other arguments.
-- A function that the source does not write in the struct value reaches the parameter, such as a branch of an `if` or a `match`, a `let`, a parameter, a stored function or the result of a call.
-- A closure that captures a value reaches the parameter.
-- One of the functions returns a function, because Rust has no `fn` type for its hidden result.
+- Rust reads a `vec` of two different functions before every other function of the struct: `(->crew :others (vec seven eight) :lead seven)` holds no cast, because rustc gives such a `vec` the `fn` type. This holds for named functions and for closures whose result borrows no parameter.
+- Rust reads a closure that is itself an argument of a call after the other arguments, so `(->crew (fn () 1) (vec seven eight))` holds no cast either.
+- The function that Rust reads first is a stored function, or a branch of an `if` or a `match`: `(->duo chosen seven)`, `(->crew chosen (vec seven eight))` and `(->duo (if flag eight seven) seven)`. Such a function has the `fn` type already.
 
-The receiver of a Rust method, the base of an `assoc` that writes no function and an entry of a `hash-map` or a `sorted-map` are places whose type Rust does not know, so `(unwrap (some (->duo seven eight)))` emits `Some(make_duo(seven as fn() -> i64, eight)).unwrap()`.
+## A function read from a field
+
+A function that is read from a field is a reference to the function.
+
+With `(defstruct (solo a) :item a)` and a local `kept` that holds `(->solo seven)`, `(->duo (:item kept) (:item kept))` runs where a `match` takes it apart, because both fields read one place.
+
+The struct value then holds two references, so rustc refuses it where a parameter names the `fn` type, as in `(call (->duo (:item kept) (:item kept)))`.
+
+`L0401` reports such a reference beside any other function, as in `(->duo (:item kept) eight)`.
 
 ## The constructor
 
@@ -53,33 +67,45 @@ If every call fills the type parameter with one type that holds the function, su
 
 The same holds for `(defstruct (options a) :first (option a) :last (option a))`, whose constructor has no parameter of the type `a` itself.
 
+A function whose body only builds the struct value from its parameters, with a label for each field, is a constructor too: `(defn both (x y) (->duo :first x :last y))` takes two functions, as in `(both seven eight)`.
+
 `L0523` reports a choice between two calls of such a constructor as [closure choices](closure-choices.md) says for a function that returns a function.
 
 ## What the rule does not cover
 
-The rule casts one function, and only one that the source writes in the struct value itself. rustc still refuses these struct values where Rust does not know the type of the struct from its place:
+rustc can still refuse every other struct value of two functions. The lists below name the known shapes.
 
-- The function that Rust reads first is written in the struct, and a later one comes from a branch, a `let` or a stored function. With `(def chosen (if true seven eight))`, rustc refuses `(->duo seven chosen)` and `(->duo seven (if flag eight seven))`.
+rustc refuses these struct values where Rust does not know the type of the struct from its place:
+
+- The function that Rust reads first is written in the struct, and a later one comes from a branch, a `let` or a stored function, as in `(->duo seven chosen)` and `(->duo seven (if flag eight seven))`.
 - A `let` holds the first function and the second one is another function, as in `(let (f seven) (->duo f eight))`.
 - One field is an option of a pair that holds two functions, and another field holds a third one: with `(defstruct (trio a) :pair (option (pair a a)) :last a)`, rustc refuses `(->trio (some (pair seven eight)) seven)`.
 - The functions return functions, as in `(->duo (fn () (fn () 1)) (fn () (fn () 2)))`.
+- Rust reads a `vec` of two closures first, and the closures return a borrow of their parameter. The next example shows the shape.
 
-The order of the fields decides the first case: `(->duo chosen seven)` and `(->duo (if flag eight seven) seven)` run, because `chosen` and the `if` have the `fn` type.
+With `(defn keep ((s (ref str))) s)` and `(defrule closures (() (vec (fn ((s (ref str))) s) (fn ((s (ref str))) s))))`, rustc refuses `(->crew :others (closures) :lead keep)`.
+
+It also refuses `(->crew (fn ((s (ref str))) s) (closures))`, because Rust reads the first closure after the `vec`.
+
+`(->crew keep (closures))` runs.
 
 rustc also refuses these struct values in every place:
 
 - One of two different functions is a parameter of the enclosing function or the result of a call, because the emitted type is `impl Fn`.
-- One of the functions is a closure that captures a value.
+- One of two different functions is a closure that captures a value.
 
-With `(defstruct (solo a) :item a)` and `(defstruct (solos a) :s (solo a) :last a)`, rustc refuses a function inside the constructor of another struct, as in `(->solos (->solo seven) eight)`. It does so if every call of the inner constructor passes a function and the call uses no label, because the emitted result of `->solo` is then `Solo<impl Fn() -> i64>`.
+With `(defstruct (solos a) :s (solo a) :last a)`, rustc refuses a function inside the constructor of another struct, as in `(->solos (->solo seven) eight)`. It does so if every call of the inner constructor passes a function and the call uses no label, because the emitted result of `->solo` is then `Solo<impl Fn() -> i64>`. `(->solos (->solo :item seven) eight)` runs.
 
-`(->solos (->solo :item seven) eight)` runs, and so does the first program if the file also holds `(->solo 1)`.
+With `(defstruct (two a b) :p a :q a :r b)`, a function can also fill the second type parameter. rustc then refuses two shapes where a parameter names the `fn` type of each field:
+
+- `(->two seven eight (fn () 3))` goes to the parameter, every call of `->two` passes a function to `:r`, and the call uses no label. The emitted result is then `Two<A, impl Fn() -> i64>`.
+- A `let` holds the struct value and the local goes to the parameter, as in `(let (t (->two seven eight eight)) (show t))`, also with labels. Rust then gives `:r` the type of the one function.
+
+`(show (->two :p seven :q eight :r seven))` runs.
 
 rustc also refuses an `assoc` that writes a function, or a value that holds one, into a struct value of functions, as in `(assoc (->duo seven eight) :last seven)`, also when the base is a local.
 
-Such an `assoc` runs where it goes directly to a function or a constructor that names the `fn` type. `(assoc (->duo seven seven) :last seven)` runs too, because one function reaches the parameter.
-
-A function whose body only builds the struct value from its parameters, with a label for each field, is a constructor too: `(defn both (x y) (->duo :first x :last y))` takes two functions, as in `(both seven eight)`.
+`(assoc (->duo seven eight) :first eight)` runs where it goes directly to a parameter of the type `(duo (fn () int))`. `(assoc (->duo seven seven) :last seven)` runs too, because one function reaches the parameter.
 
 rustc still refuses two functions that share a place outside one struct value, such as two struct values in one `vec` where only the second one takes a cast.
 

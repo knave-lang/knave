@@ -1,0 +1,89 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(deftype (lines item)
+  (rust "impl std::iter::Iterator<Item = {0}>"))
+
+(def one-line
+  (rust "vec![({0})()].into_iter()"
+    (fn ((fn () int)) (lines int))))
+
+(def total
+  (rust "{0}.sum::<i64>()"
+    (fn ((lines int)) int)))
+
+(deftype (cell item) (rust "std::cell::RefCell<{0}>"))
+
+(def new-cell
+  (rust "std::cell::RefCell::new({0})"
+    (where (a) (fn (a) (cell a)))))
+
+(def read
+  (rust "*{0}.borrow()"
+    (fn ((ref (cell int))) int)))
+
+(def lend
+  (rust "&*{0}.borrow()"
+    (where ('a)
+      (fn ((ref 'a (cell int))) (ref 'a int)))))
+
+(def plus
+  (rust "{{ let parts = ({0}, {1}); move || parts.1() + parts.0 }}"
+    (fn (int (thunk int)) (thunk int))))
+
+(def largest
+  (rust "*(Box::new({0}.iter()) as Box<dyn Iterator<Item = &i64>>).by_ref().max().unwrap()"
+    (fn ((ref (vec int))) int)))
+
+(defn print-first (number size)
+  (println number)
+  size)
+
+(defn in-a-pair ()
+  (let (number (new-cell 5))
+    (pair (read number)
+          (run-once (fn () (read number))))))
+
+(defn as-an-argument ()
+  (let (number (new-cell 5))
+    (print-first (read number)
+                 (run-once (fn () (read number))))))
+
+(defn as-a-matched-value ()
+  (let (number (new-cell 5))
+    (match (read number)
+      (5 (one-line (fn () (read number))))
+      (_ (one-line (fn () 0))))))
+
+(defn in-a-template ()
+  (let (number (new-cell 5))
+    (plus (read number)
+          (run-once (fn () (read number))))))
+
+(defn over-a-vector ()
+  (let (items (vec 1 5 2))
+    (pair (largest items)
+          (run-once (fn () (len items))))))
+
+(defn bound-as-a-borrow ()
+  (let (number (new-cell 5)
+        seen (lend number))
+    (println seen)
+    (run-once (fn () (read number)))))
+
+(defn main ()
+  (let-match ((pair number size) (in-a-pair))
+    (println number (force size)))
+  (println (force (as-an-argument)))
+  (println (total (as-a-matched-value)))
+  (println (force (in-a-template)))
+  (let-match ((pair number size) (over-a-vector))
+    (println number (force size)))
+  (println (force (bound-as-a-borrow))))

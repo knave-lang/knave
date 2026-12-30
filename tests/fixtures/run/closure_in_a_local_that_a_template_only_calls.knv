@@ -1,0 +1,51 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct (labeled first-part second-part)
+  :label first-part
+  :value second-part)
+
+(defn called-after-it-ran (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-once size))
+    (println (size))
+    held))
+
+(defn given-again-after-it-ran (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-once size)
+        other (run-once size))
+    (println (force other))
+    held))
+
+(defn alias-called-after-it-ran (word)
+  (let (name (str word)
+        size (fn () (len name))
+        alias size
+        held (run-once alias))
+    (println (alias))
+    held))
+
+(defn called-after-it-ran-over-a-mut-field ((entry (labeled (mut (vec int))
+                                                            int)))
+  (let (size (fn () (len (:label entry)))
+        held (run-once size))
+    (println (size))
+    held))
+
+(defn main ()
+  (println (force (called-after-it-ran "abc")))
+  (println (force (given-again-after-it-ran "abc")))
+  (println (force (alias-called-after-it-ran "abc")))
+  (let (years (vec 2024 2025))
+    (println (force (called-after-it-ran-over-a-mut-field
+                      (->labeled :label (mut years) :value 1))))))

@@ -1,0 +1,10 @@
+(deftype shared-text (rust "std::rc::Rc<str>"))
+
+(def share
+  (rust "std::rc::Rc::from({0})"
+    (fn ((ref str)) shared-text)))
+
+(defn std (text) (share text))
+
+(defn main ()
+  (let (shared (std "pear")) (do)))

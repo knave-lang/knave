@@ -3,8 +3,8 @@ use std::collections::BTreeSet;
 use rustc_hash::FxHashMap;
 
 use super::declared_traits::DeclaredTraits;
+use super::plan::TraitUseSearch;
 use super::trait_scope::TraitScope;
-use super::trait_use_search::TraitUseSearch;
 use crate::core::{BindingId, ModuleId};
 use crate::types::{TypedExpr, TypedProgram};
 

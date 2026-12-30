@@ -1,0 +1,19 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn one-part-of-a-pair (word)
+  (let (name (str word)
+        sizes (pair (keep (fn () (len name)))
+                    (keep (fn () 4))))
+    (println name)
+    (second sizes)))
+
+(defn main ()
+  (println (force (one-part-of-a-pair "abc"))))

@@ -4,7 +4,7 @@
 
 1. If the branch has no pull request, open one with `gh pr create --draft`.
 2. You MAY push to a draft pull request at any time.
-3. When the working commands pass and the CRAP forecast passes, run `gh pr ready`.
+3. When the working commands pass and each CRAP forecast that this file requires passes, run `gh pr ready`.
 4. Run `gh pr checks --watch --interval 60`.
 5. When the head is otherwise ready to merge, test the mutants, as the section "When to test the mutants" says.
 
@@ -27,6 +27,15 @@
 - No push put the commit on `main` as its head, such as a commit of a pull request's branch.
 - The commit is a release commit such as `Release v0.8.22`, on which CI skips every job. To retry a release whose crates never reached crates.io, name the commit that it released.
 - The commit holds nothing that the last version on crates.io lacks. Either no commit follows that version, or the files differ from it only in the version number, as in a `Merge v0.8.22 into main` commit with nothing unreleased beneath it.
+
+**Before the Release workflow commits, tags or publishes anything, it asks crates.io for each crate that `CRATES` names.** `CRATES` is in `.github/workflows/release.yml`. If crates.io knows no version of a crate, or gives no clear answer, the workflow stops. The check cannot see whether a crate has a trusted publisher.
+
+**If a pull request adds a crate to `CRATES`, the project owner takes these steps before the next release:**
+
+1. Publish an empty version 0.0.1 of the crate to crates.io by hand.
+2. On crates.io, add a trusted publisher to the crate: the repository `knave-lang/knave`, the workflow `release.yml` and the environment `crates-io`.
+
+**NEVER start a release between the merge of that pull request and the end of these steps.** Without the trusted publisher, the release pushes its tag and publishes its GitHub release. The release then fails to publish the crate.
 
 **A second release waits until the first one ends, crates included.**
 
@@ -85,6 +94,12 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 **To run the scaling tests before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask scaling`.** `cargo xtask scaling` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler.
 
+**The `footprint` job prints how much CPU, memory and disk the sessions of `knave` take, and does not fail on a target yet.** The job runs on each push to `main` except a release commit, and never on a pull request or in a merge group. It builds the compilers with `cargo xtask bench measure`, then runs `cargo xtask footprint`. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. A row that misses its target shows `missed`. The command rounds each amount up to one decimal, so a near miss never shows the same number as its target. The job fails only when a build or a measurement fails, such as when a command that it measures exits nonzero. The rmap item rm-3985 makes the job fail on a missed target.
+
+**For the CPU of `check` and `test`, the command compares only with the 0.25 s of the target, and not with today's path.** Today's path costs about 1.1 s on GitHub's runner, so a cycle that meets the 0.25 s also costs less than today's path.
+
+**To measure the footprint before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask footprint`.** `cargo xtask footprint` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler. NEVER compare a local CPU time with one from CI: the two machines differ in speed.
+
 **To read a program's counters, such as its `allocator.allocations`, read the job's comment on a ready pull request.** Before the pull request is ready, run `cargo xtask bench measure --save <file>` on Linux and read the program's line in `<file>`. Compare a local count only with another local count, and CI's only with CI's: the two environments give different counts for one tree.
 
 **The `File sizes` and `Design rules` steps compare each subject over a limit with its count at the merge base.** The merge base is the merge base of the pull request and its base branch. A subject over a limit fails in each of these cases:
@@ -93,7 +108,7 @@ If the base commit is a release commit with no saved counts, the job looks for i
 - it was within the limit at the merge base
 - it did not exist at the merge base
 
-**If git detects that the pull request renamed a file, each subject of the file keeps its count from the merge base.** A moved file needs no trailer unless a count rose. Before you run a check locally, stage the new path with `git add`: git detects no rename to an untracked file. A subject that gets a new name, or that moves alone to another file, did not exist at the merge base.
+**If git detects that the pull request renamed a file, each subject of the file keeps its count from the merge base.** A moved file needs no trailer unless a count rose. Before you run a check locally, stage the new path with `git add`: git detects no rename to an untracked file. A subject that gets a new name, or that moves alone to another file, did not exist at the merge base. If a pull request moves or renames a folder, the folder at its new path did not exist at the merge base.
 
 A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request lets the subject pass. One trailer MAY list several subjects of one limit. The step's message names `<limit>` and gives the trailer line. If the step fails on a subject, stop and report the subject to the project owner. NEVER add a `Rise-Accepted:` trailer before the project owner approves the rise.
 
@@ -174,6 +189,7 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 **These jobs run on `main` in both cases:**
 
 - `front-end instruction history`
+- `footprint`
 - `test build cache`
 - `lint` and `coverage (rest)`, which save the build caches
 
@@ -326,7 +342,9 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **The CRAP forecast predicts which of the branch's changed functions fail CI's CRAP gate.** The `CRAP forecast` workflow runs the forecast on GitHub's runners. NEVER run the forecast locally.
 
-**Dispatch the workflow at these times:**
+**If a pull request changes no `.rs` file, it needs no CRAP forecast before `gh pr ready`.** Check with `git diff --name-only origin/main...HEAD`.
+
+**If a pull request changes a `.rs` file, dispatch the workflow at these times:**
 
 - once before `gh pr ready`
 - after each push that holds a commit that adds or changes a function

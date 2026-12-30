@@ -1,0 +1,88 @@
+(defstruct crate
+  :items (vec int))
+
+(deftrait viewed
+  (see!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl viewed crate
+  (see! (c shorten n)
+    (println "call")
+    (push! (:items c)
+           (len (shorten " abc ")))
+    (+ n (len (:items c)))))
+
+(deftrait sized
+  (size (fn ((ref self)) int)))
+
+(impl sized crate
+  (size (c)
+    (println "size")
+    (len (:items c))))
+
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(type named (fn ((ref str)) guard))
+
+(defn named (name)
+  (->guard :name (str name)))
+
+(defstruct view
+  :guard guard
+  :text (ref str))
+
+(type a-local-borrow
+  (fn (crate (ref str)) int))
+
+(defn a-local-borrow (c text)
+  (see! c
+        (do
+          (local g (named "guard"))
+          (local r text)
+          (println "open" (:name g))
+          (fn ((s (ref str)))
+            (println "in" (len r))
+            (trim s)))
+        (size c)))
+
+(type a-matched-borrow
+  (fn (crate (ref str)) int))
+
+(defn a-matched-borrow (c text)
+  (see! c
+        (match (pair (named "matched") text)
+          ((pair g r)
+           (println "open" (:name g))
+           (fn ((s (ref str)))
+             (println "in" (len r))
+             (trim s))))
+        (size c)))
+
+(type a-borrow-beside-a-guard
+  (fn (crate (ref str)) int))
+
+(defn a-borrow-beside-a-guard (c text)
+  (see! c
+        (do
+          (local held (->view :guard (named "field") :text text))
+          (println "open")
+          (fn ((s (ref str)))
+            (println "in" (len (:text held)))
+            (trim s)))
+        (size c)))
+
+(defn main ()
+  (local text (str "outer"))
+  (println (a-local-borrow (->crate :items (vec 1 2))
+                           (as-str text)))
+  (println (a-matched-borrow (->crate :items (vec 1 2))
+                             (as-str text)))
+  (println (a-borrow-beside-a-guard (->crate :items (vec 1 2))
+                                    (as-str text))))

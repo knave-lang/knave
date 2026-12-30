@@ -1,0 +1,59 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def peek
+  (rust "{0}()"
+    (where (a) (fn ((ref (thunk a))) a))))
+
+(defn measuring (name)
+  (keep (fn () (len name))))
+
+(defn closure-in-another-opaque-value (word)
+  (let (name (str word)
+        kept (keep (fn () (len name)))
+        size (run-once (fn () (len name))))
+    (println (peek kept))
+    size))
+
+(defn opaque-value-dropped-later (word)
+  (let (name (str word)
+        kept (measuring name)
+        early (peek kept)
+        size (run-once (fn () (len name))))
+    (println early)
+    size))
+
+(defn borrowing-closure-called-later (word)
+  (let (name (str word)
+        show (fn () (println name))
+        size (run-once (fn () (len name))))
+    (show)
+    size))
+
+(defn counting (name)
+  (fn () (len name)))
+
+(defn returned-closure-dropped-later (word)
+  (let (name (str word)
+        kept (counting name)
+        early (kept)
+        size (run-once (fn () (len name))))
+    (println early)
+    size))
+
+(defn main ()
+  (println (force (closure-in-another-opaque-value "abc")))
+  (println (force (opaque-value-dropped-later "abcd")))
+  (println (force (borrowing-closure-called-later "abcde")))
+  (println (force (returned-closure-dropped-later "abcdef"))))

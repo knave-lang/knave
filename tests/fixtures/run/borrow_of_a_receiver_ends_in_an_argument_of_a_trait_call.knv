@@ -1,0 +1,82 @@
+(deftrait shaped
+  (show! (fn ((mut self) int) int)))
+
+(impl shaped (vec int)
+  (show! (c n)
+    (push! c n)
+    (len c)))
+
+(defstruct holder
+  :items (vec int))
+
+(deftrait grown
+  (extend! (fn ((mut self) int) int)))
+
+(defstruct crate
+  :weight int)
+
+(impl grown crate
+  (extend! (c n)
+    (set! (:weight c) n)
+    n))
+
+(type held-by-a-local! (fn () int))
+
+(defn held-by-a-local! ()
+  (local c (vec 1 2))
+  (local r (ref c))
+  (show! c (len r)))
+
+(type held-by-a-closure! (fn () int))
+
+(defn held-by-a-closure! ()
+  (local c (vec 1 2))
+  (local f (fn () (len c)))
+  (show! c (f)))
+
+(type held-of-a-field! (fn () int))
+
+(defn held-of-a-field! ()
+  (local h (->holder :items (vec 1 2)))
+  (local r (ref (:items h)))
+  (show! (:items h) (len r)))
+
+(type held-by-an-element! (fn () int))
+
+(defn held-by-an-element! ()
+  (local c (vec 4 2))
+  (local found (unwrap (first c)))
+  (show! c (+ 1 found)))
+
+(type held-of-a-type-parameter!
+  (where ((a shaped))
+    (fn (a (fn ((ref a)) int)) int)))
+
+(defn held-of-a-type-parameter! (x f)
+  (local y x)
+  (local r (ref y))
+  (show! y (f r)))
+
+(type held-by-an-iterator! (fn () int))
+
+(defn held-by-an-iterator! ()
+  (local c (vec 1 2))
+  (local it (iter c))
+  (show! c (count it)))
+
+(type held-of-a-struct-with-a-rust-method-name! (fn () int))
+
+(defn held-of-a-struct-with-a-rust-method-name! ()
+  (local c (->crate :weight 4))
+  (local r (ref c))
+  (extend! c (:weight r)))
+
+(defn main ()
+  (println (held-by-a-local!))
+  (println (held-by-a-closure!))
+  (println (held-of-a-field!))
+  (println (held-by-an-element!))
+  (println (held-of-a-type-parameter! (vec 1 2)
+             (fn (v) (len v))))
+  (println (held-by-an-iterator!))
+  (println (held-of-a-struct-with-a-rust-method-name!)))

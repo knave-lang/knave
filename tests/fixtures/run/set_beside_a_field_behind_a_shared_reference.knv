@@ -1,0 +1,17 @@
+(defstruct log
+  :names (vec string))
+
+(type repoint-and-print-old-count!
+  (fn ((mut (ref log)) (ref log)) unit))
+
+(defn repoint-and-print-old-count! (shown-log next-log)
+  (let (names (:names shown-log))
+    (set! shown-log next-log)
+    (println (len names))))
+
+(defn main ()
+  (let (kept (->log (vec (str "Ana")))
+        other (->log (vec))
+        shown (ref kept))
+    (repoint-and-print-old-count! (mut shown) (ref other))
+    (prn shown)))

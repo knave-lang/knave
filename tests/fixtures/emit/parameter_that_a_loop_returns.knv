@@ -1,0 +1,14 @@
+(defn first-after-exchanges ((first (ref (option (ref str))))
+                             (second (ref (option (ref str))))
+                             (exchanges int))
+  (loop (here first
+         there second
+         exchanges-left exchanges)
+    (if (> exchanges-left 0)
+      (recur there here (- exchanges-left 1))
+      here)))
+
+(defn main ()
+  (let (ann (some "ann")
+        bea (some "bea"))
+    (prn (first-after-exchanges (ref ann) (ref bea) 1))))

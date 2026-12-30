@@ -7,9 +7,9 @@ use crate::diagnostic::{DiagnosticRenderer, Diagnostics};
 use crate::expand::{Expander, Program};
 use crate::language::Language;
 use crate::modules::{EmbeddedModules, ModuleSources};
-use crate::run::MacroInterpreter;
 use crate::scope::Phase;
 use crate::source::SourceMap;
+use crate::typed_fixtures::macro_recorder::MacroRecorder;
 use crate::types::{
     CheckRun, DroppedInlineSchemes, LearnedFacts, MacroCodeGraph, RunRules, TypedProgram,
 };
@@ -40,12 +40,12 @@ impl MacroCodeSource {
         let mut sources = SourceMap::default();
         let entry = sources.add(format!("{}.{}", Self::MODULE, Language::EXTENSION), text);
         let module_sources = ModuleSources::new(PathBuf::from("."), PathBuf::from("."));
-        let expanded = Expander::new(&mut sources, module_sources, &MacroInterpreter)
+        let recorder = MacroRecorder::default();
+        let expanded = Expander::new(&mut sources, module_sources, &recorder)
             .expand(ModulePath::new(Self::MODULE), entry);
         let mut program =
             expanded.unwrap_or_else(|errors| panic!("{}", Self::rendered(&sources, &errors)));
-        let bindings = &program.bindings;
-        (program.compile_time_roots).define_macros_in(&mut program.modules, bindings);
+        recorder.define_macros_in(&mut program);
         Self { sources, program }
     }
 

@@ -28,8 +28,8 @@
   (match held
     ((duo :first first :last last) (println (first) (last)))))
 
-(defn sized (first last)
-  (->trio :first first :last last :size 1))
+(defn sized (first last size)
+  (->trio :first first :last last :size size))
 
 (defn measured-borrowed ()
   (let (held (vec))
@@ -62,7 +62,7 @@
                  (vec seven eight))
     ((team :lead lead :spare _ :others others)
      (println (lead) (len others))))
-  (match (sized seven eight)
+  (match (sized seven eight 1)
     ((trio :first first :last last :size size)
      (println (first) (last) size)))
   (println (:first (->duo 1 2))))

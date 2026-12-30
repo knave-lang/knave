@@ -2,7 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::shared_parameter::SharedParameter;
 use crate::core::BindingId;
-use crate::types::structs::StoringConstructor;
+use crate::types::structs::{StoringConstructor, StructTable};
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{
     TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
@@ -15,23 +15,34 @@ pub(super) struct GenericConstructors {
 
 impl GenericConstructors {
     pub(super) fn among(typed: &TypedProgram) -> Self {
+        let structs = typed.declarations.types().structs();
         let definitions = (typed.modules.iter()).flat_map(|module| &module.definitions);
         let shared = definitions
-            .map(|definition| (definition.binding, Self::shared_by(definition)))
+            .map(|definition| (definition.binding, Self::shared_by(definition, structs)))
             .filter(|(_, shared)| !shared.is_empty());
         Self {
             shared: shared.collect(),
         }
     }
 
-    fn shared_by(definition: &TypedDefinition) -> Vec<SharedParameter> {
-        let constructor = (definition.value.lambda_value()).and_then(StoringConstructor::of);
-        match constructor.and(definition.scheme.body.parameters()) {
-            Some(declared) => (definition.scheme.params.iter())
-                .filter_map(|param| SharedParameter::among(declared, param.id))
-                .collect(),
-            None => Vec::new(),
+    fn shared_by(definition: &TypedDefinition, structs: &StructTable) -> Vec<SharedParameter> {
+        let is_constructor = (definition.value.lambda_value())
+            .is_some_and(|lambda| StoringConstructor::of(lambda).is_some());
+        match &definition.scheme.body {
+            Type::Function(_, declared, built) if is_constructor => {
+                (definition.scheme.params.iter())
+                    .filter(|param| Self::is_shared_in(built, param.id, structs))
+                    .filter_map(|param| SharedParameter::among(declared, param.id))
+                    .collect()
+            }
+            _ => Vec::new(),
         }
+    }
+
+    fn is_shared_in(built: &Type, generic: GenericId, structs: &StructTable) -> bool {
+        (structs.behind(built)).is_some_and(|built| {
+            (built.definition).shares_argument(&Type::Generic(generic), built.arguments)
+        })
     }
 
     pub(super) fn record_call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {

@@ -141,7 +141,7 @@ If every call fills the type parameter with one type that holds the function, su
 
 The same holds for `(defstruct (options a) :first (option a) :last (option a))`, whose constructor has no parameter of the type `a` itself.
 
-A function whose body only builds the struct value from its parameters, with a label for each field, is a constructor too: `(defn both (x y) (->duo :first x :last y))` takes two functions, as in `(both seven eight)`.
+A function is a constructor too if its body is one struct value with a label for each field, each field stores a parameter by itself, and each parameter is stored in exactly one field: `(defn both (x y) (->duo :first x :last y))` takes two functions, as in `(both seven eight)`.
 
 `L0523` reports a choice between two calls of such a constructor as [closure choices](closure-choices.md) says for a function that returns a function.
 

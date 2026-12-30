@@ -3,33 +3,30 @@ use crate::types::typed::{
     TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
-pub struct StoringConstructor<'p> {
+pub struct StoringConstructor {
     owner: BindingId,
-    fields: &'p [(FieldLabel, TypedExpr)],
 }
 
-impl<'p> StoringConstructor<'p> {
-    pub fn of(lambda: &'p TypedLambda) -> Option<Self> {
+impl StoringConstructor {
+    pub fn of(lambda: &TypedLambda) -> Option<Self> {
         let [TypedBodyItem::Expr(built)] = lambda.body.items.as_slice() else {
             return None;
         };
         let TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) = &built.kind else {
             return None;
         };
-        Some(Self {
-            owner: *owner,
-            fields,
-        })
+        Self::stores_each_parameter_once(lambda, fields).then_some(Self { owner: *owner })
     }
 
-    pub fn owner(&self) -> BindingId {
-        self.owner
-    }
-
-    pub fn field_storing(&self, parameter: BindingId) -> Option<&'p FieldLabel> {
-        (self.fields.iter())
-            .find(|(_, value)| Self::stored_local(value) == Some(parameter))
-            .map(|(label, _)| label)
+    fn stores_each_parameter_once(
+        lambda: &TypedLambda,
+        fields: &[(FieldLabel, TypedExpr)],
+    ) -> bool {
+        let stored: Vec<Option<BindingId>> = (fields.iter())
+            .map(|(_, value)| Self::stored_local(value))
+            .collect();
+        stored.len() == lambda.params.len()
+            && (lambda.params.iter()).all(|param| stored.contains(&Some(param.binding)))
     }
 
     fn stored_local(value: &TypedExpr) -> Option<BindingId> {
@@ -37,5 +34,9 @@ impl<'p> StoringConstructor<'p> {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => Some(local),
             _ => None,
         }
+    }
+
+    pub fn owner(&self) -> BindingId {
+        self.owner
     }
 }

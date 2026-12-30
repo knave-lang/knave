@@ -1,7 +1,6 @@
 use rustc_hash::FxHashMap;
 
 use crate::types::fields::FieldPlace;
-use crate::types::structs::StructDefinition;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedArgument, TypedExpr};
 
@@ -14,8 +13,7 @@ pub(super) struct SharedParameter {
 impl SharedParameter {
     pub(super) fn among(declared: &[Type], generic: GenericId) -> Option<Self> {
         let is_whole_type = declared.contains(&Type::Generic(generic));
-        let types: Vec<&Type> = declared.iter().collect();
-        (is_whole_type && StructDefinition::is_shared(generic, &types)).then(|| Self {
+        is_whole_type.then(|| Self {
             generic,
             declared: declared.to_vec(),
             takes_a_lent_function_beside_another: false,

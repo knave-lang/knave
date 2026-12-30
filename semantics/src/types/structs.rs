@@ -64,12 +64,16 @@ impl StructDefinition {
     }
 
     pub fn shares_a_parameter(&self) -> bool {
-        let fields: Vec<&Type> = self.fields.iter().map(|(_, field)| field).collect();
-        (self.params.iter()).any(|param| Self::is_shared(param.id, &fields))
+        (self.params.iter()).any(|param| self.shares(param.id))
     }
 
-    pub(super) fn is_shared(parameter: GenericId, fields: &[&Type]) -> bool {
-        let mentioning = fields.iter().filter(|field| field.mentions(parameter));
+    pub fn shares_argument(&self, argument: &Type, arguments: &[Type]) -> bool {
+        (self.params.iter().zip(arguments))
+            .any(|(param, given)| given == argument && self.shares(param.id))
+    }
+
+    fn shares(&self, parameter: GenericId) -> bool {
+        let mentioning = (self.fields.iter()).filter(|(_, field)| field.mentions(parameter));
         mentioning.count() > 1
     }
 

@@ -123,6 +123,12 @@ mod tests {
     }
 
     #[test]
+    fn owns_no_borrow_that_another_borrow_takes_after_code() {
+        let form = "(match (pair n (view (ref (ref n)))) ((pair k held) k))";
+        assert!(MatchedFixture::owned(form).is_empty());
+    }
+
+    #[test]
     fn owns_no_text_that_a_template_builds_in_a_closure() {
         let form = "(match (of-length names (as-str (str n))) (found 1))";
         assert!(MatchedFixture::owned(form).is_empty());

@@ -4,7 +4,7 @@ use super::definition_records::DefinitionRecords;
 use super::enclosing_definition::EnclosingDefinition;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
-use super::literal_defaults::NumberLiterals;
+use super::literal_defaults::OpenLiterals;
 use super::literal_ranges::{LiteralRange, WrittenNumbers};
 use super::passing::PassedCallMut;
 use super::pasted_type::SuggestedType;
@@ -159,7 +159,7 @@ impl<'c> Finalizer<'c> {
         let site = Enclosure::site_of(enclosure, expr.span);
         self.report_index_problems(expr);
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
-            let mut literals = self.number_literals();
+            let mut literals = self.open_literals();
             if literals.holds_open_literal(&callee.ty) {
                 literals.default_literals(&callee.ty, callee.span);
             }
@@ -215,13 +215,13 @@ impl<'c> Finalizer<'c> {
 
     fn default_var(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
         match self.state.unifier.literal_kind(var) {
-            Some(kind) => (self.number_literals()).default_literal(var, kind, site.span()),
+            Some(kind) => (self.open_literals()).default_literal(var, kind, site.span()),
             None => self.report_unresolved(var, site, ty),
         }
     }
 
-    fn number_literals(&mut self) -> NumberLiterals<'_, 'c> {
-        NumberLiterals::new(&mut self.state)
+    fn open_literals(&mut self) -> OpenLiterals<'_, 'c> {
+        OpenLiterals::new(&mut self.state)
     }
 
     fn report_unresolved(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {

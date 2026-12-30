@@ -18,7 +18,7 @@ use crate::source::Span;
 pub enum UnifyError {
     Mismatch,
     Infinite,
-    NotNumeric,
+    RefusedByLiteral,
 }
 
 pub struct DeferredEquality {
@@ -393,7 +393,7 @@ impl Unifier {
         match (state.literal, value) {
             (None, _) | (Some(_), Type::Generic(_)) => Ok(()),
             (Some(literal), value) if literal.accepts(value) => Ok(()),
-            (Some(_), _) => Err(UnifyError::NotNumeric),
+            (Some(_), _) => Err(UnifyError::RefusedByLiteral),
         }
     }
 }

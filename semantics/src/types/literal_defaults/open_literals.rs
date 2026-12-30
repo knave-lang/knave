@@ -4,11 +4,11 @@ use crate::types::ty::{Type, TypeVar};
 use crate::types::type_variables::TypeVariables;
 use crate::types::unifier::LiteralKind;
 
-pub(in crate::types) struct NumberLiterals<'s, 'c> {
+pub(in crate::types) struct OpenLiterals<'s, 'c> {
     state: &'s mut FinalizerState<'c>,
 }
 
-impl<'s, 'c> NumberLiterals<'s, 'c> {
+impl<'s, 'c> OpenLiterals<'s, 'c> {
     pub(in crate::types) fn new(state: &'s mut FinalizerState<'c>) -> Self {
         Self { state }
     }

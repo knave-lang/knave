@@ -103,6 +103,8 @@ With `(defstruct (two a b) :p a :q a :r b)`, a function can also fill the second
 
 `(show (->two :p seven :q eight :r seven))` runs.
 
+rustc also refuses `(->two seven eight yes)` in every place if every call of `->two` passes a function to `:r` and the call uses no label, because `yes` returns a text literal. `(->two :p seven :q eight :r yes)` runs.
+
 rustc also refuses an `assoc` that writes a function, or a value that holds one, into a struct value of functions, as in `(assoc (->duo seven eight) :last seven)`, also when the base is a local.
 
 `(assoc (->duo seven eight) :first eight)` runs where it goes directly to a parameter of the type `(duo (fn () int))`. `(assoc (->duo seven seven) :last seven)` runs too, because one function reaches the parameter.

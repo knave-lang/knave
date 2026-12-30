@@ -27,6 +27,8 @@
 
 (defn eight () 8)
 
+(defn yes () "yes")
+
 (defn same ((text (ref str))) text)
 
 (defn call (held)
@@ -68,6 +70,9 @@
     ((two :left left :right right :rest rest)
      (println (left) (right) (rest))))
   (show (->two :left seven :right eight :rest seven))
+  (match (->two :left seven :right eight :rest yes)
+    ((two :left left :right right :rest rest)
+     (println (left) (right) (rest))))
   (match (->solos (->solo :item seven) eight)
     ((solos :kept (solo :item item) :last last)
      (println (item) (last)))))

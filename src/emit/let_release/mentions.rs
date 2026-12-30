@@ -101,6 +101,7 @@ mod tests {
             (defn written-by-the-prelude () (local length 1) (println (len \"kept\")))
             (def stash (rust \"kept.push({0})\" (fn (int) unit)))
             (def lent-stash (rust \"vec![{0}]\" (fn (int) (vec int)) (lent (ref (slice int)) \"&[{0}, kept + 1]\")))
+            (def escaped-stash (rust \"println!(\\\"{{\\\\x6bept}}{{}}\\\", {0})\" (fn (int) unit)))
             (defn binds-a-parameter (kept) (stash 1))
             (defn binds-a-local () (local kept 1) (stash 1))
             (defn binds-in-a-pattern (n) (match n ((some kept) (stash 1)) (none (stash 2))))
@@ -189,7 +190,7 @@ mod tests {
             "binds-in-a-pattern",
             "binds-in-an-inner-function",
         ];
-        for template in ["stash", "lent-stash"] {
+        for template in ["stash", "lent-stash", "escaped-stash"] {
             assert_eq!(
                 MentionFixture::new().binding_a_name_of(template, &functions),
                 functions

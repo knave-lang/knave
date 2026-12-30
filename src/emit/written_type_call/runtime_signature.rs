@@ -1,5 +1,5 @@
-use super::template::Identifier;
 use super::written_callee::WrittenCallee;
+use crate::emit::template::Identifier;
 
 pub(super) struct RuntimeSignature<'s> {
     type_parameters: Vec<&'s str>,

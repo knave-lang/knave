@@ -1,8 +1,8 @@
-use super::runtime::EmittedCode;
 use super::runtime_callee::RuntimeCallee;
-use super::template::RustText;
 use super::written_callee::WrittenCallee;
 use crate::core::{ParsedTemplate, TemplateExpression};
+use crate::emit::runtime::EmittedCode;
+use crate::emit::template::RustText;
 
 pub(super) struct FixedResultCall;
 

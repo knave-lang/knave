@@ -1,6 +1,6 @@
-use super::runtime::{EmittedCode, RuntimeModule, RuntimePart};
 use super::runtime_signature::RuntimeSignature;
 use super::written_callee::WrittenCallee;
+use crate::emit::runtime::{EmittedCode, RuntimeModule, RuntimePart};
 
 pub(super) struct RuntimeCallee<'t> {
     written: WrittenCallee<'t>,

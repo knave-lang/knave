@@ -1,5 +1,5 @@
 use super::awaiting::AwaitedHoldings;
-use super::capture_sets::CaptureSets;
+use super::capturing::CaptureSets;
 use super::held_value::HeldValue;
 use super::kept_captures::KeptCaptures;
 use super::known_holdings::KnownHoldings;

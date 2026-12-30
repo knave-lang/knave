@@ -1,51 +1,45 @@
-use super::kept_captures::KeptCaptures;
-use super::loan_id::LoanId;
-use super::sorted_set::SortedSet;
+use super::captured_loans::CapturedLoans;
+use crate::ownership::loans::kept_captures::KeptCaptures;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::sorted_set::SortedSet;
 
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct CaptureSets {
-    all: SortedSet<LoanId>,
-    result_captures: SortedSet<LoanId>,
+    loans: Option<Box<CapturedLoans>>,
 }
 
 impl CaptureSets {
     pub fn new(all: SortedSet<LoanId>, result_captures: SortedSet<LoanId>) -> Self {
         Self {
-            all,
-            result_captures,
+            loans: (!all.is_empty()).then(|| Box::new(CapturedLoans::new(all, result_captures))),
         }
     }
 
     pub fn is_empty(&self) -> bool {
-        self.all.is_empty()
+        self.loans.is_none()
     }
 
     pub fn keeps(&self, kept: KeptCaptures, loan: LoanId) -> bool {
-        match kept {
-            KeptCaptures::All => true,
-            KeptCaptures::ResultCaptures => {
-                !self.all.contains(&loan) || self.result_captures.contains(&loan)
-            }
-            KeptCaptures::Nothing => !self.all.contains(&loan),
-        }
+        (self.loans.as_ref()).is_none_or(|loans| loans.keep(kept, loan))
     }
 
     pub fn narrowed(&self, kept: KeptCaptures) -> Self {
-        match kept {
-            KeptCaptures::All => self.clone(),
-            KeptCaptures::ResultCaptures => {
-                Self::new(self.result_captures.clone(), self.result_captures.clone())
+        match (kept, &self.loans) {
+            (KeptCaptures::All, _) => self.clone(),
+            (KeptCaptures::ResultCaptures, Some(loans)) => {
+                let result_captures = loans.result_captures();
+                Self::new(result_captures.clone(), result_captures.clone())
             }
-            KeptCaptures::Nothing => Self::default(),
+            _ => Self::default(),
         }
     }
 
     pub fn extend(&mut self, other: &Self) {
-        if other.is_empty() {
-            return;
+        match (&mut self.loans, &other.loans) {
+            (Some(loans), Some(added)) => loans.extend(added),
+            (None, _) => self.clone_from(other),
+            _ => {}
         }
-        self.all.extend(other.all.iter());
-        self.result_captures.extend(other.result_captures.iter());
     }
 }
 
@@ -105,6 +99,23 @@ mod tests {
             SetsFixture::kept(&sets, KeptCaptures::Nothing),
             [SetsFixture::plain()]
         );
+    }
+
+    #[test]
+    fn joined_sets_count_the_captures_of_both() {
+        let own = CaptureSets::new(
+            SortedSet::from_iter([SetsFixture::own()]),
+            SortedSet::default(),
+        );
+        let returned = CaptureSets::new(
+            SortedSet::from_iter([SetsFixture::returned()]),
+            SortedSet::from_iter([SetsFixture::returned()]),
+        );
+        let mut joined = CaptureSets::default();
+        joined.extend(&own);
+        joined.extend(&returned);
+        joined.extend(&CaptureSets::default());
+        assert_eq!(joined, SetsFixture::sets());
     }
 
     #[test]

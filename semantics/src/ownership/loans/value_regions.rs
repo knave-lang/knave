@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use rustc_hash::FxHashMap;
 
-use super::capture_sets::CaptureSets;
+use super::capturing::CaptureSets;
 use super::held_value::{HeldRole, HeldValue};
 use super::holdings::Holdings;
 use super::loan_id::LoanId;

@@ -1,4 +1,4 @@
-use super::capture_sets::CaptureSets;
+use super::capturing::CaptureSets;
 use super::held_value::HeldValue;
 use super::kept_captures::KeptCaptures;
 use super::loan_id::LoanId;

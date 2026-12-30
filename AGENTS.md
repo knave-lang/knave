@@ -260,7 +260,7 @@ cargo test <narrowest test>
 
 - To run named fixtures of a stage locally, prefix the stage's command with `INSTA_GLOB_FILTER='**/<fixture file name>'` and end it with `-- --exact`.
 
-**If a change touches a Rust file under `src/`, `expand/src/`, `semantics/src/`, `xtask/src/` or `tests/`, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If a change touches `docs/language.md` or a file of `docs/language/`, run `cargo xtask file-sizes`. If either command fails, do what its message says for each item it names.
+**If a change touches a Rust file, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If a change touches `docs/language.md` or a file of `docs/language/`, run `cargo xtask file-sizes`. If either command fails, do what its message says for each item it names.
 
 **If a change alters what the generator writes or what a backend reports, update `xtask/agree/pull-request-findings.txt` from `target/agree/findings.txt` after `cargo xtask agree --seeds 0..200`, and read each changed line.** CI's `agreement` job fails when the findings of seeds 0 to 199 differ from that file.
 

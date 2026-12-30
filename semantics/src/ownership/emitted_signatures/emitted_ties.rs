@@ -3,7 +3,6 @@ use super::function_type_ties::FunctionTypeTies;
 use super::kept_part::KeptPart;
 use super::method_ties::MethodTies;
 use super::reached_variables::ReachedVariables;
-use crate::core::TextOrigin;
 use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct EmittedTies<'p> {
@@ -30,10 +29,7 @@ impl<'p> EmittedTies<'p> {
         }
         match &definition.value.kind {
             TypedExprKind::Fn(_) => Self::kept_by_a_variable(declared, callee, position),
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => (template.origin
-                == TextOrigin::Embedded)
-                .then(|| Self::kept_by_a_variable(declared, callee, position))
-                .flatten(),
+            TypedExprKind::Leaf(TypedLeaf::Rust(_)) => None,
             _ => self.kept_by_a_value(callee, position),
         }
     }

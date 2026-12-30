@@ -1,4 +1,4 @@
-use crate::types::{Type, TypedExpr};
+use crate::types::{Type, TypedArgument, TypedBinder, TypedExpr};
 
 pub trait KeptBorrows {
     fn part_keeps_every_borrow(&self, part: &Type, whole: &Type) -> bool;
@@ -6,6 +6,10 @@ pub trait KeptBorrows {
     fn result_before_coercion<'e>(&self, callee: &'e TypedExpr) -> Option<&'e Type>;
 
     fn capture_keeps_a_borrow_of(&self, _local: &Type) -> bool {
+        true
+    }
+
+    fn recur_reads(&self, _argument: &TypedArgument, _name: &TypedBinder) -> bool {
         true
     }
 }

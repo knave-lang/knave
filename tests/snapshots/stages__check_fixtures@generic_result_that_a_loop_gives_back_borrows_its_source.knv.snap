@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_result_that_a_loop_gives_back_borrows_its_source.knv
+---
+error[L0518]: `line` changes while `kept` still borrows it
+  --> check/generic_result_that_a_loop_gives_back_borrows_its_source.knv:10:9
+   |
+ 8 |            k (first-of (as-str line) 1))
+   |                                ---- `kept` borrows `line` here
+ 9 |       (if (< i 2) (recur (+ i 1) k) k)))
+10 |   (set! line (str "b"))
+   |         ^^^^ `line` changes here
+11 |   (println kept line))
+   |            ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `line`, or copy what you need out of `line` first
+   = note: run `knave doc L0518` for an explanation

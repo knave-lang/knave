@@ -2,9 +2,11 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::given_holdings::GivenHoldings;
 use super::holding_rule::{HoldingRule, LoanHolders};
 use super::loan_path::{HeldPoint, LoanPath};
 use super::replaced_locals::ReplacedLocals;
+use crate::core::BindingId;
 use crate::ownership::loans::body_record::BodyRecord;
 use crate::ownership::loans::holders_by_loan::HoldersByLoan;
 use crate::ownership::loans::live_values::LiveValues;
@@ -20,6 +22,7 @@ struct PathHolders<'b> {
     graph: &'b PointGraph,
     points: Vec<PointFacts<'b>>,
     regions: &'b ValueRegions,
+    given: FxHashMap<BindingId, Vec<&'b GivenHoldings>>,
     holders: HoldersByLoan,
     live: LiveValues,
     reached: RefCell<FxHashMap<LoanId, FxHashSet<HeldPoint>>>,
@@ -40,6 +43,7 @@ impl HoldingRule for OnPaths {
             graph,
             points: graph.points().map(|(_, facts)| facts).collect(),
             regions: &record.regions,
+            given: PathHolders::given_to_each_value(&record.given),
             live: LiveValues::of(graph, holders.holding_values()),
             holders,
             reached: RefCell::default(),
@@ -47,11 +51,22 @@ impl HoldingRule for OnPaths {
     }
 }
 
-impl PathHolders<'_> {
+impl<'b> PathHolders<'b> {
+    fn given_to_each_value(
+        given: &'b [GivenHoldings],
+    ) -> FxHashMap<BindingId, Vec<&'b GivenHoldings>> {
+        let mut by_value: FxHashMap<BindingId, Vec<&GivenHoldings>> = FxHashMap::default();
+        for holdings in given {
+            by_value.entry(holdings.binding).or_default().push(holdings);
+        }
+        by_value
+    }
+
     fn reaches(&self, loan: LoanId, held: HeldPoint) -> bool {
         let mut reached = self.reached.borrow_mut();
         let body = (self.graph, self.regions);
-        let path = || LoanPath::of(loan, self.holders.holders(loan), body);
+        let given = || (self.holders.holders(loan)).filter_map(|value| self.given.get(&value));
+        let path = || LoanPath::of(loan, given().flatten().copied(), body);
         (reached.entry(loan))
             .or_insert_with(|| path().through(&self.points))
             .contains(&held)

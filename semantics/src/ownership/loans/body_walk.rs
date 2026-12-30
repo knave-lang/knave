@@ -268,7 +268,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                     let read = self.expr(value, walked.end);
                     let bound = self.moved_after(read, value);
                     let held = BoundLocal::new(binder, value).holding(bound.held, self.rules);
-                    self.builder.define(bound.end, binder, &held);
+                    self.builder.define(bound.end, binder, held);
                     Walked::at(bound.end)
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),

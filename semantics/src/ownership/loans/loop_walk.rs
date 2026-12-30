@@ -21,7 +21,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         arguments: &'w [TypedArgument],
         at: PointId,
     ) -> Walked {
-        let started = self.bound(&lambda.params, arguments, at);
+        let started = self.bound(lambda.params.iter().zip(arguments).collect(), at);
         let head = self.walk.builder().join(&[started]);
         self.walk.builder().loops().enter(head, &lambda.params);
         let body = self.walk.block(&lambda.body, head);
@@ -33,22 +33,19 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
             return Walked::at(at);
         };
-        let again = self.bound(parameters, arguments, at);
+        let kept = self.walk.rules().kept_reads();
+        let read = (parameters.iter().zip(arguments))
+            .filter(|(parameter, argument)| kept.recur_reads(argument, parameter))
+            .collect();
+        let again = self.bound(read, at);
         self.walk.builder().loops().return_to_innermost(again);
         Walked::at(again)
     }
 
-    fn bound(
-        &mut self,
-        parameters: &'w [TypedBinder],
-        arguments: &'w [TypedArgument],
-        at: PointId,
-    ) -> PointId {
+    fn bound(&mut self, given: Vec<(&'w TypedBinder, &'w TypedArgument)>, at: PointId) -> PointId {
         let rules = self.walk.rules();
-        let passings = arguments
-            .iter()
-            .zip(parameters)
-            .map(|(argument, parameter)| FittedPassing::new(argument, &parameter.into(), rules))
+        let passings = (given.iter())
+            .map(|(parameter, argument)| FittedPassing::new(argument, &(*parameter).into(), rules))
             .collect();
         let values = ArgumentValues::new(passings);
         let evaluated = values.evaluate(self.walk, at);
@@ -56,9 +53,9 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut builder.lender(point));
-        for (parameter, passed) in parameters.iter().zip(passed) {
+        for ((parameter, _), passed) in given.into_iter().zip(passed) {
             let held = outlived.kept_as(&parameter.ty, passed.all());
-            builder.define(point, parameter, &held);
+            builder.define(point, parameter, held);
         }
         point
     }

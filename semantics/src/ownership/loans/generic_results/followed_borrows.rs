@@ -1,13 +1,13 @@
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::kept_borrows::KeptBorrows;
-use crate::types::{DeclaredTypes, Type, TypedExpr, TypedProgram};
+use crate::types::{DeclaredTypes, Type, TypedArgument, TypedBinder, TypedExpr, TypedProgram};
 
-pub struct OwnedCapturesKept<'p> {
+pub struct FollowedBorrows<'p> {
     program: &'p TypedProgram,
     declared: DeclaredTypes<'p>,
 }
 
-impl<'p> OwnedCapturesKept<'p> {
+impl<'p> FollowedBorrows<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
@@ -29,7 +29,7 @@ impl<'p> OwnedCapturesKept<'p> {
     }
 }
 
-impl KeptBorrows for OwnedCapturesKept<'_> {
+impl KeptBorrows for FollowedBorrows<'_> {
     fn part_keeps_every_borrow(&self, part: &Type, whole: &Type) -> bool {
         EveryBorrowKept.part_keeps_every_borrow(part, whole)
     }
@@ -41,11 +41,15 @@ impl KeptBorrows for OwnedCapturesKept<'_> {
     fn capture_keeps_a_borrow_of(&self, local: &Type) -> bool {
         !self.holds_a_shared_borrow(local)
     }
+
+    fn recur_reads(&self, argument: &TypedArgument, name: &TypedBinder) -> bool {
+        !argument.passes_local(name.binding)
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{KeptBorrows, OwnedCapturesKept};
+    use super::{FollowedBorrows, KeptBorrows};
     use crate::typed_fixtures::TypedProgramFixture;
 
     struct CapturedLocal;
@@ -58,7 +62,7 @@ mod tests {
         fn is_lent(ty: &str) -> bool {
             let source = format!("{} (defn probe ((value {ty})) 1)", Self::DECLARATIONS);
             let fixture = TypedProgramFixture::new(&source);
-            OwnedCapturesKept::new(fixture.program())
+            FollowedBorrows::new(fixture.program())
                 .capture_keeps_a_borrow_of(&fixture.lambda("probe").params[0].ty)
         }
     }

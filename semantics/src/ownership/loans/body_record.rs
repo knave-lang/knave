@@ -1,5 +1,5 @@
 use super::closure::Closure;
-use super::holders::ReplacedLocals;
+use super::holders::{GivenHoldings, ReplacedLocals};
 use super::holdings::Holdings;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
@@ -11,6 +11,7 @@ use crate::core::BindingId;
 pub struct BodyRecord<'w> {
     pub loans: LoanTable,
     pub regions: ValueRegions,
+    pub given: Vec<GivenHoldings>,
     pub restored: Vec<(BindingId, LoanId)>,
     pub returned: Holdings,
     pub replaced: ReplacedLocals,

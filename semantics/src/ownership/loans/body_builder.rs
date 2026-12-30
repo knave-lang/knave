@@ -2,6 +2,7 @@ use super::arm_exits::ArmExits;
 use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
 use super::finished_body::FinishedBody;
+use super::holders::GivenHoldings;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
@@ -19,6 +20,7 @@ pub struct BodyBuilder<'w> {
     graph: ControlFlowGraph,
     loans: LoanTable,
     regions: ValueRegions,
+    given: Vec<GivenHoldings>,
     loops: LoopHeads<'w>,
     losses: Losses<'w>,
     arms: ArmExits<'w>,
@@ -35,12 +37,19 @@ impl<'w> BodyBuilder<'w> {
         point
     }
 
-    pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
+    pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: Holdings) {
         self.graph.define(point, binder.binding);
-        self.regions.flow_into(binder.binding, held);
+        self.regions.flow_into(binder.binding, &held);
         let lost = held.lost();
         if !lost.is_empty() {
             (self.losses.defined.entry(binder.binding).or_default()).extend(lost);
+        }
+        if !held.is_empty() {
+            self.given.push(GivenHoldings {
+                point,
+                binding: binder.binding,
+                held,
+            });
         }
     }
 
@@ -68,6 +77,7 @@ impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
             outlived: built.arms.outlived_binders(&regions, &built.loans),
             loans: built.loans,
             regions,
+            given: built.given,
             ..BodyRecord::default()
         };
         Self::new(built.graph, record, built.losses)

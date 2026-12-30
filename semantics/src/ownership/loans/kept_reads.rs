@@ -6,7 +6,8 @@ use crate::core::BindingId;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::subtree::Subtree;
 use crate::types::{
-    PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    PassedCall, Type, TypedArgument, TypedBinder, TypedControl, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct KeptReads<'p> {
@@ -34,6 +35,10 @@ impl<'p> KeptReads<'p> {
 
     pub fn capture_keeps_a_borrow_of(&self, local: &Type) -> bool {
         self.kept.capture_keeps_a_borrow_of(local)
+    }
+
+    pub fn recur_reads(&self, argument: &TypedArgument, name: &TypedBinder) -> bool {
+        self.kept.recur_reads(argument, name)
     }
 
     pub fn layers_coerced_away(&self, read: &TypedExpr) -> usize {

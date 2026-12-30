@@ -72,6 +72,8 @@ A `pair` of a borrow and a number, or an enum case with such payloads, keeps the
 
 A `set!` of a whole local ends the loans that the local holds only through such a result, so after `(set! kept "z")` the text that `(local kept (first-of (as-str one) 1))` lent can change. A path that skips the `set!` keeps them. A `set!` ends no other loan. rustc checks a borrow that the new value brings in through such a result.
 
+A name of a `loop` keeps such a loan through each `recur` that passes it on, unchanged, through a call or in one branch. A `recur` that gives it another value ends the loan. A name that nothing reads, except a `recur` that passes it on unchanged, holds no such loan.
+
 A name that the body of a `loop` binds gives up these loans at the end of each turn, so a source that a `match` arm lent in one turn can change in the next.
 
 A call whose result cannot hold a closure ends them, so `(collect (filter ...))` or `(max (filter ...))` leaves the captures free to change.

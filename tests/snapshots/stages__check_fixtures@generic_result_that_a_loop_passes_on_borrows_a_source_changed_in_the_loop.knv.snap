@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_result_that_a_loop_passes_on_borrows_a_source_changed_in_the_loop.knv
+---
+error[L0518]: `line` changes while `k` still borrows it
+  --> check/generic_result_that_a_loop_passes_on_borrows_a_source_changed_in_the_loop.knv:10:13
+   |
+ 7 |          k (first-of (as-str line) 1))
+   |                              ---- `k` borrows `line` here
+ 8 |     (println k)
+   |              - `k` is used here, after the change
+ 9 |     (when (< i 2)
+10 |       (set! line (str "b"))
+   |             ^^^^ `line` changes here
+   |
+   = help: finish using `k` before changing `line`, or copy what you need out of `line` first
+   = note: run `knave doc L0518` for an explanation

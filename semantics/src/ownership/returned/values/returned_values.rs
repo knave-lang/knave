@@ -34,7 +34,7 @@ impl<'p> ReturnedValues<'p> {
     }
 
     pub fn holds_a_borrow(&self, ty: &Type) -> bool {
-        self.program.type_holds_borrow(ty)
+        self.path.may_hold_a_borrow(ty)
     }
 
     pub fn holds_an_iterator(&self, ty: &Type) -> bool {

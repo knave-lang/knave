@@ -23,6 +23,13 @@
 (def same
   (rust "{0}" (fn ((ref str)) (ref str))))
 
+(def give-any
+  (rust "{0}" (where (a) (fn (a) a))))
+
+(def first-of-any
+  (rust "{{ let _ = {1}; {0} }}"
+    (where (a b) (fn (a b) a))))
+
 (defn tidy (s) (trim s))
 
 (defstruct label
@@ -93,6 +100,28 @@
             (apply-to (as-str (str "e" m)) fixed)))
     (g n)))
 
+(type apply-two
+  (where (a b c)
+    (fn (a b (fn (a b) c)) c)))
+
+(defn apply-two (left right read) (read left right))
+
+(defn any-by-name ((n int))
+  (apply-to (as-str (str "f" n)) give-any))
+
+(defn any-payload-by-name ((n int))
+  (unwrap (map-some (some (as-str (str "g" n)))
+                    give-any)))
+
+(defn any-by-name-in-a-closure ((n int))
+  (let (g (fn (m)
+            (unwrap (map-some (some (as-str (str "h" m)))
+                              give-any))))
+    (g n)))
+
+(defn first-of-any-by-name ((s (ref str)) (n int))
+  (apply-two (as-str (str "i" n)) s first-of-any))
+
 (defn main ()
   (println (first-in-a-closure "z" 1))
   (println (last-in-a-closure "z" 1))
@@ -109,4 +138,8 @@
   (println (last-in-a-method tag 1))
   (println (unwrap (same-by-name 1)))
   (println (unwrap (fixed-by-name 1)))
-  (println (fixed-by-name-in-a-closure 1)))
+  (println (fixed-by-name-in-a-closure 1))
+  (println (any-by-name 1))
+  (println (any-payload-by-name 1))
+  (println (any-by-name-in-a-closure 1))
+  (println (first-of-any-by-name "z" 1)))

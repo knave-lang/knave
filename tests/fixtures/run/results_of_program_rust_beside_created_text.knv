@@ -33,6 +33,9 @@
       (fn ((ref 'a str) (ref 'b str))
         (ref 'b str)))))
 
+(def give-any
+  (rust "{0}" (where (a) (fn (a) a))))
+
 (defstruct car
   :make string
   :boxed (box string))
@@ -178,6 +181,26 @@
 (defn fixed-by-name ((n int))
   (map-some (some (as-str (str n))) fixed))
 
+(type apply-to
+  (where (a b) (fn (a (fn (a) b)) b)))
+
+(defn apply-to (value read) (read value))
+
+(type apply-two
+  (where (a b c)
+    (fn (a b (fn (a b) c)) c)))
+
+(defn apply-two (left right read) (read left right))
+
+(defn last-by-name ((s (ref str)) (n int))
+  (apply-two (as-str (str n)) s last-of))
+
+(defn any-by-name ((s (ref str)))
+  (apply-to s give-any))
+
+(defn any-payload-by-name ((s (ref str)))
+  (unwrap (map-some (some s) give-any)))
+
 (defn makes-that-a-template-lends ((c (ref car)))
   (the (vec (ref str))
        (collect (map (vec 1 2)
@@ -223,5 +246,8 @@
   (println (fixed-beside-any-value 1 1))
   (println (fixed-beside-any-value 1 "y"))
   (println (unwrap (fixed-by-name 1)))
+  (println (last-by-name "j" 1))
+  (println (any-by-name "k"))
+  (println (any-payload-by-name "l"))
   (println (join (makes-that-a-template-lends c) "-"))
   (println (join (makes-that-a-rust-trait-lends c) "-")))

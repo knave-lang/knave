@@ -13,6 +13,7 @@ impl<'p> BorrowPath<'p> {
 
     pub fn is_the_only_one_of(&self, ty: &Type) -> bool {
         match ty {
+            Type::Primitive(PrimitiveType::Str) => true,
             Type::Ref(_, referent) => self.ends_or_goes_on_in(referent),
             Type::Named(binding, arguments) => {
                 !self.program.definition_holds_borrow(*binding) && self.goes_on_in_one_of(arguments)
@@ -22,9 +23,7 @@ impl<'p> BorrowPath<'p> {
     }
 
     fn ends_or_goes_on_in(&self, referent: &Type) -> bool {
-        matches!(referent, Type::Primitive(PrimitiveType::Str))
-            || !self.may_hold_a_borrow(referent)
-            || self.is_the_only_one_of(referent)
+        !self.may_hold_a_borrow(referent) || self.is_the_only_one_of(referent)
     }
 
     fn goes_on_in_one_of(&self, arguments: &[Type]) -> bool {

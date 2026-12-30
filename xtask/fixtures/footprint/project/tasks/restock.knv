@@ -1,0 +1,7 @@
+(use warehouse/parsing parse-stock)
+
+(deftask restock ()
+  "Counts the items of a stock file."
+  (match (parse-stock "BOLT-01,short bolt,32,3043,25")
+    ((ok stock) (println (len stock)))
+    ((err problem) (println problem))))

@@ -1,8 +1,8 @@
 use std::ops::Range;
 
 use super::form_scan::FormScan;
-use super::identifier::Identifier;
 use super::panic_range::PanicRange;
+use super::template::Identifier;
 
 pub struct PanicLocations<'a> {
     code: &'a str,

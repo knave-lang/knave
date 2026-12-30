@@ -1,0 +1,47 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(deftype (cell item) (rust "std::cell::RefCell<{0}>"))
+
+(def new-cell
+  (rust "std::cell::RefCell::new({0})"
+    (where (a) (fn (a) (cell a)))))
+
+(def read
+  (rust "*{0}.borrow()"
+    (fn ((ref (cell int))) int)))
+
+(defstruct counter
+  :number (cell int)
+  :step int)
+
+(defn read-after-the-closure ()
+  (let (number (new-cell 5)
+        size (run-once (fn () (read number))))
+    (println (read number))
+    size))
+
+(defn read-in-a-field ()
+  (let (counter (->counter :number (new-cell 5) :step 1)
+        size (run-once (fn () (read (:number counter)))))
+    (println (read (:number counter)))
+    size))
+
+(defn read-by-another-closure ()
+  (let (number (new-cell 5)
+        size (run-once (fn () (read number)))
+        again (fn () (read number)))
+    (println (again))
+    size))
+
+(defn main ()
+  (println (force (read-after-the-closure)))
+  (println (force (read-in-a-field)))
+  (println (force (read-by-another-closure))))

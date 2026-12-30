@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_reads_a_mut_parameter_read_later.knv
+---
+error[L0517]: a returned closure cannot use `years`, which `sizing!` changes
+ --> check/returned_closure_reads_a_mut_parameter_read_later.knv:2:26
+  |
+2 |   (let (size (fn () (len years)))
+  |                          ^^^^^ the closure uses `years` here
+  |
+  = note: `years` borrows the caller's value as `mut`, and the closure would keep that borrow for as long as it lives
+  = help: copy it first with `(let (value (clone years)) ...)` and use `value` in the closure
+  = note: run `knave doc L0517` for an explanation

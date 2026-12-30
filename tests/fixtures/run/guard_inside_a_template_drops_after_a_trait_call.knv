@@ -1,0 +1,64 @@
+(defstruct guard
+  :id int)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:id g))))
+
+(type make (fn (int) guard))
+
+(defn make (id)
+  (println "make" id)
+  (->guard :id id))
+
+(def hidden
+  (rust "make({0}).id" (fn (int) int)))
+
+(def once (rust "make(4).id" int))
+
+(deftrait measured
+  (many (fn ((ref self)) int)))
+
+(deftrait shaped
+  (weigh!
+    (fn ((mut self) int int) int)))
+
+(deftrait grown
+  (extend!
+    (fn ((mut self) int int) int)))
+
+(impl measured (vec int)
+  (many (c)
+    (println "many")
+    (len c)))
+
+(impl shaped (vec int)
+  (weigh! (c id n)
+    (println "call")
+    (push! c n)
+    (+ n id)))
+
+(defstruct crate
+  :weight int)
+
+(impl measured crate
+  (many (c)
+    (println "many")
+    (:weight c)))
+
+(impl grown crate
+  (extend! (c id n)
+    (println "call")
+    (set! (:weight c) n)
+    (+ n id)))
+
+(defn main ()
+  (println "made" (:id (make 0)))
+  (local xs (vec 1 2))
+  (local c (->crate :weight 5))
+  (println (weigh! xs (hidden 1) (many xs)))
+  (println (extend! c (hidden 2) (many c)))
+  (println (weigh! xs
+                   (do (println "do") (hidden 3))
+                   (many xs)))
+  (println (weigh! xs once (many xs)))
+  (println (weigh! xs (rust "make(5).id" int) (many xs))))

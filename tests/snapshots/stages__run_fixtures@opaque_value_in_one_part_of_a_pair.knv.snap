@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_in_one_part_of_a_pair.knv
+---
+abc
+4

@@ -23,7 +23,7 @@ impl<'p> PointFacts<'p> {
             .used
             .at(self.point)
             .iter()
-            .find(|used| used.binding == binding)
+            .find(|used| used.value.binding() == binding)
             .map(|used| used.span)
     }
 

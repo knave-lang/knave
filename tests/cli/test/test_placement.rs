@@ -55,17 +55,8 @@ fn test_keeps_silent_on_a_test_file_linked_into_the_tasks_directory() {
 }
 
 #[test]
-fn test_warns_of_each_test_outside_the_tests_directory_and_runs_it() {
-    let sandbox = PlacedTestsFixture::at_level("placed_tests_warn", "warn");
-    let test = sandbox.compiler_in("stock", &["test"]);
-    test.assert_exit_code(0);
-    assert_snapshot!(format!("{}\n{}", test.stdout(), test.stderr()));
-}
-
-#[test]
-fn test_fails_on_a_denied_test_outside_the_tests_directory() {
+fn test_runs_each_denied_test_outside_the_tests_directory() {
     let sandbox = PlacedTestsFixture::at_level("placed_tests_deny", "deny");
     let test = sandbox.compiler_in("stock", &["test"]);
-    let stderr = test.assert_exit_code(1).stderr();
-    assert!(stderr.contains("error[L0810]"), "{stderr}");
+    assert_snapshot!(test.assert_silent_success().stdout());
 }

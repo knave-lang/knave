@@ -1,0 +1,52 @@
+(defenum (row a)
+  (two a a)
+  (one a))
+
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn in-a-pair ()
+  (let (held (pair seven 1))
+    (set! held (pair eight 2))
+    (match held
+      ((pair action count) (println (action) count)))))
+
+(defn in-a-vec-of-vecs ()
+  (let (rows (vec (vec seven)))
+    (set! (at (at rows 0) 0) eight)
+    (push! rows (vec eight seven))
+    (println (len rows))))
+
+(defn in-an-enum ()
+  (let (held (row/two seven eight))
+    (println 1)
+    (set! held (row/two eight seven))
+    (match held
+      ((row/two left right) (println (left) (right)))
+      ((row/one only) (println (only))))))
+
+(defn in-a-recursive-enum ()
+  (let (links chain/end)
+    (set! links (chain/link seven (chain/link eight chain/end)))
+    (match links
+      ((chain/link action _) (println (action)))
+      (chain/end (println 0)))))
+
+(defn in-options-of-a-vec ()
+  (let (slots (vec))
+    (push! slots (some seven))
+    (push! slots none)
+    (push! slots (some eight))
+    (println (len slots))))
+
+(defn main ()
+  (in-a-pair)
+  (in-a-vec-of-vecs)
+  (in-an-enum)
+  (in-a-recursive-enum)
+  (in-options-of-a-vec))

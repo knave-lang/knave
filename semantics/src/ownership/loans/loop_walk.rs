@@ -35,7 +35,8 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         };
         let again = self.bound_together(parameters, arguments, at);
         self.walk.builder().loops().return_to_innermost(again);
-        Walked::at(again)
+        let never_reached = self.walk.builder().join(&[]);
+        Walked::at(never_reached)
     }
 
     fn bound_in_turn(
@@ -69,10 +70,10 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let outlived = OutlivedBorrows::new(rules);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
-        let passed = values.pass(evaluated.arguments, builder, point);
+        let passed = values.pass(evaluated.arguments, (&mut *builder, point));
         for (parameter, passed) in parameters.iter().zip(passed) {
             let held = outlived.kept_as(&parameter.ty, passed.all());
-            builder.bindings().define(point, parameter, &held);
+            builder.locals().define(point, parameter.into(), &held);
         }
         point
     }

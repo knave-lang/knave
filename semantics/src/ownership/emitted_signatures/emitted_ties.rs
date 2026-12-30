@@ -15,7 +15,19 @@ impl<'p> EmittedTies<'p> {
         Self { program, locals }
     }
 
-    pub fn kept_by_a_name<'e>(
+    pub fn kept<'e>(
+        &self,
+        definition: Option<&TypedDefinition>,
+        callee: &'e TypedExpr,
+        position: usize,
+    ) -> Option<KeptPart<'e>> {
+        match definition {
+            Some(definition) => self.kept_by_a_name(definition, callee, position),
+            None => self.kept_by_a_value(callee, position),
+        }
+    }
+
+    fn kept_by_a_name<'e>(
         &self,
         definition: &TypedDefinition,
         callee: &'e TypedExpr,
@@ -49,7 +61,7 @@ impl<'p> EmittedTies<'p> {
             .then_some(KeptPart::NamedBy(callee))
     }
 
-    pub fn kept_by_a_value<'e>(&self, callee: &TypedExpr, position: usize) -> Option<KeptPart<'e>> {
+    fn kept_by_a_value<'e>(&self, callee: &TypedExpr, position: usize) -> Option<KeptPart<'e>> {
         (self.value_ties(callee, position)).then_some(KeptPart::Whole)
     }
 

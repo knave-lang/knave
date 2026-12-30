@@ -1,0 +1,113 @@
+(defstruct lease
+  :of (ref (vec int)))
+
+(impl destructor lease
+  (drop (l) (println "end" (len (:of l)))))
+
+(type hold!
+  (where ('a)
+    (fn ((mut 'a (vec int)) (ref lease))
+      (mut 'a (vec int)))))
+
+(defn hold! (xs l)
+  (println "hold" (len (:of l)))
+  (push! xs 1)
+  xs)
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs n)
+  (println "grown")
+  (push! xs n)
+  xs)
+
+(deftrait measured
+  (many (fn ((ref self)) int)))
+
+(deftrait shaped
+  (extend!
+    (fn ((mut self) (mut (vec int)) int)
+      int)))
+
+(defstruct crate
+  :weight int)
+
+(impl measured crate
+  (many (c)
+    (println "many")
+    (:weight c)))
+
+(impl shaped crate
+  (extend! (c xs n)
+    (println "call")
+    (set! (:weight c) n)
+    (push! xs n)
+    n))
+
+(type extend-any!
+  (where ((a shaped measured))
+    (fn ((mut a)) unit)))
+
+(defn extend-any! (item)
+  (local xs (vec 1))
+  (local zs (vec 1 2 3))
+  (println (extend! item
+                    (do
+                      (println "do")
+                      (hold! (mut xs)
+                             (ref (->lease :of (ref zs)))))
+                    (+ (many item)
+                       (len (grown! (mut zs) 4)))))
+  (println (extend! item
+                    (if (> (len zs) 1)
+                      (hold! (mut xs)
+                             (ref (->lease :of (ref zs))))
+                      (mut xs))
+                    (+ (many item)
+                       (len (grown! (mut zs) 4)))))
+  (println (extend! item
+                    (match (pair 1 2)
+                      ((pair a b)
+                       (println "match" (+ a b))
+                       (hold! (mut xs)
+                              (ref (->lease :of (ref zs))))))
+                    (+ (many item)
+                       (len (grown! (mut zs) 4)))))
+  (println (extend! item
+                    (do
+                      (local held (->lease :of (ref zs)))
+                      (hold! (mut xs) (ref held)))
+                    (+ (many item)
+                       (len (grown! (mut zs) 4))))))
+
+(defn main ()
+  (local xs (vec 1))
+  (local zs (vec 1 2 3))
+  (local c (->crate :weight 5))
+  (println (extend! c
+                    (do
+                      (println "do")
+                      (hold! (mut xs)
+                             (ref (->lease :of (ref zs)))))
+                    (+ (many c) (len (grown! (mut zs) 4)))))
+  (println (extend! c
+                    (if (> (len zs) 1)
+                      (hold! (mut xs)
+                             (ref (->lease :of (ref zs))))
+                      (mut xs))
+                    (+ (many c) (len (grown! (mut zs) 4)))))
+  (println (extend! c
+                    (match (pair 1 2)
+                      ((pair a b)
+                       (println "match" (+ a b))
+                       (hold! (mut xs)
+                              (ref (->lease :of (ref zs))))))
+                    (+ (many c) (len (grown! (mut zs) 4)))))
+  (println (extend! c
+                    (do
+                      (local held (->lease :of (ref zs)))
+                      (hold! (mut xs) (ref held)))
+                    (+ (many c) (len (grown! (mut zs) 4)))))
+  (extend-any! (mut c)))

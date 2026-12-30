@@ -1,0 +1,12 @@
+(defstruct two
+  :left (ref int)
+  :right int)
+
+(defn main ()
+  (local a 1)
+  (local x (->two :left (ref a) :right 1))
+  (println (deref (:left x)))
+  (set! x
+        (->two :left (ref a)
+               :right (do (set! a 2) 1)))
+  (println (deref (:left x))))

@@ -62,6 +62,21 @@ impl<K> Default for AccessPath<K> {
 }
 
 impl<K> AccessStep<K> {
+    pub fn type_part(&self) -> Option<usize> {
+        match self {
+            Self::Field(..) => None,
+            Self::Index(_) => Some(0),
+            Self::MapKey(_) => Some(1),
+        }
+    }
+
+    pub fn field(&self) -> Option<(BindingId, &FieldLabel)> {
+        match self {
+            Self::Field(owner, label) => Some((*owner, label)),
+            Self::Index(_) | Self::MapKey(_) => None,
+        }
+    }
+
     pub fn index(&self) -> Option<&K> {
         match self {
             Self::Index(index) => Some(index),
@@ -70,10 +85,7 @@ impl<K> AccessStep<K> {
     }
 
     pub fn field_owner(&self) -> Option<BindingId> {
-        match self {
-            Self::Field(owner, _) => Some(*owner),
-            Self::Index(_) | Self::MapKey(_) => None,
-        }
+        self.field().map(|(owner, _)| owner)
     }
 
     fn key(&self) -> Option<&K> {
@@ -132,6 +144,13 @@ mod tests {
             .filter_map(AccessStep::field_owner)
             .collect();
         assert_eq!(owners, [BindingId::from_index(1)]);
+    }
+
+    #[test]
+    fn a_step_into_a_container_reaches_the_type_part_of_its_values() {
+        let path = PathFixture::index_field_map_key();
+        let parts: Vec<_> = path.steps().iter().map(AccessStep::type_part).collect();
+        assert_eq!(parts, [Some(0), None, Some(1)]);
     }
 
     #[test]

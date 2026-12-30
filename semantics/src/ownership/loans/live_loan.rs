@@ -44,7 +44,7 @@ impl<'b> LiveLoan<'b> {
     pub fn written(&self, names: &LoanNames<'_>) -> String {
         format!(
             "{}, {}",
-            self.loan.written(names),
+            self.loan.lending().written(names),
             self.holder.written(names)
         )
     }

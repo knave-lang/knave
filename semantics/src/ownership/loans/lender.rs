@@ -1,4 +1,4 @@
-use super::access::{Borrowing, Copying, Move};
+use super::access::Move;
 use super::awaiting::AwaitedLoans;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
@@ -7,6 +7,7 @@ use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::value_use::ValueUse;
 use super::waiting::CallWait;
 use crate::ownership::loan_slots::Slot;
 use crate::source::Span;
@@ -43,19 +44,11 @@ impl<'l> Lender<'l> {
         Holdings::from((slot, self.loans.record_captured(lending, self.point)))
     }
 
-    pub fn read(&mut self, place: LoanPlace, span: Span) {
-        self.access(PlaceAccess::new(place, &Borrowing, span));
-    }
-
-    pub fn copy(&mut self, place: LoanPlace, span: Span) {
-        self.access(PlaceAccess::new(place, &Copying, span));
-    }
-
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
         self.access(PlaceAccess::new(place, &Move, span));
     }
 
-    fn access(&mut self, access: PlaceAccess) {
+    pub fn access(&mut self, access: PlaceAccess) {
         self.graph.access(self.point, access);
     }
 
@@ -64,7 +57,7 @@ impl<'l> Lender<'l> {
             self.loans.loan_mut(loan).life_mut().pass_over(wait);
         }
         for value in passed.known().values() {
-            self.graph.using(wait.called_at, value.binding(), span);
+            (self.graph).using(wait.called_at, ValueUse::received(value, span));
         }
         self.awaited.wait(wait, passed);
     }

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_field_or_its_new_value_printed.knv
+---
+2
+(->tin :item 2)

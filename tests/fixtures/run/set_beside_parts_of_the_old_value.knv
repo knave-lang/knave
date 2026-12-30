@@ -1,0 +1,14 @@
+(defstruct (tin a)
+  :item a)
+
+(defn look (value) (prn value))
+
+(defn replace-and-look! (place next)
+  (let (item (:item place))
+    (set! place next)
+    (look item)))
+
+(defn main ()
+  (let (kept (->tin 1))
+    (replace-and-look! kept (->tin 2))
+    (prn kept)))

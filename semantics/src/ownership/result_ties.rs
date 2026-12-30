@@ -3,8 +3,9 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::block_calls::{DeclaredCallee, EmittedOrder};
 use super::call_ties::CallTies;
-use super::emitted_signatures::{EmittedTies, FunctionLocals, KeptPart};
+use super::emitted_signatures::{EmittedTies, FunctionLocals, KeptPart, PassedFunctionTies};
 use super::kept_by_result::KeptByResult;
 use super::loan_slots::{
     CalleeSignatures, FlowSource, FunctionResult, PassedFunctions, SlotLinks, SlotMove,
@@ -13,19 +14,19 @@ use super::loan_slots::{
 use super::signature_ties::SignatureTies;
 use crate::core::BindingId;
 use crate::types::{
-    LifetimeTies, ParameterRole, Parameterized, PassedCall, Pipelines, ProgramDefinitions, Regions,
-    ResultRegions, TemplateTies, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedProgram,
+    LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions, TemplateTies, Type,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
     program: &'p TypedProgram,
     callees: CalleeSignatures<'p>,
     pipelines: Pipelines<'p>,
+    order: EmittedOrder<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
     links_by_parameter: RefCell<FxHashMap<(BindingId, usize), Rc<SlotLinks>>>,
     links_by_template: TemplateLinks,
-    passed_functions: OnceCell<FxHashSet<BindingId>>,
+    passed_functions: PassedFunctionTies<'p>,
     function_locals: OnceCell<FunctionLocals>,
 }
 
@@ -33,7 +34,7 @@ impl CallTies for ResultTies<'_> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
         if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = call.callee.kind {
             return (self.closure_ties(closure))
-                .or_else(|| self.passed_function_ties(closure, &call.callee.ty));
+                .or_else(|| self.passed_functions.of(closure, &call.callee.ty));
         }
         match self.callees.function(call.callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
@@ -54,13 +55,11 @@ impl CallTies for ResultTies<'_> {
         let callee = locals.function(call.callee);
         match self.of(PassedCall { callee, ..call }) {
             Some(ties) if ties.tie_at(position).is_some() => Some(KeptPart::NamedBy(callee)),
-            _ => {
-                let emitted = EmittedTies::new(self.program, locals);
-                match self.callees.definition(callee) {
-                    Some(definition) => emitted.kept_by_a_name(definition, callee, position),
-                    None => emitted.kept_by_a_value(callee, position),
-                }
-            }
+            _ => EmittedTies::new(self.program, locals).kept(
+                self.callees.definition(callee),
+                callee,
+                position,
+            ),
         }
     }
 
@@ -74,6 +73,21 @@ impl CallTies for ResultTies<'_> {
             .map_or(0, |parameter| parameter.ty.depth_of_references_and_muts())
     }
 
+    fn lends_a_written_mut_at_the_call(&self, callee: &TypedExpr, position: usize) -> bool {
+        let definition = self.callees.definition(callee);
+        DeclaredCallee::new(self.program, callee, definition)
+            .lends_a_written_mut_at_the_call(position)
+    }
+
+    fn is_a_written_template(&self, callee: &TypedExpr) -> bool {
+        DeclaredCallee::new(self.program, callee, self.callees.definition(callee))
+            .is_a_written_template()
+    }
+
+    fn emitted_order(&self, call: PassedCall<'_>) -> Vec<usize> {
+        self.order.positions(call, self)
+    }
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::Arguments(self.opaque_result_captures(callee))
     }
@@ -85,10 +99,11 @@ impl<'p> ResultTies<'p> {
             program,
             callees: CalleeSignatures::new(program),
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
+            order: EmittedOrder::new(program),
             ties_by_function: RefCell::default(),
             links_by_parameter: RefCell::default(),
             links_by_template: TemplateLinks::default(),
-            passed_functions: OnceCell::new(),
+            passed_functions: PassedFunctionTies::new(program),
             function_locals: OnceCell::new(),
         }
     }
@@ -101,20 +116,6 @@ impl<'p> ResultTies<'p> {
         let (definition, lambda) = self.callees.function(callee)?;
         let ties = SignatureTies::of(self.program, definition, lambda);
         Some((ties, &definition.value.ty))
-    }
-
-    pub fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
-                self.function_links((*function, position), callee)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
-                let parameter = (Rc::clone(&template.template), position);
-                let find = || self.callees.links(callee, position);
-                (self.links_by_template).remembered(parameter, &callee.ty, find)
-            }
-            _ => Rc::new(self.callees.links(callee, position)),
-        }
     }
 
     pub fn links_through(
@@ -134,6 +135,20 @@ impl<'p> ResultTies<'p> {
         }
     }
 
+    pub fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
+                self.function_links((*function, position), callee)
+            }
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
+                let parameter = (Rc::clone(&template.template), position);
+                let find = || self.callees.links(callee, position);
+                (self.links_by_template).remembered(parameter, &callee.ty, find)
+            }
+            _ => Rc::new(self.callees.links(callee, position)),
+        }
+    }
+
     fn function_links(&self, parameter: (BindingId, usize), callee: &TypedExpr) -> Rc<SlotLinks> {
         if let Some(known) = self.links_by_parameter.borrow().get(&parameter) {
             return Rc::clone(known);
@@ -149,25 +164,6 @@ impl<'p> ResultTies<'p> {
         let forms = self.regions().closure_forms();
         let lent = forms.lent_positions.get(&closure)?;
         Some(TemplateTies::new(lent, &[]))
-    }
-
-    fn passed_function_ties(&self, function: BindingId, ty: &Type) -> Option<TemplateTies> {
-        let Type::Function(_, parameters, result) = ty else {
-            return None;
-        };
-        let lent = LifetimeTies::lent_positions(parameters, result)?;
-        (self.passed_functions())
-            .contains(&function)
-            .then(|| TemplateTies::new(&lent, &[]))
-    }
-
-    fn passed_functions(&self) -> &FxHashSet<BindingId> {
-        self.passed_functions.get_or_init(|| {
-            (ProgramDefinitions::new(self.program).judged_of_user())
-                .filter_map(TypedDefinition::with_lambda)
-                .flat_map(|(_, lambda)| lambda.parameter_bindings())
-                .collect()
-        })
     }
 
     fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
@@ -269,8 +265,10 @@ impl<'p> ResultTies<'p> {
     fn signature_lent(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {
         let lending = self.lending_parameters(lambda);
         let types: Vec<&Type> = lending.iter().map(|(_, ty)| *ty).collect();
+        if !LifetimeTies::name_each_lender(&types, result) {
+            return Vec::new();
+        }
         LifetimeTies::lent_positions(&types, result)
-            .unwrap_or_default()
             .into_iter()
             .map(|index| lending[index].0)
             .collect()

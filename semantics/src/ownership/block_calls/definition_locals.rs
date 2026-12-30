@@ -1,58 +1,39 @@
 use std::cell::OnceCell;
 
-use rustc_hash::FxHashSet;
-
-use super::argument_lender::ArgumentLender;
-use super::argument_lenders::ArgumentLenders;
-use super::argument_placement::ArgumentPlacement;
 use super::borrowed_functions::BorrowedFunctions;
 use super::call_form::CallForm;
-use super::certain_uses::CertainUses;
-use super::conflicting_arguments::ConflictingArguments;
-use super::mutable_locals::MutableLocals;
-use super::reused_locals::ReusedLocals;
-use super::trait_method_callee::TraitMethodCallee;
+use super::local_declarations::LocalDeclarations;
+use super::placement::CallScope;
 use crate::core::BindingId;
-use crate::types::{PassedCall, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
+use crate::ownership::call_ties::CallTies;
+use crate::ownership::result_ties::ResultTies;
+use crate::types::{PassedCall, TypedBinder, TypedExpr, TypedProgram};
 
 pub struct DefinitionLocals<'p> {
     program: &'p TypedProgram,
-    mutable: FxHashSet<BindingId>,
-    borrowed_functions: BorrowedFunctions<'p>,
-    reused: ReusedLocals,
-    lenders: OnceCell<ArgumentLenders<'p>>,
+    declarations: LocalDeclarations<'p>,
+    ties: OnceCell<ResultTies<'p>>,
 }
 
 impl<'p> DefinitionLocals<'p> {
     pub fn none_in(program: &'p TypedProgram) -> Self {
-        Self {
-            program,
-            mutable: FxHashSet::default(),
-            borrowed_functions: BorrowedFunctions::none_in(program),
-            reused: ReusedLocals::default(),
-            lenders: OnceCell::new(),
-        }
+        Self::declared(program, LocalDeclarations::none_in(program))
     }
 
     pub fn of(program: &'p TypedProgram, definition: &TypedExpr) -> Self {
-        let borrowed_functions = BorrowedFunctions::of(program, definition);
-        let reused = ReusedLocals::of(program, definition);
-        let mut mutable = MutableLocals::of(definition);
-        mutable.extend((program.ownership.lambdas.mutable_bindings.iter()).copied());
-        mutable.extend(borrowed_functions.mutably_borrowed_arguments());
-        let changed = reused.changed_locals(|parameter| mutable.contains(parameter));
-        mutable.extend(changed);
+        Self::declared(program, LocalDeclarations::of(program, definition))
+    }
+
+    fn declared(program: &'p TypedProgram, declarations: LocalDeclarations<'p>) -> Self {
         Self {
             program,
-            mutable: mutable.into_set(),
-            borrowed_functions,
-            reused,
-            lenders: OnceCell::new(),
+            declarations,
+            ties: OnceCell::new(),
         }
     }
 
     pub fn is_mutable(&self, local: BindingId) -> bool {
-        self.mutable.contains(&local)
+        self.declarations.is_mutable(local)
     }
 
     pub fn changes_in_place(&self, param: &TypedBinder) -> bool {
@@ -64,11 +45,11 @@ impl<'p> DefinitionLocals<'p> {
     }
 
     pub fn borrowed_functions(&self) -> &BorrowedFunctions<'p> {
-        &self.borrowed_functions
+        self.declarations.borrowed_functions()
     }
 
     pub fn reused_by(&self, parameter: BindingId) -> Option<BindingId> {
-        self.reused.local_of(parameter)
+        self.declarations.reused_by(parameter)
     }
 
     pub fn call_form<'e, T>(
@@ -76,42 +57,20 @@ impl<'p> DefinitionLocals<'p> {
         call: PassedCall<'e>,
         template_of: impl FnOnce(&'e TypedExpr) -> Option<T>,
     ) -> CallForm<'e, T> {
-        if let Some(lambda) = TypedLambda::inlinable_literal(call.callee) {
-            return CallForm::InlinedLiteral(lambda);
-        }
-        if let Some(method) = TraitMethodCallee::method(self.program, call.callee) {
-            return CallForm::TraitMethod(method);
-        }
-        if let Some(template) = template_of(call.callee) {
-            return CallForm::Template(template);
-        }
-        match ConflictingArguments::of(call).last(&self.mutable, CertainUses::of(self.program)) {
-            Some(last) => CallForm::BlockOfArguments(self.placements(call, last)),
-            None => CallForm::Plain,
-        }
+        CallForm::of(self, call, template_of)
+    }
+}
+
+impl<'p> CallScope<'p> for DefinitionLocals<'p> {
+    fn program(&self) -> &'p TypedProgram {
+        self.program
     }
 
-    fn placements(&self, call: PassedCall, last: usize) -> Vec<ArgumentPlacement> {
-        let conflicts = ConflictingArguments::of(call);
-        (call.arguments.iter().enumerate())
-            .map(|(position, argument)| {
-                if position > last || conflicts.stays_in_the_call(position) {
-                    ArgumentPlacement::InTheCall
-                } else if conflicts.takes_mutably(position) {
-                    self.placement_of_a_computed_loan(&argument.value)
-                } else {
-                    ArgumentPlacement::AfterItsTemporaries
-                }
-            })
-            .collect()
+    fn ties(&self) -> &dyn CallTies {
+        self.ties.get_or_init(|| ResultTies::new(self.program))
     }
 
-    fn placement_of_a_computed_loan(&self, loan: &TypedExpr) -> ArgumentPlacement {
-        let lenders = (self.lenders).get_or_init(|| ArgumentLenders::new(self.program));
-        match lenders.of(loan) {
-            ArgumentLender::Caller => ArgumentPlacement::BeforeTheCall,
-            ArgumentLender::Argument => ArgumentPlacement::AfterItsTemporaries,
-            ArgumentLender::Unknown => ArgumentPlacement::InTheCall,
-        }
+    fn is_mutable(&self, local: BindingId) -> bool {
+        self.declarations.is_mutable(local)
     }
 }

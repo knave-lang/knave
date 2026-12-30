@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/whole_set_ends_a_borrow_two_locals_shared.knv
+---
+1
+12

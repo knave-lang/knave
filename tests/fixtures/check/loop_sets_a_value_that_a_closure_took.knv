@@ -1,0 +1,21 @@
+(defn made-before-a-set ()
+  (let (items (vec 1 2 3))
+    (loop (made (fn () (len items))
+           step (do (set! items (vec 4)) 1)
+           index 0)
+      (if (< index 1)
+        (recur made
+               (+ step (len items))
+               (+ index 1))
+        (do (println (+ step (len items))) made)))))
+
+(defn made-before-a-set-for-an-immediate-fn ()
+  (let (items (vec 1 2 3))
+    ((fn (made step)
+       (do (println (+ step (len items))) made))
+     (fn () (len items))
+     (do (set! items (vec 4)) 1))))
+
+(defn main ()
+  (println ((made-before-a-set)))
+  (println ((made-before-a-set-for-an-immediate-fn))))

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/whole_set_to_a_call_that_reads_its_written_mut_argument.knv
+---
+a read2
+a nested call4
+a clone5
+a middle argument6
+an operator13
+an arm8
+a field2
+a trait method3
+a closure9
+a later field110
+a loop3613

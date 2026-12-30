@@ -2,6 +2,7 @@ use crate::source::Span;
 
 pub enum NamedHolder {
     Value(String),
+    EarlierPass(String),
     Call,
     ChangingCall,
     Result,

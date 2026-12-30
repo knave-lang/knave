@@ -6,24 +6,10 @@ use super::definitions::LocalDefinitions;
 use crate::core::BindingId;
 use crate::types::{FieldPlace, TypedAssignment, TypedLambda, WholeWrite};
 
-pub(super) struct EnclosingLocals(Option<Rc<FxHashSet<BindingId>>>);
+#[derive(Clone, Default)]
+pub(super) struct ClosureLocals(Option<Rc<FxHashSet<BindingId>>>);
 
-#[derive(Default)]
-pub(super) struct DeferredClosureLocals {
-    definitions: LocalDefinitions,
-    innermost: Option<Rc<FxHashSet<BindingId>>>,
-}
-
-impl DeferredClosureLocals {
-    pub(super) fn enter(&mut self, lambda: &TypedLambda) -> EnclosingLocals {
-        let own = self.definitions.of(lambda);
-        EnclosingLocals(self.innermost.replace(own))
-    }
-
-    pub(super) fn leave(&mut self, enclosing: EnclosingLocals) {
-        self.innermost = enclosing.0;
-    }
-
+impl ClosureLocals {
     pub(super) fn refilled_place<'a>(
         &self,
         assignment: &'a TypedAssignment,
@@ -32,7 +18,39 @@ impl DeferredClosureLocals {
         self.owns(place.root).then_some(place)
     }
 
+    fn owns(&self, local: BindingId) -> bool {
+        self.0.as_ref().is_none_or(|own| own.contains(&local))
+    }
+}
+
+#[derive(Default)]
+pub(super) struct DeferredClosureLocals {
+    definitions: LocalDefinitions,
+    innermost: ClosureLocals,
+}
+
+impl DeferredClosureLocals {
+    pub(super) fn enter(&mut self, lambda: &TypedLambda) -> ClosureLocals {
+        let own = self.definitions.of(lambda);
+        std::mem::replace(&mut self.innermost, ClosureLocals(Some(own)))
+    }
+
+    pub(super) fn leave(&mut self, enclosing: ClosureLocals) {
+        self.innermost = enclosing;
+    }
+
+    pub(super) fn innermost(&self) -> ClosureLocals {
+        self.innermost.clone()
+    }
+
+    pub(super) fn refilled_place<'a>(
+        &self,
+        assignment: &'a TypedAssignment,
+    ) -> Option<FieldPlace<'a>> {
+        self.innermost.refilled_place(assignment)
+    }
+
     pub(super) fn owns(&self, local: BindingId) -> bool {
-        (self.innermost.as_ref()).is_none_or(|own| own.contains(&local))
+        self.innermost.owns(local)
     }
 }

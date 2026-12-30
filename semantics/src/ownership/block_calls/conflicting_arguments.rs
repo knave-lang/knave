@@ -1,6 +1,4 @@
-use rustc_hash::FxHashSet;
-
-use super::certain_uses::CertainUses;
+use super::placement::CertainUses;
 use crate::core::BindingId;
 use crate::ownership::ChangedLocals;
 use crate::ownership::loans::LoanPlace;
@@ -25,16 +23,20 @@ impl<'a> ConflictingArguments<'a> {
 
     pub(super) fn last(
         &self,
-        mutable_locals: &FxHashSet<BindingId>,
+        is_mutable: impl Fn(BindingId) -> bool,
         uses: CertainUses<'_>,
     ) -> Option<usize> {
-        self.last_mentioning_a_mutable_callee(mutable_locals)
+        self.last_mentioning_a_mutable_callee(is_mutable)
             .max(self.last_mentioning_a_lent_place())
             .max(self.last_computed_from_a_lent_place(uses))
             .max(self.last_changing_a_passed_on_place())
     }
 
-    pub fn stays_in_the_call(&self, position: usize) -> bool {
+    pub fn binds_first(&self, position: usize, last: usize) -> bool {
+        position <= last && !self.stays_in_the_call(position)
+    }
+
+    fn stays_in_the_call(&self, position: usize) -> bool {
         let parameter = self.parameters.get(position);
         ChangedRoot::place_changed_by(&self.arguments[position], parameter)
             .is_some_and(|place| place.place_root().is_some())
@@ -46,12 +48,12 @@ impl<'a> ConflictingArguments<'a> {
 
     fn last_mentioning_a_mutable_callee(
         &self,
-        mutable_locals: &FxHashSet<BindingId>,
+        is_mutable: impl Fn(BindingId) -> bool,
     ) -> Option<usize> {
         let TypedExprKind::Leaf(TypedLeaf::Local(callee)) = self.callee.kind else {
             return None;
         };
-        if !mutable_locals.contains(&callee) {
+        if !is_mutable(callee) {
             return None;
         }
         (self.arguments.iter()).rposition(|argument| argument.value.mentions_local(callee))

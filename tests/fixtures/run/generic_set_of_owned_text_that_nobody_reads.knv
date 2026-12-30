@@ -1,0 +1,20 @@
+(defn keep (value) value)
+
+(defn keep-and-replace! (place next)
+  (keep place)
+  (set! place next))
+
+(defn replace! (place next)
+  (set! place next)
+  place)
+
+(defn main ()
+  (let (name (str "a")
+        count 1)
+    (keep-and-replace! name (str "b"))
+    (keep-and-replace! count 2)
+    (println "replaced"))
+  (let (name (str "a"))
+    (println (replace! name (str "b"))))
+  (let (count 1)
+    (println (replace! count 2))))

@@ -1,5 +1,4 @@
 use super::lending::Lending;
-use super::loan_names::LoanNames;
 use super::point_id::PointId;
 use super::waiting::LoanLife;
 use crate::core::BindingId;
@@ -33,11 +32,11 @@ impl Loan {
         self.lending.lent().root()
     }
 
-    pub fn source_order(&self) -> (usize, usize) {
-        self.lending.lent().source_order()
+    pub fn may_be_pending_at(&self, point: PointId) -> bool {
+        !self.lending.lent().is_exclusive() || self.life.made_at() < point
     }
 
-    pub fn written(&self, names: &LoanNames<'_>) -> String {
-        self.lending.written(names)
+    pub fn source_order(&self) -> (usize, usize) {
+        self.lending.lent().source_order()
     }
 }

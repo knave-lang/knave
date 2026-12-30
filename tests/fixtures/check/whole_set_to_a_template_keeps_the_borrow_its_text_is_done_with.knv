@@ -1,0 +1,10 @@
+(def size-plus
+  (rust "({0}.len() as i64 + {1})"
+    (fn ((ref (vec int)) int) int)))
+
+(defn main ()
+  (local a (vec 1))
+  (local x 0)
+  (set! x
+        (size-plus a (do (push! a 2) 1)))
+  (println x))

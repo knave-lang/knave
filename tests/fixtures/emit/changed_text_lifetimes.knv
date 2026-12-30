@@ -1,0 +1,9 @@
+(defn put! (place next) (set! place next))
+
+(defn reset-one! (place)
+  (put! place (some "b")))
+
+(defn main ()
+  (let (place (some "a"))
+    (reset-one! place)
+    (prn place)))

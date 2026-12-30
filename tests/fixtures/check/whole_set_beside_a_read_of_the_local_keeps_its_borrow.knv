@@ -1,0 +1,16 @@
+(type longer
+  (where ('a)
+    (fn ((vec (ref 'a str)) (vec (ref 'a str)))
+      (vec (ref 'a str)))))
+
+(defn longer (first second)
+  (if (> (len second) 1) second first))
+
+(defn main ()
+  (local y (str "a"))
+  (local x (vec (as-str y)))
+  (set! x
+        (longer (clone x)
+                (do (set! x (vec "q")) (vec "r"))))
+  (push! y (char "b"))
+  (println (len x)))

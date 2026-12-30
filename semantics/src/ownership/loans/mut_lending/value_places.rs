@@ -23,8 +23,9 @@ impl<'w> ValuePlaces<'w> {
             | TypedExprKind::Struct(TypedStructExpr::Field(..)) => LoanPlace::of(read),
             _ => None,
         }?;
-        let is_copied =
-            lent.may_include(&place) && !read.ty.is_reference() && !self.rules.moves(&read.ty);
+        let is_copied = lent.may_include(&place)
+            && !read.ty.is_reference()
+            && !self.rules.owned_types().move_when_read(&read.ty);
         is_copied.then_some(place)
     }
 }

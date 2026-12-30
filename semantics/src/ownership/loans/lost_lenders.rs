@@ -32,6 +32,10 @@ impl LostLenders {
         self.lenders.is_empty()
     }
 
+    pub fn bindings(&self) -> &FxHashSet<BindingId> {
+        &self.lenders
+    }
+
     pub fn include(&self, lender: BindingId) -> bool {
         self.lenders.contains(&lender)
     }

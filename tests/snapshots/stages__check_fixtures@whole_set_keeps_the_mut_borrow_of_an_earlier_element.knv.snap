@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/whole_set_keeps_the_mut_borrow_of_an_earlier_element.knv
+---
+error[L0518]: `a` changes while the call still borrows it
+ --> check/whole_set_keeps_the_mut_borrow_of_an_earlier_element.knv:7:33
+  |
+7 |         (vec (mut a) (do (push! a 2) (mut b))))
+  |                   -             ^ `a` changes here
+  |                   |
+  |                   the call borrows `a` here
+  |
+  = help: bind the argument that uses `a` to a local before the call, and pass the local
+  = note: run `knave doc L0518` for an explanation

@@ -40,7 +40,7 @@ For example, the compiler does not follow the growth in these programs:
 
   Examples that do not count are `f` in `(vec f)`, in `(some f)`, in a call of a trait method that takes `f`, and in a `map` whose result nothing reads.
 
-- The type grows in a `match` arm that no value can reach, which is the warning `L0803`. Rust drops most such arms before it compiles the calls in them, but it compiles some, such as the arm `_` after the arms `(some n)` and `none`.
+- The type grows in a `match` arm that no value can reach, which is the lint `L0803`. Rust drops most such arms before it compiles the calls in them, but it compiles some, such as the arm `_` after the arms `(some n)` and `none`.
 - The type grows in code that runs after a call whose result type has no values, such as a type over Rust's `Infallible`, or after a loop that never ends.
 - The type grows by a borrow in the result of a call through a function value, or by a borrow that such a call passes, because the call does not say which function runs. A function value is a function that is passed by name, held in a local or a field, returned, or chosen by an `if`. Examples are `(->tag (apply-to same (:value t)))` and `(let (f again) (f (ref x) 1))`.
 - The type grows by a borrow that is added to a container that starts empty, as in `(let (c (vec)) (push! c (ref x)) (again (at c 0)))`.

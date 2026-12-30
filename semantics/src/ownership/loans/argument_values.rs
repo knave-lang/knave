@@ -1,13 +1,12 @@
 use super::body_builder::BodyBuilder;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
+use super::holdings::Holdings;
 use super::passed_holdings::PassedHoldings;
-use super::place_holdings::PlaceHoldings;
-use super::place_walk::{PlaceWalk, WalkedPlace};
+use super::pending::PendingPoints;
 use super::point_id::PointId;
-use super::waiting::CallWait;
-use super::waiting::{ArgumentValue, EvaluatedArgument};
-use crate::types::TypedExpr;
+use super::waiting::{ArgumentValue, CallWait, EvaluatedArgument};
+use crate::source::Span;
 
 pub struct ArgumentValues<'w> {
     passings: Vec<FittedPassing<'w>>,
@@ -29,68 +28,71 @@ impl<'w> ArgumentValues<'w> {
             arguments: Vec::with_capacity(self.passings.len()),
         };
         for passing in &self.passings {
-            let argument = Self::evaluate_one(passing, walk, evaluated.end);
+            let argument = passing.evaluated(walk, evaluated.end);
             evaluated.end = argument.evaluated_at;
             evaluated.arguments.push(argument);
         }
         evaluated
     }
 
-    fn evaluate_one(
-        passing: &FittedPassing<'w>,
-        walk: &mut dyn ExpressionWalk<'w>,
-        at: PointId,
-    ) -> EvaluatedArgument {
-        let value = passing.evaluated_value();
-        if passing.lends_its_results_as_mut() {
-            walk.lend_results_of(value);
-        }
-        let walked = if passing.takes_the_place() {
-            PlaceWalk::new(walk).walk(value, at)
-        } else {
-            Self::read(value, walk, at)
-        };
-        let value = if passing.waits_for_the_call() {
-            ArgumentValue::Waiting(walked.held)
-        } else {
-            let mut lender = walk.builder().lender(walked.end);
-            ArgumentValue::Passed(passing.pass(walked.held, &mut lender))
-        };
-        EvaluatedArgument {
-            evaluated_at: walked.end,
-            value,
-        }
+    pub fn lend_a_written_mut_at_the_call(&self) -> bool {
+        self.passings.iter().any(FittedPassing::is_lent_at_the_call)
     }
 
-    fn read(value: &'w TypedExpr, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> WalkedPlace {
-        let read = walk.expr(value, at);
-        WalkedPlace {
-            end: read.end,
-            held: PlaceHoldings::from(read.held),
+    pub fn evaluate_in(
+        &self,
+        order: &[usize],
+        walk: &mut dyn ExpressionWalk<'w>,
+        at: PointId,
+    ) -> EvaluatedArguments {
+        let mut end = at;
+        let mut arguments: Vec<(usize, EvaluatedArgument)> = Vec::with_capacity(order.len());
+        for &position in order {
+            if let Some((before, _)) = arguments.last() {
+                end = self.passings[*before].claimed(walk.builder(), end);
+            }
+            let argument = self.passings[position].evaluated(walk, end);
+            end = argument.evaluated_at;
+            arguments.push((position, argument));
+        }
+        arguments.sort_by_key(|(position, _)| *position);
+        EvaluatedArguments {
+            end,
+            arguments: (arguments.into_iter())
+                .map(|(_, argument)| argument)
+                .collect(),
         }
     }
 
     pub fn pass(
         &self,
         evaluated: Vec<EvaluatedArgument>,
-        builder: &mut BodyBuilder<'w>,
-        called_at: PointId,
+        (builder, called_at): (&mut BodyBuilder<'_>, PointId),
     ) -> Vec<PassedHoldings> {
-        let mut lender = builder.lender(called_at);
         (self.passings.iter().zip(evaluated))
             .map(|(passing, evaluated)| {
-                let passed = match evaluated.value {
-                    ArgumentValue::Passed(passed) => passed,
-                    ArgumentValue::Waiting(held) => passing.pass(held, &mut lender),
-                };
-                let span = passing.argument().value.span;
                 let wait = CallWait {
                     evaluated_at: evaluated.evaluated_at,
                     called_at,
                 };
-                lender.receive(&passed.received(), wait, span);
+                let passed = match evaluated.value {
+                    ArgumentValue::Passed(passed) => passed,
+                    ArgumentValue::Waiting(held) => {
+                        passing.pass(held, &mut builder.lender(called_at))
+                    }
+                };
+                Self::receive(&passed.received(), wait, (builder, passing.span()));
                 passed
             })
             .collect()
+    }
+
+    fn receive(received: &Holdings, wait: CallWait, (builder, span): (&mut BodyBuilder<'_>, Span)) {
+        if received.is_empty() {
+            return;
+        }
+        (builder.lender(wait.called_at)).receive(received, wait, span);
+        let pending = PendingPoints::until_the_call(wait.evaluated_at, wait.called_at);
+        (builder.locals().pending()).hold(received, pending);
     }
 }

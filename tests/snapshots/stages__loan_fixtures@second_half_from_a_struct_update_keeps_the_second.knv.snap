@@ -5,7 +5,7 @@ input_file: tests/fixtures/loans/second_half_from_a_struct_update_keeps_the_seco
 ---
 main
   8:33 borrow `x`: no live loan
-  10:37 borrow `y`: no live loan
+  10:37 borrow `y`: `x` lent at 8:33, held by `d`
   11:9 change `y`: `y` lent at 10:37, held by `r`
   12:14 borrow `x`: `y` lent at 10:37, held by `r`
   12:16 borrow `y`: `y` lent at 10:37, held by `r`; `x` lent at 12:14, passed to the call

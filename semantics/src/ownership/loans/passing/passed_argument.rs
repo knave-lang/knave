@@ -1,17 +1,17 @@
-use super::written_borrow::WrittenBorrow;
 use crate::core::ReferenceKind;
+use crate::ownership::loans::access::Copying;
 use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::lender::Lender;
 use crate::ownership::loans::lending::Lending;
 use crate::ownership::loans::loan_kind::LoanKind;
 use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::place_access::PlaceAccess;
 use crate::ownership::loans::place_holdings::PlaceHoldings;
 use crate::source::Span;
-use crate::types::{Type, TypedArgument, TypedExpr};
+use crate::types::{Type, TypedArgument};
 
 pub struct PassedArgument<'a> {
     argument: &'a TypedArgument,
-    layers_taken_off: usize,
     held: PlaceHoldings,
 }
 
@@ -19,17 +19,12 @@ impl<'a> PassedArgument<'a> {
     pub fn new(argument: &'a TypedArgument, layers_taken_off: usize, held: PlaceHoldings) -> Self {
         Self {
             argument,
-            layers_taken_off,
-            held,
+            held: Self::behind(&argument.value.ty, layers_taken_off, held),
         }
     }
 
-    pub fn argument(&self) -> &'a TypedArgument {
-        self.argument
-    }
-
     pub fn held(self) -> PlaceHoldings {
-        Self::behind(&self.argument.value.ty, self.layers_taken_off, self.held)
+        self.held
     }
 
     fn place(&self) -> Option<LoanPlace> {
@@ -50,23 +45,12 @@ impl<'a> PassedArgument<'a> {
             .map(|place| Lending::new(place, kind, self.span()).over(self.argument.borrow.into()))
             .map(|lending| lender.lend(lending))
             .unwrap_or_default();
-        (self.held(), lent)
-    }
-
-    pub fn lent_as_written(self, place: &TypedExpr, lender: &mut Lender<'_>) -> Self {
-        let written = WrittenBorrow::new(&self.argument.value.ty, place);
-        let lent = (written.lending(ReferenceKind::Mutable))
-            .map(|lending| lender.lend(lending))
-            .unwrap_or_default();
-        Self {
-            held: written.holdings(self.held).merged(lent).into(),
-            ..self
-        }
+        (self.held, lent)
     }
 
     pub fn copy(&self, lender: &mut Lender<'_>) {
         if let Some(place) = self.place() {
-            lender.copy(place, self.span());
+            lender.access(PlaceAccess::new(place, &Copying, self.span()));
         }
     }
 

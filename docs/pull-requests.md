@@ -94,9 +94,17 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 **To run the scaling tests before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask scaling`.** `cargo xtask scaling` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler.
 
+**The `footprint` job prints how much CPU, memory and disk the sessions of `knave` take, and does not fail on a target yet.** The job runs on each push to `main` except a release commit, and never on a pull request or in a merge group. It builds the compilers with `cargo xtask bench measure`, then runs `cargo xtask footprint`. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. A row that misses its target shows `missed`. The command rounds each amount up to one decimal, so a near miss never shows the same number as its target. The job fails only when a build or a measurement fails, such as when a command that it measures exits nonzero. The rmap item rm-3985 makes the job fail on a missed target.
+
+**For the CPU of `check` and `test`, the command compares only with the 0.25 s of the target, and not with today's path.** Today's path costs about 1.1 s on GitHub's runner, so a cycle that meets the 0.25 s also costs less than today's path.
+
+**To measure the footprint before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask footprint`.** `cargo xtask footprint` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler. NEVER compare a local CPU time with one from CI: the two machines differ in speed.
+
 **To read a program's counters, such as its `allocator.allocations`, read the job's comment on a ready pull request.** Before the pull request is ready, run `cargo xtask bench measure --save <file>` on Linux and read the program's line in `<file>`. Compare a local count only with another local count, and CI's only with CI's: the two environments give different counts for one tree.
 
-**The `File sizes` and `Design rules` steps compare each subject over a limit with its count at the merge base.** The merge base is the merge base of the pull request and its base branch. A subject over a limit fails in each of these cases:
+**On a pull request, the `File sizes` and `Design rules` steps measure GitHub's test merge commit, which merges the pull request into its base branch.** The limits of the base branch therefore apply, even if the pull request is behind it. For these two steps, the merge base is the first parent of that commit: the commit of the base branch that GitHub merged. For the `Check coverage` step, the merge base is the commit of the base branch that the run's event names, which can be older.
+
+**The `File sizes` and `Design rules` steps compare each subject over a limit with its count at the merge base.** A subject over a limit fails in each of these cases:
 
 - its count rose since the merge base
 - it was within the limit at the merge base
@@ -130,6 +138,14 @@ A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets e
 **NEVER squash-merge a pull request whose `Rise-Accepted:` or `Limit-Raised:` trailer sits outside its last commit.** The squashed message keeps only the last commit's trailers, so the push run on `main` refuses the change.
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
+
+**`cargo xtask prepush` can pass on a branch that is behind `main` while the `File sizes` or `Design rules` step fails.** `cargo xtask prepush` measures the branch with the limits of the branch, and CI measures the merge with `main`. If that happens, run these steps:
+
+1. Run `git fetch origin`, then merge `origin/main` into the branch.
+2. Run `cargo xtask prepush` again and do what its message says for each item it names.
+3. Push.
+
+**CI does not measure a pull request again when `main` moves after the run.** Nothing runs the two steps again before a merge, so two pull requests that each pass can break a limit together on `main`.
 
 **Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli/`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
@@ -183,12 +199,13 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 **These jobs run on `main` in both cases:**
 
 - `front-end instruction history`
+- `footprint`
 - `test build cache`
 - `lint` and `coverage (rest)`, which save the build caches
 
 **On a repeat, `lint` and `coverage (rest)` skip their check steps when their build cache is already saved.** Both jobs still show `success`. Otherwise, they run every step and save the cache.
 
-**The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.** A pull request run measures them on the head and not on the merged tree.
+**The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.**
 
 ## macOS checks
 

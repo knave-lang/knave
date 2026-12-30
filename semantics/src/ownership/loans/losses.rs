@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
-use super::call_wait::CallWait;
 use super::holdings::Holdings;
 use super::lost_slots::LostSlots;
+use super::waiting::CallWait;
 use crate::core::BindingId;
 use crate::types::TypedExpr;
 

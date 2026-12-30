@@ -1,6 +1,6 @@
 use super::call_wait::CallWait;
-use super::point_id::PointId;
-use super::point_range::PointRange;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::points::PointRange;
 
 pub struct LoanLife {
     made_at: PointId,

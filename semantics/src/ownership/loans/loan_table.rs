@@ -1,8 +1,8 @@
 use super::lending::Lending;
 use super::loan::Loan;
 use super::loan_id::LoanId;
+use super::mut_lending::RootsLentAsMut;
 use super::point_id::PointId;
-use super::roots_lent_as_mut::RootsLentAsMut;
 
 #[derive(Default)]
 pub struct LoanTable {

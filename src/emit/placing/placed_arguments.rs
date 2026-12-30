@@ -1,6 +1,6 @@
-use super::fragment::{Code, Fragment};
 use super::loan_annotation::LoanAnnotation;
-use super::template::PrecededCode;
+use crate::emit::fragment::{Code, Fragment};
+use crate::emit::template::PrecededCode;
 use crate::types::TypedExpr;
 
 #[derive(Default)]

@@ -1,7 +1,7 @@
 use super::lending::Lending;
-use super::loan_life::LoanLife;
 use super::loan_names::LoanNames;
 use super::point_id::PointId;
+use super::waiting::LoanLife;
 use crate::core::BindingId;
 
 pub struct Loan {

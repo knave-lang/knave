@@ -34,7 +34,7 @@ use super::pattern_emission::PatternEmission;
 use super::pattern_parts::PatternParts;
 use super::pattern_place::PatternPlace;
 use super::pattern_shape::PatternShape;
-use super::placed_arguments::PlacedArguments;
+use super::placing::PlacedArguments;
 use super::plan::EmitPlan;
 use super::prefixed_code::PrefixedCode;
 use super::print_formats::PrintFormats;

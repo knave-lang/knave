@@ -1,5 +1,4 @@
 use super::access::{Borrowing, Copying, Move};
-use super::call_wait::CallWait;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -7,6 +6,7 @@ use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::waiting::CallWait;
 use crate::ownership::loan_slots::Slot;
 use crate::source::Span;
 

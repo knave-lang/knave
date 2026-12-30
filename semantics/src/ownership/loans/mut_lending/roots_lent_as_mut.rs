@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::lent_place::LentPlace;
 use crate::core::BindingId;
+use crate::ownership::loans::lent_place::LentPlace;
 
 #[derive(Default)]
 pub struct RootsLentAsMut {

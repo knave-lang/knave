@@ -1,7 +1,6 @@
 use super::argument_values::ArgumentValues;
 use super::call_result::CallResult;
 use super::call_site::CallSite;
-use super::call_wait::CallWait;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
@@ -13,6 +12,7 @@ use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::stored_borrows::StoredBorrows;
 use super::taken_parameter::TakenParameter;
+use super::waiting::CallWait;
 use super::walked::Walked;
 
 pub struct CallWalk<'c, 'w> {

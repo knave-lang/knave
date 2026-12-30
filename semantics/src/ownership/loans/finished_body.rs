@@ -104,7 +104,6 @@ mod tests {
     use crate::core::ReferenceKind;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::body_record::BodyRecord;
-    use crate::ownership::loans::call_wait::CallWait;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lending::Lending;
@@ -114,6 +113,7 @@ mod tests {
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::losses::{Losses, Received};
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::waiting::CallWait;
 
     struct WalkFixture {
         source: LambdaSource,

@@ -1,6 +1,6 @@
-use super::loan_place::LoanPlace;
-use super::loop_heads::LoopHeads;
 use super::roots_lent_as_mut::RootsLentAsMut;
+use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::loop_heads::LoopHeads;
 
 pub struct PossibleMutLoans<'b, 'w> {
     lent: &'b RootsLentAsMut,

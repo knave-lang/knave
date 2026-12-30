@@ -1,6 +1,6 @@
-use super::loan_place::LoanPlace;
-use super::loan_rules::LoanRules;
 use super::possible_mut_loans::PossibleMutLoans;
+use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::loan_rules::LoanRules;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
 pub struct ValuePlaces<'w> {

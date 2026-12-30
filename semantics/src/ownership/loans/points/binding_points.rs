@@ -1,9 +1,9 @@
-use super::control_flow_graph::ControlFlowGraph;
-use super::holdings::Holdings;
-use super::losses::Losses;
-use super::point_id::PointId;
-use super::value_regions::ValueRegions;
 use crate::core::BindingId;
+use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::losses::Losses;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::value_regions::ValueRegions;
 use crate::source::Span;
 use crate::types::TypedBinder;
 

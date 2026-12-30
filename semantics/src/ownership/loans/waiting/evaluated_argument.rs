@@ -1,6 +1,6 @@
-use super::passed_holdings::PassedHoldings;
-use super::place_holdings::PlaceHoldings;
-use super::point_id::PointId;
+use crate::ownership::loans::passed_holdings::PassedHoldings;
+use crate::ownership::loans::place_holdings::PlaceHoldings;
+use crate::ownership::loans::point_id::PointId;
 
 pub struct EvaluatedArgument {
     pub evaluated_at: PointId,

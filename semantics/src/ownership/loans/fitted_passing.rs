@@ -1,8 +1,8 @@
 use super::argument_passing::Passing;
 use super::lender::Lender;
 use super::loan_rules::LoanRules;
-use super::passed_argument::PassedArgument;
 use super::passed_holdings::PassedHoldings;
+use super::passing::PassedArgument;
 use super::place_holdings::PlaceHoldings;
 use super::taken_parameter::TakenParameter;
 use crate::ownership::loan_slots::SlotLinks;

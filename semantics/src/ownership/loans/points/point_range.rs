@@ -1,4 +1,4 @@
-use super::point_id::PointId;
+use crate::ownership::loans::point_id::PointId;
 
 pub struct PointRange {
     first: PointId,

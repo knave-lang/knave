@@ -1,9 +1,9 @@
-use super::holdings::Holdings;
-use super::lending::Lending;
-use super::loan_kind::LoanKind;
-use super::loan_place::LoanPlace;
-use super::place_holdings::PlaceHoldings;
 use crate::core::ReferenceKind;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::lending::Lending;
+use crate::ownership::loans::loan_kind::LoanKind;
+use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::place_holdings::PlaceHoldings;
 use crate::types::{Type, TypedExpr};
 
 pub struct WrittenBorrow<'w> {

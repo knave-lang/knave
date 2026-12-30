@@ -2,8 +2,8 @@ use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
 use super::loan_rules::LoanRules;
-use super::passed_argument::PassedArgument;
 use super::passed_holdings::PassedHoldings;
+use super::passing::PassedArgument;
 use super::place_walk::PlaceWalk;
 use crate::core::ReferenceKind;
 use crate::types::{Borrow, ChangedRoot, Type, TypedArgument, TypedExpr};
@@ -281,7 +281,7 @@ mod tests {
     use crate::ownership::loans::loan_rules::LoanRules;
     use crate::ownership::loans::loan_source::LoanSource;
     use crate::ownership::loans::loan_table::LoanTable;
-    use crate::ownership::loans::passed_argument::PassedArgument;
+    use crate::ownership::loans::passing::PassedArgument;
     use crate::ownership::loans::point_id::PointId;
     use crate::source::SourceMap;
     use crate::types::{

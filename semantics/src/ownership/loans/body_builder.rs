@@ -1,5 +1,4 @@
 use super::arm_exits::ArmExits;
-use super::binding_points::BindingPoints;
 use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
 use super::finished_body::FinishedBody;
@@ -8,8 +7,9 @@ use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::losses::Losses;
+use super::mut_lending::PossibleMutLoans;
 use super::point_id::PointId;
-use super::possible_mut_loans::PossibleMutLoans;
+use super::points::BindingPoints;
 use super::value_regions::ValueRegions;
 
 #[derive(Default)]

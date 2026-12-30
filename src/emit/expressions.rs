@@ -42,7 +42,6 @@ use super::result_parameters::ResultParameters;
 use super::scoped_lifts::ScopedLifts;
 use super::short_circuit::ShortCircuit;
 use super::stored_functions::StoredFunctions;
-use super::struct_functions::TypeCast;
 use super::template::{
     ArgumentRole, PrecededCode, RustOperator, Side, Template, TemplateArguments, TypeNames,
 };
@@ -80,6 +79,9 @@ mod compound_assignment;
 mod compound_operators;
 mod tail_loop;
 mod tied_lets;
+mod type_cast;
+
+use type_cast::TypeCast;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {

@@ -1,7 +1,7 @@
-use super::fragment::{Code, Fragment};
 use super::let_statement::LetStatement;
+use crate::emit::fragment::{Code, Fragment};
 
-pub struct PrecededCode {
+pub(in crate::emit) struct PrecededCode {
     statements: Vec<Fragment>,
     code: Code,
 }

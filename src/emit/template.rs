@@ -1,26 +1,39 @@
+mod argument_role;
+mod call_layout;
+mod converted_argument;
+mod inlined_call;
+mod judged_templates;
+mod known_call_layouts;
+mod let_statement;
+mod memo;
+mod plan_templates;
+mod preceded_code;
+mod substitution;
+mod template_arguments;
+mod type_names;
+
+pub(super) use argument_role::ArgumentRole;
+pub(super) use call_layout::TemplateCallLayout;
+pub(super) use converted_argument::ConvertedArgument;
+pub(super) use judged_templates::JudgedTemplates;
+pub(super) use let_statement::LetStatement;
+pub(super) use plan_templates::PlanTemplates;
+pub(super) use preceded_code::PrecededCode;
+pub(super) use template_arguments::TemplateArguments;
+pub(super) use type_names::TypeNames;
+
 use std::cell::OnceCell;
 use std::rc::Rc;
 
 use self::inlined_call::InlinedCall;
-use super::argument_role::ArgumentRole;
-use super::converted_argument::ConvertedArgument;
+use self::substitution::Substitution;
 use super::format_arguments::FormatArguments;
 use super::fragment::{Code, Fragment, Precedence};
 use super::operator::{RustOperator, RustText, Side};
-use super::preceded_code::PrecededCode;
 use super::receiver_role::ReceiverRole;
-use super::substitution::Substitution;
-use super::template_arguments::TemplateArguments;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
 use crate::core::{Access, Conversion, ParsedTemplate, Piece, PieceLiterals, PlaceholderOrder};
-
-pub(super) mod call_layout;
-mod inlined_call;
-pub(super) mod judged_templates;
-pub(super) mod known_call_layouts;
-pub(super) mod plan_templates;
-pub(super) mod type_names;
 
 pub struct Template {
     parsed: Rc<ParsedTemplate>,

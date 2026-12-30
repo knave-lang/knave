@@ -3,7 +3,7 @@ use std::hash::Hash;
 
 use rustc_hash::FxHashMap;
 
-pub struct Memo<K, V> {
+pub(in crate::emit::template) struct Memo<K, V> {
     known: RefCell<FxHashMap<K, V>>,
 }
 

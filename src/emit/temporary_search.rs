@@ -5,7 +5,7 @@ use super::bound_before::BoundBefore;
 use super::lift_placement::LiftPlacement;
 use super::plan::{CalleeDefinitions, EmitPlan};
 use super::short_form::ShortForm;
-use super::template::call_layout::TemplateCallLayout;
+use super::template::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;

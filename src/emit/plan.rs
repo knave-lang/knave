@@ -26,7 +26,7 @@ use super::module_name::ModuleName;
 use super::planned_definitions::PlannedDefinitions;
 use super::planned_items::PlannedItems;
 use super::problems::EmitProblems;
-use super::template::plan_templates::PlanTemplates;
+use super::template::PlanTemplates;
 use super::trait_scope::TraitScope;
 use super::trait_scopes::TraitScopes;
 use crate::core::{BindingId, ModuleId, ModulePath};

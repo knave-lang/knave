@@ -1,7 +1,7 @@
-use super::fragment::{Code, Precedence};
 use crate::core::Conversion;
+use crate::emit::fragment::{Code, Precedence};
 
-pub struct ConvertedArgument {
+pub(in crate::emit) struct ConvertedArgument {
     conversion: Conversion,
 }
 

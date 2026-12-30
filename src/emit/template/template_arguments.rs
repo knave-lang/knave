@@ -1,8 +1,8 @@
-use super::fragment::Code;
 use super::preceded_code::PrecededCode;
 use super::substitution::Substitution;
+use crate::emit::fragment::Code;
 
-pub enum TemplateArguments {
+pub(in crate::emit) enum TemplateArguments {
     Written(Vec<Code>),
     Bound(Vec<PrecededCode>),
 }
@@ -42,7 +42,7 @@ impl TemplateArguments {
         }
     }
 
-    pub fn into_substitution(self) -> Substitution {
+    pub(in crate::emit::template) fn into_substitution(self) -> Substitution {
         match self {
             Self::Written(codes) => Substitution::Inline(codes),
             Self::Bound(codes) if codes.iter().any(PrecededCode::needs_binding) => {
@@ -62,8 +62,8 @@ impl TemplateArguments {
 mod tests {
     use super::TemplateArguments;
     use crate::emit::fragment::{Code, Fragment};
-    use crate::emit::preceded_code::PrecededCode;
-    use crate::emit::substitution::Substitution;
+    use crate::emit::template::preceded_code::PrecededCode;
+    use crate::emit::template::substitution::Substitution;
 
     struct ArgumentsFixture;
 

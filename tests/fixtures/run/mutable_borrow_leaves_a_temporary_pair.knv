@@ -1,0 +1,20 @@
+(type append!
+  (fn ((mut (vec int)) (ref (vec int)))
+    (mut (vec int))))
+
+(defn append! (xs ys)
+  (push! xs (len ys))
+  xs)
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (x) x)
+
+(defn main ()
+  (local xs (vec 1))
+  (local change! append!)
+  (local grown
+    (change! (first (same (pair (mut xs) 1)))
+             (ref (vec 1 2))))
+  (push! grown 3)
+  (println (len xs)))

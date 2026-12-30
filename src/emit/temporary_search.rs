@@ -10,7 +10,9 @@ use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
-use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
+use crate::types::{
+    PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
+};
 
 pub struct TemporarySearch<'p, 'e> {
     program: &'p TypedProgram,
@@ -148,10 +150,25 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn lift_argument(&mut self, temporary: &'e TypedExpr) {
+        let gives_up_a_mutable_borrow = self.reads_a_mutable_borrow_from_a_field();
         self.path.push(temporary);
-        let in_place = AssignedInPlace::of_argument(TreePosition::along(&self.path));
-        self.lift(in_place);
+        if gives_up_a_mutable_borrow && !self.binds_before() {
+            self.visit(temporary, TemporaryScope::Statement);
+        } else {
+            let in_place = AssignedInPlace::of_argument(TreePosition::along(&self.path));
+            self.lift(in_place);
+        }
         self.path.pop();
+    }
+
+    fn reads_a_mutable_borrow_from_a_field(&self) -> bool {
+        self.path.last().is_some_and(|reader| {
+            matches!(reader.ty, Type::Mut(..))
+                && matches!(
+                    reader.kind,
+                    TypedExprKind::Struct(TypedStructExpr::Field(..))
+                )
+        })
     }
 
     fn lift(&mut self, in_place: AssignedInPlace) {

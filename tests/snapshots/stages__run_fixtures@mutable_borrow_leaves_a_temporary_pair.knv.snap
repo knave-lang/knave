@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/mutable_borrow_leaves_a_temporary_pair.knv
+---
+3

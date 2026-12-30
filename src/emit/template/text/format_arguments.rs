@@ -7,7 +7,7 @@ use super::open_delimiter::OpenDelimiter;
 use super::operator::RustText;
 use crate::core::Piece;
 
-pub(super) struct FormatArguments<'p> {
+pub(in crate::emit) struct FormatArguments<'p> {
     pieces: &'p [Piece],
 }
 
@@ -35,11 +35,11 @@ struct FormatMacro {
 impl<'p> FormatArguments<'p> {
     const PLACED_VALUE: &'static str = "_";
 
-    pub(super) fn new(pieces: &'p [Piece]) -> Self {
+    pub(in crate::emit) fn new(pieces: &'p [Piece]) -> Self {
         Self { pieces }
     }
 
-    pub(super) fn formatted(&self) -> Vec<usize> {
+    pub(in crate::emit) fn formatted(&self) -> Vec<usize> {
         if !self.calls_a_format_macro() {
             return Vec::new();
         }
@@ -262,6 +262,10 @@ mod tests {
             "println!(\"{{:p}}\", x = {0})",
             "println!(\"{{:.*p}}\", 2, {0})",
             "println!(\"{{x}} {{:p}}\", {0}, x = 1)",
+            "println!(\"{{{{ {{:p}}\", {0})",
+            "println!(\"{{}}\", {to}{0})",
+            "println!(\"{{}}\", \", {0},\")",
+            "println!(\"{{}}\", = {0})",
             "vec!(\"a\", {0})",
             "println!(\"{{}}\", {0}); f({0})",
             "{0}",

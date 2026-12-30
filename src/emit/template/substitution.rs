@@ -1,7 +1,7 @@
-use super::fragment::Code;
 use super::preceded_code::PrecededCode;
+use crate::emit::fragment::Code;
 
-pub enum Substitution {
+pub(in crate::emit::template) enum Substitution {
     Inline(Vec<Code>),
     Bind(Vec<PrecededCode>),
 }

@@ -1,7 +1,7 @@
 use crate::types::{Borrow, ReceiverKind, Type, TypedArgument, TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ArgumentRole {
+pub(in crate::emit) enum ArgumentRole {
     Receiver,
     BorrowedReceiver,
     FieldOwner,
@@ -15,22 +15,22 @@ pub(super) enum ArgumentRole {
 }
 
 impl ArgumentRole {
-    pub(super) fn reads_a_member(self) -> bool {
+    pub(in crate::emit) fn reads_a_member(self) -> bool {
         matches!(
             self,
             ArgumentRole::Receiver | ArgumentRole::BorrowedReceiver | ArgumentRole::FieldOwner
         )
     }
 
-    pub(super) fn dereferences_a_static(self) -> bool {
+    pub(in crate::emit) fn dereferences_a_static(self) -> bool {
         self.reads_a_member() || self == ArgumentRole::DerefCoerced
     }
 
-    pub(super) fn writes_borrow_prefix(self, argument: &TypedArgument) -> bool {
+    pub(in crate::emit) fn writes_borrow_prefix(self, argument: &TypedArgument) -> bool {
         argument.lends_its_value() && !self.borrows_by_itself(argument.borrow)
     }
 
-    pub(super) fn borrow_prefix(self, argument: &TypedArgument) -> Option<String> {
+    pub(in crate::emit) fn borrow_prefix(self, argument: &TypedArgument) -> Option<String> {
         match self {
             ArgumentRole::MutPlace => None,
             _ => self.written_prefix(argument),
@@ -49,7 +49,7 @@ impl ArgumentRole {
         }
     }
 
-    pub(super) fn dereferenced_layers(self, argument: &TypedArgument) -> Option<usize> {
+    pub(in crate::emit) fn dereferenced_layers(self, argument: &TypedArgument) -> Option<usize> {
         let autodereferences = matches!(
             self,
             ArgumentRole::FieldOwner | ArgumentRole::Coerced | ArgumentRole::Formatted
@@ -62,7 +62,10 @@ impl ArgumentRole {
         }
     }
 
-    pub(super) fn reborrowed_reference(self, argument: &TypedArgument) -> Option<&TypedExpr> {
+    pub(in crate::emit) fn reborrowed_reference(
+        self,
+        argument: &TypedArgument,
+    ) -> Option<&TypedExpr> {
         match &argument.value.kind {
             TypedExprKind::Deref(reference)
                 if argument.borrow == Borrow::Shared

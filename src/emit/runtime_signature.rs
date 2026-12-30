@@ -1,4 +1,4 @@
-use super::identifier::Identifier;
+use super::template::Identifier;
 use super::written_callee::WrittenCallee;
 
 pub(super) struct RuntimeSignature<'s> {

@@ -1,7 +1,7 @@
 use super::identifier::Identifier;
 use super::open_delimiter::OpenDelimiter;
 
-pub struct ArgumentStart<'a> {
+pub(in crate::emit::template::text) struct ArgumentStart<'a> {
     open: OpenDelimiter<'a>,
     name: Option<&'a str>,
 }

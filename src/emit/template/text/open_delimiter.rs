@@ -1,7 +1,7 @@
 use super::macro_call::MacroCall;
 
 #[derive(Clone)]
-pub struct OpenDelimiter<'a> {
+pub(in crate::emit::template::text) struct OpenDelimiter<'a> {
     called_after: Option<&'a str>,
     arguments: usize,
     texts: Vec<TextArgument<'a>>,

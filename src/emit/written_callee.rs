@@ -1,4 +1,4 @@
-use super::identifier::Identifier;
+use super::template::Identifier;
 
 pub(super) struct WrittenCallee<'t> {
     path: &'t str,

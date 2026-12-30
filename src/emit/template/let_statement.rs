@@ -1,6 +1,6 @@
-use super::fragment::{Code, Fragment};
+use crate::emit::fragment::{Code, Fragment};
 
-pub struct LetStatement {
+pub(in crate::emit) struct LetStatement {
     binding: String,
     value: Option<Code>,
 }

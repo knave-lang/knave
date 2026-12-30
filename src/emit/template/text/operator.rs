@@ -4,7 +4,7 @@ use super::nesting::{Depth, Nesting};
 use super::open_calls::OpenCalls;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Side {
+pub(in crate::emit) enum Side {
     Left,
     Right,
 }
@@ -17,7 +17,7 @@ enum Associativity {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct RustOperator {
+pub(in crate::emit) struct RustOperator {
     symbol: &'static str,
     precedence: u8,
     associativity: Associativity,
@@ -97,7 +97,7 @@ impl RustOperator {
     }
 }
 
-pub struct RustText<'a> {
+pub(in crate::emit) struct RustText<'a> {
     text: &'a str,
 }
 
@@ -123,7 +123,7 @@ impl<'a> RustText<'a> {
             == 0
     }
 
-    pub fn argument_starts(&self, marks: &[usize]) -> Vec<Option<ArgumentStart<'a>>> {
+    pub(super) fn argument_starts(&self, marks: &[usize]) -> Vec<Option<ArgumentStart<'a>>> {
         TokenScanner::scan(self.text, OpenCalls::marking(marks))
             .nesting
             .into_starts()
@@ -255,7 +255,7 @@ impl<'a, N: Nesting<'a>> TokenScanner<'a, N> {
 
 #[cfg(test)]
 mod tests {
-    use super::RustText;
+    use super::{RustOperator, RustText, Side};
 
     struct TokenCase;
 
@@ -286,5 +286,43 @@ mod tests {
     #[test]
     fn a_lone_quote_at_the_end_opens_no_literal() {
         assert_eq!(TokenCase::tokens("x + y'"), ["x", "+", "y'"]);
+    }
+
+    #[test]
+    fn a_range_splits_the_values_around_it() {
+        assert_eq!(TokenCase::tokens("low..high"), ["low", "..", "high"]);
+    }
+
+    #[test]
+    fn two_tokens_hold_an_operator() {
+        assert!(RustText::new("return total").has_top_level_operator());
+        assert!(!RustText::new("total").has_top_level_operator());
+    }
+
+    #[test]
+    fn a_mark_at_the_end_of_the_text_has_an_argument_start() {
+        let text = "print!(total,";
+        let starts = RustText::new(text).argument_starts(&[text.len()]);
+        assert!(matches!(starts.as_slice(), [Some(_)]));
+    }
+
+    #[test]
+    fn a_comparison_of_a_comparison_needs_parentheses() {
+        let equals = RustOperator::at("==").expect("the table holds the operator");
+        assert!(equals.needs_parentheses(equals, Side::Left));
+        assert!(equals.needs_parentheses(equals, Side::Right));
+    }
+
+    #[test]
+    fn a_mark_on_a_closing_delimiter_is_still_inside_the_call() {
+        let text = "print!(total,)";
+        let starts = RustText::new(text).argument_starts(&[text.len() - 1]);
+        assert!(matches!(starts.as_slice(), [Some(_)]));
+    }
+
+    #[test]
+    fn the_operator_that_binds_least_is_outermost() {
+        let outermost = RustOperator::outermost("a * b + c").map(RustOperator::symbol);
+        assert_eq!(outermost, Some("+"));
     }
 }

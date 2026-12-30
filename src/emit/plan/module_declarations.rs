@@ -4,7 +4,7 @@ use super::module_items::ModuleItems;
 use crate::core::{BindingId, ModuleId};
 use crate::types::{TypedProgram, TypedTrait, TypedTraitImpl};
 
-pub struct ModuleDeclarations<'d> {
+pub(in crate::emit::plan) struct ModuleDeclarations<'d> {
     program: &'d TypedProgram,
     items: &'d ModuleItems,
 }
@@ -72,7 +72,7 @@ impl ModuleDeclaration<'_> {
 #[cfg(test)]
 mod tests {
     use super::ModuleDeclarations;
-    use crate::emit::module_items::ModuleItems;
+    use crate::emit::plan::module_items::ModuleItems;
     use crate::typed_fixtures::TypedSource;
     use crate::types::TypedProgram;
 

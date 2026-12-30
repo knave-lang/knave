@@ -1,8 +1,8 @@
-use super::runtime_function::RuntimeFunction;
-use super::runtime_source::RuntimeSource;
+use crate::emit::runtime_function::RuntimeFunction;
+use crate::emit::runtime_source::RuntimeSource;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum RuntimePart {
+pub(in crate::emit) enum RuntimePart {
     Number,
     FromLiteral,
     FromFloatLiteral,

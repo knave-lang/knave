@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
-use super::identifier::Identifier;
 use super::runtime_part::RuntimePart;
+use crate::emit::template::Identifier;
 
-pub struct EmittedCode<'a> {
+pub(in crate::emit) struct EmittedCode<'a> {
     text: &'a str,
 }
 

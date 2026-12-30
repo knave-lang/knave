@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::visibility::Visibility;
 use crate::core::BindingId;
 
-pub struct ItemVisibilities {
+pub(in crate::emit::plan) struct ItemVisibilities {
     exported: FxHashSet<BindingId>,
     crate_visible: FxHashSet<BindingId>,
 }
@@ -33,7 +33,7 @@ mod tests {
 
     use super::ItemVisibilities;
     use crate::core::BindingId;
-    use crate::emit::visibility::Visibility;
+    use crate::emit::plan::visibility::Visibility;
 
     struct VisibilityFixture;
 

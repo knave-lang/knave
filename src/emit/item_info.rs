@@ -1,5 +1,5 @@
 use super::item_kind::ItemKind;
-use super::visibility::Visibility;
+use super::plan::Visibility;
 use crate::core::ModuleId;
 
 pub struct ItemInfo {

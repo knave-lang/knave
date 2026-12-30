@@ -3,7 +3,7 @@ use super::literal::Literal;
 use super::nesting::Nesting;
 use super::open_delimiter::OpenDelimiter;
 
-pub struct OpenCalls<'a, 'm> {
+pub(in crate::emit::template::text) struct OpenCalls<'a, 'm> {
     open: Vec<OpenDelimiter<'a>>,
     marked: MarkedStarts<'a, 'm>,
 }

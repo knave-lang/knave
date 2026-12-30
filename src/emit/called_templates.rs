@@ -1,7 +1,6 @@
 use std::rc::Rc;
 
-use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
-use super::plan::EmitPlan;
+use super::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
 use crate::core::{BindingId, RustTemplate};
 use crate::types::{ClauseChoice, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 

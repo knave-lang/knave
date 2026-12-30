@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
+use super::copy_binders::CopyBinders;
 use crate::core::BindingId;
-use crate::ownership::functions::FunctionTable;
 use crate::ownership::subtree::Subtree;
 use crate::types::{Type, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedMatch};
 
@@ -12,15 +12,15 @@ pub(super) struct WholeCopies {
 }
 
 impl WholeCopies {
-    pub(super) fn among(copy_binders: &FxHashSet<BindingId>, functions: &FunctionTable) -> Self {
+    pub(super) fn among(copy_binders: &CopyBinders) -> Self {
         let mut copies = Self::default();
-        for function in functions.definitions() {
+        for function in copy_binders.functions_with_a_whole_one() {
             copies.used_later.clear();
             copies.before_all(function.lambda.body.expressions());
         }
         copies
             .binders
-            .retain(|binder| copy_binders.contains(binder));
+            .retain(|binder| copy_binders.bind_whole(*binder));
         copies
     }
 

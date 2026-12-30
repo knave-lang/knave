@@ -1,4 +1,5 @@
 mod copied_binders;
+mod copy_binders;
 mod whole_copies;
 
 use std::rc::Rc;
@@ -6,6 +7,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use copied_binders::CopiedBinders;
+use copy_binders::CopyBinders;
 use whole_copies::WholeCopies;
 
 use super::functions::{FunctionTable, ParamMode};
@@ -61,13 +63,13 @@ impl<'a> ModeRewrite<'a> {
             }
             function_params.insert(*function, types);
         }
-        let copy_binders = Self::copy_binders(functions, copy);
+        let copy_binders = CopyBinders::of(functions, copy);
         Self {
             param_types,
             binding_types: FxHashMap::default(),
             added_references: FxHashSet::default(),
-            whole_copies: WholeCopies::among(&copy_binders, functions),
-            copy_binders,
+            whole_copies: WholeCopies::among(&copy_binders),
+            copy_binders: copy_binders.into_every(),
             function_params,
             uncoerced_method_parameters,
             modes,
@@ -77,35 +79,6 @@ impl<'a> ModeRewrite<'a> {
 
     pub(super) fn views(&self) -> &ViewPassing {
         &self.views
-    }
-
-    fn copy_binders(functions: &FunctionTable, copy: &CopyRules) -> FxHashSet<BindingId> {
-        let mut binders = FxHashSet::default();
-        for function in functions.definitions() {
-            for expr in function.lambda.body.expressions() {
-                Self::collect_copy_binders(expr, copy, &mut binders);
-            }
-        }
-        binders
-    }
-
-    fn collect_copy_binders(
-        expr: &TypedExpr,
-        copy: &CopyRules,
-        binders: &mut FxHashSet<BindingId>,
-    ) {
-        if let TypedExprKind::Control(TypedControl::Match(matched)) = &expr.kind {
-            for arm in &matched.arms {
-                for binder in arm.pattern.binders() {
-                    if copy.is_copy(&binder.ty) {
-                        binders.insert(binder.binding);
-                    }
-                }
-            }
-        }
-        for child in expr.children() {
-            Self::collect_copy_binders(child, copy, binders);
-        }
     }
 
     pub fn function_params(&self) -> &FxHashMap<BindingId, Vec<Type>> {

@@ -1,4 +1,5 @@
 use crate::core::ParsedTemplate;
+use crate::core::expression_operators::BinaryOperator;
 use crate::core::macro_arguments::MacroArguments;
 use crate::core::primitive::PrimitiveType;
 use crate::core::template_expression::TemplateExpression;
@@ -43,48 +44,57 @@ impl TemplateEnd {
             | TemplateExpression::Literal(_)
             | TemplateExpression::Path(_)
             | TemplateExpression::Closure(_) => Self::GoesOn,
-            TemplateExpression::Reference { value, .. }
-            | TemplateExpression::Unary(_, value)
-            | TemplateExpression::Cast(value, _)
-            | TemplateExpression::Field(value)
-            | TemplateExpression::Group(value)
-            | TemplateExpression::Let(value) => Self::of_expression(value),
-            TemplateExpression::Binary(operator, left, right) if operator.short_circuits() => {
-                let right = Self::of_expression(right);
-                Self::of_expression(left).max(Self::of_one_among(&[right, Self::GoesOn]))
+            TemplateExpression::Reference { .. }
+            | TemplateExpression::Unary(..)
+            | TemplateExpression::Cast(..)
+            | TemplateExpression::Field(_)
+            | TemplateExpression::Group(_)
+            | TemplateExpression::Let(_)
+            | TemplateExpression::Index(..)
+            | TemplateExpression::Assignment(..)
+            | TemplateExpression::Block(_)
+            | TemplateExpression::Tuple(_)
+            | TemplateExpression::Array(_) => Self::of_each(expression.children()),
+            TemplateExpression::Binary(operator, left, right) => {
+                let right = Self::of_operand(*operator, right);
+                Self::of_expression(left).max(right)
             }
-            TemplateExpression::Binary(_, left, right)
-            | TemplateExpression::Index(left, right)
-            | TemplateExpression::Assignment(_, left, right) => {
-                Self::of_expression(left).max(Self::of_expression(right))
+            TemplateExpression::Call(callee, _) => {
+                Self::of_callee(callee).max(Self::of_each(expression.children()))
             }
-            TemplateExpression::Block(parts)
-            | TemplateExpression::Tuple(parts)
-            | TemplateExpression::Array(parts) => Self::of_each(parts),
-            TemplateExpression::Call(callee, arguments) => {
-                Self::of_callee(callee).max(Self::of_each(arguments))
+            TemplateExpression::MethodCall(..) => {
+                Self::Unknown.max(Self::of_each(expression.children()))
             }
-            TemplateExpression::MethodCall(receiver, arguments) => Self::Unknown
-                .max(Self::of_expression(receiver))
-                .max(Self::of_each(arguments)),
             TemplateExpression::Macro(path, arguments) => {
                 let evaluated = arguments.as_deref().map_or(Self::Unknown, Self::of_each);
                 Self::of_macro(path).max(evaluated)
             }
-            TemplateExpression::If(condition, then, otherwise) => {
-                let otherwise = (otherwise.as_deref()).map_or(Self::GoesOn, Self::of_expression);
-                let branches = [Self::of_expression(then), otherwise];
-                Self::of_expression(condition).max(Self::of_one_among(&branches))
-            }
-            TemplateExpression::Match(value, arms) => {
-                let arms: Vec<Self> = arms.iter().map(Self::of_expression).collect();
-                Self::of_expression(value).max(Self::of_one_among(&arms))
+            TemplateExpression::If(condition, ..) | TemplateExpression::Match(condition, _) => {
+                Self::of_expression(condition).max(Self::of_branches(expression))
             }
         }
     }
 
-    fn of_each(parts: &[TemplateExpression]) -> Self {
-        (parts.iter().map(Self::of_expression).max()).unwrap_or(Self::GoesOn)
+    fn of_branches(choice: &TemplateExpression) -> Self {
+        let without_else = matches!(choice, TemplateExpression::If(_, _, None));
+        let branches = choice.children().into_iter().skip(1);
+        let ends: Vec<Self> = (branches.map(Self::of_expression))
+            .chain(without_else.then_some(Self::GoesOn))
+            .collect();
+        Self::of_one_among(&ends)
+    }
+
+    fn of_operand(operator: BinaryOperator, right: &TemplateExpression) -> Self {
+        let right = Self::of_expression(right);
+        if operator.short_circuits() {
+            Self::of_one_among(&[right, Self::GoesOn])
+        } else {
+            right
+        }
+    }
+
+    fn of_each<'e, 't: 'e>(parts: impl IntoIterator<Item = &'e TemplateExpression<'t>>) -> Self {
+        (parts.into_iter().map(Self::of_expression).max()).unwrap_or(Self::GoesOn)
     }
 
     fn of_one_among(branches: &[Self]) -> Self {
@@ -111,7 +121,7 @@ impl TemplateEnd {
     fn of_callee(callee: &TemplateExpression) -> Self {
         match callee.unwrapped() {
             TemplateExpression::Path(path) => Self::of_function(path),
-            called => Self::Unknown.max(Self::of_expression(called)),
+            _ => Self::Unknown,
         }
     }
 

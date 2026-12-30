@@ -1,0 +1,97 @@
+(deftrait shaped
+  (show!
+    (fn ((mut self) (ref int) int) int))
+
+  (peek!
+    (fn ((mut self) (option (ref int)) int)
+      int))
+
+  (many (fn ((ref self)) int)))
+
+(deftrait grown
+  (extend!
+    (fn ((mut self) (ref int) int) int)))
+
+(impl shaped (vec int)
+  (show! (c w n)
+    (push! c n)
+    (+ n (deref w)))
+
+  (peek! (c w n)
+    (push! c n)
+    (+ n (deref (unwrap w))))
+
+  (many (c) (len c)))
+
+(impl shaped int
+  (show! (c w n)
+    (set! c n)
+    (+ n (deref w)))
+
+  (peek! (c w n)
+    (set! c n)
+    (+ n (deref (unwrap w))))
+
+  (many (c) (deref c)))
+
+(defstruct crate
+  :items (vec int))
+
+(impl grown crate
+  (extend! (c w n)
+    (push! (:items c) n)
+    (+ n (deref w))))
+
+(defstruct point
+  :w int)
+
+(defstruct plot
+  :w int
+  :name string)
+
+(type same (fn ((ref int)) (ref int)))
+
+(defn same (w) w)
+
+(def number-of
+  (rust "&{0}" (fn (int) (ref int))))
+
+(def lent-by
+  (rust "std::borrow::Borrow::<i64>::borrow(&{0})"
+    (fn (int) (ref int))))
+
+(def slot-of
+  (rust "std::convert::identity(&mut {0})"
+    (fn (int) (mut int))))
+
+(type go
+  (where ((t (has :w int)))
+    (fn ((ref t)) int)))
+
+(defn go (p)
+  (local c (vec 1 2))
+  (local n 7)
+  (local crate (->crate :items (vec 1 2 3)))
+  (println (show! c (same (:w p)) (len c)))
+  (println (show! c (same (ref (:w p))) (len c)))
+  (println (show! c
+                  (same (number-of (:w p)))
+                  (len c)))
+  (println (show! c (lent-by (:w p)) (len c)))
+  (println (show! c (slot-of (:w p)) (len c)))
+  (println (peek! c (some (same (:w p))) (len c)))
+  (println (show! n (same (:w p)) (many n)))
+  (println (peek! n
+                  (some (lent-by (:w p)))
+                  (many n)))
+  (println (show! (:items crate)
+                  (same (:w p))
+                  (len (:items crate))))
+  (println (extend! crate
+                    (same (:w p))
+                    (len (:items crate))))
+  (len c))
+
+(defn main ()
+  (println (go (ref (->point :w 3))))
+  (println (go (ref (->plot :w 40 :name (str "a"))))))

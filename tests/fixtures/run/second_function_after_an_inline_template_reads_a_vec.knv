@@ -1,0 +1,12 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (let (actions (vec))
+    (println ((rust "{0}.len()"
+                (fn ((ref (vec (fn () int)))) usize))
+              actions))
+    (push! actions seven)
+    (push! actions eight)
+    (println (len actions))))

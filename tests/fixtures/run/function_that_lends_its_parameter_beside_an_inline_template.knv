@@ -1,0 +1,11 @@
+(defstruct badge
+  :label string)
+
+(defn label-of (badge) (:label badge))
+
+(defn main ()
+  (let (held (vec (some label-of)))
+    (println ((rust "{0}.len()"
+                (fn ((ref (vec (option (fn (badge) (ref string))))))
+                  usize))
+              held))))

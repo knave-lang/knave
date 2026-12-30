@@ -1,0 +1,83 @@
+(deftrait shaped
+  (show!
+    (fn ((mut self) (ref str) int) int))
+
+  (peek!
+    (fn ((mut self) (option (ref int)) int)
+      int)))
+
+(impl shaped (vec int)
+  (show! (c text n)
+    (push! c n)
+    (+ n (len text)))
+
+  (peek! (c first n)
+    (push! c n)
+    (+ n (deref (unwrap first)))))
+
+(type name (fn () string))
+
+(defn name () (str "abc"))
+
+(defstruct tag
+  :name string)
+
+(type tagged (fn () tag))
+
+(defn tagged ()
+  (->tag :name (str "abcd")))
+
+(type names (fn () (vec string)))
+
+(defn names ()
+  (vec (str "abcde") (str "f")))
+
+(type numbers (fn () (vec int)))
+
+(defn numbers () (vec 6 7))
+
+(def text-of
+  (rust "{0}.as_str()"
+    (fn (string) (ref str))))
+
+(def marked-text-of
+  (rust "{&0}.as_str()"
+    (fn (string) (ref str))))
+
+(def passed-on-text-of
+  (rust "std::convert::identity({0}.as_str())"
+    (fn (string) (ref str))))
+
+(def name-of
+  (rust "{0}.name.as_str()"
+    (fn (tag) (ref str))))
+
+(def first-text-of
+  (rust "{0}[0].as_str()"
+    (fn ((vec string)) (ref str))))
+
+(def first-of
+  (rust "{0}.first()"
+    (fn ((vec int)) (option (ref int)))))
+
+(def view-of
+  (rust "std::convert::AsRef::<str>::as_ref(&{0})"
+    (fn ((ref string)) (ref str))))
+
+(defn main ()
+  (local c (vec 1 2))
+  (local word (str "abcdefg"))
+  (println (show! c (text-of (name)) (len c)))
+  (println (show! c
+                  (marked-text-of (name))
+                  (len c)))
+  (println (show! c
+                  (passed-on-text-of (name))
+                  (len c)))
+  (println (show! c (name-of (tagged)) (len c)))
+  (println (show! c
+                  (first-text-of (names))
+                  (len c)))
+  (println (peek! c (first-of (numbers)) (len c)))
+  (println (show! c (view-of (ref word)) (len c)))
+  (println (len c)))

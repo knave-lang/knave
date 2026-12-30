@@ -12,8 +12,11 @@ use crate::support::sequential_lets::SequentialLets;
 use crate::support::stack_limits::StackLimits;
 
 const INTERRUPTED_RUSTFMT: &str = "#!/bin/sh\nkill -INT $$\n";
-const STACK_REPORTING_RUSTFMT: &str =
-    "#!/bin/sh\necho \"soft stack limit: $(ulimit -S -s) KiB\" >&2\nexit 1\n";
+const STACK_REPORTING_RUSTFMT: &str = r#"#!/bin/sh
+while read -r line; do :; done
+echo "soft stack limit: $(ulimit -S -s) KiB" >&2
+exit 1
+"#;
 
 #[test]
 fn emit_without_rustfmt_prints_one_note_and_writes_unformatted_rust() {

@@ -1,0 +1,13 @@
+(defn same (value) value)
+
+(defn again (value) value)
+
+(defn keep (value)
+  (let (actions (vec))
+    (push! actions same)
+    (push! actions again)
+    (println ((unwrap (pop! actions)) value))))
+
+(defn main ()
+  (keep 3)
+  (keep "x"))

@@ -1,0 +1,8 @@
+(defn main ()
+  (let (action (fn () 3)
+        listed (vec action)
+        counted (pair action 1))
+    (set! action (fn () 4))
+    (println (action)
+             (len listed)
+             (second counted))))

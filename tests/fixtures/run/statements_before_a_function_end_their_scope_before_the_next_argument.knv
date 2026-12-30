@@ -1,0 +1,90 @@
+(deftrait viewed
+  (see!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl viewed (vec int)
+  (see! (xs shorten n)
+    (println "call")
+    (push! xs (len (shorten " abc ")))
+    (+ n (len xs))))
+
+(type size (fn ((ref (vec int))) int))
+
+(defn size (xs)
+  (println "size")
+  (len xs))
+
+(deftype (drained a) (rust "std::vec::Drain<'_, {0}>"))
+
+(def drain!
+  (rust "{0}.drain(..)"
+    (where (a)
+      (fn ((mut (vec a))) (drained a)))))
+
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(type named (fn ((ref str)) guard))
+
+(defn named (name)
+  (->guard :name (str name)))
+
+(type a-loan-ends! (fn () int))
+
+(defn a-loan-ends! ()
+  (local xs (vec 1 2))
+  (local ys (vec 1 2 3))
+  (see! xs
+        (do
+          (local d (drain! (mut ys)))
+          (println "open")
+          trim)
+        (+ (size xs) (size ys))))
+
+(type a-guard-drops! (fn () int))
+
+(defn a-guard-drops! ()
+  (local xs (vec 1 2))
+  (see! xs
+        (do
+          (local g (named "guard"))
+          (println "open" (:name g))
+          trim)
+        (size xs)))
+
+(type a-matched-guard-drops! (fn () int))
+
+(defn a-matched-guard-drops! ()
+  (local xs (vec 1 2))
+  (see! xs
+        (match (pair (named "matched") 1)
+          ((pair g n)
+           (println (:name g) n)
+           (fn ((s (ref str))) (trim s))))
+        (size xs)))
+
+(type nested-guards-drop! (fn () int))
+
+(defn nested-guards-drop! ()
+  (local xs (vec 1 2))
+  (see! xs
+        (do
+          (local outer (named "outer"))
+          (println "open" (:name outer))
+          (do
+            (local inner (named "inner"))
+            (println "open" (:name inner))
+            trim))
+        (size xs)))
+
+(defn main ()
+  (println (a-loan-ends!))
+  (println (a-guard-drops!))
+  (println (a-matched-guard-drops!))
+  (println (nested-guards-drop!)))

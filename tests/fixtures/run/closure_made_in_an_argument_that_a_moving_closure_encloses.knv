@@ -8,16 +8,6 @@
   (rust "{0}()"
     (where (a) (fn ((thunk a)) a))))
 
-(defn made-in-place (word)
-  (let (name (str word))
-    (run-inside (fn () (len name)))))
-
-(defn made-in-a-let (word)
-  (let (name (str word))
-    (run-inside (let (size (fn () (len name))
-                      again size)
-                  again))))
-
 (defn made-in-a-pair (word)
   (let (name (str word))
     (run-inside (first (pair (fn () (len name)) 1)))))
@@ -26,7 +16,5 @@
   (run-inside (fn () (+ number 1))))
 
 (defn main ()
-  (println (force (made-in-place "abc")))
-  (println (force (made-in-a-let "abc")))
   (println (force (made-in-a-pair "abc")))
   (println (force (made-over-a-number 4))))

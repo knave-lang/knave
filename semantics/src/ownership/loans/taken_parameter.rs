@@ -139,6 +139,7 @@ mod tests {
   (local without-a-receiver (seen! (mut v) (->sack :items (vec 1))))
   (local mut-template (push-one! (mut v) 1))
   (local held-by-a-template (both (mut v) 1))
+  (local inline-template ((rust "{0}.push({1})" (fn ((mut (vec int)) int) unit)) (mut v) 1))
   (println function method without-a-receiver (second held-by-a-template)))
 "#;
 
@@ -172,6 +173,18 @@ mod tests {
         assert!(!WrittenMutArgument::is_lent_at_the_call(
             "held-by-a-template",
             0
+        ));
+    }
+
+    #[test]
+    fn a_template_written_in_the_call_lends_by_the_type_it_is_called_at() {
+        assert!(WrittenMutArgument::is_lent_at_the_call(
+            "inline-template",
+            0
+        ));
+        assert!(!WrittenMutArgument::is_lent_at_the_call(
+            "inline-template",
+            1
         ));
     }
 

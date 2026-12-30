@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::block_calls::DeclaredCallee;
 use super::call_ties::CallTies;
 use super::kept_by_result::KeptByResult;
 use super::loan_slots::{
@@ -51,7 +52,9 @@ impl CallTies for ResultTies<'_> {
     }
 
     fn lends_a_written_mut_at_the_call(&self, callee: &TypedExpr, position: usize) -> bool {
-        (self.callees).lends_a_written_mut_at_the_call(callee, position)
+        let definition = self.callees.definition(callee);
+        DeclaredCallee::new(self.program, callee, definition)
+            .lends_a_written_mut_at_the_call(position)
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {

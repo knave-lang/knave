@@ -98,31 +98,46 @@ impl MarkerSearch {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
     use super::ScannedPart;
     use crate::emit::emitted_code::EmittedCode;
     use crate::emit::runtime_part::RuntimePart;
 
-    struct SignalScan;
+    struct PartScan;
 
-    impl SignalScan {
-        fn finds(code: &str) -> bool {
+    impl PartScan {
+        fn finds_signal(code: &str) -> bool {
+            Self::finds(RuntimePart::Signal, code, &[])
+        }
+
+        fn finds_shown_duration(needed: &[RuntimePart]) -> bool {
+            Self::finds(RuntimePart::ShowDuration, "", needed)
+        }
+
+        fn finds(part: RuntimePart, code: &str, needed: &[RuntimePart]) -> bool {
             ScannedPart::ALL
                 .iter()
-                .find(|scanned| scanned.part() == RuntimePart::Signal)
-                .expect("the signal part is scanned")
-                .found_in(&EmittedCode::new(code), &BTreeSet::new())
+                .find(|scanned| scanned.part() == part)
+                .expect("the part is scanned")
+                .found_in(&EmittedCode::new(code), &needed.iter().copied().collect())
         }
     }
 
     #[test]
     fn a_stream_call_brings_the_signal_part() {
-        assert!(SignalScan::finds("print!(\"a\")"));
+        assert!(PartScan::finds_signal("print!(\"a\")"));
     }
 
     #[test]
     fn a_stream_marker_inside_a_longer_name_brings_nothing() {
-        assert!(!SignalScan::finds("sprint!(\"a\")"));
+        assert!(!PartScan::finds_signal("sprint!(\"a\")"));
+    }
+
+    #[test]
+    fn a_counted_duration_brings_the_shown_duration() {
+        assert!(PartScan::finds_shown_duration(&[
+            RuntimePart::Show,
+            RuntimePart::DurationCount
+        ]));
+        assert!(!PartScan::finds_shown_duration(&[RuntimePart::Show]));
     }
 }

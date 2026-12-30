@@ -1,12 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/iterate_concrete_owned_items.knv
 ---
-error[L0401]: mismatched types
+error[L0503]: the text inside this value is a reference to text, but the text inside `models` needs owned text
  --> check/iterate_concrete_owned_items.knv:9:23
   |
 9 |   (println (shout-all models)))
-  |                       ^^^^^^ expected `(iterator (own str))`, found `(iterator (ref (own str)))`
+  |                       ^^^^^^ this needs owned text
   |
-  = note: run `knave doc L0401` for an explanation
+  = help: make each text owned, as `(map models str)` does
+  = note: run `knave doc L0503` for an explanation

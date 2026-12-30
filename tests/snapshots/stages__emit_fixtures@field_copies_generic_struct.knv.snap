@@ -34,11 +34,11 @@ fn get_boxed_int(b: &Boxed<i64>) -> i64 {
     b.title
 }
 
-fn get_boxed_string(b: &Boxed<String>) -> &String {
+fn get_boxed_string(b: &Boxed<String>) -> &str {
     &b.title
 }
 
-fn get_film(b: &Film) -> &String {
+fn get_film(b: &Film) -> &str {
     &b.title
 }
 

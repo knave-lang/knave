@@ -3,13 +3,13 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/field_read_refused_owned_use_in_if.knv
 ---
-error[L0401]: mismatched types
- --> check/field_read_refused_owned_use_in_if.knv:8:26
+error[L0503]: `(:title x)` is a reference to `x`'s text, but the result of `title-or` needs owned text
+ --> check/field_read_refused_owned_use_in_if.knv:8:15
   |
 8 |   (if (> 1 0) (:title x) (str "none")))
-  |               ---------- ^^^^^^^^^^^^ expected `(ref (own str))`, found `(own str)`
+  |               ^^^^^^^^^^ ------------ the result of `title-or` needs owned text because of this value
   |               |
-  |               the first branch is `(ref (own str))`
+  |               this needs owned text
   |
-  = note: both branches of `if` must have the same type
-  = note: run `knave doc L0401` for an explanation
+  = help: make owned text with `(str (:title x))`
+  = note: run `knave doc L0503` for an explanation

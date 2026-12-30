@@ -10,7 +10,7 @@
       (fn (int (ref 'a str)) (ref 'a str)))))
 
 (defstruct shelf
-  :all (vec str))
+  :all (vec (ref str)))
 
 (defn first-letter (text) (subs text 0 1))
 

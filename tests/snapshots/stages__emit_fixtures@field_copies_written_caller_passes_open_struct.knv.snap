@@ -25,7 +25,7 @@ fn get_box_ref_a<'a, A: ?Sized>(x: &Box2<&'a A>) -> &'a A {
     x.v
 }
 
-fn get_cat(x: &Cat) -> &String {
+fn get_cat(x: &Cat) -> &str {
     &x.v
 }
 

@@ -1,8 +1,8 @@
 (defstruct user
-  :p (pair str int))
+  :p (pair (ref str) int))
 
 (defstruct animal
-  :p (pair str int))
+  :p (pair (ref str) int))
 
 (defn put (x out)
   (match (:p x)

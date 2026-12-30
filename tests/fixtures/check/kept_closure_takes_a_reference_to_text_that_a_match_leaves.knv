@@ -5,7 +5,7 @@
   (fn () (println (str "hi " name))))
 
 (defn greet (text)
-  (hello (ref (match text (name name)))))
+  (hello (ref (match (str text) (name name)))))
 
 (defn main ()
   (local text (str "leaf"))

@@ -1,5 +1,5 @@
 (defstruct user
-  :name str)
+  :name (ref str))
 
 (defstruct product
   :name i32)
@@ -8,7 +8,7 @@
   :title a)
 
 (defstruct film
-  :title str)
+  :title (ref str))
 
 (defn shown (x) (str (:name x)))
 

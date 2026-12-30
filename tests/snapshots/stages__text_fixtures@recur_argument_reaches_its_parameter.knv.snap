@@ -4,8 +4,8 @@ expression: report
 input_file: tests/fixtures/text/recur_argument_reaches_its_parameter.knv
 ---
 struct user
-  name: owned, written a view
+  name: owned
 defn named
-  label: owned, written a view
+  label: owned
 needs owned text
-  text/recur_argument_reaches_its_parameter.knv:8:20
+  text/recur_argument_reaches_its_parameter.knv:8:12

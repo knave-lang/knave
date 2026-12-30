@@ -1,5 +1,5 @@
 (defstruct robot
-  :name str)
+  :name (ref str))
 
 (type hello
   (where ((a (has :name (ref str))))

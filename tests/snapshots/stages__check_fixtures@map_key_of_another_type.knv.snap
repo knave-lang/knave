@@ -72,30 +72,6 @@ error[L0404]: `(pair (own str) int)` does not implement `(borrow (box int))`
    |
    = note: run `knave doc L0404` for an explanation
 
-error[L0404]: `(pair (own str) int)` does not implement `(borrow (pair (ref str) int))`
-  --> check/map_key_of_another_type.knv:24:21
-   |
-24 |     (prn (get seats (pair "a" (the i64 1))))
-   |                     ^^^^^^^^^^^^^^^^^^^^^^ this needs `(borrow (pair (ref str) int))`
-   |
-   = note: run `knave doc L0404` for an explanation
-
-error[L0404]: `(pair (own str) int)` does not implement `(borrow (pair (ref str) int))`
-  --> check/map_key_of_another_type.knv:25:26
-   |
-25 |     (prn (get open-seats (pair "a" 1)))
-   |                          ^^^^^^^^^^^^ this needs `(borrow (pair (ref str) int))`
-   |
-   = note: run `knave doc L0404` for an explanation
-
-error[L0404]: `(pair (own str) u8)` does not implement `(borrow (pair (ref str) u8))`
-  --> check/map_key_of_another_type.knv:26:20
-   |
-26 |     (prn (get rows (pair "a" 1)))
-   |                    ^^^^^^^^^^^^ this needs `(borrow (pair (ref str) u8))`
-   |
-   = note: run `knave doc L0404` for an explanation
-
 error[L0404]: `(box int)` does not implement `(borrow str)`
   --> check/map_key_of_another_type.knv:27:21
    |

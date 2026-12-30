@@ -10,7 +10,7 @@
 
 (defn beside-cloned-local (target other)
   (let (o other
-        c (clone o))
+        c (str o))
     (same? target c)))
 
 (defn main ()

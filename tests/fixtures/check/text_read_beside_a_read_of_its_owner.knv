@@ -1,5 +1,5 @@
 (defstruct label
-  :x str)
+  :x (ref str))
 
 (defstruct sign
   :x label)

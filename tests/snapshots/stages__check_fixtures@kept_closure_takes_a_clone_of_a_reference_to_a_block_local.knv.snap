@@ -9,7 +9,7 @@ error[L0520]: the result of `keep` keeps a borrow of a temporary
 5 | (defn keep (name) (fn () name))
   |             ---- the returned closure keeps this borrow of `name`
 ...
-9 |   (let (g (keep (clone (let (kept (ref (as-str y))) (ref kept)))))
+9 |   (let (g (keep (deref (let (kept (ref (as-str y))) (ref kept)))))
   |                                   ^^^^^^^^^^^^^^^^ this temporary is dropped at the end of the statement
   |
   = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result

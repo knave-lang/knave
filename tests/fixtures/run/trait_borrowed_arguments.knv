@@ -1,5 +1,5 @@
 (defstruct car
-  :model str
+  :model (ref str)
   :year i64)
 
 (defstruct truck

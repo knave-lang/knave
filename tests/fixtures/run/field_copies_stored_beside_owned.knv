@@ -1,12 +1,12 @@
 (defstruct film
   :title string
-  :tag str
-  :note (option str))
+  :tag (ref str)
+  :note (option (ref str)))
 
 (defstruct book
   :title int
-  :tag str
-  :note (option str))
+  :tag (ref str)
+  :note (option (ref str)))
 
 (type same (fn (str) str))
 

@@ -51,6 +51,6 @@
   (println (beside (->boxed 5)))
   (println (beside (->crate "t" 1)))
   (println (keeps-the-age (->boxed 5)))
-  (println (keeps-the-age (->crate "t" 1)))
+  (println (keeps-the-age (->crate 2.5 1)))
   (println (on-the-other-side (->boxed 5)))
-  (println (on-the-other-side (->crate "t" 1))))
+  (println (on-the-other-side (->crate 2.5 1))))

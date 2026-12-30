@@ -70,7 +70,7 @@ fn run_of_a_loose_file_that_fails_in_rustc_after_another_build_reports_the_error
     let rerun = run("dangling.knv");
     assert_eq!(rerun.stdout(), "");
     let stderr = rerun.assert_exit_code(1).stderr();
-    assert!(stderr.starts_with("error[E0515]"), "{stderr}");
+    assert!(stderr.starts_with("error[E0308]"), "{stderr}");
 }
 
 #[test]

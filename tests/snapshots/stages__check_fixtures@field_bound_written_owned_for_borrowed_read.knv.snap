@@ -3,15 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/field_bound_written_owned_for_borrowed_read.knv
 ---
-error[L0401]: mismatched types
+error[L0503]: `(:title x)` is a reference to `x`'s text, but the result of `title-of` needs owned text
   --> check/field_bound_written_owned_for_borrowed_read.knv:11:20
    |
- 7 | / (type title-of
- 8 | |   (where ((a (has :title string)))
- 9 | |     (fn ((ref a)) string)))
-   | |___________________________- expected because of this signature
-10 |
-11 |   (defn title-of (x) (:title x))
-   |                      ^^^^^^^^^^ expected `(own str)`, found `(ref (own str))`
+11 | (defn title-of (x) (:title x))
+   |                    ^^^^^^^^^^ this needs owned text
    |
-   = note: run `knave doc L0401` for an explanation
+   = help: make owned text with `(str (:title x))`
+   = note: run `knave doc L0503` for an explanation

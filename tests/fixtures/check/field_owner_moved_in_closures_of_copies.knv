@@ -2,7 +2,7 @@
   :age a)
 
 (defstruct tag
-  :age str)
+  :age (ref str))
 
 (defn age-of (x)
   (local y x)

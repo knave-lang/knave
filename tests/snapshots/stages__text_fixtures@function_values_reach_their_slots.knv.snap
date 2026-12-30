@@ -6,12 +6,14 @@ input_file: tests/fixtures/text/function_values_reach_their_slots.knv
 defn shout
   result: owned
 defn apply-to
-  f[0]: a view
+  f[0]: a 'static view, written a view
   f[result]: owned
-  s: a view
+  s: a 'static view, written a view
   result: owned
 defn main
   local names[0]: owned
-  name: a view, written owned
+  name: owned
+  closure result: owned
+  local argument: lent
   closure result: owned
   local result[0]: owned

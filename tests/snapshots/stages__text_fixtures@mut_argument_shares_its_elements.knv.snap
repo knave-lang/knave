@@ -4,8 +4,8 @@ expression: report
 input_file: tests/fixtures/text/mut_argument_shares_its_elements.knv
 ---
 defn grow!
-  names[0]: owned, written a view
+  names[0]: owned
 defn main
-  local names[0]: owned, written a view
+  local names[0]: owned
 needs owned text
-  text/mut_argument_shares_its_elements.knv:2:24
+  text/mut_argument_shares_its_elements.knv:2:16

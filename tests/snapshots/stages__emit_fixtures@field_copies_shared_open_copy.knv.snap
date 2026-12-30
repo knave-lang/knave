@@ -25,7 +25,7 @@ fn get_boxed_a<A>(x: &Boxed<A>) -> &A {
     &x.title
 }
 
-fn get_film(x: &Film) -> &String {
+fn get_film(x: &Film) -> &str {
     &x.title
 }
 

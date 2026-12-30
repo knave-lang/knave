@@ -1,6 +1,7 @@
 (defenum shape (labeled :text string :size f64))
 
-(defenum (tagged item) (entry :key str :value item))
+(defenum (tagged item)
+  (entry :key (ref str) :value item))
 
 (defn next-size () 2.0)
 

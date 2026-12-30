@@ -6,8 +6,8 @@ input_file: tests/fixtures/check/returned_payload_borrow.knv
 error[L0510]: cannot return a borrow of a local value
  --> check/returned_payload_borrow.knv:7:16
   |
-2 |   (named str)
-  |          --- declared as a borrow here
+2 |   (named (ref str))
+  |          --------- declared as a borrow here
 ...
 6 |   (local text (str "Leaf"))
   |          ---- this local is dropped when the function returns

@@ -12,8 +12,7 @@
 (defn hello (name)
   (fn () (println (str "hi " name))))
 
-(defn text-of (text)
-  (hello (clone (ref (ref text)))))
+(defn text-of (text) (hello text))
 
 (defn main ()
   (local text (str "leaf"))

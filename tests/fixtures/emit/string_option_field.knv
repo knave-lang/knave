@@ -1,5 +1,5 @@
 (defstruct user
-  :nickname (option str))
+  :nickname (option (ref str)))
 
 (defn main ()
   (local user (->user :nickname (option/some "Leafy")))

@@ -11,7 +11,7 @@
 (defn show-mark (x) (str (:mark x)))
 
 (defn tagged (x)
-  (show-mark (->tag 1 (:size x))))
+  (show-mark (->tag 1 (+ 1 (:size x)))))
 
 (defn boxed (value)
   (tagged (->box (clone value))))

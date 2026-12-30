@@ -7,5 +7,5 @@
 (defn main ()
   (local y (str "b"))
   (local greet
-    (hello (clone (ref (:inner (->boxed :inner (ref (as-str y))))))))
+    (hello (deref (ref (:inner (->boxed :inner (ref (as-str y))))))))
   (greet))

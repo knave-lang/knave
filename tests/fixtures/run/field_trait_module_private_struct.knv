@@ -3,7 +3,7 @@
 (export user)
 
 (defstruct user
-  :name str)
+  :name (ref str))
 
 (defn main ()
   (println (hello (->user "ana")))

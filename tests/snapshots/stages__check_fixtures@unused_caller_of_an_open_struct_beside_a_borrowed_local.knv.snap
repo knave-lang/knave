@@ -3,13 +3,14 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/unused_caller_of_an_open_struct_beside_a_borrowed_local.knv
 ---
-error[L0510]: cannot return a borrow of a local value
-  --> check/unused_caller_of_an_open_struct_beside_a_borrowed_local.knv:21:5
+error[L0520]: the result of `copier` keeps a borrow of a local value
+  --> check/unused_caller_of_an_open_struct_beside_a_borrowed_local.knv:21:13
    |
-20 |         lent (ref kept))
-   |         ---- this local is dropped at the end of its block
+15 | (defn copier (items)
+   |               ----- the returned closure keeps this borrow of `items`
+...
 21 |     (copier lent)))
-   |     ^^^^^^^^^^^^^ this borrows a local value
+   |             ^^^^ this borrows a local value, which is dropped when the function returns
    |
-   = help: return an owned value with `(clone ...)`, or borrow from a parameter
-   = note: run `knave doc L0510` for an explanation
+   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation

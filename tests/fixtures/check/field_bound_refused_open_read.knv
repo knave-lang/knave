@@ -1,8 +1,8 @@
 (defstruct user
-  :name str)
+  :name (ref str))
 
 (defstruct animal
-  :name str)
+  :name (ref str))
 
 (type hello
   (where ((r display) (a (has :name r)))

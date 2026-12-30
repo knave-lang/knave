@@ -1,6 +1,6 @@
 (defstruct card
-  :name str
-  :set str)
+  :name (ref str)
+  :set (ref str))
 
 (def cards
   (vec (->card :name "Black Lotus" :set "Alpha")

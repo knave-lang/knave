@@ -2,6 +2,6 @@
   (push! names (as-str (str "b" 1))))
 
 (defn main ()
-  (local names (vec "a"))
+  (local names (vec (str "a")))
   (grow! (mut names))
   (println (len names)))

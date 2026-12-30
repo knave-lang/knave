@@ -4,7 +4,7 @@ expression: report
 input_file: tests/fixtures/text/type_signature_view_parameter_passes_no_static_text_on.knv
 ---
 struct item
-  name: owned, written a view
+  name: owned
 defn keep
   n: a view
 needs owned text

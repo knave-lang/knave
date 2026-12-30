@@ -1,4 +1,4 @@
-(defn keep (model) model)
+(defn keep ((model (own str))) model)
 
 (defn main ()
   (local model (str "Leaf"))

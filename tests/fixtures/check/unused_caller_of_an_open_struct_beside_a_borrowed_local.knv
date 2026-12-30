@@ -13,10 +13,10 @@
   (total (->duo value value)))
 
 (defn copier (items)
-  (fn () (clone items)))
+  (fn () (str items)))
 
 (defn mk (name)
-  (let (kept name
+  (let (kept (str name)
         lent (ref kept))
     (copier lent)))
 

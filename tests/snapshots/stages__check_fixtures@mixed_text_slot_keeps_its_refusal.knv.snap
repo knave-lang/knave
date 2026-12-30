@@ -3,10 +3,13 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/mixed_text_slot_keeps_its_refusal.knv
 ---
-error[L0401]: mismatched types
- --> check/mixed_text_slot_keeps_its_refusal.knv:4:18
+error[L0503]: this value is literal text, but the text inside `names` needs owned text
+ --> check/mixed_text_slot_keeps_its_refusal.knv:3:18
   |
+3 |     (push! names "a")
+  |                  ^^^ this needs owned text
 4 |     (push! names (str "b"))
-  |                  ^^^^^^^^^ expected `str`, found `(own str)`
+  |                  --------- the text inside `names` needs owned text because of this value
   |
-  = note: run `knave doc L0401` for an explanation
+  = help: make owned text with `(str "a")`
+  = note: run `knave doc L0503` for an explanation

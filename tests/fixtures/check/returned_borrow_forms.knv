@@ -1,7 +1,7 @@
 (use kernel new struct)
 
 (defstruct car
-  :make str
+  :make (ref str)
   :year u16)
 
 (defstruct point
@@ -14,11 +14,11 @@
 (struct (holder a) (held a))
 
 (defenum badge
-  (titled str u16)
+  (titled (ref str) u16)
   plain)
 
 (defenum plaque
-  (engraved :text str :count u16)
+  (engraved :text (ref str) :count u16)
   empty)
 
 (defn grouped (year)

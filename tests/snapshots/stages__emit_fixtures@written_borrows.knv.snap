@@ -15,7 +15,7 @@ fn vec_size(names: &Vec<String>) -> usize {
     names.capacity()
 }
 
-fn show(s: &String) {
+fn show(s: &str) {
     println!("{}", s)
 }
 

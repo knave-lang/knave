@@ -1,9 +1,9 @@
 (defstruct (tagged t)
-  :name str
+  :name (ref str)
   :value t)
 
 (defstruct user
-  :name str)
+  :name (ref str))
 
 (type hello
   (where ((a (has :name (ref str))))

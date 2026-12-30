@@ -6,5 +6,5 @@
 
 (defn main ()
   (local y (str "b"))
-  (let (g (keep (clone (let (kept (ref (as-str y))) (ref kept)))))
+  (let (g (keep (deref (let (kept (ref (as-str y))) (ref kept)))))
     (println (g))))

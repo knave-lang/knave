@@ -1,6 +1,6 @@
 (defstruct node
   :next (fn () node)
-  :label str)
+  :label (ref str))
 
 (defn leaf () (->node :next leaf :label "leaf"))
 

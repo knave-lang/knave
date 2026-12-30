@@ -10,10 +10,8 @@ struct team
 defn main
   local named: owned
 method rename
-  text: a view, written owned
+  text: owned
   result: owned
 method rename
-  text: a view, written owned
+  text: owned
   result: owned
-needs owned text
-  text/trait_method_shares_its_text_across_impls.knv:14:37

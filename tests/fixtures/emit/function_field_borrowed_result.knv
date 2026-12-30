@@ -1,10 +1,10 @@
 (defstruct user
-  :name str
+  :name (ref str)
   :age u16)
 
 (defstruct sorter
   :key (fn ((ref user)) (ref str))
-  :label str)
+  :label (ref str))
 
 (defn name-of ((someone (ref user)))
   (:name someone))

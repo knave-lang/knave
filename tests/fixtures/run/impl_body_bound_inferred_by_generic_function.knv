@@ -13,4 +13,4 @@
 
 (defn main ()
   (println (checks 1))
-  (println (checks "x")))
+  (println (checks (str "x"))))

@@ -1,6 +1,6 @@
 (defstruct spare
   :size u16
-  :label str)
+  :label (ref str))
 
 (defstruct check
   :passed bool)

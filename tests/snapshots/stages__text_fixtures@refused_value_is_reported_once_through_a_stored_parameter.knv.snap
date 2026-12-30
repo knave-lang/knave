@@ -7,10 +7,10 @@ struct item
   name: owned
 defn take-name
   name: owned
-  result: a view, written owned
+  result: a view
 defn copy-of
-  name: a view, written lent
-  result: a view, written owned
+  name: a view
+  result: a view
 defn main
   local made: owned
 needs owned text

@@ -33,7 +33,7 @@ fn name_of_boxed_ref_str<'a>(x: &Boxed<&'a str>) -> &'a str {
     x.name
 }
 
-fn name_of_crate_string(x: &Crate<String>) -> &String {
+fn name_of_crate_string(x: &Crate<String>) -> &str {
     println!("{}", x.size);
     &x.name
 }

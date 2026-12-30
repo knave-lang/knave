@@ -3,10 +3,13 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/field_read_refused_owned_use_in_match.knv
 ---
-error[L0401]: mismatched types
-  --> check/field_read_refused_owned_use_in_match.knv:10:11
+error[L0503]: `(:title x)` is a reference to `x`'s text, but the result of `title-of` needs owned text
+  --> check/field_read_refused_owned_use_in_match.knv:9:15
    |
+ 9 |     ((some x) (:title x))
+   |               ^^^^^^^^^^ this needs owned text
 10 |     (none (str ""))))
-   |           ^^^^^^^^ expected `(ref (own str))`, found `(own str)`
+   |           -------- the result of `title-of` needs owned text because of this value
    |
-   = note: run `knave doc L0401` for an explanation
+   = help: make owned text with `(str (:title x))`
+   = note: run `knave doc L0503` for an explanation

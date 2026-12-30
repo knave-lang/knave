@@ -3,10 +3,13 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/match_arm_borrowed_string_and_owned_string.knv
 ---
-error[L0401]: mismatched types
+error[L0503]: this value is a reference to text, but another branch is owned text
  --> check/match_arm_borrowed_string_and_owned_string.knv:6:17
   |
+5 |              (0 (str "none"))
+  |                 ------------ this branch is owned text
 6 |              (_ (at words 0)))))
-  |                 ^^^^^^^^^^^^ expected `(own str)`, found `(ref (own str))`
+  |                 ^^^^^^^^^^^^ this needs owned text
   |
-  = note: run `knave doc L0401` for an explanation
+  = help: make owned text with `(str (at words 0))`
+  = note: run `knave doc L0503` for an explanation

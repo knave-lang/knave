@@ -10,7 +10,7 @@
 
 (defn r1 (x) (< (:v x) (:v x)))
 
-(defn t0 (v) (r1 (->box (clone v))))
+(defn t0 (v) (r1 (->box (str v))))
 
 (defn u0 (y) (r1 (->duo y 1)))
 

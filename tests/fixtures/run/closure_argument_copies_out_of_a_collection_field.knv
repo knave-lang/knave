@@ -1,5 +1,5 @@
 (defstruct garage
-  :makes (vec str))
+  :makes (vec (ref str)))
 
 (def front
   (rust "{0}[0]"

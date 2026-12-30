@@ -3,14 +3,14 @@
 (defn text-length (text) (len text))
 
 (defstruct cat
-  :v (option str))
+  :v (option (ref str)))
 
 (defstruct dog
   :v (option string))
 
 (defn copy-of (x)
   (match (:v x)
-    ((some s) (println (str (clone s) "!")))
+    ((some s) (println (str (str s) "!")))
     (none (println "none"))))
 
 (defn length-of (x)

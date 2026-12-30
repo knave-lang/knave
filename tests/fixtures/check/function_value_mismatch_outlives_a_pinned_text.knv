@@ -1,6 +1,8 @@
-(defn label-of (text) (vec text))
+(defn labels-of (texts) (vec texts))
 
-(defn beside (label) (label "label"))
+(defn beside (labels)
+  (local texts (vec "a"))
+  (len (labels (ref texts))))
 
 (defn main ()
-  (println (len (beside label-of))))
+  (println (beside labels-of)))

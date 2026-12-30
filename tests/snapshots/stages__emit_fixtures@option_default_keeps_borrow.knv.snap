@@ -27,7 +27,7 @@ fn make_holder(held: &i64) -> Holder<'_> {
     Holder { held }
 }
 
-fn first_name<'a>(names: &'a [String], default: &'a String) -> &'a String {
+fn first_name<'a>(names: &'a [String], default: &'a String) -> &'a str {
     names.first().unwrap_or(default)
 }
 

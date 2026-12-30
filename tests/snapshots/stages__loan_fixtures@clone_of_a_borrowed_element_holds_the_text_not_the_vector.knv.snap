@@ -1,10 +1,11 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/clone_of_a_borrowed_element_holds_the_text_not_the_vector.knv
 ---
 main
-  3:26 borrow `s`: no live loan
-  4:28 borrow `vs`: `s` lent at 3:26, held by `vs`
-  5:16 move `vs`: `s` lent at 3:26, held by `c`
-  6:24 borrow `moved`: `s` lent at 3:26, held by `c`
+  7:32 borrow `s`: no live loan
+  8:28 borrow `vs`: `s` lent at 7:32, held by `vs`
+  9:16 move `vs`: `s` lent at 7:32, held by `c`
+  10:12 borrow `c.label`: `s` lent at 7:32, held by `c`
+  10:33 borrow `moved`: `s` lent at 7:32, held by `c`

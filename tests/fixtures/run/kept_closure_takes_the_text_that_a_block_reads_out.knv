@@ -33,7 +33,7 @@
 
 (defn from-a-clone ()
   (local y (str "b"))
-  (let (g (hello (clone (ref (deref (unwrap (get (vec (as-str y)) 0)))))))
+  (let (g (hello (deref (ref (deref (unwrap (get (vec (as-str y)) 0)))))))
     (g)))
 
 (defn from-a-struct-field ()

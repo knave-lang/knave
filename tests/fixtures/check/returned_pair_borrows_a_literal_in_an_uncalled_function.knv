@@ -2,7 +2,7 @@
   (fn () (println value)))
 
 (defn copier (items)
-  (fn () (clone items)))
+  (fn () (str items)))
 
 (defn mk ()
   (let (kept 3

@@ -12,7 +12,7 @@ fn made(text: &str) -> String {
 }
 
 fn f(target: &String, other: &String) -> bool {
-    is_same(target, other.clone()) && is_same(other, made("a"))
+    is_same(target, other.to_string()) && is_same(other, made("a"))
 }
 
 fn main() {
@@ -180,4 +180,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_parameter_beside_a_cloned_parameter.knv"]; const ENCODED: &'static str = r"'$#)*#'9'##(*#'9'##./#';###(/#'6'$%$%#'$'&#(,#);###(8#)6'$%$%#)$'&#(/#,,'##06#,2'##8=#,@###8E$#,9'##(F$#,+'##J$Q$#-,'##R$W$#-2'##Y$]$#-9'##^$a$#->'##Y$b$#-8'##J$C%#-+###(C%#,&'$%$%#+$'(#78#00'##:>#03'##?B#08'##:C$#02'##9C$#02'##F$J$#0>'##K$N$#0C$'##F$O$#0='##E$O$#0='##7P$#0/'##(Q$#0&'$'$%#/$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_parameter_beside_a_cloned_parameter.knv"]; const ENCODED: &'static str = r"'$#)*#'9'##(*#'9'##./#';###(/#'6'$%$%#'$'&#(,#);###(8#)6'$%$%#)$'&#(/#,,'##06#,2'##8=#,>###8I$#,9'##(J$#,+'##N$U$#-,'##V$[$#-2'##]$a$#-9'##b$E%#->'##]$F%#-8'##N$G%#-+###(G%#,&'$%$%#+$'(#78#00'##:>#03'##?B#08'##:C$#02'##9C$#02'##F$J$#0>'##K$N$#0C$'##F$O$#0='##E$O$#0='##7P$#0/'##(Q$#0&'$'$%#/$"; }

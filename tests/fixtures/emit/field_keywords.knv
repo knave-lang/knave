@@ -1,11 +1,11 @@
 (defstruct car
-  :make str
-  :model str
+  :make (ref str)
+  :model (ref str)
   :year u16
   :electric? bool)
 
 (defstruct user
-  :name str
+  :name (ref str)
   :tags (vec string))
 
 (defn main ()

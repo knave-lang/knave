@@ -6,12 +6,12 @@
     (println "drop " (:name self))))
 
 (defstruct words
-  :all (vec str)
+  :all (vec (ref str))
   :owner noisy)
 
 (defstruct guard
   :of (ref (vec int))
-  :words (vec str))
+  :words (vec (ref str)))
 
 (impl destructor guard
   (drop (self)

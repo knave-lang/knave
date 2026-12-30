@@ -2,7 +2,7 @@
   :age int)
 
 (defstruct dog
-  :age str)
+  :age (ref str))
 
 (defn own (x)
   (local y x)

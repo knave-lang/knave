@@ -6,13 +6,13 @@
   :w b)
 
 (defstruct fox
-  :v str
-  :w str)
+  :v (ref str)
+  :w (ref str))
 
 (defn less (x y) (< (:v x) (:v y)))
 
 (defn beside-box (x y)
-  (less x (->box (clone (:v y)))))
+  (less x (->box (str (:v y)))))
 
 (defn as-duos (x y)
   (beside-box (->duo (:v x) (:v x))

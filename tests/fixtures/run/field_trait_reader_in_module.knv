@@ -3,10 +3,10 @@
 (export animal user)
 
 (defstruct user
-  :name str)
+  :name (ref str))
 
 (defstruct animal
-  :name str)
+  :name (ref str))
 
 (defn main ()
   (println (hello (->user "ana")))

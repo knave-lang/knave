@@ -1,5 +1,5 @@
 (defstruct car
-  :models (vec str))
+  :models (vec (ref str)))
 
 (defn build (line)
   (local model (str line))

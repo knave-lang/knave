@@ -1,10 +1,10 @@
 (defstruct film
   :size int
   :note string
-  :tag str)
+  :tag (ref str))
 
 (defstruct card
-  :text str)
+  :text (ref str))
 
 (defn updated-card-text (film)
   (:text (if (> (:size film) 5)

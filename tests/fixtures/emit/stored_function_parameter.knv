@@ -6,7 +6,7 @@
 
 (defstruct sorter
   :key (fn ((ref user)) u16)
-  :label str)
+  :label (ref str))
 
 (defenum order
   (ascending (fn ((ref user)) u16))

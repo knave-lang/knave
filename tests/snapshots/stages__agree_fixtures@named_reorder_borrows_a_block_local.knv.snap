@@ -7,4 +7,4 @@ Checker: accepted
 CheckerWithoutOwnership: accepted
 CompiledDebug: ran: Code(0), stdout "a|a\n", stderr ""
 Interpreted: unsupported: L0607 in `main`
-NeedlessTypeProbe: unsupported: check refuses the program with every signature declared
+NeedlessTypeProbe: accepted

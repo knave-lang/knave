@@ -1,9 +1,9 @@
 (defstruct car
-  :make str
+  :make (ref str)
   :year u16)
 
 (defstruct owner
-  :name str
+  :name (ref str)
   :car car)
 
 (type year-of (fn ((ref car)) u16))

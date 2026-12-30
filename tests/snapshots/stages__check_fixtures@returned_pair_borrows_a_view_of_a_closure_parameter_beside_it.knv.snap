@@ -3,14 +3,26 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/returned_pair_borrows_a_view_of_a_closure_parameter_beside_it.knv
 ---
-error[L0510]: cannot return a borrow of a temporary value
-  --> check/returned_pair_borrows_a_view_of_a_closure_parameter_beside_it.knv:9:16
+error[L0520]: the result of `shower` keeps a borrow of a closure's own parameter
+ --> check/returned_pair_borrows_a_view_of_a_closure_parameter_beside_it.knv:9:30
+  |
+4 | (defn shower (value)
+  |               ----- the returned closure keeps this borrow of `value`
+...
+9 |                (pair (shower shown)
+  |                              ^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
+  |
+  = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `copier` keeps a borrow of a closure's own parameter
+  --> check/returned_pair_borrows_a_view_of_a_closure_parameter_beside_it.knv:10:38
    |
- 9 | /                (pair (shower shown)
-10 | |                      (copier (as-str shown)))))
-   | |______________________________--------------_^ this borrows a temporary value
-   |                                |
-   |                                this temporary value is dropped when the function returns
+ 1 | (defn copier (items)
+   |               ----- the returned closure keeps this borrow of `items`
+...
+10 |                      (copier (as-str shown)))))
+   |                                      ^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
    |
    = help: capture the value instead of passing it to the closure, so it outlives the closure's result
-   = note: run `knave doc L0510` for an explanation
+   = note: run `knave doc L0520` for an explanation

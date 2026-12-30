@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/string_vector_field_borrows_local.knv
 ---
 error[L0510]: cannot return a borrow of a local value
  --> check/string_vector_field_borrows_local.knv:6:18
   |
-2 |   :models (vec str))
-  |           --------- declared as a borrow here
+2 |   :models (vec (ref str)))
+  |           --------------- declared as a borrow here
 ...
 5 |   (local model (str line))
   |          ----- this local is dropped when the function returns

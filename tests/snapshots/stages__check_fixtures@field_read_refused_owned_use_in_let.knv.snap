@@ -3,12 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/field_read_refused_owned_use_in_let.knv
 ---
-error[L0401]: mismatched types
+error[L0503]: `(:title x)` is a reference to `x`'s text, but `t` needs owned text
  --> check/field_read_refused_owned_use_in_let.knv:8:20
   |
 8 |   (let ((t string) (:title x)) t))
-  |            ------  ^^^^^^^^^^ expected `(own str)`, found `(ref (own str))`
-  |            |
-  |            expected because of this annotation
+  |                    ^^^^^^^^^^ this needs owned text
   |
-  = note: run `knave doc L0401` for an explanation
+  = help: make owned text with `(str (:title x))`
+  = note: run `knave doc L0503` for an explanation

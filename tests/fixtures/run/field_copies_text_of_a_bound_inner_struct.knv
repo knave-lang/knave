@@ -1,5 +1,5 @@
 (defstruct page
-  :text str
+  :text (ref str)
   :note string)
 
 (defstruct film
@@ -11,7 +11,7 @@
   :page page)
 
 (defstruct view
-  :text str)
+  :text (ref str))
 
 (defn view-after-printing-size (medium)
   (println (:size medium))

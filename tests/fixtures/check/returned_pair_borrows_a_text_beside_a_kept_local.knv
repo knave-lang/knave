@@ -1,5 +1,5 @@
 (defn copier (items)
-  (fn () (clone items)))
+  (fn () (str items)))
 
 (defn sizer (items) (fn () (len items)))
 

@@ -1,9 +1,9 @@
 (defstruct cat
-  :tag str
+  :tag (ref str)
   :n int)
 
 (defstruct dog
-  :tag str
+  :tag (ref str)
   :n u8)
 
 (defn last-of (x y k)

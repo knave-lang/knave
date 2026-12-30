@@ -1,14 +1,14 @@
 (defstruct user
-  :full-name str)
+  :full-name (ref str))
 
 (defstruct animal
-  :full-name str)
+  :full-name (ref str))
 
 (defstruct cat
-  :full_name str)
+  :full_name (ref str))
 
 (defstruct dog
-  :full_name str)
+  :full_name (ref str))
 
 (defn a (x) (str "a " (:full-name x)))
 

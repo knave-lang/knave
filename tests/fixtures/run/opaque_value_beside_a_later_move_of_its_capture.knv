@@ -1,0 +1,16 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn main ()
+  (let (name (str "abc")
+        size (run-once (fn () (len name)))
+        taken name)
+    (println taken)
+    (println (force size))))

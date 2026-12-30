@@ -1,9 +1,9 @@
 use rustc_hash::FxHashSet;
 
 use super::callee_parameters::CalleeParameters;
+use super::flows::LocalFlows;
 use super::lambda_flows::LambdaFlows;
 use super::local_borrow_calls::{BorrowPassingCall, LocalBorrowCalls};
-use super::local_flows::LocalFlows;
 use super::region_rules::RegionRules;
 use crate::core::BindingId;
 use crate::types::{

@@ -120,13 +120,9 @@ impl Census for LanguageRulesCensus {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::LanguageRulesCensus;
     use crate::census::Census;
-    use crate::fork_point::ForkPoint;
-    use crate::git::Git;
-    use crate::ratchet_gate::RatchetGate;
+    use crate::ratchet_gate::RatchetGateFixture;
     use crate::temporary_repository::TemporaryRepository;
     use crate::workspace::WorkspaceFixture;
 
@@ -150,17 +146,7 @@ mod tests {
         }
 
         fn refusals(&self) -> String {
-            Self::refusals_in(self.repository.root())
-        }
-
-        fn refusals_in(root: &Path) -> String {
-            let fork_point = ForkPoint::resolve(&Git::new(root), "HEAD").expect("HEAD resolves");
-            RatchetGate::new(root, fork_point)
-                .checks(&[&LanguageRulesCensus])
-                .expect("the gate measures")
-                .iter()
-                .map(|check| check.details())
-                .collect()
+            RatchetGateFixture::refusals(self.repository.root(), &LanguageRulesCensus)
         }
 
         fn words(count: usize) -> String {
@@ -207,7 +193,7 @@ mod tests {
         );
         assert!(
             refusals.starts_with(
-                "  docs/language/loans.md has 3501 words, over the limit of 3500, and did not exist at the base."
+                "  docs/language/loans.md has 3501 words, over the limit of 3500, and none at the base."
             ),
             "{refusals}"
         );

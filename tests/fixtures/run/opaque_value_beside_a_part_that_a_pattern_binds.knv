@@ -1,0 +1,35 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct car
+  :make string
+  :price int)
+
+(defn part-read-later! (c)
+  (set! (:price c) 5)
+  (match c
+    ((car :make make)
+     (let (price (run-once (fn () (:price c))))
+       (println make)
+       price))))
+
+(defn view-of-a-part-read-later! (c)
+  (set! (:price c) 6)
+  (match c
+    ((car :make make)
+     (let (view (as-str make)
+           price (run-once (fn () (:price c))))
+       (println view)
+       price))))
+
+(defn main ()
+  (let (c (->car :make (str "mk") :price 3))
+    (println (force (part-read-later! c)))
+    (println (force (view-of-a-part-read-later! c)))))

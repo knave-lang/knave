@@ -1,0 +1,19 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn copied-beside-a-mut-borrow ((start int))
+  (let (count start
+        lent (mut count)
+        seen (keep (fn () count)))
+    (println lent)
+    seen))
+
+(defn main ()
+  (println (force (copied-beside-a-mut-borrow 4))))

@@ -1,0 +1,27 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(def run-twice
+  (rust "{{ let work = {0}; let value = work() + work(); move || value }}"
+    (fn ((fn () int)) (thunk int))))
+
+(def add-each-pass
+  (rust "{{ let mut value = 0; for _ in 0..2 {{ value += {0}(); }} move || value }}"
+    (fn ((fn () int)) (thunk int))))
+
+(defn called-by-another-closure (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-twice (fn () (size)))))
+
+(defn called-in-a-loop-of-a-template (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (add-each-pass size)))
+
+(defn main ()
+  (println (force (called-by-another-closure "abc")))
+  (println (force (called-in-a-loop-of-a-template "abc"))))

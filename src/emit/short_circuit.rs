@@ -1,4 +1,4 @@
-use super::operator::RustOperator;
+use super::template::RustOperator;
 use crate::core::Literal;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 

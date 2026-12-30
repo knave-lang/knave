@@ -1,0 +1,35 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_over_a_mut_borrow_in_a_field.knv
+---
+2
+2
+2
+2
+2
+1998
+2031
+2
+3
+3
+3
+3
+3
+3
+3
+3
+5
+3
+3
+3
+3
+3
+3
+3
+3
+2031
+2031
+3
+3
+3

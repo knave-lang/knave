@@ -641,4 +641,21 @@ mod tests {
         assert!(unifier.unify(&first, &Type::bool(), span).is_ok());
         assert_eq!(unifier.resolve(&second), Type::bool());
     }
+
+    #[test]
+    fn an_integer_literal_merges_with_a_float_literal_in_either_order() {
+        for (first, second) in [
+            (LiteralKind::Integer, LiteralKind::Float),
+            (LiteralKind::Float, LiteralKind::Integer),
+        ] {
+            let mut unifier = Unifier::default();
+            let (first, second) = (unifier.fresh_literal(first), unifier.fresh_literal(second));
+            let unified = unifier.unify(&first, &second, ReopenFixture::span());
+            assert!(unified.is_ok(), "two number literals always merge");
+            let Type::Var(merged) = unifier.shallow(&first) else {
+                panic!("a merged literal is a variable");
+            };
+            assert_eq!(unifier.literal_kind(merged), Some(LiteralKind::Float));
+        }
+    }
 }

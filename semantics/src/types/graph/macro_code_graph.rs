@@ -1,6 +1,6 @@
 use super::DefinitionGraph;
 use super::check_scope::CheckScope;
-use crate::core::{BindingId, BindingKind};
+use crate::core::BindingId;
 use crate::expand::Program;
 
 pub struct MacroCodeGraph;
@@ -13,10 +13,8 @@ impl MacroCodeGraph {
 
     fn macro_code_in(program: &Program) -> Vec<BindingId> {
         let whole = DefinitionGraph::within(program, CheckScope::whole(program));
-        let is_macro_code = |binding: &BindingId| {
-            matches!(program.bindings.get(*binding).kind(), BindingKind::Macro(_))
-                || whole.dependencies().is_compile_time_only(*binding)
-        };
-        whole.order().filter(is_macro_code).collect()
+        (whole.order())
+            .filter(|binding| whole.dependencies().is_compile_time_only(*binding))
+            .collect()
     }
 }

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use rustc_hash::FxHashSet;
 
-use crate::core::{BindingId, ModulePath, References};
+use crate::core::{BindingId, BindingKind, ModulePath, References};
 use crate::diagnostic::{DiagnosticRenderer, Diagnostics};
 use crate::expand::{Expander, Program};
 use crate::language::Language;
@@ -49,7 +49,7 @@ impl MacroCodeSource {
         Self { sources, program }
     }
 
-    fn unchecked_compile_time_code(&self) -> Vec<String> {
+    fn unchecked_macro_code(&self) -> Vec<String> {
         let typed = (self.check())
             .unwrap_or_else(|errors| panic!("{}", Self::rendered(&self.sources, &errors)));
         let checked: FxHashSet<BindingId> = (typed.modules.iter())
@@ -59,9 +59,21 @@ impl MacroCodeSource {
         let bindings = &self.program.bindings;
         (self.program.modules.iter())
             .flat_map(|module| module.definitions())
-            .filter(|(_, value)| References::of(value, bindings).uses_compile_time_code())
+            .filter(|(binding, value)| {
+                matches!(bindings.get(*binding).kind(), BindingKind::Macro(_))
+                    || References::of(value, bindings).uses_compile_time_code()
+            })
             .filter(|(binding, _)| !checked.contains(binding))
             .map(|(binding, _)| bindings.get(binding).name().to_string())
+            .collect()
+    }
+
+    fn definitions_in(&self, module: &str) -> Vec<&str> {
+        let bindings = &self.program.bindings;
+        (self.program.modules.iter())
+            .filter(|expanded| expanded.path.as_str() == module)
+            .flat_map(|expanded| expanded.definitions())
+            .map(|(binding, _)| bindings.get(binding).name())
             .collect()
     }
 
@@ -103,7 +115,16 @@ fn every_prelude_macro_type_checks() {
     assert_eq!(prelude.unloaded_prelude_modules(), Vec::<&str>::new());
     let problems = prelude.problems();
     assert!(problems.is_empty(), "{problems}");
-    assert_eq!(prelude.unchecked_compile_time_code(), Vec::<String>::new());
+    assert_eq!(prelude.unchecked_macro_code(), Vec::<String>::new());
+}
+
+#[test]
+fn a_macro_is_defined_in_the_module_that_writes_it() {
+    let source = MacroCodeSource::expand("(def helper 1)\n(def kept (macro (form) form))");
+    assert_eq!(
+        source.definitions_in(MacroCodeSource::MODULE),
+        ["helper", "kept"]
+    );
 }
 
 #[test]
@@ -135,7 +156,7 @@ fn well_typed_macro_code_checks() {
 
 #[test]
 fn ill_typed_macro_code_is_reported() {
-    const REFUSED: [(&str, &str); 11] = [
+    const REFUSED: [(&str, &str); 12] = [
         (
             "(def wrong (fn (form) (first (empty? form))))",
             "expected `form`, found `bool`",
@@ -163,6 +184,10 @@ fn ill_typed_macro_code_is_reported() {
         (
             "(def wrong (macro (form) (first (empty? form))))",
             "expected `form`, found `bool`",
+        ),
+        (
+            "(def wrong (macro (form) (if 1 form form)))",
+            "expected `bool`, found an integer",
         ),
         ("(def wrong (fn (form) (first form form)))", "argument"),
         ("(def wrong (fn (form) (fail \"alone\")))", "argument"),

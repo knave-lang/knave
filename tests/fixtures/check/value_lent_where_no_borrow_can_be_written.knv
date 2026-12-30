@@ -1,0 +1,18 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn push-one! (items) (push! items 1))
+
+(defn read-written (f (x (vec int)))
+  (f x)
+  (f x))
+
+(defn change-through-written! ((f (fn ((vec int)) unit)) x)
+  (f x)
+  (f x))
+
+(defn main ()
+  (read-written show-count (vec 1))
+  (local changed (vec 1))
+  (change-through-written! push-one! changed)
+  (println (len changed)))

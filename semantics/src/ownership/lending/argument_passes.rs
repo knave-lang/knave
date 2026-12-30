@@ -1,4 +1,4 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::parameter_place::ParameterPlace;
 use crate::core::BindingId;
@@ -9,7 +9,6 @@ use crate::types::{PassedCall, TypedExprKind, TypedLeaf, TypedProgram};
 
 #[derive(Default)]
 pub struct ArgumentPasses {
-    called: FxHashSet<BindingId>,
     takers: FxHashMap<(BindingId, Span), ParameterPlace>,
 }
 
@@ -24,10 +23,6 @@ impl ArgumentPasses {
         passes
     }
 
-    pub fn call(&self, function: BindingId) -> bool {
-        self.called.contains(&function)
-    }
-
     pub fn taker_of(&self, local: BindingId, read: Span) -> Option<ParameterPlace> {
         self.takers.get(&(local, read)).copied()
     }
@@ -36,7 +31,6 @@ impl ArgumentPasses {
         let Some(function) = NamedCallee::of(call.callee) else {
             return;
         };
-        self.called.insert(function);
         for (position, argument) in call.arguments.iter().enumerate() {
             if let TypedExprKind::Leaf(TypedLeaf::Local(local)) = argument.value.kind {
                 let taker = ParameterPlace { function, position };

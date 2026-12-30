@@ -35,8 +35,4 @@ impl<'p> LentParameters<'p> {
             .map(|read| self.passes.taker_of(parameter, read))
             .collect()
     }
-
-    pub fn is_called(&self, function: BindingId) -> bool {
-        self.passes.call(function)
-    }
 }

@@ -34,21 +34,17 @@ impl<'s> LentParameterSearch<'s> {
         let takers = self.parameters.owning_takers(parameter)?;
         let (functions, definitions): (Vec<_>, Vec<_>) =
             (takers.into_iter()).partition(|taker| self.parameters.place(taker.function).is_some());
-        self.record(parameter, functions)?;
+        self.record(parameter, functions);
         (definitions.into_iter())
             .try_for_each(|taker| self.follow(self.parameters.parameter_at(taker)?))
     }
 
-    fn record(&mut self, parameter: BindingId, takers: Vec<ParameterPlace>) -> Option<()> {
-        if takers.is_empty() {
-            return Some(());
-        }
-        let function = self.parameters.place(parameter)?.function;
-        self.parameters.is_called(function).then(|| {
+    fn record(&mut self, parameter: BindingId, takers: Vec<ParameterPlace>) {
+        if !takers.is_empty() {
             self.lenders.push(Lender {
                 parameter,
                 takers: takers.into_iter().collect(),
             });
-        })
+        }
     }
 }

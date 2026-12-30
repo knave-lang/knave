@@ -1,0 +1,10 @@
+(defn some-of (a) (some a))
+
+(defn main ()
+  (println (unwrap (some-of 1)))
+  (local e 5)
+  (local mk
+    (unwrap (some-of (fn () (fn () e)))))
+  (local g (mk))
+  (set! e 6)
+  (println (g) e))

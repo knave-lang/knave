@@ -26,7 +26,7 @@ impl<'w> ClosureCaptures<'w> {
         at: PointId,
     ) -> Walked {
         let point = builder.join(&[at]);
-        let (kept, others) = self.uses_split_by_result_captures();
+        let (kept, others) = self.uses_split_by_result_captures(rules);
         let stores = Self::may_store_a_borrow(kept.iter().chain(&others), rules);
         let loans = CaptureLoans {
             result_captures: Self::lend_all(builder, point, Self::lendings(&kept, rules)),
@@ -56,16 +56,24 @@ impl<'w> ClosureCaptures<'w> {
             .fold(Holdings::default(), Holdings::merged)
     }
 
-    fn uses_split_by_result_captures(&self) -> (Vec<CaptureUse<'w>>, Vec<CaptureUse<'w>>) {
+    fn uses_split_by_result_captures(
+        &self,
+        rules: &LoanRules<'_>,
+    ) -> (Vec<CaptureUse<'w>>, Vec<CaptureUse<'w>>) {
         let result_captures = self.lambda.facts.result_captures();
-        self.captured_uses()
-            .into_iter()
-            .partition(|captured| result_captures.contains(&captured.place.root()))
+        self.captured_uses(rules).into_iter().partition(|captured| {
+            result_captures.contains(&captured.place.root())
+                && Self::is_lent_by_a_copy(captured, rules)
+        })
     }
 
-    fn captured_uses(&self) -> Vec<CaptureUse<'w>> {
+    fn is_lent_by_a_copy(captured: &CaptureUse<'_>, rules: &LoanRules<'_>) -> bool {
+        (rules.kept_reads().borrows()).copied_capture_keeps_a_borrow_of(captured.local)
+    }
+
+    fn captured_uses(&self, rules: &LoanRules<'_>) -> Vec<CaptureUse<'w>> {
         if self.is_move_closure() {
-            self.copied_uses()
+            self.copied_uses(rules)
         } else {
             self.uses_by_reference()
         }
@@ -74,8 +82,8 @@ impl<'w> ClosureCaptures<'w> {
     fn lendings(uses: &[CaptureUse<'_>], rules: &LoanRules<'_>) -> Vec<Lending> {
         let mut lent: Vec<&LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
-        let keeps =
-            |used: &&CaptureUse<'_>| rules.kept_reads().capture_keeps_a_borrow_of(used.local);
+        let kept = rules.kept_reads().borrows();
+        let keeps = |used: &&CaptureUse<'_>| kept.capture_keeps_a_borrow_of(used.local);
         for captured in uses.iter().filter(keeps) {
             if !lent.contains(&&captured.place) {
                 lent.push(&captured.place);
@@ -90,11 +98,12 @@ impl<'w> ClosureCaptures<'w> {
         self.lambda.facts.is_move()
     }
 
-    fn copied_uses(&self) -> Vec<CaptureUse<'w>> {
+    fn copied_uses(&self, rules: &LoanRules<'_>) -> Vec<CaptureUse<'w>> {
         let copied = self.lambda.facts.copied_captures();
         CaptureUses::in_body_of(self.lambda)
             .into_iter()
             .filter(|captured| copied.contains(&captured.place.root()))
+            .filter(|captured| Self::is_lent_by_a_copy(captured, rules))
             .collect()
     }
 

@@ -9,6 +9,10 @@ pub trait KeptBorrows {
         true
     }
 
+    fn copied_capture_keeps_a_borrow_of(&self, _local: &Type) -> bool {
+        true
+    }
+
     fn written_borrow_keeps_the_loans_of(&self, _lent: &TypedExpr) -> bool {
         true
     }

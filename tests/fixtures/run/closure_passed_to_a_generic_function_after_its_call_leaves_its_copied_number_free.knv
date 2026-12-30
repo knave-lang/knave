@@ -1,0 +1,9 @@
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first-of 1 2))
+  (local e 5)
+  (local mk (fn () (fn () e)))
+  (local g (first-of (mk) 1))
+  (set! e 6)
+  (println (g) e))

@@ -1,5 +1,6 @@
 use super::items_of_call_results::ItemsOfCallResults;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
+use crate::ownership::instantiated_copies::InstantiatedCopies;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::types::{DeclaredTypes, Type, TypedArgument, TypedBinder, TypedExpr, TypedProgram};
 
@@ -7,6 +8,7 @@ pub struct FollowedBorrows<'p> {
     program: &'p TypedProgram,
     declared: DeclaredTypes<'p>,
     items: ItemsOfCallResults<'p>,
+    copy: InstantiatedCopies<'p>,
 }
 
 impl<'p> FollowedBorrows<'p> {
@@ -15,6 +17,7 @@ impl<'p> FollowedBorrows<'p> {
             program,
             declared: DeclaredTypes::new(program.declarations.types()),
             items: ItemsOfCallResults::new(program),
+            copy: InstantiatedCopies::new(program),
         }
     }
 
@@ -45,6 +48,10 @@ impl KeptBorrows for FollowedBorrows<'_> {
         !self.holds_a_shared_borrow(local)
     }
 
+    fn copied_capture_keeps_a_borrow_of(&self, local: &Type) -> bool {
+        !self.copy.is_copy(local)
+    }
+
     fn written_borrow_keeps_the_loans_of(&self, lent: &TypedExpr) -> bool {
         !self.items.include(lent)
     }
@@ -58,19 +65,33 @@ impl KeptBorrows for FollowedBorrows<'_> {
 mod tests {
     use super::{FollowedBorrows, KeptBorrows};
     use crate::typed_fixtures::TypedProgramFixture;
+    use crate::types::Type;
 
     struct CapturedLocal;
 
     impl CapturedLocal {
         const DECLARATIONS: &str = "
             (defstruct (title 'a) :text (ref 'a str))
-            (defstruct number :id int)";
+            (defstruct number :id int)
+            (defstruct note :body string)";
 
         fn is_lent(ty: &str) -> bool {
+            Self::answer(ty, |borrows, local| {
+                borrows.capture_keeps_a_borrow_of(local)
+            })
+        }
+
+        fn is_lent_when_copied(ty: &str) -> bool {
+            Self::answer(ty, |borrows, local| {
+                borrows.copied_capture_keeps_a_borrow_of(local)
+            })
+        }
+
+        fn answer(ty: &str, ask: impl Fn(&FollowedBorrows<'_>, &Type) -> bool) -> bool {
             let source = format!("{} (defn probe ((value {ty})) 1)", Self::DECLARATIONS);
             let fixture = TypedProgramFixture::new(&source);
-            FollowedBorrows::new(fixture.program())
-                .capture_keeps_a_borrow_of(&fixture.lambda("probe").params[0].ty)
+            let borrows = FollowedBorrows::new(fixture.program());
+            ask(&borrows, &fixture.lambda("probe").params[0].ty)
         }
     }
 
@@ -91,6 +112,16 @@ mod tests {
             "title",
         ] {
             assert!(!CapturedLocal::is_lent(ty), "{ty}");
+        }
+    }
+
+    #[test]
+    fn a_copied_capture_keeps_a_loan_only_of_a_local_that_moves() {
+        for ty in ["int", "bool", "(option int)", "number"] {
+            assert!(!CapturedLocal::is_lent_when_copied(ty), "{ty}");
+        }
+        for ty in ["string", "(vec int)", "note", "(mut int)"] {
+            assert!(CapturedLocal::is_lent_when_copied(ty), "{ty}");
         }
     }
 }

@@ -33,7 +33,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
             return Walked::at(at);
         };
-        let kept = self.walk.rules().kept_reads();
+        let kept = self.walk.rules().kept_reads().borrows();
         let read = (parameters.iter().zip(arguments))
             .filter(|(parameter, argument)| kept.recur_reads(argument, parameter))
             .collect();

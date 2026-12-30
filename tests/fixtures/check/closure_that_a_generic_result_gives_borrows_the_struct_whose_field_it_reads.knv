@@ -1,0 +1,13 @@
+(defstruct note
+  :size int
+  :text string)
+
+(defn same (a) a)
+
+(defn main ()
+  (println (same 1))
+  (local n (->note :size 1 :text (str "a")))
+  (local k
+    ((same (fn () (fn () (:size n))))))
+  (set! n (->note :size 2 :text (str "b")))
+  (println (k)))

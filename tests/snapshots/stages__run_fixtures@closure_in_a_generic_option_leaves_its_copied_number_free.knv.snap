@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_in_a_generic_option_leaves_its_copied_number_free.knv
+---
+1
+56

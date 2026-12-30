@@ -69,6 +69,11 @@ Such a result also keeps no loan that a closure takes on a captured local whose 
 - With `(local show (first-of (fn () (len label)) 1))`, a `set!` of the text `label` runs while `show` is still used.
 - With `(fn () (str label "!"))` as the closure, rustc refuses that `set!` with E0506.
 
+When a closure returns another closure, alone or in an `option`, a `pair` or an iterator, and passes through such a function before or after its call, what the call gives back keeps no such loan on a captured local of a `copy` type. The returned closure usually holds a copy of the local:
+
+- With `(local g ((same (fn () (fn () n)))))`, a `set!` of the number `n` runs while `g` is still used. A closure that is not called yet, as in `(local make (same (fn () (fn () n))))`, keeps its loan of `n`.
+- A returned closure that changes `n`, or that also captures a local of a type that is not `copy`, borrows `n` instead, and rustc checks a later `set!` of `n`.
+
 A `pair` of a borrow and a number, or an enum case with such payloads, keeps the loan in the part that borrows. With `(local kept (both-of (as-str base) 7))`, the arm `((pair _ n) (do (set! base (str "b")) (println n)))` can change `base`, and an arm that still uses the text after the change is `L0518`.
 
 A `set!` of a whole local ends the loans that the local holds only through such a result, so after `(set! kept "z")` the text that `(local kept (first-of (as-str one) 1))` lent can change. A path that skips the `set!` keeps them. A `set!` ends no other loan.

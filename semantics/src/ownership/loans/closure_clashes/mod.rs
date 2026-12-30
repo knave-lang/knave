@@ -9,6 +9,8 @@ mod searched_function;
 mod straight_path;
 mod tail_call_clashes;
 
+use std::cell::OnceCell;
+
 use rustc_hash::FxHashSet;
 
 use self::lent_places::LentPlaces;
@@ -56,7 +58,6 @@ impl<'p> ClosureClashes<'_, 'p> {
         let Some((_, lambda)) = definition.with_lambda() else {
             return Vec::new();
         };
-        let locals: Vec<_> = lambda.body.let_bindings().collect();
         let searched = SearchedFunction {
             program: self.program,
             places: self.places,
@@ -64,18 +65,13 @@ impl<'p> ClosureClashes<'_, 'p> {
             binding: definition.binding,
             lambda,
             path: StraightPath::through_block(&lambda.body),
-            binders: (locals.iter().map(|(binder, _)| *binder))
-                .chain(&lambda.params)
-                .collect(),
-            named: (locals.iter())
-                .filter_map(|(binder, value)| Some((binder.binding, value.lambda_value()?)))
-                .collect(),
+            locals: OnceCell::new(),
         };
         let (operands, moved) = (OperandClashes(&searched), MovedCaptures(&searched));
         let mut found = PassedFunctions::new(&searched).found();
         found.extend(TailCallClashes(&searched).found());
         found.extend((searched.path.values.iter()).flat_map(|value| operands.at(value)));
-        found.extend((searched.path.blocks.iter()).flat_map(|block| moved.in_block(block)));
+        found.extend(moved.found());
         if !found.is_empty() && !self.forms.include_block(&lambda.body) {
             found.clear();
         }

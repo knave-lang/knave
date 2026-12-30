@@ -30,11 +30,14 @@ impl<'s, 'p> PassedFunctions<'s, 'p> {
     }
 
     pub fn found(&self) -> Vec<Diagnostic> {
+        if self.parameters.is_empty() {
+            return Vec::new();
+        }
         let kept =
             (self.searched.path.values.iter()).filter_map(|value| self.kept_by_a_method(value));
-        let again = (self.searched.named.iter())
+        let again = (self.searched.named())
             .filter(|(_, closure)| self.moved_by(closure).is_some())
-            .filter_map(|(name, _)| self.called_again(*name));
+            .filter_map(|(name, _)| self.called_again(name));
         kept.chain(again).collect()
     }
 

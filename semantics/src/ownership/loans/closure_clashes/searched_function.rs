@@ -1,8 +1,10 @@
+use std::cell::OnceCell;
+
 use super::lent_places::LentPlaces;
 use super::plain_forms::PlainForms;
 use super::straight_path::StraightPath;
 use crate::core::BindingId;
-use crate::types::{TypedBinder, TypedLambda, TypedProgram};
+use crate::types::{TypedBinder, TypedExpr, TypedLambda, TypedProgram};
 
 pub struct SearchedFunction<'s, 'p> {
     pub program: &'p TypedProgram,
@@ -11,8 +13,7 @@ pub struct SearchedFunction<'s, 'p> {
     pub binding: BindingId,
     pub lambda: &'p TypedLambda,
     pub path: StraightPath<'p>,
-    pub binders: Vec<&'p TypedBinder>,
-    pub named: Vec<(BindingId, &'p TypedLambda)>,
+    pub locals: OnceCell<Vec<(&'p TypedBinder, &'p TypedExpr)>>,
 }
 
 impl<'s, 'p> SearchedFunction<'s, 'p> {
@@ -21,7 +22,22 @@ impl<'s, 'p> SearchedFunction<'s, 'p> {
     }
 
     pub fn closure_named(&self, local: BindingId) -> Option<&'p TypedLambda> {
-        let (_, closure) = self.named.iter().find(|(name, _)| *name == local)?;
+        let (_, closure) = self.named().find(|(name, _)| *name == local)?;
         Some(closure)
+    }
+
+    pub fn named(&self) -> impl Iterator<Item = (BindingId, &'p TypedLambda)> {
+        (self.locals().iter())
+            .filter_map(|(binder, value)| Some((binder.binding, value.lambda_value()?)))
+    }
+
+    pub fn binders(&self) -> Vec<&'p TypedBinder> {
+        (self.locals().iter().map(|(binder, _)| *binder))
+            .chain(&self.lambda.params)
+            .collect()
+    }
+
+    fn locals(&self) -> &[(&'p TypedBinder, &'p TypedExpr)] {
+        (self.locals).get_or_init(|| self.lambda.body.let_bindings().collect())
     }
 }

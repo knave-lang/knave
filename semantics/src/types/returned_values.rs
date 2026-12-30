@@ -311,7 +311,7 @@ mod tests {
             let bindings = &fixture.program().bindings;
             let body = fixture.lambda("kept!").body.tail().expect("a tail");
             (ReturnedValues::mutable_places_of(body).into_iter())
-                .filter_map(TypedExpr::place_root)
+                .map(|returned| returned.place_root().expect("a place"))
                 .map(|root| bindings.get(root).name().to_string())
                 .collect()
         }

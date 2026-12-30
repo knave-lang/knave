@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/recur_passes_a_mut_borrow_from_each_branch.knv
+---
+3

@@ -20,6 +20,18 @@ impl ValueName {
         Self { unguarded: words }
     }
 
+    pub fn valid_start(name: String) -> String {
+        if !name.starts_with(Self::starts_identifier) {
+            format!("_{name}")
+        } else {
+            name
+        }
+    }
+
+    fn starts_identifier(character: char) -> bool {
+        character == '_' || unicode_ident::is_xid_start(character)
+    }
+
     pub fn words(&self) -> &str {
         self.unguarded.trim_end_matches(Self::WORD_SEPARATOR)
     }
@@ -45,6 +57,13 @@ mod tests {
     #[test]
     fn the_words_of_a_name_end_without_a_separator() {
         assert_eq!(ValueName::new("name_".to_string()).words(), "name");
+    }
+
+    #[test]
+    fn a_name_that_starts_no_identifier_takes_a_separator_first() {
+        for (name, valid) in [("2048_push", "_2048_push"), ("été_push", "été_push")] {
+            assert_eq!(ValueName::valid_start(name.to_string()), valid);
+        }
     }
 
     #[test]

@@ -1,4 +1,5 @@
 use knave_expand::mangle::NameMangler;
+use knave_expand::value_name::ValueName;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::crate_methods::CrateMethods;
@@ -13,7 +14,7 @@ pub(super) struct NewNames<'m, 'p> {
 }
 
 impl<'m, 'p> NewNames<'m, 'p> {
-    const WORD_SEPARATOR: char = '_';
+    const WORD_SEPARATOR: &'static str = "_";
     const FIRST_SUFFIX: usize = 2;
 
     pub fn new(program: &'p TypedProgram, crates: CrateMethods<'m, 'p>) -> Self {
@@ -29,9 +30,9 @@ impl<'m, 'p> NewNames<'m, 'p> {
         for ((definition, method), name) in methods.iter().zip(&short) {
             let is_shared = short.iter().filter(|other| *other == name).count() > 1;
             let name = if self.crates.may_run_in_calls_of(definition.binding) {
-                self.numbered(&self.with_the_module(definition.module, name), &taken)
+                self.numbered(&self.with_the_module(definition, *method), &taken)
             } else if is_shared || self.may_be_another_method(name) {
-                self.unused(self.with_the_module(definition.module, name), &taken)
+                self.unused(self.with_the_module(definition, *method), &taken)
             } else {
                 name.clone()
             };
@@ -42,24 +43,35 @@ impl<'m, 'p> NewNames<'m, 'p> {
     }
 
     fn with_the_trait(&self, definition: &TypedTrait, method: BindingId) -> String {
-        let bindings = &self.program.bindings;
-        let trait_words = Self::words(bindings.get(definition.binding).name());
-        let method_words = Self::words(bindings.get(method).name());
-        format!("{trait_words}{}{method_words}", Self::WORD_SEPARATOR)
+        Self::identifier(&[
+            self.binding_words(definition.binding),
+            self.binding_words(method),
+        ])
     }
 
-    fn with_the_module(&self, module: ModuleId, name: &str) -> String {
+    fn with_the_module(&self, definition: &TypedTrait, method: BindingId) -> String {
+        Self::identifier(&[
+            self.module_words(definition.module),
+            self.binding_words(definition.binding),
+            self.binding_words(method),
+        ])
+    }
+
+    fn identifier(words: &[String]) -> String {
+        ValueName::valid_start(words.join(Self::WORD_SEPARATOR))
+    }
+
+    fn binding_words(&self, binding: BindingId) -> String {
+        Self::words(self.program.bindings.get(binding).name())
+    }
+
+    fn module_words(&self, module: ModuleId) -> String {
         let modules = &mut self.program.modules.iter();
         let module = modules
             .find(|candidate| candidate.id == module)
             .expect("a trait has a module");
         let path = module.path.as_str();
-        let last_segment = path.rsplit(ModulePath::SEPARATOR).next().unwrap_or(path);
-        format!(
-            "{}{}{name}",
-            Self::words(last_segment),
-            Self::WORD_SEPARATOR
-        )
+        Self::words(path.rsplit(ModulePath::SEPARATOR).next().unwrap_or(path))
     }
 
     fn words(name: &str) -> String {

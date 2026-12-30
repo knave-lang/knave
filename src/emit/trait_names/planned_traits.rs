@@ -42,6 +42,7 @@ impl<'p> PlannedTraits<'p> {
 #[cfg(test)]
 mod tests {
     use super::PlannedTraits;
+    use crate::core::ModulePath;
     use crate::typed_fixtures::TypedProgramFixture;
 
     struct NameFixture {
@@ -49,6 +50,7 @@ mod tests {
     }
 
     impl NameFixture {
+        const MODULE: &'static str = "fixture";
         const TRAIT: &'static str = "(deftrait captures (size! (fn ((mut self)) int)))";
         const CRATE_TRAIT: &'static str = r#"(deftrait searched (rust "finder::Searched") int)"#;
 
@@ -57,9 +59,23 @@ mod tests {
                 "{declarations} {} (impl captures {implementor} (size! (p) 7)) (defn main () 1)",
                 Self::TRAIT
             );
+            Self::of(&source)
+        }
+
+        fn of(source: &str) -> Self {
             Self {
-                source: TypedProgramFixture::new(&source),
+                source: TypedProgramFixture::new(source),
             }
+        }
+
+        fn in_module(mut self, path: &str) -> Self {
+            let program = self.source.program_mut();
+            let mut modules = program.modules.iter_mut();
+            let module = modules
+                .find(|module| module.path.as_str() == Self::MODULE)
+                .expect("the source is a module");
+            module.path = ModulePath::new(path);
+            self
         }
 
         fn implemented_for_a_rust_type(text: &str) -> Self {
@@ -67,10 +83,16 @@ mod tests {
         }
 
         fn new_name(&self) -> String {
+            let mut names = self.new_names().into_iter();
+            names.next().expect("the method has a new name")
+        }
+
+        fn new_names(&self) -> Vec<String> {
             let traits = PlannedTraits::new(self.source.program());
-            let mut renamed = traits.method_names().renamed();
-            let (name, _) = renamed.next().expect("the method has a new name");
-            name.to_string()
+            let renamed = traits.method_names().renamed();
+            let mut names: Vec<String> = renamed.map(|(name, _)| name.to_string()).collect();
+            names.sort();
+            names
         }
 
         fn renames_the_method(&self) -> bool {
@@ -156,6 +178,39 @@ mod tests {
               (fixture-captures-size (fn ((ref self)) int)))"#;
         let fixture = NameFixture::implemented_for("int", declarations);
         assert_eq!(fixture.new_name(), "fixture_captures_size_2");
+    }
+
+    #[test]
+    fn a_name_that_two_methods_share_in_a_module_that_starts_with_a_digit_is_an_identifier() {
+        let fixture = NameFixture::of(
+            "(deftrait captures (by-size! (fn ((mut self)) int)))
+            (deftrait captures-by (size! (fn ((mut self)) int)))
+            (impl captures int (by-size! (n) 7))
+            (impl captures-by int (size! (n) 8))
+            (defn main () 1)",
+        );
+        assert_eq!(
+            fixture.in_module("games/2048").new_names(),
+            ["_2048_captures_by_size", "_2048_captures_by_size_2"]
+        );
+    }
+
+    #[test]
+    fn a_name_that_starts_as_a_rust_method_in_a_module_that_starts_with_a_digit_is_an_identifier() {
+        let fixture = NameFixture::of(
+            "(deftrait push (label! (fn ((mut self)) int)))
+            (impl push int (label! (n) 7))
+            (defn main () 1)",
+        );
+        let fixture = fixture.in_module("01-vectors");
+        assert_eq!(fixture.new_name(), "_01_vectors_push_label");
+    }
+
+    #[test]
+    fn a_numbered_name_in_a_module_that_starts_with_a_digit_is_an_identifier() {
+        let fixture = NameFixture::implemented_for_a_rust_type("finder::Pattern");
+        let fixture = fixture.in_module("days/2024");
+        assert_eq!(fixture.new_name(), "_2024_captures_size_2");
     }
 
     #[test]

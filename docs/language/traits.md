@@ -178,6 +178,8 @@ If a method of a crate could have the new name, the name always holds the module
 
 A crate may define each type or trait whose `rust` text does not surely name the standard library: a text that holds a path outside `std`, `core`, `alloc` and the emitted crate, or a name that is not a Rust keyword, a built-in type or a name of Rust's prelude.
 
+A new name whose first word cannot start a Rust identifier, such as that of a module `2048`, starts with `_`, as in `_2048_push_label`.
+
 A trait with a `rust` clause keeps its names, because Rust or a library defines it.
 
 A `rust` template that calls such a method writes the new name, as `"{0}.showing_extend({1})"` or `"Showing::showing_extend({0}, {1})"`.

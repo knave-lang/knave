@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -13,6 +14,14 @@ impl<'a> Git<'a> {
     const LOCALE_VARIABLE: &'static str = "LC_ALL";
     const UNTRANSLATED_LOCALE: &'static str = "C";
     const INDEX_VARIABLE: &'static str = "GIT_INDEX_FILE";
+    const WORK_TREE_VARIABLE: &'static str = "GIT_WORK_TREE";
+    const LIST_FILES_NOT_IGNORED: [&'static str; 5] = [
+        "ls-files",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "-z",
+    ];
 
     pub fn new(workspace: &'a Path) -> Self {
         Self { workspace }
@@ -33,12 +42,7 @@ impl<'a> Git<'a> {
         index: &Path,
         arguments: &[&str],
     ) -> Result<Vec<u8>, TaskFailure> {
-        let output = self
-            .command(arguments)
-            .env(Self::INDEX_VARIABLE, index)
-            .output()
-            .map_err(|error| TaskFailure::tool_missing(Self::PROGRAM, error))?;
-        Self::standard_output(output, arguments)
+        self.succeed_with_variable((Self::INDEX_VARIABLE, index), arguments)
     }
 
     pub fn merge_base(&self, revision: &str) -> Result<String, TaskFailure> {
@@ -53,6 +57,29 @@ impl<'a> Git<'a> {
         let format = format!("--format=%(trailers:key={key},valueonly)");
         let log = self.succeed(&["log", &format, &format!("{base}..HEAD")])?;
         Ok(String::from_utf8_lossy(&log).into_owned())
+    }
+
+    pub fn files_not_ignored(&self) -> Result<BTreeSet<String>, TaskFailure> {
+        let work_tree = (Self::WORK_TREE_VARIABLE, self.workspace);
+        let listing = self.succeed_with_variable(work_tree, &Self::LIST_FILES_NOT_IGNORED)?;
+        Ok(String::from_utf8_lossy(&listing)
+            .split_terminator('\0')
+            .filter(|file| self.workspace.join(file).is_file())
+            .map(String::from)
+            .collect())
+    }
+
+    fn succeed_with_variable(
+        &self,
+        (variable, path): (&str, &Path),
+        arguments: &[&str],
+    ) -> Result<Vec<u8>, TaskFailure> {
+        let output = self
+            .command(arguments)
+            .env(variable, path)
+            .output()
+            .map_err(|error| TaskFailure::tool_missing(Self::PROGRAM, error))?;
+        Self::standard_output(output, arguments)
     }
 
     fn standard_output(output: Output, arguments: &[&str]) -> Result<Vec<u8>, TaskFailure> {
@@ -80,6 +107,19 @@ mod tests {
     use std::ffi::OsStr;
 
     use super::*;
+    use crate::revision_tree::RevisionTree;
+    use crate::temporary_repository::TemporaryRepository;
+
+    struct ListedFiles;
+
+    impl ListedFiles {
+        fn under(root: &Path) -> Vec<String> {
+            let files = Git::new(root)
+                .files_not_ignored()
+                .expect("git lists the files");
+            files.into_iter().collect()
+        }
+    }
 
     #[test]
     fn pins_the_untranslated_locale() {
@@ -97,5 +137,37 @@ mod tests {
             .succeed(&["rev-parse", "--verify", "no-such-revision"])
             .expect_err("the revision is unknown");
         assert!(failure.to_string().contains("git rev-parse"), "{failure}");
+    }
+
+    #[test]
+    fn the_listed_files_leave_out_the_ignored_and_the_deleted() {
+        let repository = TemporaryRepository::initialized("git-files");
+        repository.write(".gitignore", "/target\n");
+        repository.write("src/deleted.rs", "");
+        repository.write("src/tracked.rs", "");
+        repository.commit_all();
+        repository.remove("src/deleted.rs");
+        repository.write("src/untracked.rs", "");
+        repository.write("target/ignored.rs", "");
+        assert_eq!(
+            ListedFiles::under(repository.root()),
+            [".gitignore", "src/tracked.rs", "src/untracked.rs"]
+        );
+    }
+
+    #[test]
+    fn a_revision_tree_in_an_ignored_folder_lists_its_own_files() {
+        let repository = TemporaryRepository::initialized("git-files-revision");
+        repository.write(".gitignore", "/target\n");
+        repository.write("src/old.rs", "");
+        repository.commit_all();
+        repository.remove("src/old.rs");
+        repository.write("src/new.rs", "");
+        repository.git(&["add", "."]);
+        let tree = RevisionTree::extract(repository.root(), "HEAD").expect("it extracts");
+        assert_eq!(
+            ListedFiles::under(tree.root()),
+            [".gitignore", "src/old.rs"]
+        );
     }
 }

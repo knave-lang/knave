@@ -1,0 +1,68 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct tag
+  :view (ref str))
+
+(impl destructor tag
+  (drop (self)
+    (println "drop tag" (:view self))))
+
+(defenum tags (two-tags tag tag))
+
+(defn text-of ((text (ref string)))
+  (as-str text))
+
+(defn consume ((tag tag))
+  (println "consume"))
+
+(defn measuring (word)
+  (run-once (fn () (len word))))
+
+(defn first-tag-moves (word)
+  (let (name (str word)
+        tags (pair (->tag :view (text-of name))
+                   (->tag :view (text-of name))))
+    (let-match ((pair tag _) tags)
+      (consume tag))
+    (println "between")
+    (run-once (fn () (len name)))))
+
+(defn first-opaque-value-moves (word)
+  (let (name (str word)
+        sizes (pair (measuring name) (measuring name)))
+    (let-match ((pair size _) sizes)
+      (println (force size)))
+    (run-once (fn () (len name)))))
+
+(defn both-tags-move (word)
+  (let (name (str word)
+        tags (pair (->tag :view (text-of name))
+                   (->tag :view (text-of name))))
+    (let-match ((pair left right) tags)
+      (consume left)
+      (consume right))
+    (println "between")
+    (run-once (fn () (len name)))))
+
+(defn first-payload-moves (word)
+  (let (name (str word)
+        tags (tags/two-tags (->tag :view (text-of name))
+                            (->tag :view (text-of name))))
+    (let-match ((tags/two-tags tag _) tags)
+      (consume tag))
+    (println "between")
+    (run-once (fn () (len name)))))
+
+(defn main ()
+  (println (force (first-tag-moves "abc")))
+  (println (force (first-opaque-value-moves "abc")))
+  (println (force (both-tags-move "abc")))
+  (println (force (first-payload-moves "abc"))))

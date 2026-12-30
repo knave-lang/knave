@@ -1,0 +1,146 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(def peek
+  (rust "{0}()"
+    (where (a) (fn ((ref (thunk a))) a))))
+
+(deftype (cell item) (rust "std::cell::RefCell<{0}>"))
+
+(deftype (guard item) (rust "std::cell::Ref<'_, {0}>"))
+
+(def new-cell
+  (rust "std::cell::RefCell::new({0})"
+    (where (a) (fn (a) (cell a)))))
+
+(def look
+  (rust "{0}.borrow()"
+    (where (a)
+      (fn ((ref (cell a))) (guard a)))))
+
+(def seen
+  (rust "*{0}"
+    (fn ((ref (guard int))) int)))
+
+(def read
+  (rust "*{0}.borrow()"
+    (fn ((ref (cell int))) int)))
+
+(deftype letters (rust "std::str::Chars<'_>"))
+
+(def letters-of
+  (rust "{0}.chars()"
+    (fn ((ref str)) letters)))
+
+(def letter-count
+  (rust "{0}.count() as i64" (fn (letters) int)))
+
+(defstruct tag
+  :view (ref str))
+
+(impl destructor tag
+  (drop (self) (println "drop tag")))
+
+(defstruct outer
+  :tag tag
+  :number int)
+
+(defstruct outermost
+  :outer outer)
+
+(defenum slot
+  (full tag)
+  empty)
+
+(defn measuring (word)
+  (run-once (fn () (len word))))
+
+(defn matched-value (word)
+  (let (name (str word))
+    (match (->tag :view (as-str name))
+      (tag (run-once (fn () (len name)))))))
+
+(defn matched-pair (word)
+  (let (name (str word))
+    (let-match ((pair tag number) (pair (->tag :view (as-str name)) 1))
+      (println number)
+      (run-once (fn () (len name))))))
+
+(defn loop-value (word)
+  (let (name (str word))
+    (loop (tag (->tag :view (as-str name))
+           index 0)
+      (if (< index 1)
+        (recur tag (+ index 1))
+        (run-once (fn () (len name)))))))
+
+(defn matched-opaque-value (word)
+  (let (name (str word))
+    (match (measuring name)
+      (size (do
+              (println (peek size))
+              (run-once (fn () (len name))))))))
+
+(defn field (word)
+  (let (name (str word)
+        outer (->outer :tag (->tag :view (as-str name)) :number 1))
+    (println (:number outer))
+    (run-once (fn () (len name)))))
+
+(defn field-of-a-field (word)
+  (let (name (str word)
+        outer (->outer :tag (->tag :view (as-str name)) :number 1)
+        outermost (->outermost :outer outer))
+    (println (:number (:outer outermost)))
+    (run-once (fn () (len name)))))
+
+(defn payload (word)
+  (let (name (str word)
+        slot (slot/full (->tag :view (as-str name))))
+    (run-once (fn () (len name)))))
+
+(defn payload-before-a-read (word)
+  (let (name (str word)
+        slot (slot/full (->tag :view (as-str name)))
+        size (run-once (fn () (len name))))
+    (println name)
+    size))
+
+(defn pushed-value (word)
+  (let (name (str word)
+        tags (vec (->tag :view word)))
+    (push! tags (->tag :view (as-str name)))
+    (run-once (fn () (len name)))))
+
+(defn rust-guard ()
+  (let (number (new-cell 5)
+        guard (look number))
+    (println (seen guard))
+    (run-once (fn () (read number)))))
+
+(defn rust-iterator (word)
+  (let (name (str word)
+        letters (letters-of (as-str name))
+        size (run-once (fn () (len name))))
+    (println (letter-count letters))
+    size))
+
+(defn main ()
+  (println (force (matched-value "abc")))
+  (println (force (matched-pair "abc")))
+  (println (force (loop-value "abc")))
+  (println (force (matched-opaque-value "abc")))
+  (println (force (field "abc")))
+  (println (force (field-of-a-field "abc")))
+  (println (force (payload "abc")))
+  (println (force (payload-before-a-read "abc")))
+  (println (force (pushed-value "abc")))
+  (println (force (rust-guard)))
+  (println (force (rust-iterator "abc"))))

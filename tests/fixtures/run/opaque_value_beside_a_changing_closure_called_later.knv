@@ -1,0 +1,73 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-mut
+  (rust "{{ let mut work = {0}; let value = work(); move || value }}"
+    (where (a)
+      (fn ((fn-mut () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn called-again ()
+  (let (count 0
+        next (fn () (set! count (+ count 1)) count)
+        value (run-mut (fn () (next))))
+    (println (next))
+    value))
+
+(defn called-through-another-closure ()
+  (let (count 0
+        next (fn () (set! count (+ count 1)) count)
+        between (fn () (next))
+        value (run-mut (fn () (between))))
+    (println (next))
+    value))
+
+(defn called-twice-more ()
+  (let (count 0
+        next (fn () (set! count (+ count 1)) count)
+        value (run-mut (fn () (next))))
+    (next)
+    (println (next))
+    value))
+
+(defn called-again-before-a-read ()
+  (let (count 0
+        next (fn () (set! count (+ count 1)) count)
+        value (run-mut (fn () (next))))
+    (println (next))
+    (println (next))
+    (println count)
+    value))
+
+(defn read-again ()
+  (let (count 0
+        next (fn () (set! count (+ count 1)) count)
+        value (run-mut (fn () (next))))
+    (println count)
+    value))
+
+(defn pushing-to-a-vector ()
+  (let (items (vec 1)
+        grow (fn () (push! items 2) (len items))
+        value (run-mut (fn () (grow))))
+    (println (grow))
+    value))
+
+(defn held-in-a-pair ()
+  (let (items (vec 1)
+        grow (pair (fn () (push! items 2) (len items))
+                   1)
+        value (run-mut (fn () ((first grow)))))
+    (println ((first grow)))
+    value))
+
+(defn main ()
+  (println (force (called-again)))
+  (println (force (called-through-another-closure)))
+  (println (force (called-twice-more)))
+  (println (force (called-again-before-a-read)))
+  (println (force (read-again)))
+  (println (force (pushing-to-a-vector)))
+  (println (force (held-in-a-pair))))

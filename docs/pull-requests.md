@@ -514,7 +514,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **Before you dispatch that manifest, wait until the head is otherwise ready to merge.**
 
-**A merge of `origin/main` or a rebase changes a mutant only where you resolve a conflict in the mutant's function or its tests.** Treat that resolution as a fix. The `Nightly mutants` workflow tests the mutants of the merged code.
+**A merge of `origin/main` or a rebase changes a mutant only where you resolve a conflict in the mutant's function or its tests.** Treat that resolution as a fix.
 
 **If you push a fix while a mutants run is unfinished, leave the run going.** Its verdicts hold for every mutant that the fix does not change.
 
@@ -579,31 +579,3 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 | `unviable` | The code does not compile with the mutant | Rewrite the mutant so that it compiles |
 | `invalid` | A test set fails without the mutant, or `cargo test` refused it without a compile error | Fix the test set and dispatch the mutant again |
 | `unapplied` | The entry cannot become a change to its file | Fix the entry as its verdict says and dispatch it again |
-
-## Nightly mutants backfill
-
-**The `Nightly mutants` workflow tests the mutants of one range of `main` per run.** A scheduled run starts at the last tested commit that the `Nightly mutants` issue records. It moves that record when every shard finishes. If a shard does not finish, the run still writes its findings. It lists that shard's untested mutants as not finished. If a scheduled run's range is over the shard budget, the run tests only the oldest commits that fit. It then moves the record to the last of them, and the next run tests the rest. If the range's first commit alone is over the budget, the plan fails and names that commit.
-
-**A backfill slice is a run with an explicit range.** It leaves the `Nightly mutants` issue alone. It adds one comment to the `Mutants backfill` issue, with these parts:
-
-- its range
-- its verdict counts
-- each mutant that no test caught
-
-**To test a slice, dispatch the workflow on `main` with the slice's first and last commits:**
-
-```sh
-gh workflow run mutation.yml --ref main -f base=<commit before the slice> -f head=<last commit of the slice>
-```
-
-**To check a plan without testing it, add `-f plan_only=true` to the dispatch.** The run plans the range and its shards, then stops. Without a base, it plans the nightly range up to the head of the ref.
-
-**Dispatch one slice at a time, and dispatch the next after the run ends.** The workflow runs one range at a time, and a newer pending run replaces an older pending one. The scheduled run at 03:00 UTC waits in the same queue. Whichever of a pending slice and the night's run joins the queue later cancels the other.
-
-**Size each slice as about one day of commits on `main`.** A larger slice can hold more mutants than the shards finish.
-
-**The `Nightly mutants` issue lists each day that a scheduled run skipped.** Each item gives the command that tests its day as a slice. Check a day's box once its slice has run.
-
-**If the planner refuses a slice as over budget, split the slice in two at a middle commit.** Dispatch each half as its own slice. A refused slice of one commit cannot be split, so it stays untested.
-
-**If a slice's comment says some shards did not finish, dispatch the slice again.** Then check every box of the earlier comment of that slice: the rerun's comment supersedes it.

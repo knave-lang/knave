@@ -114,6 +114,21 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
             TypedExprKind::Recur(arguments) => self.next_round(arguments),
             TypedExprKind::Try { value, .. } => self.carried_by(value),
             TypedExprKind::Borrow(_, value) | TypedExprKind::Deref(value) => self.read(value),
+            TypedExprKind::Variant(..)
+            | TypedExprKind::Assoc(..)
+            | TypedExprKind::Assign(_)
+            | TypedExprKind::TraitObject(..) => self.construction(expr),
+            TypedExprKind::Infer(_)
+            | TypedExprKind::Leaf(_)
+            | TypedExprKind::Fn(_)
+            | TypedExprKind::Call(..)
+            | TypedExprKind::Control(_)
+            | TypedExprKind::Struct(_) => expr.ty.clone(),
+        }
+    }
+
+    fn construction(&mut self, expr: &TypedExpr) -> Type {
+        match &expr.kind {
             TypedExprKind::Variant(variant, payloads, order) => {
                 ConstructionReading::new(self).variant(*variant, &order.in_field_order(payloads))
             }
@@ -129,12 +144,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
                 self.read(value);
                 expr.ty.clone()
             }
-            TypedExprKind::Infer(_)
-            | TypedExprKind::Leaf(_)
-            | TypedExprKind::Fn(_)
-            | TypedExprKind::Call(..)
-            | TypedExprKind::Control(_)
-            | TypedExprKind::Struct(_) => expr.ty.clone(),
+            _ => expr.ty.clone(),
         }
     }
 

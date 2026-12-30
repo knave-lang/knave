@@ -131,4 +131,15 @@ mod tests {
             "format!(\"{{s{0}}}\")",
         ]);
     }
+
+    #[test]
+    fn a_block_that_joins_a_placeholder_to_a_word_is_not_read_whole() {
+        WholeFixture::assert_unread(&[
+            "{{ **{0}een }}",
+            "{{ **se{0} }}",
+            "{{ **r#{0} }}",
+            "{{ **{0}{1} }}",
+        ]);
+        WholeFixture::assert_read(&["{{ **{0} }}", "{{ {0} + {1} }}"]);
+    }
 }

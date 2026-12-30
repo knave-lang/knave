@@ -1,3 +1,5 @@
+pub mod first_value_moves;
+
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
@@ -130,6 +132,14 @@ impl MovedValues {
         });
     }
 
+    fn moved_again_by(&self, later: &MovedValues) -> MovedValues {
+        let mut moved_again = self.clone();
+        moved_again.retain(|binding, field| {
+            (later.values.get(&binding)).is_some_and(|moved| moved.moves_again(field))
+        });
+        moved_again
+    }
+
     pub fn is_empty(&self) -> bool {
         self.values.is_empty()
     }
@@ -167,6 +177,13 @@ impl MovedValue {
                 .iter()
                 .find(|field| field.is_read_by_match(place, parts))
                 .map(|field| field.site.clone()),
+        }
+    }
+
+    fn moves_again(&self, earlier: Option<&MovedField>) -> bool {
+        match self {
+            Self::Whole(_) => true,
+            Self::Fields(fields) => fields.iter().any(|field| field.moves_again(earlier)),
         }
     }
 
@@ -214,10 +231,21 @@ impl MovedField {
         !place.reads_field() || moved.is_some_and(|field| field.is_captured_under(place))
     }
 
-    fn is_captured_under(&self, place: &FieldPlace) -> bool {
+    fn moves_again(&self, earlier: Option<&Self>) -> bool {
+        let earlier_path = earlier.map_or(&[][..], |field| &field.path);
+        self.overlaps(earlier_path.iter().map(|name| &**name))
+    }
+
+    fn is_captured_part(&self) -> bool {
+        self.is_captured() && !self.path.is_empty()
+    }
+
+    fn is_captured(&self) -> bool {
         matches!(self.site, MoveSite::Captured { .. })
-            && self.path.len() >= place.path.len()
-            && self.overlaps(place.names())
+    }
+
+    fn is_captured_under(&self, place: &FieldPlace) -> bool {
+        self.is_captured() && self.path.len() >= place.path.len() && self.overlaps(place.names())
     }
 
     fn is_read_by_match(&self, place: &FieldPlace, parts: &[FieldPath]) -> bool {

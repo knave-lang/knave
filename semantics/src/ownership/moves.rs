@@ -16,6 +16,7 @@ use super::moved_definition_problems::MovedDefinitionProblems;
 use super::moved_place::MovedPlace;
 use super::moved_use::MovedUse;
 use super::moved_use_help::MovedUseHelp;
+use super::moved_values::first_value_moves::FirstValueMoves;
 use super::moved_values::{MoveSite, MovedField, MovedValues};
 use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
@@ -339,6 +340,10 @@ impl<'a> MoveChecker<'a> {
         let enclosing = self.deferred_locals.enter(lambda);
         self.closure(lambda);
         self.deferred_locals.leave(enclosing);
+        self.move_captures(lambda);
+    }
+
+    fn move_captures(&mut self, lambda: &TypedLambda) {
         let captures = MovedCaptures::new(&self.copy, self.undivided);
         for captured in self.closure_kinds.moved_into(lambda, captures) {
             let (root, site) = (captured.root(), captured.site(self.bindings));
@@ -348,7 +353,7 @@ impl<'a> MoveChecker<'a> {
 
     fn call(&mut self, call: &PassedCall) {
         match &call.callee.kind {
-            TypedExprKind::Fn(body) => self.closure(body),
+            TypedExprKind::Fn(body) => return self.immediate_call(call, body),
             TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_)) => {}
             _ => {
                 let usage = self.callee_usage(call.callee);
@@ -356,6 +361,30 @@ impl<'a> MoveChecker<'a> {
             }
         }
         self.arguments(call);
+    }
+
+    fn immediate_call(&mut self, call: &PassedCall, body: &TypedLambda) {
+        let before = self.moved.clone();
+        self.arguments(call);
+        let moved = std::mem::replace(&mut self.moved, before);
+        let first_values = FirstValueMoves::new(call.arguments, moved);
+        first_values
+            .closures()
+            .for_each(|closure| self.move_captures(closure));
+        let mut before_body = self.moved.clone();
+        let moved_by_body = self.immediate_body(body, &before_body);
+        let repeated = first_values.repeated_by(&moved_by_body);
+        if !repeated.is_empty() {
+            before_body.merge(repeated);
+            self.immediate_body(body, &before_body);
+        }
+        self.moved.merge(first_values.into_moved());
+    }
+
+    fn immediate_body(&mut self, body: &TypedLambda, before: &MovedValues) -> MovedValues {
+        self.moved.clone_from(before);
+        self.closure(body);
+        self.moved.moved_since(before)
     }
 
     fn arguments(&mut self, call: &PassedCall) {

@@ -2,5 +2,4 @@
 pub(super) enum AssemblyForm {
     Literal,
     Call,
-    TemplateCall,
 }

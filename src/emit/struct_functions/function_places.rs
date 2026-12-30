@@ -5,7 +5,9 @@ use super::assembly::Assembly;
 use super::assembly_form::AssemblyForm;
 use super::field_source::FieldSource;
 use super::field_sources::FieldSources;
-use crate::types::{GenericId, SchemeBindings, Type, TypeVar, TypedExpr};
+use crate::emit::called_templates::CalledTemplates;
+use crate::emit::written_values::HolderTemplate;
+use crate::types::{GenericId, PassedCall, SchemeBindings, Type, TypeVar, TypedExpr};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PlaceSource {
@@ -30,6 +32,7 @@ impl ReachingFunction {
 pub(super) struct FunctionPlaces<'a> {
     assemblies: Assemblies<'a>,
     sources: FieldSources<'a>,
+    templates: CalledTemplates<'a>,
     reaching: Vec<Vec<ReachingFunction>>,
     with_unknown_function: FxHashSet<usize>,
     field: usize,
@@ -40,6 +43,7 @@ impl<'a> FunctionPlaces<'a> {
         Self {
             assemblies,
             sources: FieldSources::new(assemblies.plan()),
+            templates: CalledTemplates::new(assemblies.program(), assemblies.plan()),
             reaching: Vec::new(),
             with_unknown_function: FxHashSet::default(),
             field: 0,
@@ -87,7 +91,7 @@ impl<'a> FunctionPlaces<'a> {
             return self.reach_with_unknown_function(place);
         }
         if let Some(place) = Self::element_of(place)
-            && self.is_array_of_several_functions(assembly)
+            && self.is_array_of_several_functions(value, assembly)
         {
             return self.record(place, PlaceSource::ArrayOfSeveral, value);
         }
@@ -107,11 +111,21 @@ impl<'a> FunctionPlaces<'a> {
         }
     }
 
-    fn is_array_of_several_functions(&self, assembly: &Assembly<'_>) -> bool {
+    fn is_array_of_several_functions(&self, value: &TypedExpr, assembly: &Assembly<'_>) -> bool {
         let mut sources =
             (assembly.parts.iter()).filter_map(|(_, part)| self.sources.written_at(part));
         let first = sources.next();
-        sources.any(|source| Some(source) != first) && assembly.form == AssemblyForm::TemplateCall
+        sources.any(|source| Some(source) != first) && self.is_array(value)
+    }
+
+    fn is_array(&self, value: &TypedExpr) -> bool {
+        let template = PassedCall::of(value).and_then(|call| self.templates.of(call.callee));
+        template.is_some_and(|template| {
+            matches!(
+                HolderTemplate::of(&template.template),
+                Some(HolderTemplate::Vector)
+            )
+        })
     }
 
     fn reach(&mut self, place: usize, value: &TypedExpr) {

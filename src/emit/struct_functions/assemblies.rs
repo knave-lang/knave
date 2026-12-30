@@ -113,15 +113,10 @@ impl<'a> Assemblies<'a> {
             return None;
         };
         let arguments = call.arguments.iter().map(|argument| &argument.value);
-        let is_template = self.program.templates.borrows.is_template(call.callee);
         Some(Assembly {
             result: result.as_ref().clone(),
             parts: parameters.iter().cloned().zip(arguments).collect(),
-            form: if is_template {
-                AssemblyForm::TemplateCall
-            } else {
-                AssemblyForm::Call
-            },
+            form: AssemblyForm::Call,
         })
     }
 

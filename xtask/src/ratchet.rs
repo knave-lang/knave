@@ -104,7 +104,7 @@ impl Ratchet {
     fn base_clause(base: Option<usize>) -> String {
         match base {
             Some(count) => format!("and {count} at the base"),
-            None => "and did not exist at the base".to_string(),
+            None => "and none at the base".to_string(),
         }
     }
 }
@@ -198,7 +198,7 @@ mod tests {
         let ratchet = RatchetCase::ratchet(&[("src/a.rs", 501)], &[], "");
         assert_eq!(
             ratchet.details(),
-            "  src/a.rs has 501 production lines, over the limit of 500, and did not exist at the base. Split it by responsibility. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: production_lines src/a.rs\n"
+            "  src/a.rs has 501 production lines, over the limit of 500, and none at the base. Split it by responsibility. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: production_lines src/a.rs\n"
         );
     }
 

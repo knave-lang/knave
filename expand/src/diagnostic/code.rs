@@ -1,3 +1,4 @@
+mod late_stage_codes;
 mod lint_codes;
 mod project_codes;
 
@@ -240,39 +241,15 @@ diagnostic_codes! {
     VALUE_CYCLE = "L0481",
     PRIVATE_FIELD = "L0482",
     UNMET_LENT_VIEW = "L0483",
-
-    USE_AFTER_MOVE = "L0501",
-    NEEDS_OWNERSHIP = "L0503",
-    MISSING_COPY_BOUND = "L0505",
-    WRITTEN_MODE_MISMATCH = "L0506",
-    FUNCTION_VALUE_MISMATCH = "L0507",
-    CLOSURE_KIND_MISMATCH = "L0509",
-    LOCAL_BORROW = "L0510",
-    CAPTURING_FUNCTION_FIELD = "L0511",
-    LENT_LOCAL_BORROW = "L0512",
-    INFERRED_MUT_OF_COPY = "L0514",
-    CHANGING_FUNCTION_VALUE = "L0515",
-    ALIASED_CHANGE = "L0516",
-    RETURNED_CLOSURE_USES_CHANGED_PARAMETER = "L0517",
-    CONFLICTS_WITH_LOAN = "L0518",
-    MOVED_WHILE_LENT = "L0519",
-    KEPT_TEMPORARY_ARGUMENT = "L0520",
-    DEFERRED_TEMPORARY_ARGUMENT = "L0521",
-    MOVED_OUT_OF_DESTRUCTOR_TYPE = "L0522",
-    DIFFERENT_CLOSURES = "L0523",
-    UNTIED_IMPLEMENTOR_BORROW = "L0524",
-
-    MISSING_MAIN = "L0601",
-    NAME_COLLISION = "L0602",
-    BAD_TEMPLATE = "L0603",
-    RUST_ERROR = "L0604",
-    UNCAPTURABLE_CHANGED_COPY = "L0606",
-    UNINTERPRETED_FORM = "L0607",
 }
 
 impl DiagnosticCode {
-    const TABLES: [&'static [(&'static str, &'static str)]; 3] =
-        [Self::STAGE_CODES, Self::PROJECT_CODES, Self::LINT_CODES];
+    const TABLES: [&'static [(&'static str, &'static str)]; 4] = [
+        Self::STAGE_CODES,
+        Self::LATE_STAGE_CODES,
+        Self::PROJECT_CODES,
+        Self::LINT_CODES,
+    ];
 
     pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
         Self::TABLES.into_iter().flatten().map(Self::named_entry)

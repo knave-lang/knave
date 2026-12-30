@@ -221,6 +221,7 @@ mod tests {
                 "Some({0})",
                 "outside::Wrapper({0})",
                 "String::from({0})",
+                "Vec::from({0})",
                 "i64::from({0})",
             ],
         );

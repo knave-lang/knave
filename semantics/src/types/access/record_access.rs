@@ -57,6 +57,7 @@ impl<C: RecordAccess + FactAccess + GenericAccess + ReportAccess> TemplateScheme
     }
 
     fn register_inline(&mut self, template: &Rc<RustTemplate>, scheme: &Scheme) {
+        (self.records_mut().templates.stops).note(&template.template);
         let (borrows, declarations) = self.templates_beside_declarations();
         let name = TemplateName::inline(template, scheme, declarations);
         borrows.register(name, scheme, declarations.types().rust_types());

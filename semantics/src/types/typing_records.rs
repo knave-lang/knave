@@ -8,7 +8,7 @@ use super::template_clauses::TemplateClauses;
 use super::templates::{TemplateBorrows, TemplateRecords};
 use super::type_text::TypeTexts;
 use super::typed::ClosureType;
-use crate::core::BindingId;
+use crate::core::{BindingId, TemplateStops};
 use crate::diagnostic::Diagnostics;
 
 pub(super) struct TypingRecords {
@@ -37,6 +37,7 @@ impl TypingRecords {
             templates: TemplateRecords {
                 borrows: template_borrows,
                 clauses: TemplateClauses::default(),
+                stops: TemplateStops::default(),
             },
             changed_structs: FxHashSet::default(),
             checking: CheckWork::default(),

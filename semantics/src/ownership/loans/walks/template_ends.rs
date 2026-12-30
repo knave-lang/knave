@@ -37,7 +37,7 @@ impl<'p> TemplateEnds<'p> {
     }
 
     pub fn stop_after(&self, expr: &TypedExpr) -> bool {
-        self.program.templates.borrows.may_stop() && self.after(expr) == TemplateEnd::Stops
+        self.program.templates.stops.are_possible() && self.after(expr) == TemplateEnd::Stops
     }
 
     pub fn after_the_last_of(&self, branch: &TypedExpr) -> TemplateEnd {

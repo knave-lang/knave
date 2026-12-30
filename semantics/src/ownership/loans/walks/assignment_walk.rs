@@ -4,7 +4,7 @@ use crate::ownership::loans::built_value_walk::BuiltValueWalk;
 use crate::ownership::loans::call_site::CallSite;
 use crate::ownership::loans::call_walk::CallWalk;
 use crate::ownership::loans::destructors::DestructorReads;
-use crate::ownership::loans::drops::{Fill, ValueEvent};
+use crate::ownership::loans::drops::{DropPlace, Fill, ValueEvent};
 use crate::ownership::loans::expression_walk::ExpressionWalk;
 use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::loan_place::LoanPlace;
@@ -51,12 +51,14 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
     }
 
     fn replace(&mut self, value: BindingId, at: PointId, written: Holdings) {
-        let replaced = &self.assignment.place().value.ty;
+        let place = &self.assignment.place().value;
+        let replaced = &place.ty;
         let read =
             (self.reads().follow_the_drop_of(replaced)).then(|| self.reads().slots_of(replaced));
         let drops = &mut self.walk.builder().exits().drops;
         if let Some(read) = read {
-            drops.events.record(value, ValueEvent::Dropped, at);
+            let dropped = ValueEvent::Dropped(DropPlace::Assignment(place.span));
+            drops.events.record(value, dropped, at);
             drops.record_fill(Fill::whole(value, at, (written, read)));
         }
         drops.replaced.replace(value);

@@ -1,3 +1,4 @@
+use super::drop_place::DropPlace;
 use super::fill::Fill;
 use super::open_values::OpenValues;
 use super::replaced_values::ReplacedValues;
@@ -19,18 +20,19 @@ impl ValueDrops {
 
     pub fn end_scope(&mut self, value: BindingId, at: PointId) {
         self.open.close(value);
-        self.events.record(value, ValueEvent::Dropped, at);
+        self.events
+            .record(value, ValueEvent::Dropped(DropPlace::EndOfScope), at);
     }
 
-    pub fn repeat_the_loop(&mut self, at: PointId) {
+    pub fn repeat_the_loop(&mut self, place: DropPlace, at: PointId) {
         for value in self.open.of_the_innermost_loop() {
-            self.events.record(*value, ValueEvent::Dropped, at);
+            self.events.record(*value, ValueEvent::Dropped(place), at);
         }
     }
 
-    pub fn stop(&mut self, at: PointId) {
+    pub fn stop(&mut self, place: DropPlace, at: PointId) {
         for value in self.open.every() {
-            self.events.record(*value, ValueEvent::Dropped, at);
+            self.events.record(*value, ValueEvent::Dropped(place), at);
         }
     }
 }

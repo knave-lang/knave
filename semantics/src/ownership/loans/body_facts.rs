@@ -1,7 +1,7 @@
 use super::access_facts::AccessFacts;
 use super::body_record::BodyRecord;
 use super::closure::Closure;
-use super::drops::{DropRanges, DroppedLoans};
+use super::drops::{DropRanges, DroppedLoans, LaterUses};
 use super::holders_by_loan::HoldersByLoan;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
@@ -71,15 +71,16 @@ impl<'w> BodyFacts<'w> {
         if self.record.loans.is_empty() {
             return Vec::new();
         }
-        self.accesses()
+        let finder = self.live_loan_finder();
+        let later = LaterUses::new(&self.graph, &self.record.events, &finder.dropped);
+        self.accesses(&finder)
             .iter()
-            .flat_map(|access| access.conflicts(&self.graph))
+            .flat_map(|access| access.conflicts(&later))
             .collect()
     }
 
-    fn accesses(&self) -> Vec<AccessFacts<'_>> {
-        let finder = self.live_loan_finder();
-        self.each_access(|facts, access| self.live_loans(facts, access, &finder))
+    fn accesses<'s>(&'s self, finder: &LiveLoanFinder<'s>) -> Vec<AccessFacts<'s>> {
+        self.each_access(|facts, access| self.live_loans(facts, access, finder))
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
@@ -164,10 +165,8 @@ impl<'b> LiveLoanFinder<'b> {
         let mut live: Vec<_> = candidates
             .filter(|loan| !access.is_lent_as(*loan))
             .filter_map(|loan| {
-                Some(LiveLoan::new(
-                    self.loans.loan(loan),
-                    self.holder(loan, facts)?,
-                ))
+                let holder = self.holder(loan, facts)?;
+                Some(LiveLoan::new(self.loans.loan(loan), (loan, holder)))
             })
             .collect();
         live.sort_by_key(LiveLoan::source_order);
@@ -204,7 +203,7 @@ mod tests {
         fn line_of(source: &LoanSource, access: &str) -> String {
             source.read_main(|facts, names| {
                 facts
-                    .accesses()
+                    .accesses(&facts.live_loan_finder())
                     .iter()
                     .map(|met| met.written(names))
                     .find(|line| line.contains(access))

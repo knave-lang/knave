@@ -1,5 +1,6 @@
 use super::access::Access;
 use super::conflict_parts::{ConflictParts, NamedHolder};
+use super::drops::DropPlace;
 use super::labeled_spans::LabeledSpans;
 use super::lending::Lending;
 use super::loan_conflict_problems::LoanConflictProblems;
@@ -15,6 +16,7 @@ pub struct LoanConflict<'b> {
     conflicting: &'static dyn Access,
     holder: LoanHolder,
     later_use: Option<Span>,
+    later_drop: Option<DropPlace>,
 }
 
 impl<'b> LoanConflict<'b> {
@@ -29,11 +31,16 @@ impl<'b> LoanConflict<'b> {
             conflicting: lending.excluding(access)?,
             holder,
             later_use: None,
+            later_drop: None,
         })
     }
 
     pub fn used_later_at(self, later_use: Option<Span>) -> Self {
         Self { later_use, ..self }
+    }
+
+    pub fn dropped_later_at(self, later_drop: Option<DropPlace>) -> Self {
+        Self { later_drop, ..self }
     }
 
     pub fn is_reported_in(&self, labeled: &LabeledSpans) -> bool {
@@ -64,6 +71,7 @@ impl<'b> LoanConflict<'b> {
                 LoanHolder::Dropped(value) => NamedHolder::Dropped {
                     name: bindings.get(value).name().to_string(),
                     bound: bindings.get(value).span(),
+                    place: self.later_drop,
                 },
                 LoanHolder::Call => NamedHolder::Call,
                 LoanHolder::Result => NamedHolder::Result,

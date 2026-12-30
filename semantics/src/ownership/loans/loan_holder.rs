@@ -25,4 +25,11 @@ impl LoanHolder {
             Self::Dropped(_) | Self::Call | Self::Result => None,
         }
     }
+
+    pub fn dropped(self) -> Option<BindingId> {
+        match self {
+            Self::Dropped(binding) => Some(binding),
+            Self::Value(_) | Self::Call | Self::Result => None,
+        }
+    }
 }

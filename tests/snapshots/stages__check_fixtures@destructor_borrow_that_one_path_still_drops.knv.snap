@@ -60,13 +60,14 @@ error[L0518]: `s` changes while `v` still borrows it
 error[L0518]: `s` changes while `v` still borrows it
   --> check/destructor_borrow_that_one_path_still_drops.knv:50:16
    |
-46 |   (loop (v (->view :shown (ref s))
-   |          -                     - `v` borrows `s` here
-   |          |
-   |          `v` is dropped at the end of its scope, after the change
+46 |     (loop (v (->view :shown (ref s))
+   |                                  - `v` borrows `s` here
 ...
-50 |         (push! s 3)
-   |                ^ `s` changes here
+50 |           (push! s 3)
+   |                  ^ `s` changes here
+51 | /         (recur (->view :shown (ref other))
+52 | |                (+ turn 1)))
+   | |__________________________- this `recur` drops `v`, after the change
    |
    = note: dropping `v` runs a destructor, which can still use `s`
    = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first

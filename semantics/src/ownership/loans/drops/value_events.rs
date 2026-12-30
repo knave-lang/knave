@@ -1,25 +1,28 @@
-use rustc_hash::FxHashSet;
-
+use super::drop_place::DropPlace;
 use super::fill::Fill;
 use crate::core::BindingId;
 use crate::ownership::loans::point_id::PointId;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub enum ValueEvent {
     Emptied,
-    Dropped,
+    Dropped(DropPlace),
 }
 
 #[derive(Default)]
 pub struct ValueEvents {
     fills: Vec<Fill>,
-    events: Vec<(BindingId, ValueEvent, PointId)>,
+    emptied: Vec<(BindingId, PointId)>,
+    dropped: Vec<(BindingId, PointId, DropPlace)>,
     doubted: Vec<PointId>,
 }
 
 impl ValueEvents {
     pub fn record(&mut self, value: BindingId, event: ValueEvent, at: PointId) {
-        self.events.push((value, event, at));
+        match event {
+            ValueEvent::Emptied => self.emptied.push((value, at)),
+            ValueEvent::Dropped(place) => self.dropped.push((value, at, place)),
+        }
     }
 
     pub fn record_fill(&mut self, fill: Fill) {
@@ -30,23 +33,19 @@ impl ValueEvents {
         self.doubted.push(at);
     }
 
-    pub fn dropped_values(&self) -> FxHashSet<BindingId> {
-        self.points_of(ValueEvent::Dropped)
-            .map(|(value, _)| value)
-            .collect()
+    pub(super) fn dropped(&self) -> &[(BindingId, PointId, DropPlace)] {
+        &self.dropped
     }
 
-    pub fn points_of(&self, event: ValueEvent) -> impl Iterator<Item = (BindingId, PointId)> + '_ {
-        (self.events.iter())
-            .filter(move |(_, kind, _)| *kind == event)
-            .map(|(value, _, point)| (*value, *point))
+    pub(super) fn emptied(&self) -> &[(BindingId, PointId)] {
+        &self.emptied
     }
 
-    pub fn doubted(&self) -> &[PointId] {
+    pub(super) fn doubted(&self) -> &[PointId] {
         &self.doubted
     }
 
-    pub fn fills(&self) -> impl Iterator<Item = &Fill> {
-        self.fills.iter()
+    pub(super) fn fills(&self) -> &[Fill] {
+        &self.fills
     }
 }

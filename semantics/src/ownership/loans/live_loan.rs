@@ -1,34 +1,34 @@
+use super::drops::LaterUses;
 use super::loan::Loan;
 use super::loan_conflict::LoanConflict;
 use super::loan_holder::LoanHolder;
+use super::loan_id::LoanId;
 use super::loan_names::LoanNames;
 use super::place_access::PlaceAccess;
-use super::point_graph::PointGraph;
 use super::point_id::PointId;
 
 #[derive(Clone)]
 pub struct LiveLoan<'b> {
     loan: &'b Loan,
-    holder: LoanHolder,
+    held: (LoanId, LoanHolder),
 }
 
 impl<'b> LiveLoan<'b> {
-    pub fn new(loan: &'b Loan, holder: LoanHolder) -> Self {
-        Self { loan, holder }
+    pub fn new(loan: &'b Loan, held: (LoanId, LoanHolder)) -> Self {
+        Self { loan, held }
     }
 
     pub fn conflict_with(
         &self,
         access: &'b PlaceAccess,
         at: PointId,
-        graph: &PointGraph,
+        later: &LaterUses<'_>,
     ) -> Option<LoanConflict<'b>> {
-        let conflict = LoanConflict::found(access, self.loan.lending(), self.holder)?;
-        let later_use = self
-            .holder
-            .value()
-            .and_then(|value| graph.first_use_after(at, value));
-        Some(conflict.used_later_at(later_use))
+        let holder = later.holder_after(at, self.held);
+        let conflict = LoanConflict::found(access, self.loan.lending(), holder)?;
+        let used = (holder.value()).and_then(|value| later.first_use_after(at, value));
+        let dropped = (holder.dropped()).and_then(|value| later.first_drop_from(at, value));
+        Some(conflict.used_later_at(used).dropped_later_at(dropped))
     }
 
     pub fn source_order(&self) -> (usize, usize) {
@@ -36,10 +36,7 @@ impl<'b> LiveLoan<'b> {
     }
 
     pub fn written(&self, names: &LoanNames<'_>) -> String {
-        format!(
-            "{}, {}",
-            self.loan.written(names),
-            self.holder.written(names)
-        )
+        let (_, holder) = self.held;
+        format!("{}, {}", self.loan.written(names), holder.written(names))
     }
 }

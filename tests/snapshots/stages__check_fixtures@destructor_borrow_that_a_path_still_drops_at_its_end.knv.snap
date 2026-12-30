@@ -52,12 +52,12 @@ error[L0518]: `s` changes while `v` still borrows it
   --> check/destructor_borrow_that_a_path_still_drops_at_its_end.knv:48:16
    |
 46 |       (let (v (->view :shown (ref s)))
-   |             -                     - `v` borrows `s` here
-   |             |
-   |             `v` is dropped at the end of its scope, after the change
+   |                                   - `v` borrows `s` here
 47 |         (println (len (:shown v)))
 48 |         (push! s 3)
    |                ^ `s` changes here
+49 |         (recur (+ n 1)))
+   |         --------------- this `recur` drops `v`, after the change
    |
    = note: dropping `v` runs a destructor, which can still use `s`
    = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
@@ -82,12 +82,12 @@ error[L0518]: `s` changes while `v` still borrows it
   --> check/destructor_borrow_that_a_path_still_drops_at_its_end.knv:65:16
    |
 63 |   (local v (->view :shown (ref s)))
-   |          -                     - `v` borrows `s` here
-   |          |
-   |          `v` is dropped at the end of its scope, after the change
+   |                                - `v` borrows `s` here
 64 |   (if early
 65 |     (do (push! s 3) (stop))
-   |                ^ `s` changes here
+   |                ^    ------ this stops the program and can drop `v`, after the change
+   |                |
+   |                `s` changes here
    |
    = note: dropping `v` runs a destructor, which can still use `s`
    = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
@@ -97,12 +97,12 @@ error[L0518]: `s` changes while `v` still borrows it
   --> check/destructor_borrow_that_a_path_still_drops_at_its_end.knv:73:18
    |
 70 |   (local v (->view :shown (ref s)))
-   |          -                     - `v` borrows `s` here
-   |          |
-   |          `v` is dropped at the end of its scope, after the change
+   |                                - `v` borrows `s` here
 ...
 73 |       (do (push! s 3) (stop))
-   |                  ^ `s` changes here
+   |                  ^    ------ this stops the program and can drop `v`, after the change
+   |                  |
+   |                  `s` changes here
    |
    = note: dropping `v` runs a destructor, which can still use `s`
    = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first

@@ -1,5 +1,6 @@
 use super::conflict_parts::{ConflictParts, NamedHolder};
 use super::conflict_wording::ConflictWording;
+use super::drops::DropPlace;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 
 pub struct LoanConflictProblems {
@@ -109,18 +110,33 @@ impl LoanConflictProblems {
     }
 
     fn dropped(&self, diagnostic: Diagnostic, conflicting: &str) -> Diagnostic {
-        let NamedHolder::Dropped { name, bound } = &self.parts.holder else {
+        let NamedHolder::Dropped { name, bound, place } = &self.parts.holder else {
             return diagnostic;
         };
         let explained = diagnostic.with_note(format!(
             "dropping `{name}` runs a destructor, which can still use `{}`",
             self.parts.lent_place
         ));
-        match bound {
-            Some(bound) => explained.with_label(Label::new(
-                *bound,
-                format!("`{name}` is dropped at the end of its scope, after {conflicting}"),
+        let label = match place {
+            Some(DropPlace::Recur(recur)) => Some((
+                *recur,
+                format!("this `recur` drops `{name}`, after {conflicting}"),
             )),
+            Some(DropPlace::Assignment(assigned)) => Some((
+                *assigned,
+                format!("`set!` drops the old value of `{name}` here, after {conflicting}"),
+            )),
+            Some(DropPlace::Stop(template)) => Some((
+                *template,
+                format!("this stops the program and can drop `{name}`, after {conflicting}"),
+            )),
+            Some(DropPlace::EndOfScope) | None => (*bound).map(|bound| {
+                let wording = "is dropped at the end of its scope";
+                (bound, format!("`{name}` {wording}, after {conflicting}"))
+            }),
+        };
+        match label {
+            Some((span, wording)) => explained.with_label(Label::new(span, wording)),
             None => explained,
         }
     }

@@ -5,6 +5,7 @@ use super::outlived_borrows::OutlivedBorrows;
 use super::point_id::PointId;
 use super::walked::Walked;
 use super::walks::{PathEnds, ScopeWalk};
+use crate::source::Span;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
 
 pub struct LoopWalk<'c, 'w> {
@@ -33,13 +34,13 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         ended
     }
 
-    pub fn recur(mut self, arguments: &'w [TypedArgument], at: PointId) -> Walked {
+    pub fn recur(mut self, (arguments, recur): (&'w [TypedArgument], Span), at: PointId) -> Walked {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
             return Walked::at(at);
         };
         let again = self.bound(parameters, arguments, at);
         self.walk.builder().loops().return_to_innermost(again);
-        PathEnds::new(self.walk).repeated(again)
+        PathEnds::new(self.walk).repeated(again, recur)
     }
 
     fn bound(

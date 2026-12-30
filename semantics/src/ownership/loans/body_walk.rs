@@ -119,7 +119,9 @@ impl<'w> BodyWalk<'w> {
         match &expr.kind {
             TypedExprKind::Assign(assignment) => AssignmentWalk::new(self, assignment).walk(at),
             _ if let Some(call) = PassedCall::of(expr) => self.call(CallSite::new(call), at),
-            TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
+            TypedExprKind::Recur(arguments) => {
+                LoopWalk::new(self).recur((arguments, expr.span), at)
+            }
             TypedExprKind::Control(control) => self.control(control, at),
             _ => BuiltValueWalk::new(self).walk(expr, at),
         }

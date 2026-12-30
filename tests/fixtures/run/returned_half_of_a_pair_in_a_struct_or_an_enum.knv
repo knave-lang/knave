@@ -5,6 +5,10 @@
   :left left
   :right right)
 
+(defenum (label 'a)
+  (shown (ref 'a string))
+  hidden)
+
 (defn view-of (text) (->view :text text))
 
 (defn built (name)
@@ -21,7 +25,16 @@
            :right (->sides :left (second (pair (ref years) (ref name)))
                            :right 2)))
 
+(defn label-of (text) (label/shown text))
+
+(defn labeled (name)
+  (local years (vec 1 2))
+  (label-of (first (pair (ref name) (ref years)))))
+
 (defn main ()
+  (match (labeled (str "labeled"))
+    ((label/shown text) (println text))
+    (label/hidden (println "hidden")))
   (println (:text (built (str "built"))))
   (println (read-from-a-call (str "read")))
   (println (:left (:right (nested (str "nested"))))))

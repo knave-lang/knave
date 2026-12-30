@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_half_of_a_pair_in_a_struct_or_an_enum.knv
+---
+labeled
+built
+read
+nested

@@ -13,7 +13,6 @@ impl<'a> PlacementOperations<'a> {
     }
 
     pub fn pinned_at(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let place = self.arguments.form(0)?.span();
         let pinned = Span::new(place.source().pinned(), place.range());
         Ok(Value::Form(self.arguments.form(1)?.located_at(pinned)))
@@ -23,7 +22,6 @@ impl<'a> PlacementOperations<'a> {
         &self,
         callbacks: Option<&mut dyn ExpansionCallbacks>,
     ) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let place = self.arguments.form(0)?.span();
         let form = self.arguments.form(1)?.located_at(place);
         if let Some(callbacks) = callbacks {

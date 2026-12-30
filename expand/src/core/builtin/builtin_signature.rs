@@ -31,6 +31,14 @@ impl FurtherArguments {
             _ => Self::None,
         }
     }
+
+    fn taken_of(self, given: usize) -> usize {
+        match self {
+            Self::None => 0,
+            Self::UpTo(most) => given.min(most),
+            Self::Any => given,
+        }
+    }
 }
 
 impl BuiltinSignature {
@@ -150,7 +158,59 @@ impl BuiltinSignature {
             | Builtin::AddModuleNote
             | Builtin::Warn => Self::UNIT,
             Builtin::Fail => Self::NEVER,
-            _ => Self::FORM,
+            Builtin::First
+            | Builtin::Rest
+            | Builtin::List
+            | Builtin::Prepend
+            | Builtin::Concat
+            | Builtin::Len
+            | Builtin::Nth
+            | Builtin::Take
+            | Builtin::Drop
+            | Builtin::SymbolName
+            | Builtin::KeywordName
+            | Builtin::KeywordField
+            | Builtin::FieldKeyword
+            | Builtin::KeywordTrimEnd
+            | Builtin::MakeSymbol
+            | Builtin::MakeString
+            | Builtin::DefinitionSymbol
+            | Builtin::TypeDefinitionSymbol
+            | Builtin::DefinitionCall
+            | Builtin::TypeDefinitionCall
+            | Builtin::ExpandCall
+            | Builtin::ClosestName
+            | Builtin::SortedNames
+            | Builtin::DistinctLeadingLines
+            | Builtin::NumberAdd
+            | Builtin::NumberSub
+            | Builtin::EscapeString
+            | Builtin::EscapeChar
+            | Builtin::EscapeFormat
+            | Builtin::StringStripSuffix
+            | Builtin::StringStripPrefix
+            | Builtin::StringLines
+            | Builtin::StringTrimStart
+            | Builtin::StringTrimEnd
+            | Builtin::StringLength
+            | Builtin::StringDrop
+            | Builtin::StringLowercase
+            | Builtin::ModuleNotes
+            | Builtin::FormLocation
+            | Builtin::ProjectFolders
+            | Builtin::PinnedAt
+            | Builtin::ProgramModules
+            | Builtin::ModuleExports
+            | Builtin::ModuleDefinitions
+            | Builtin::CurrentModule
+            | Builtin::ModuleSymbol
+            | Builtin::RequireModule
+            | Builtin::ProjectFileName
+            | Builtin::LanguageName
+            | Builtin::ReadForm
+            | Builtin::Located
+            | Builtin::ProjectModules
+            | Builtin::IntroducingMacro => Self::FORM,
         }
     }
 
@@ -162,13 +222,17 @@ impl BuiltinSignature {
         &self,
         argument_count: usize,
     ) -> impl Iterator<Item = PrimitiveType> + use<> {
-        let further = argument_count.saturating_sub(self.parameters.len());
-        let further = match self.further {
-            FurtherArguments::None => 0,
-            FurtherArguments::UpTo(most) => further.min(most),
-            FurtherArguments::Any => further,
-        };
+        let further = self.further_parameter_count(argument_count);
         (self.parameters.iter().copied()).chain(iter::repeat_n(Self::FORM, further))
+    }
+
+    pub fn closest_accepted_count(&self, argument_count: usize) -> usize {
+        self.parameters.len() + self.further_parameter_count(argument_count)
+    }
+
+    fn further_parameter_count(&self, argument_count: usize) -> usize {
+        let beyond_required = argument_count.saturating_sub(self.parameters.len());
+        self.further.taken_of(beyond_required)
     }
 }
 
@@ -213,6 +277,20 @@ mod tests {
         assert_eq!(
             SignatureFixture::argument_counts(Builtin::MakeSymbol),
             (1, many)
+        );
+    }
+
+    #[test]
+    fn the_closest_accepted_count_stays_within_the_limits_of_a_signature() {
+        let closest = |builtin, given| BuiltinSignature::of(builtin).closest_accepted_count(given);
+        assert_eq!([0, 2, 9].map(|given| closest(Builtin::Nth, given)), [2; 3]);
+        assert_eq!(
+            [0, 3, 9].map(|given| closest(Builtin::Fail, given)),
+            [2, 3, 4]
+        );
+        assert_eq!(
+            [0, 1, 9].map(|given| closest(Builtin::MakeSymbol, given)),
+            [1, 1, 9]
         );
     }
 

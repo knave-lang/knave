@@ -7,7 +7,7 @@ mod written_use;
 use super::Expander;
 use super::binder_site::BinderSite;
 use super::context::DefinitionContext;
-use super::form_records::reach_record::{Defined, ImportedName, Used};
+use super::form_records::reach_record::{Defined, Imported, ImportedName, Used};
 use super::form_records::recorded_inputs::BoundName;
 use super::hidden_kernel_type::HiddenKernelType;
 use super::imported_members::{ImportedMembers, MemberTables};
@@ -129,11 +129,13 @@ impl Expander<'_> {
         found: [Option<BindingId>; Namespace::IMPORTED.len()],
     ) {
         for binding in found.into_iter().flatten() {
-            self.records.reach.note(Used::Import(ImportedName {
+            let name = symbol.shared_name();
+            let imported = Imported::Name(ImportedName {
                 module,
-                name: symbol.shared_name(),
+                name,
                 binding,
-            }));
+            });
+            self.records.reach.note(Used::Import(imported));
         }
     }
 
@@ -142,9 +144,10 @@ impl Expander<'_> {
         imports: impl Iterator<Item = (Symbol, Namespace, BindingId)>,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        imports.fold(Ok(()), |bound, (symbol, namespace, binding)| {
-            bound.and(self.bind_import(&symbol, namespace, binding, span))
-        })
+        let bound: Vec<_> = imports
+            .map(|(symbol, namespace, binding)| self.bind_import(&symbol, namespace, binding, span))
+            .collect();
+        bound.into_iter().collect()
     }
 
     fn bind_import(

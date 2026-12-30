@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::builtin_export::BuiltinExport;
 use super::context::DefinitionContext;
-use super::form_records::reach_record::Used;
+use super::form_records::reach_record::{Imported, Used};
 use super::lint_records::UseFormText;
 use super::local_file_diagnosis::LocalFileDiagnosis;
 use super::module_body::PendingItem;
@@ -48,7 +48,9 @@ impl Expander<'_> {
     }
 
     fn note_unknown_names(&mut self) {
-        self.records.reach.note(Used::UnknownNames);
+        self.records
+            .reach
+            .note(Used::Import(Imported::UnknownNames));
     }
 
     pub(super) fn load_module(
@@ -166,7 +168,9 @@ impl Expander<'_> {
             .use_path(&shape, &items[1])
             .and_then(|path| self.load_module(&path, span).map(|target| (path, target)))
             .inspect_err(|_| self.bind_failed_imports(listed, context))?;
-        self.records.reach.note(Used::Module(target));
+        self.records
+            .reach
+            .note(Used::Import(Imported::Module(target)));
         let names = self.import_names(target, &path, listed, &shape, context)?;
         let introductions = self.tables.scopes.introductions();
         let written_in_source = items[..Self::USE_HEAD_PARTS]
@@ -314,7 +318,9 @@ impl Expander<'_> {
         match Reader::new(self.sources.file(source)).read() {
             Ok(forms) => self.records.set_aside.taken_from(forms),
             Err(diagnostics) => {
-                self.records.reach.note(Used::UnreadSource(source));
+                self.records
+                    .reach
+                    .note(Used::Import(Imported::UnreadSource(source)));
                 self.problems.report_all(diagnostics);
                 Vec::new()
             }

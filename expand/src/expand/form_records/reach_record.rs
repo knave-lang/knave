@@ -23,7 +23,7 @@ use crate::source::{SourceId, Span};
 use budget_link::BudgetLink;
 pub(in crate::expand) use given_names::{GivenFields, GivenNames};
 use import_record::ImportRecord;
-pub(in crate::expand) use import_record::ImportedName;
+pub(in crate::expand) use import_record::{Imported, ImportedName};
 use name_record::NameRecord;
 pub(in crate::expand) use outside_names::OutsideNames;
 pub use surveyed_uses::SurveyedUses;
@@ -40,7 +40,6 @@ pub(in crate::expand) struct ReachRecord {
     names: NameRecord,
     named: FxHashMap<BudgetId, FxHashSet<LoggedUse>>,
     imports: ImportRecord,
-    imported: Vec<(BudgetId, ModuleId)>,
     attached: Vec<(BindingId, BudgetId)>,
 }
 
@@ -58,12 +57,9 @@ pub(in crate::expand) enum Defined<'f> {
 
 pub(in crate::expand) enum Used<'n> {
     Field(&'n Rc<str>),
-    Module(ModuleId),
     Unbound(&'n str),
     InPattern(Rc<str>),
-    Import(ImportedName),
-    UnknownNames,
-    UnreadSource(SourceId),
+    Import(Imported),
 }
 
 pub(in crate::expand) struct SurveyedReach {
@@ -116,12 +112,9 @@ impl ReachRecord {
         }
         match used {
             Used::Field(name) => self.names.read_field(name, self.current),
-            Used::Module(module) => self.imported.push((self.current, module)),
             Used::Unbound(name) => self.names.seek(name, self.current),
             Used::InPattern(name) => self.names.match_name(name, self.current),
-            Used::Import(name) => self.imports.import(name),
-            Used::UnknownNames => self.imports.fail(self.current),
-            Used::UnreadSource(source) => self.imports.leave_unread(source),
+            Used::Import(imported) => self.imports.note(imported, self.current),
         }
     }
 
@@ -158,7 +151,7 @@ impl ReachRecord {
                 .collect()
         };
         SurveyedUses {
-            importers: forms_of(&mut self.imported.iter().map(|(importer, _)| *importer)),
+            importers: forms_of(&mut self.imports.modules().iter().map(|(importer, _)| *importer)),
             hiding: forms_of(&mut self.hiding()),
             unread: self.imports.unread().to_vec(),
         }
@@ -231,7 +224,7 @@ impl ReachRecord {
     }
 
     fn link_imports(&self, reach: &mut DefinitionReach) {
-        for (importer, module) in &self.imported {
+        for (importer, module) in self.imports.modules() {
             if let Some(importer) = self.writers.node(*importer) {
                 reach.add_use(importer, ReachNode::Library(*module));
             }

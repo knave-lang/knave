@@ -146,7 +146,7 @@ fn well_typed_macro_code_checks() {
          (def variadic (fn (form) (applied form symbol)))",
         "(def wanted \"text\")
          (def named (fn () (string wanted)))",
-        "(def size (rust \"1 + 1\" i64))",
+        "(def size (fn () (rust \"1 + 1\" i64)))",
         "(def unwritten-macro (macro (form) form))",
     ];
     for accepted in ACCEPTED {

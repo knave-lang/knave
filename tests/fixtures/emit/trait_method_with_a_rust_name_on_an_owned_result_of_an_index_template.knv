@@ -1,0 +1,17 @@
+(defstruct circle
+  :radius f64)
+
+(deftrait shape
+  (max (fn ((ref self)) f64)))
+
+(impl shape circle
+  (max (c)
+    (* 3.0 (:radius c) (:radius c))))
+
+(def pick
+  (rust "&{0}[{1}]"
+    (fn ((ref (vec circle)) usize) circle)))
+
+(defn main ()
+  (local v (vec (->circle :radius 2.0)))
+  (println (max (pick v (the usize 0)))))

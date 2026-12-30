@@ -62,6 +62,18 @@ Any other base binds with `let` and runs before the field values.
 
 A move in either branch of an `if` counts.
 
+A `loop`, or any other `fn` called where it is written, reads its first values once, before its body, so a value that the body moves can still be read there.
+
+The body sees the moves of a closure that is itself a first value, and a move of a value that the body moves too.
+
+It sees no other move that a first value makes, because the check also counts moves that Rust does not make, such as a `match` on a `mut` borrow or a move on a path that never returns, and an error there would refuse a program that runs. rustc judges such a use.
+
+A `set!` on every path of the first values or of the body gives the value back: it ends each move from before the call and each move that the other of the two makes.
+
+A `set!` on every path of a later first value also ends the move of a closure that is an earlier first value, so the body can read the new value.
+
+A first value that reads the value before its `set!` does not end a move that the body makes. When it sets the value first, rustc judges the later use of a value that the body moves.
+
 A body that `recur` repeats runs again after each `recur`, as a Rust `loop` does, so a local bound outside the body that the body moves on a path that reaches `recur` is moved when the next pass uses it.
 
 A move on a path that returns, and a move of a local the body binds, end with the pass.

@@ -4,7 +4,7 @@ use super::early_release::EarlyRelease;
 use super::mentions::Mentions;
 use crate::emit::fragment::{Code, Fragment};
 use crate::emit::plan::EmitPlan;
-use crate::emit::preceded_code::PrecededCode;
+use crate::emit::template::PrecededCode;
 use crate::emit::unnamed_closures::UnnamedClosures;
 use crate::types::{TypedBinder, TypedExpr, TypedProgram};
 

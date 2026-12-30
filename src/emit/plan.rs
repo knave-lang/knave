@@ -1,19 +1,32 @@
+mod callee_definitions;
+mod entry_point;
+mod item_visibilities;
+mod module_declarations;
+mod module_items;
+mod trait_use_search;
+mod visibility;
+
+pub(super) use callee_definitions::{CalleeDefinition, CalleeDefinitions};
+pub(super) use entry_point::EntryPoint;
+pub(super) use module_items::ModuleItems;
+pub(super) use trait_use_search::TraitUseSearch;
+pub(super) use visibility::Visibility;
+
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::entry_point::EntryPoint;
+use self::item_visibilities::ItemVisibilities;
+use self::module_declarations::ModuleDeclarations;
 use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
 use super::item_order::ItemOrder;
-use super::item_visibilities::ItemVisibilities;
 use super::main_body_name::MainBodyName;
-use super::module_declarations::ModuleDeclarations;
 use super::module_index::ModuleIndex;
 use super::module_name::ModuleName;
 use super::planned_definitions::PlannedDefinitions;
 use super::planned_items::PlannedItems;
 use super::problems::EmitProblems;
-use super::template::plan_templates::PlanTemplates;
+use super::template::PlanTemplates;
 use super::trait_scope::TraitScope;
 use super::trait_scopes::TraitScopes;
 use crate::core::{BindingId, ModuleId, ModulePath};
@@ -24,6 +37,7 @@ use crate::types::{
 };
 
 pub type EmittedModule = (ModuleId, Vec<String>);
+type ClaimedNames = FxHashMap<(ModuleId, String), BindingId>;
 
 pub struct EmitPlan<'p> {
     program: &'p TypedProgram,
@@ -127,13 +141,7 @@ impl<'p> EmitPlan<'p> {
             .items
             .get(binding)
             .expect("a path names a planned item");
-        if info.module == from {
-            return info.name.clone();
-        }
-        let mut segments = vec!["crate".to_string()];
-        segments.extend(self.module_segments(info.module));
-        segments.push(info.name.clone());
-        segments.join("::")
+        self.path_into(info.module, &info.name, from)
     }
 
     pub fn trait_path(&self, binding: BindingId, from: ModuleId) -> String {
@@ -146,12 +154,16 @@ impl<'p> EmitPlan<'p> {
             .iter()
             .find(|trait_definition| trait_definition.binding == binding)
             .expect("a trait method names a trait definition");
-        if definition.module == from {
-            return definition.rust_name.to_string();
+        self.path_into(definition.module, &definition.rust_name, from)
+    }
+
+    fn path_into(&self, module: ModuleId, name: &str, from: ModuleId) -> String {
+        if module == from {
+            return name.to_string();
         }
         let mut segments = vec!["crate".to_string()];
-        segments.extend(self.module_segments(definition.module));
-        segments.push(definition.rust_name.to_string());
+        segments.extend(self.module_segments(module));
+        segments.push(name.to_string());
         segments.join("::")
     }
 
@@ -182,16 +194,13 @@ impl<'p> EmitPlan<'p> {
     }
 
     pub fn rust_names(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.items.iter().map(|(binding, info)| {
-            (
-                info.name.as_str(),
-                self.program.bindings.get(*binding).name(),
-            )
-        })
+        let bindings = &self.program.bindings;
+        (self.items.iter())
+            .map(|(binding, info)| (info.name.as_str(), bindings.get(*binding).name()))
     }
 
     fn assign_items(&mut self) -> Result<(), Diagnostics> {
-        let mut taken: FxHashMap<(ModuleId, String), BindingId> = FxHashMap::default();
+        let mut taken = ClaimedNames::default();
         let mut diagnostics = Diagnostics::default();
         for binding in ItemOrder::new(self.program, &self.entry).of(&self.reach.reached) {
             let info = self.item_info(binding);
@@ -216,21 +225,13 @@ impl<'p> EmitPlan<'p> {
         self.entry.is(holder) || self.program.bindings.origins().of(binding).is_introduced()
     }
 
-    fn claim(
-        &mut self,
-        taken: &mut FxHashMap<(ModuleId, String), BindingId>,
-        binding: BindingId,
-        info: ItemInfo,
-    ) {
+    fn claim(&mut self, taken: &mut ClaimedNames, binding: BindingId, info: ItemInfo) {
         taken.insert((info.module, info.name.clone()), binding);
         self.items.insert(binding, info);
     }
 
-    fn next_free_name(
-        info: ItemInfo,
-        taken: &FxHashMap<(ModuleId, String), BindingId>,
-    ) -> ItemInfo {
-        let separator = Self::rename_separator(&info);
+    fn next_free_name(info: ItemInfo, taken: &ClaimedNames) -> ItemInfo {
+        let separator = if info.kind.is_type() { "" } else { "_" };
         let name = (Self::FIRST_RENAME_SUFFIX..)
             .map(|suffix| format!("{}{separator}{suffix}", info.name))
             .find(|candidate| !taken.contains_key(&(info.module, candidate.clone())))
@@ -238,22 +239,14 @@ impl<'p> EmitPlan<'p> {
         ItemInfo { name, ..info }
     }
 
-    fn rename_separator(info: &ItemInfo) -> &'static str {
-        if matches!(info.kind, ItemKind::Struct | ItemKind::Enum) {
-            ""
-        } else {
-            "_"
-        }
-    }
-
     fn shadowed_rust_type(&self, info: &ItemInfo) -> Option<BindingId> {
-        let is_type = matches!(info.kind, ItemKind::Struct | ItemKind::Enum);
+        if !info.kind.is_type() {
+            return None;
+        }
         let rust_types = self.program.declarations.types().rust_types();
-        self.reach.used_rust_types.iter().copied().find(|binding| {
-            is_type
-                && rust_types
-                    .get(*binding)
-                    .is_some_and(|rust_type| rust_type.leading_name() == info.name)
+        (self.reach.used_rust_types.iter().copied()).find(|binding| {
+            (rust_types.get(*binding))
+                .is_some_and(|rust_type| rust_type.leading_name() == info.name)
         })
     }
 
@@ -329,6 +322,7 @@ mod tests {
     use super::EmitPlan;
     use crate::core::{ModuleId, ModulePath};
     use crate::emit::RustEmitter;
+    use crate::emit::test_program::TestProgram;
     use crate::ownership::OwnershipChecker;
     use crate::source::{SourceId, Span};
     use crate::typed_fixtures::TypedSource;
@@ -465,5 +459,15 @@ mod tests {
         let emitted = EntryFixture::entering_at("main").emitted();
         assert!(emitted.contains("fn main() {"), "{emitted}");
         assert!(!emitted.contains("main_2"), "{emitted}");
+    }
+
+    #[test]
+    fn each_rust_name_comes_with_the_name_the_user_wrote() {
+        let program = TestProgram::new("(defn two-more (n) (+ n 2))\n(defn main () (two-more 1))");
+        let plan = program.plan();
+        assert!(
+            plan.rust_names()
+                .any(|names| names == ("two_more", "two-more"))
+        );
     }
 }

@@ -2,8 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::rust_words::RustWords;
 use crate::core::{BindingId, RustTemplate, TextOrigin};
-use crate::emit::callee_definitions::{CalleeDefinition, CalleeDefinitions};
-use crate::emit::plan::EmitPlan;
+use crate::emit::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct Mentions<'a> {

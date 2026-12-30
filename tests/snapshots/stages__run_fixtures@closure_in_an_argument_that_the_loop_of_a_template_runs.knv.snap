@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_in_an_argument_that_the_loop_of_a_template_runs.knv
+---
+made
+made
+3
+3
+3
+3
+3
+made
+made
+3
+3
+3
+3
+3

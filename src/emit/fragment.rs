@@ -4,19 +4,19 @@ use crate::source::Span;
 pub enum Fragment {
     Text(String),
     Newline,
-    Nested(Nesting, Vec<Fragment>),
+    Grouped(Grouping, Vec<Fragment>),
     Spanned(Span, Vec<Fragment>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Nesting {
+pub enum Grouping {
     Indented,
     OwnerBlock,
 }
 
 impl Fragment {
     pub fn indented(contents: Vec<Fragment>) -> Self {
-        Self::Nested(Nesting::Indented, contents)
+        Self::Grouped(Grouping::Indented, contents)
     }
 
     pub fn braced(contents: Vec<Fragment>) -> Vec<Fragment> {
@@ -143,7 +143,7 @@ impl Code {
             match fragment {
                 Fragment::Text(part) => text.push_str(part),
                 Fragment::Newline => text.push('\n'),
-                Fragment::Nested(_, inner) | Fragment::Spanned(_, inner) => {
+                Fragment::Grouped(_, inner) | Fragment::Spanned(_, inner) => {
                     Self::collect_text(inner, text)
                 }
             }

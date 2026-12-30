@@ -1,7 +1,7 @@
 use crate::core::TextOrigin;
 #[cfg(test)]
 use crate::emit::fragment::Precedence;
-use crate::emit::fragment::{Code, Fragment, Nesting};
+use crate::emit::fragment::{Code, Fragment, Grouping};
 
 pub(in crate::emit) struct OwnerBlock;
 
@@ -11,7 +11,7 @@ impl OwnerBlock {
             return code;
         }
         Code {
-            fragments: vec![Fragment::Nested(Nesting::OwnerBlock, code.fragments)],
+            fragments: vec![Fragment::Grouped(Grouping::OwnerBlock, code.fragments)],
             ..code
         }
     }

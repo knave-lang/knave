@@ -1,4 +1,4 @@
-use crate::emit::fragment::{Code, Fragment, Nesting};
+use crate::emit::fragment::{Code, Fragment, Grouping};
 
 pub(in crate::emit) struct StatementStart {
     code: Code,
@@ -42,8 +42,8 @@ impl StatementStart {
 
     fn starts_with_owner(fragments: &[Fragment]) -> bool {
         match fragments.iter().find(|part| Self::starts_operand(part)) {
-            Some(Fragment::Nested(Nesting::OwnerBlock, _)) => true,
-            Some(Fragment::Nested(_, inner) | Fragment::Spanned(_, inner)) => {
+            Some(Fragment::Grouped(Grouping::OwnerBlock, _)) => true,
+            Some(Fragment::Grouped(_, inner) | Fragment::Spanned(_, inner)) => {
                 Self::starts_with_owner(inner)
             }
             _ => false,
@@ -56,11 +56,11 @@ impl StatementStart {
         };
         let after = Self::first_character(&fragments[start + 1..]).or(continuation);
         match &mut fragments[start] {
-            Fragment::Nested(Nesting::OwnerBlock, _) if after == Some(Self::INDEX_START) => {
+            Fragment::Grouped(Grouping::OwnerBlock, _) if after == Some(Self::INDEX_START) => {
                 fragments.insert(start + 1, Fragment::Text(")".to_string()));
                 fragments.insert(start, Fragment::Text("(".to_string()));
             }
-            Fragment::Nested(Nesting::Indented, inner) | Fragment::Spanned(_, inner) => {
+            Fragment::Grouped(Grouping::Indented, inner) | Fragment::Spanned(_, inner) => {
                 Self::enclose_indexed_owner(inner, after);
             }
             _ => {}
@@ -79,7 +79,7 @@ impl StatementStart {
         fragments.iter().find_map(|fragment| match fragment {
             Fragment::Text(text) => text.trim_start().chars().next(),
             Fragment::Newline => None,
-            Fragment::Nested(_, inner) | Fragment::Spanned(_, inner) => {
+            Fragment::Grouped(_, inner) | Fragment::Spanned(_, inner) => {
                 Self::first_character(inner)
             }
         })

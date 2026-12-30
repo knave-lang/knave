@@ -24,7 +24,7 @@ impl<'a> MainStart<'a> {
             return None;
         };
         match children.as_mut_slice() {
-            [Fragment::Text(_), Fragment::Nested(_, body), ..] => Some(body),
+            [Fragment::Text(_), Fragment::Grouped(_, body), ..] => Some(body),
             _ => None,
         }
     }

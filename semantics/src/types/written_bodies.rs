@@ -17,11 +17,6 @@ impl WrittenBodies {
         Self { bodies }
     }
 
-    pub fn including(mut self, macro_code: Vec<BindingId>) -> Self {
-        self.bodies.extend(macro_code);
-        self
-    }
-
     pub fn contains(&self, body: BindingId) -> bool {
         self.bodies.contains(&body)
     }

@@ -65,6 +65,7 @@ impl<'p> DefinitionGraph<'p> {
         let CheckScope {
             deferred,
             macro_helpers,
+            always_checked,
             written,
         } = scope;
         let walked =
@@ -80,7 +81,7 @@ impl<'p> DefinitionGraph<'p> {
             macro_helpers,
             deferred: &deferred,
         };
-        let dependencies = DependencyGraph::build(&walked, conditionally_checked, &written);
+        let dependencies = DependencyGraph::build(&walked, conditionally_checked, always_checked);
         let unreached = Self::unreached(deferred, &walked);
         let order = CheckOrder::new(program, walked, &dependencies)
             .order(definitions.iter().map(|definition| definition.binding));

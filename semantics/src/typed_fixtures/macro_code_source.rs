@@ -119,6 +119,18 @@ fn every_prelude_macro_type_checks() {
 }
 
 #[test]
+fn checked_macro_code_is_no_written_body() {
+    let source = MacroCodeSource::expand("(def kept (macro (form) form))");
+    let graph = MacroCodeGraph::of(&source.program);
+    let written: FxHashSet<BindingId> = graph.reach().written_bodies().iter().collect();
+    let method_bodies: FxHashSet<BindingId> = (source.program.modules.iter())
+        .flat_map(|module| &module.items)
+        .flat_map(|item| item.kind.method_bodies())
+        .collect();
+    assert_eq!(written, method_bodies);
+}
+
+#[test]
 fn a_macro_is_defined_in_the_module_that_writes_it() {
     let source = MacroCodeSource::expand("(def helper 1)\n(def kept (macro (form) form))");
     assert_eq!(

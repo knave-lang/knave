@@ -154,21 +154,21 @@ impl TrialLintFixture {
 
     pub fn type_warning_titles_at(
         self,
-        written: LintLevel,
+        level: LintLevel,
         run: ScriptedRun,
     ) -> (Vec<String>, usize) {
         self.titles_of(run, |run, programs| {
-            NeedlessTypeLint::new(run).warnings(written, programs)
+            NeedlessTypeLint::new(run).warnings(level, programs)
         })
     }
 
     pub fn derive_warning_titles_at(
         self,
-        written: LintLevel,
+        level: LintLevel,
         run: ScriptedRun,
     ) -> (Vec<String>, usize) {
         self.titles_of(run, |run, programs| {
-            NeedlessDeriveLint::new(run).warnings(written, programs)
+            NeedlessDeriveLint::new(run).warnings(level, programs)
         })
     }
 

@@ -21,7 +21,7 @@
     (fn () int)))
 
 (def throw-again
-  (rust "std::panic::resume_unwind(Box::new({0}))"
+  (rust "std::panic::resume_unwind(std::boxed::Box::new({0}))"
     (fn (int) int)))
 
 (def run-out-of-memory

@@ -143,7 +143,7 @@ A `match` must cover every value its type can hold.
 
 A missing value is an error that names up to three missing cases as patterns and counts the rest, as rustc does.
 
-An arm that no value can reach is a warning that points at the earlier arm covering it.
+An arm that no value can reach is the lint `L0803`, which `knave lint` prints and which points at the earlier arm covering it.
 
 Numbers and strings are never covered by literals alone, so a match on them needs a `_` or a name arm.
 

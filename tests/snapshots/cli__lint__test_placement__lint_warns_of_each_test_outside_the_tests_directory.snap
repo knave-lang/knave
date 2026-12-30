@@ -1,6 +1,6 @@
 ---
-source: tests/cli.rs
-expression: check.assert_exit_code(0).stderr()
+source: tests/cli/lint/test_placement.rs
+expression: lint.assert_exit_code(1).stderr()
 ---
 warning[L0810]: test `restocks-from-main` lies outside `tests/`
  --> src/main.knv:8:10

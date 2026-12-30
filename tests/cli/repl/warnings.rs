@@ -2,6 +2,18 @@ use crate::support::sandbox::Sandbox;
 use crate::support::snapshots::assert_snapshot;
 
 #[test]
+fn repl_prints_a_warning_of_an_expression_once() {
+    let sandbox = Sandbox::admitted("repl_expression_warning");
+    let repl = sandbox.compiler_reading(
+        "((rust \"std::convert::identity({0})\" (where (u8) (fn (u8) u8))) 1)\n",
+        &["repl"],
+    );
+    let stderr = repl.assert_exit_code(0).stderr();
+    assert_eq!(stderr.matches("warning[L0259]").count(), 1, "{stderr}");
+    assert_eq!(repl.stdout(), "1\n");
+}
+
+#[test]
 fn repl_warns_at_a_macro_from_an_earlier_input_that_hides_a_kernel_type() {
     let sandbox = Sandbox::admitted("repl_kernel_type_macro");
     let repl = sandbox.compiler_reading(

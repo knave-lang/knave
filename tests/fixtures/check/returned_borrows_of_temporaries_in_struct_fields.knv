@@ -1,0 +1,18 @@
+(defstruct held
+  :texts (pair string (ref str)))
+
+(def beside-a-copy
+  (rust "({0}.clone(), {1})"
+    (where ((a clone) b)
+      (fn ((ref a) b) (pair a b)))))
+
+(defn in-a-field ((s (ref str)) (n int))
+  (->held :texts (beside-a-copy (ref (str "a" n)) s)))
+
+(defn in-a-named-field ((s (ref str)) (n int))
+  (let (texts (beside-a-copy (ref (str "b" n)) s))
+    (->held :texts texts)))
+
+(defn main ()
+  (println (second (:texts (in-a-field "z" 1))))
+  (println (second (:texts (in-a-named-field "z" 1)))))

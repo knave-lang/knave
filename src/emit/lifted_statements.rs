@@ -1,5 +1,5 @@
 use super::fragment::{Code, Fragment};
-use super::preceded_code::PrecededCode;
+use super::template::PrecededCode;
 
 pub struct LiftedStatements {
     outer: Vec<Fragment>,

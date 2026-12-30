@@ -370,6 +370,7 @@ impl Fixture {
         Ok(EmittedFormatting::within(EmittedFormatting::TIME_LIMIT)
             .apply(&emitted)
             .expect("rustfmt formats the emitted Rust")
+            .emitted
             .with_panic_report(&self.sources))
     }
 

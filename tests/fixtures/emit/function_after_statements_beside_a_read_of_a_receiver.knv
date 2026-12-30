@@ -1,0 +1,108 @@
+(deftrait viewed
+  (see!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl viewed (vec int)
+  (see! (xs shorten n)
+    (push! xs (len (shorten " abc ")))
+    n))
+
+(deftrait counted
+  (count-of (fn ((ref self)) int)))
+
+(impl counted (vec int)
+  (count-of (xs) (len xs)))
+
+(type function-uses-no-local! (fn () int))
+
+(defn function-uses-no-local! ()
+  (local xs (vec 1))
+  (see! xs
+        (do
+          (local size (len xs))
+          (println size)
+          trim)
+        (len xs)))
+
+(type function-uses-a-local!
+  (fn ((ref str)) int))
+
+(defn function-uses-a-local! (text)
+  (local xs (vec 1))
+  (see! xs
+        (do
+          (local prefix text)
+          (println prefix)
+          (fn ((x (ref str)))
+            (println (len prefix))
+            (trim x)))
+        (len xs)))
+
+(type receiver-is-a-type-parameter!
+  (where ((a viewed counted))
+    (fn (a (ref str)) int)))
+
+(defn receiver-is-a-type-parameter! (xs text)
+  (see! xs
+        (do
+          (local prefix text)
+          (println prefix)
+          (fn ((x (ref str)))
+            (println (len prefix))
+            (trim x)))
+        (count-of xs)))
+
+(defstruct crate
+  :weight int)
+
+(impl viewed crate
+  (see! (c shorten n)
+    (set! (:weight c)
+          (len (shorten " abc ")))
+    n))
+
+(impl counted crate
+  (count-of (c) (:weight c)))
+
+(type struct-has-no-other-method-of-that-name!
+  (fn (crate (ref str)) int))
+
+(defn struct-has-no-other-method-of-that-name! (c text)
+  (see! c
+        (do
+          (local prefix text)
+          (println prefix)
+          (fn ((x (ref str)))
+            (println (len prefix))
+            (trim x)))
+        (count-of c)))
+
+(defenum chain (link int (option chain)))
+
+(type arm-opens-a-box! (fn (chain) int))
+
+(defn arm-opens-a-box! (links)
+  (local xs (vec 1))
+  (see! xs
+        (match links
+          ((chain/link n next) (println n (none? next)) trim))
+        (len xs)))
+
+(type number-follows-statements! (fn () int))
+
+(defn number-follows-statements! ()
+  (local xs (vec 1))
+  (see! xs trim
+        (do (println "count") (len xs))))
+
+(defn main ()
+  (println (function-uses-no-local!))
+  (println (function-uses-a-local! "a"))
+  (println (receiver-is-a-type-parameter! (vec 1) "a"))
+  (println (struct-has-no-other-method-of-that-name! (->crate :weight 1)
+                                                     "a"))
+  (println (arm-opens-a-box! (chain/link 2 none)))
+  (println (number-follows-statements!)))

@@ -1,10 +1,15 @@
+mod emitted_code;
+mod runtime_part;
+mod scanned_part;
+
+pub(super) use emitted_code::EmittedCode;
+pub(super) use runtime_part::RuntimePart;
+
 use std::collections::BTreeSet;
 
-use super::emitted_code::EmittedCode;
+use self::scanned_part::ScannedPart;
 use super::runtime_function::RuntimeFunction;
-use super::runtime_part::RuntimePart;
 use super::runtime_source::RuntimeSource;
-use super::scanned_part::ScannedPart;
 use crate::language::Language;
 
 struct Conversion {
@@ -106,7 +111,7 @@ impl RuntimeModule {
         }
     }
 
-    pub fn fixed_source(part: RuntimePart) -> Option<&'static str> {
+    pub(super) fn fixed_source(part: RuntimePart) -> Option<&'static str> {
         Self::FIXED_PARTS
             .iter()
             .find(|(fixed, _)| *fixed == part)
@@ -232,7 +237,7 @@ impl RuntimeModule {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::emit::identifier::Identifier;
+    use crate::emit::template::Identifier;
 
     #[test]
     fn each_standard_stream_write_restores_the_default_sigpipe() {

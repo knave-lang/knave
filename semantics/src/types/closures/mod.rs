@@ -1,3 +1,4 @@
+mod called_closure;
 mod capture_mode;
 mod closure_annotations;
 mod closure_facts;
@@ -6,6 +7,7 @@ mod first_captures;
 mod recorded_closures;
 mod tied_closure;
 
+pub use called_closure::CalledClosure;
 pub use capture_mode::CaptureMode;
 pub use closure_annotations::ClosureAnnotations;
 pub use closure_facts::ClosureFacts;

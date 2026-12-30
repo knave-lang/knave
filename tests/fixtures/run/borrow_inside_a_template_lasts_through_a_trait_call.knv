@@ -1,0 +1,64 @@
+(deftype cell (rust "std::cell::RefCell<String>"))
+
+(def cell-of
+  (rust "std::cell::RefCell::new({0})" (fn (string) cell)))
+
+(def shout
+  (rust "{0}.to_uppercase().as_str()"
+    (fn ((ref str)) (ref str))))
+
+(def held
+  (rust "{0}.borrow().as_str()"
+    (fn ((ref cell)) (ref str))))
+
+(deftrait measured
+  (many (fn ((ref self)) int)))
+
+(deftrait shaped
+  (weigh!
+    (fn ((mut self) (ref str) int) int)))
+
+(deftrait grown
+  (extend!
+    (fn ((mut self) (ref str) int) int)))
+
+(impl measured (vec int)
+  (many (c) (len c)))
+
+(impl shaped (vec int)
+  (weigh! (c t n)
+    (println t)
+    (push! c n)
+    (+ n (len t))))
+
+(impl measured int (many (c) (deref c)))
+
+(impl shaped int
+  (weigh! (c t n)
+    (println t)
+    (set! c n)
+    (+ n (len t))))
+
+(defstruct crate
+  :weight int)
+
+(impl measured crate
+  (many (c) (:weight c)))
+
+(impl grown crate
+  (extend! (c t n)
+    (println t)
+    (set! (:weight c) n)
+    (+ n (len t))))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (local n 7)
+  (local c (->crate :weight 5))
+  (local name (cell-of (str "ada")))
+  (println (weigh! xs (shout "abc") (many xs)))
+  (println (weigh! xs (held (ref name)) (many xs)))
+  (println (weigh! n (shout "abc") (many n)))
+  (println (weigh! n (held (ref name)) (many n)))
+  (println (extend! c (shout "abc") (many c)))
+  (println (extend! c (held (ref name)) (many c))))

@@ -1,4 +1,4 @@
-use super::argument_role::ArgumentRole;
+use super::template::ArgumentRole;
 
 #[derive(Clone, Copy)]
 pub(super) struct Member<'t> {
@@ -42,7 +42,7 @@ impl<'t> Member<'t> {
 #[cfg(test)]
 mod tests {
     use super::Member;
-    use crate::emit::argument_role::ArgumentRole;
+    use crate::emit::template::ArgumentRole;
 
     #[test]
     fn a_member_called_with_arguments_receives_a_method_call() {

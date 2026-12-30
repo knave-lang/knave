@@ -1,11 +1,13 @@
 use std::ops::BitOr;
 
+use super::MentionedGenerics;
 use super::lifetime_ties::LifetimeTies;
 use super::pipelines::Pipelines;
 use super::position_tie::PositionTie;
 use super::template_author::TemplateAuthor;
 use super::tied_positions::TiedPositions;
 use super::ty::{GenericId, Lifetime, Scheme, Type};
+use super::type_lifetimes::TypeLifetimes;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TemplateTies {
@@ -13,6 +15,7 @@ pub struct TemplateTies {
     held: TiedPositions,
     beneath: TiedPositions,
     outermost: TiedPositions,
+    partial: TiedPositions,
 }
 
 impl TemplateTies {
@@ -28,6 +31,14 @@ impl TemplateTies {
     pub fn beneath(self, positions: &[usize]) -> Self {
         Self {
             beneath: TiedPositions::of(positions.iter().copied()),
+            ..self
+        }
+    }
+
+    #[cfg(test)]
+    pub fn in_part(self, positions: &[usize]) -> Self {
+        Self {
+            partial: TiedPositions::of(positions.iter().copied()),
             ..self
         }
     }
@@ -55,17 +66,24 @@ impl TemplateTies {
         let lifetime = TiedPositions::of(LifetimeTies::lent_positions(parameters, result)).union(
             &TiedPositions::of(iterators.kept_references(parameters, result)),
         );
-        let held = TiedPositions::of(Self::held_ties(parameters, result, &generics))
-            .union(&TiedPositions::of(iterators.adapted(parameters, result)));
+        let adapted = TiedPositions::of(iterators.adapted(parameters, result));
+        let held =
+            TiedPositions::of(Self::held_ties(parameters, result, &generics)).union(&adapted);
         let beneath = TiedPositions::of(
             Self::behind_references(&held, parameters)
                 .filter(|position| !lifetime.contains(*position)),
+        );
+        let partial = TiedPositions::of(
+            (held.positions())
+                .filter(|position| !lifetime.contains(*position) && !adapted.contains(*position))
+                .filter(|position| Self::is_held_in_part(&parameters[*position], result)),
         );
         Self {
             lifetime,
             held,
             beneath,
             outermost: TiedPositions::default(),
+            partial,
         }
     }
 
@@ -83,6 +101,13 @@ impl TemplateTies {
             .filter(|position| parameters[*position].is_reference())
     }
 
+    fn is_held_in_part(parameter: &Type, result: &Type) -> bool {
+        !TypeLifetimes::of(parameter).all().is_empty()
+            || parameter != result
+                && (MentionedGenerics::of(parameter).ids().iter())
+                    .any(|generic| !result.mentions(*generic))
+    }
+
     pub fn keeping(&self, keeps: impl Fn(usize, PositionTie) -> bool) -> Self {
         let kept = |positions: &TiedPositions| {
             TiedPositions::of(positions.positions().filter(|position| {
@@ -95,6 +120,7 @@ impl TemplateTies {
             held: kept(&self.held),
             beneath: kept(&self.beneath),
             outermost: kept(&self.outermost),
+            partial: kept(&self.partial),
         }
     }
 
@@ -117,6 +143,10 @@ impl TemplateTies {
         } else {
             None
         }
+    }
+
+    pub fn may_tie_only_part_of(&self, position: usize) -> bool {
+        self.partial.contains(position)
     }
 
     fn reads_beneath(&self, position: usize) -> bool {
@@ -152,6 +182,7 @@ impl BitOr for TemplateTies {
             held,
             beneath,
             outermost: self.outermost.union(&other.outermost),
+            partial: self.partial.union(&other.partial),
         }
     }
 }
@@ -219,16 +250,30 @@ mod tests {
     use std::rc::Rc;
 
     use super::TemplateTies;
-    use crate::core::{BindingId, ClosureKind, PrimitiveType};
+    use crate::core::{BindingId, ClosureKind, ParameterMark, PrimitiveType};
     use crate::types::PositionTie;
     use crate::types::pipelines::Pipelines;
-    use crate::types::rust_types::RustTypeTable;
+    use crate::types::rust_types::{RustType, RustTypeTable};
     use crate::types::template_author::TemplateAuthor;
     use crate::types::ty::{GenericId, GenericParam, Lifetime, Scheme, Type};
 
     struct TiesFixture;
 
     impl TiesFixture {
+        const ITERATOR: BindingId = BindingId::from_index(4);
+
+        fn iterator_of(item: Type) -> Type {
+            Type::Named(Self::ITERATOR, vec![item])
+        }
+
+        fn rust_types() -> RustTypeTable {
+            let mut iterator = RustType::spelled("impl Iterator<Item = {0}>");
+            iterator.marks.add(0, ParameterMark::Yielded);
+            let mut table = RustTypeTable::default();
+            table.add(Self::ITERATOR, iterator);
+            table
+        }
+
         fn generic() -> Type {
             Type::Generic(GenericId::new(0))
         }
@@ -249,7 +294,7 @@ mod tests {
             };
             TemplateTies::of(
                 &scheme,
-                Pipelines::new(&RustTypeTable::default()),
+                Pipelines::new(&Self::rust_types()),
                 TemplateAuthor::Prelude,
             )
         }
@@ -297,7 +342,8 @@ mod tests {
             vec![TiesFixture::generic(), TiesFixture::generic()],
             TiesFixture::generic(),
         );
-        assert_eq!(pop, TemplateTies::new(&[], &[0]).beneath(&[0]));
+        let held_beneath = TemplateTies::new(&[], &[0]).beneath(&[0]);
+        assert_eq!(pop, held_beneath.in_part(&[0]));
         assert_eq!(either, TemplateTies::new(&[], &[0, 1]));
     }
 
@@ -348,8 +394,9 @@ mod tests {
     #[test]
     fn a_template_seen_at_two_types_keeps_the_ties_of_both() {
         let lent = TemplateTies::new(&[0], &[]);
-        let held = TemplateTies::new(&[], &[0]);
-        assert_eq!(lent | held, TemplateTies::new(&[0], &[0]));
+        let held = TemplateTies::new(&[], &[1]).in_part(&[1]);
+        let both = TemplateTies::new(&[0], &[1]).in_part(&[1]);
+        assert_eq!(lent | held, both);
     }
 
     #[test]
@@ -357,8 +404,36 @@ mod tests {
         let behind = TemplateTies::new(&[], &[0]).beneath(&[0]);
         let plain = TemplateTies::new(&[], &[0]);
         let untied = TemplateTies::new(&[], &[]);
-        assert_eq!(behind.clone() | plain, TemplateTies::new(&[], &[0]));
-        assert_eq!(behind | untied, TemplateTies::new(&[], &[0]).beneath(&[0]));
+        assert_eq!(behind.clone() | plain.clone(), plain);
+        assert_eq!(behind.clone() | untied, behind);
+    }
+
+    #[test]
+    fn a_parameter_with_a_type_variable_the_result_lacks_is_held_in_part() {
+        let pair = Type::Named(
+            BindingId::from_index(3),
+            vec![TiesFixture::generic(), TiesFixture::other_generic()],
+        );
+        let ties = TiesFixture::ties(vec![pair, TiesFixture::generic()], TiesFixture::generic());
+        assert!(ties.may_tie_only_part_of(0));
+        assert!(!ties.may_tie_only_part_of(1));
+    }
+
+    #[test]
+    fn a_parameter_with_only_type_variables_of_the_result_is_held_whole() {
+        let vector = Type::Named(BindingId::from_index(3), vec![TiesFixture::generic()]);
+        let ties = TiesFixture::ties(vec![vector], TiesFixture::generic());
+        assert_eq!(ties.tie_at(0), Some(PositionTie::Held));
+        assert!(!ties.may_tie_only_part_of(0));
+    }
+
+    #[test]
+    fn an_iterator_that_the_result_adapts_is_held_whole() {
+        let source = TiesFixture::iterator_of(TiesFixture::generic());
+        let adapted = TiesFixture::iterator_of(TiesFixture::other_generic());
+        let ties = TiesFixture::ties(vec![source], adapted);
+        assert_eq!(ties.tie_at(0), Some(PositionTie::Held));
+        assert!(!ties.may_tie_only_part_of(0));
     }
 
     #[test]

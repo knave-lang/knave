@@ -27,12 +27,7 @@ impl InlineTemplates {
         }
     }
 
-    pub fn register(
-        &mut self,
-        template: &Rc<RustTemplate>,
-        scheme: &Scheme,
-        ties: Option<TemplateTies>,
-    ) {
+    pub fn register(&mut self, template: &Rc<RustTemplate>, scheme: &Scheme, ties: TemplateTies) {
         self.widen_scheme(&template.template, scheme);
         self.widen_template(&template.template, scheme, ties);
     }
@@ -47,7 +42,7 @@ impl InlineTemplates {
         }
     }
 
-    fn widen_template(&mut self, text: &Rc<str>, scheme: &Scheme, ties: Option<TemplateTies>) {
+    fn widen_template(&mut self, text: &Rc<str>, scheme: &Scheme, ties: TemplateTies) {
         match self.written.get_mut(text) {
             Some(known) => known.widen(scheme, ties),
             None => {
@@ -115,6 +110,10 @@ mod tests {
     struct InlineFixture;
 
     impl InlineFixture {
+        fn written(text: &str) -> Rc<RustTemplate> {
+            Self::template(text, TypeExprKind::Primitive(PrimitiveType::I64))
+        }
+
         fn template(text: &str, kind: TypeExprKind) -> Rc<RustTemplate> {
             Rc::new(RustTemplate {
                 template: Rc::from(text),
@@ -124,10 +123,6 @@ mod tests {
                 native: None,
                 origin: TextOrigin::Written,
             })
-        }
-
-        fn written(text: &str) -> Rc<RustTemplate> {
-            Self::template(text, TypeExprKind::Primitive(PrimitiveType::I64))
         }
 
         fn scheme() -> Scheme {
@@ -152,7 +147,7 @@ mod tests {
         templates.register(
             &written,
             &InlineFixture::scheme(),
-            Some(TemplateTies::new(&[], &[0])),
+            TemplateTies::new(&[], &[0]),
         );
         assert_eq!(
             InlineFixture::ties(&templates, &written),
@@ -161,7 +156,7 @@ mod tests {
         templates.register(
             &written,
             &InlineFixture::scheme(),
-            Some(TemplateTies::new(&[0], &[])),
+            TemplateTies::new(&[0], &[]),
         );
         assert_eq!(
             InlineFixture::ties(&templates, &written),
@@ -173,8 +168,8 @@ mod tests {
     fn a_text_registered_twice_with_one_shape_keeps_its_scheme() {
         let mut templates = InlineTemplates::keeping_schemes();
         let written = InlineFixture::written("{0}");
-        templates.register(&written, &InlineFixture::scheme(), None);
-        templates.register(&written, &InlineFixture::scheme(), None);
+        templates.register(&written, &InlineFixture::scheme(), TemplateTies::default());
+        templates.register(&written, &InlineFixture::scheme(), TemplateTies::default());
         assert_eq!(
             templates
                 .scheme("{0}", &Type::unit())
@@ -189,8 +184,8 @@ mod tests {
         let written = InlineFixture::written("{0}");
         let mut other = InlineFixture::scheme();
         other.body = Type::bool();
-        templates.register(&written, &InlineFixture::scheme(), None);
-        templates.register(&written, &other, None);
+        templates.register(&written, &InlineFixture::scheme(), TemplateTies::default());
+        templates.register(&written, &other, TemplateTies::default());
         for shape in [Type::unit(), Type::bool()] {
             let kept = templates.scheme("{0}", &shape).map(|scheme| &scheme.body);
             assert_eq!(kept, Some(&shape));
@@ -201,7 +196,7 @@ mod tests {
     fn a_check_that_drops_schemes_keeps_none() {
         let mut templates = InlineTemplates::default();
         let written = InlineFixture::written("{0}");
-        templates.register(&written, &InlineFixture::scheme(), None);
+        templates.register(&written, &InlineFixture::scheme(), TemplateTies::default());
         assert!(templates.scheme("{0}", &Type::unit()).is_none());
     }
 
@@ -210,9 +205,12 @@ mod tests {
         let text = SyntheticTemplate::LOOK_UP.text();
         let mut templates = InlineTemplates::default();
         let written = InlineFixture::written(text);
-        templates.register(&written, &InlineFixture::scheme(), None);
+        templates.register(&written, &InlineFixture::scheme(), TemplateTies::default());
         let compiler = InlineFixture::template(text, TypeExprKind::Hole);
-        assert_eq!(InlineFixture::ties(&templates, &written), None);
+        assert_eq!(
+            InlineFixture::ties(&templates, &written),
+            Some(TemplateTies::default())
+        );
         assert_eq!(
             InlineFixture::ties(&templates, &compiler),
             Some(SyntheticTemplate::LOOK_UP.ties())

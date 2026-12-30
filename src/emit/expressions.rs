@@ -1443,8 +1443,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut statements = Vec::new();
         let mut codes = Vec::new();
         for (position, argument) in arguments.iter().enumerate() {
-            let moves = !conflicts.takes_mutably(position) && position <= last;
-            if !moves {
+            if !conflicts.binds_first(position, last) {
                 codes.push(self.call_argument(callee, position, argument));
                 continue;
             }

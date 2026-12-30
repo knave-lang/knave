@@ -1,0 +1,8 @@
+(defstruct tag
+  :name string)
+
+(defn main ()
+  (local s (->tag :name (str "a")))
+  (local r (as-str (:name s)))
+  (set! (mut s) (->tag :name (str "b")))
+  (println r (:name s)))

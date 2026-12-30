@@ -114,8 +114,8 @@ rustc still reports these returned borrows of a temporary:
 - one that a `recur` passes to a loop name that the function returns (rm-3d6a)
 - one of a field of a generic struct that a function builds at two types (rm-47ef)
 - one that a callback returns as `(ref a)`, where `a` is a type parameter of the callee, as with the type `(where (a) (fn ((fn (int) (ref a))) (ref a)))` (rm-2dc1)
-- one that a callback returns when the check cannot tell its function, such as a parameter or an `if` that chooses one of two functions
-- one that a callback reads from the result of another callback, as with the type `(where (a b c) (fn (a (fn (a) b) (fn (b) c)) c))`
+- one that a callback returns when the check cannot tell its function, such as a parameter or an `if` that chooses one of two functions (rm-5241)
+- one that a callback reads from the result of another callback, as with the type `(where (a b c) (fn (a (fn (a) b) (fn (b) c)) c))` (rm-5241)
 - one that a `match` pattern binds to a name, as in `(match (some (as-str (str n))) ((some m) m) (none s))` (rm-0a6d)
 - one that a call of a method of a Rust trait that the program declares gives back or creates (rm-e2ee)
 - one of an owned value that a `rust` template that the program writes creates, except in the result of a function with no type parameter

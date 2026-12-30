@@ -53,7 +53,7 @@ impl PrecededCode {
 mod tests {
     use super::PrecededCode;
     use crate::emit::fragment::{Code, Fragment};
-    use crate::emit::template::OwnerBlock;
+    use crate::emit::template::OwnerBlockFixture;
 
     struct PrecededFixture;
 
@@ -94,13 +94,13 @@ mod tests {
 
     #[test]
     fn a_body_puts_an_indexed_owner_block_after_its_statements_in_parentheses() {
-        let body = PrecededFixture::preceding(OwnerBlock::indexed()).into_body();
+        let body = PrecededFixture::preceding(OwnerBlockFixture::indexed()).into_body();
         assert_eq!(body.text(), "{\nlet owner = make();\n({ &v })[0]\n}");
     }
 
     #[test]
     fn a_body_without_statements_stays_as_it_is() {
-        let body = PrecededCode::plain(OwnerBlock::indexed()).into_body();
+        let body = PrecededCode::plain(OwnerBlockFixture::indexed()).into_body();
         assert_eq!(body.text(), "{ &v }[0]");
     }
 

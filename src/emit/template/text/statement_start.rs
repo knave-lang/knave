@@ -78,26 +78,21 @@ impl StatementStart {
 #[cfg(test)]
 mod tests {
     use super::StatementStart;
-    use crate::core::TextOrigin;
     use crate::emit::fragment::{Code, Fragment, Precedence};
-    use crate::emit::template::OwnerBlock;
+    use crate::emit::template::OwnerBlockFixture;
     use crate::source::{SourceId, Span};
 
     struct StartFixture;
 
     impl StartFixture {
         fn written(before: &str, after: &str) -> String {
-            let code = Self::around(Self::owner_block(), before, after);
+            let code = Self::around(OwnerBlockFixture::block(), before, after);
             StatementStart::new(code).into_code().text()
         }
 
         fn unchanged(code: Code) -> bool {
             let text = code.text();
             StatementStart::new(code).into_code().text() == text
-        }
-
-        fn owner_block() -> Code {
-            OwnerBlock::marked(Code::atom("{ &v }"), TextOrigin::OwnerBlock)
         }
 
         fn around(block: Code, before: &str, after: &str) -> Code {
@@ -124,7 +119,7 @@ mod tests {
     #[test]
     fn leaves_an_owner_block_that_no_index_follows() {
         for (before, after) in [("", ""), ("", ".len()"), ("&", ".title[0]")] {
-            let code = StartFixture::around(StartFixture::owner_block(), before, after);
+            let code = StartFixture::around(OwnerBlockFixture::block(), before, after);
             assert!(StartFixture::unchanged(code));
         }
     }
@@ -132,7 +127,7 @@ mod tests {
     #[test]
     fn leaves_an_owner_block_that_does_not_start_the_text() {
         for before in ["size(", "&size(", "n + "] {
-            let code = StartFixture::around(StartFixture::owner_block(), before, "[0])");
+            let code = StartFixture::around(OwnerBlockFixture::block(), before, "[0])");
             assert!(StartFixture::unchanged(code));
         }
     }
@@ -147,18 +142,13 @@ mod tests {
             "{ println!(\"x\"); } [1, 2].len() as i64",
             "&{ &v }[0]",
         ] {
-            for origin in [TextOrigin::Written, TextOrigin::Embedded] {
-                assert!(StartFixture::unchanged(OwnerBlock::marked(
-                    Code::atom(text),
-                    origin
-                )));
-            }
+            assert!(StartFixture::unchanged(Code::atom(text)));
         }
     }
 
     #[test]
     fn leaves_an_owner_block_inside_a_block_of_the_program() {
-        let code = StartFixture::around(OwnerBlock::indexed(), "{ show(", "); } [4]");
+        let code = StartFixture::around(OwnerBlockFixture::indexed(), "{ show(", "); } [4]");
         assert!(StartFixture::unchanged(code));
     }
 
@@ -170,7 +160,7 @@ mod tests {
             ("", ".len()", "{ &v }"),
             (".first()", "[0]", "{ &v }.first()"),
         ] {
-            let code = StartFixture::around(StartFixture::owner_block(), "", after);
+            let code = StartFixture::around(OwnerBlockFixture::block(), "", after);
             let start = StatementStart::new(code).continued_by(continuation);
             assert_eq!(start.into_code().text(), written);
         }
@@ -178,7 +168,7 @@ mod tests {
 
     #[test]
     fn adds_the_parentheses_once() {
-        let once = StatementStart::new(OwnerBlock::indexed()).into_code();
+        let once = StatementStart::new(OwnerBlockFixture::indexed()).into_code();
         assert_eq!(once.text(), "({ &v })[0]");
         assert!(StartFixture::unchanged(once));
     }
@@ -200,14 +190,14 @@ mod tests {
 
     #[test]
     fn leaves_an_owner_block_on_a_later_line() {
-        let mut code = OwnerBlock::indexed();
+        let mut code = OwnerBlockFixture::indexed();
         code.fragments.insert(0, Fragment::Newline);
         assert!(StartFixture::unchanged(code));
     }
 
     #[test]
     fn finds_an_index_on_a_later_line() {
-        let code = StartFixture::around(StartFixture::owner_block(), "", "[0]");
+        let code = StartFixture::around(OwnerBlockFixture::block(), "", "[0]");
         let mut fragments = code.fragments;
         fragments.insert(fragments.len() - 1, Fragment::Newline);
         let written = StatementStart::new(Code::block(fragments)).into_code();
@@ -221,7 +211,7 @@ mod tests {
             |code: Code, span| code.spanned(span),
             |code: Code, _| Code::block(vec![Fragment::indented(code.fragments)]),
         ] {
-            let block = wrap(StartFixture::owner_block(), span);
+            let block = wrap(OwnerBlockFixture::block(), span);
             let index = wrap(Code::atom("[0]"), span);
             let code = Code::joined(vec![block, index], Precedence::Atom);
             assert_eq!(StatementStart::new(code).into_code().text(), "({ &v })[0]");

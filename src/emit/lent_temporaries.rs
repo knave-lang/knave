@@ -127,8 +127,8 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
 #[cfg(test)]
 mod tests {
     use super::LentTemporaries;
-    use crate::emit::assigned_in_place::AssignedInPlace;
     use crate::emit::expression_statement::ExpressionStatement;
+    use crate::emit::template::OwnerBlock;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -493,7 +493,7 @@ mod tests {
         }
 
         fn assigns(callee: &TypedExpr) -> bool {
-            AssignedInPlace::is_assignment(callee)
+            OwnerBlock::is_called_by(callee)
         }
 
         fn source(expr: &TypedExpr) -> &'static str {

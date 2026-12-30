@@ -22,6 +22,8 @@ pub(super) use let_statement::LetStatement;
 pub(super) use plan_templates::PlanTemplates;
 pub(super) use preceded_code::PrecededCode;
 pub(super) use template_arguments::TemplateArguments;
+#[cfg(test)]
+pub(super) use text::OwnerBlockFixture;
 pub(super) use text::{Identifier, OwnerBlock, RustOperator, RustText, Side, StatementStart};
 pub(super) use type_names::TypeNames;
 

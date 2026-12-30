@@ -77,7 +77,7 @@ impl SyntheticTemplate {
     }
 
     pub fn builds(template: &RustTemplate) -> bool {
-        template.origin != TextOrigin::Written && !template.has_written_type()
+        template.origin == TextOrigin::Embedded && !template.has_written_type()
     }
 
     pub fn stores_item(template: &RustTemplate) -> bool {
@@ -120,9 +120,10 @@ mod tests {
     #[test]
     fn the_compiler_builds_an_embedded_template_without_a_type() {
         let written = TypeExprKind::Primitive(PrimitiveType::Bool);
-        for origin in [TextOrigin::Embedded, TextOrigin::OwnerBlock] {
-            assert!(TemplateFixture::is_built(TypeExprKind::Hole, origin));
-        }
+        assert!(TemplateFixture::is_built(
+            TypeExprKind::Hole,
+            TextOrigin::Embedded
+        ));
         assert!(!TemplateFixture::is_built(
             TypeExprKind::Hole,
             TextOrigin::Written

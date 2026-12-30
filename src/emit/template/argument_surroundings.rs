@@ -54,9 +54,9 @@ impl<'t> ArgumentSurroundings<'t> {
 #[cfg(test)]
 mod tests {
     use super::ArgumentSurroundings;
-    use crate::core::{ParsedTemplate, Piece, TextOrigin};
+    use crate::core::{ParsedTemplate, Piece};
     use crate::emit::fragment::{Code, Precedence};
-    use crate::emit::template::OwnerBlock;
+    use crate::emit::template::OwnerBlockFixture;
 
     struct SurroundingsFixture;
 
@@ -69,10 +69,6 @@ mod tests {
             Self::of(template, |surroundings| {
                 surroundings.place(argument.clone()).text()
             })
-        }
-
-        fn owner_block() -> Code {
-            OwnerBlock::marked(Code::atom("{ &v }"), TextOrigin::OwnerBlock)
         }
 
         fn of<T>(template: &str, answer: impl Fn(ArgumentSurroundings<'_>) -> T) -> T {
@@ -93,19 +89,19 @@ mod tests {
 
     #[test]
     fn an_owner_block_that_starts_a_statement_before_an_index_gets_parentheses() {
-        let block = SurroundingsFixture::owner_block();
+        let block = OwnerBlockFixture::block();
         for template in ["{{ {0}[0] }}", "{{ f(); &{0} [0] }}"] {
             assert_eq!(SurroundingsFixture::placed(template, &block), "({ &v })");
         }
         assert_eq!(
-            SurroundingsFixture::placed("{{ {0}.len() }}", &OwnerBlock::indexed()),
+            SurroundingsFixture::placed("{{ {0}.len() }}", &OwnerBlockFixture::indexed()),
             "({ &v })[0]"
         );
     }
 
     #[test]
     fn an_owner_block_elsewhere_gets_no_parentheses() {
-        let block = SurroundingsFixture::owner_block();
+        let block = OwnerBlockFixture::block();
         for template in ["{0}[0]", "&{0}[0]", "f({0}[0])", "{{ {0}.len() }}"] {
             assert_eq!(SurroundingsFixture::placed(template, &block), "{ &v }");
         }

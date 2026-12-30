@@ -1393,7 +1393,8 @@ impl<'a> ExpressionEmitter<'a> {
         super::call_order::CallOrder::of(&template.template, arguments).assert_kept();
         let types = self.callee_type_arguments(callee);
         let array = self.expected_types.array_template(template, span);
-        self.template_call(array.as_ref().unwrap_or(template), arguments, types, span)
+        let code = self.template_call(array.as_ref().unwrap_or(template), arguments, types, span);
+        OwnerBlock::written_by(callee, code)
     }
 
     fn call_argument(
@@ -1577,7 +1578,7 @@ impl<'a> ExpressionEmitter<'a> {
             self.inline_with_places(inlined.template(), codes, types, &places, span)
         });
         self.locals.leave();
-        OwnerBlock::marked(code, template.origin)
+        code
     }
 
     fn compares_borrowed_operands(&self, template: &Template, roles: &[ArgumentRole]) -> bool {

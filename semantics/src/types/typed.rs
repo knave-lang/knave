@@ -19,10 +19,10 @@ pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
-use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
+use super::{Declarations, ImplSelection, StructuralUses, TemplateLeaf, arm_coverage::ArmCoverage};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
-    ModuleId, ModulePath, ReferenceKind, RustTemplate,
+    ModuleId, ModulePath, ReferenceKind,
 };
 use crate::diagnostic::Diagnostics;
 use crate::scope::Scope;
@@ -111,7 +111,7 @@ pub enum TypedLeaf {
     Literal(Literal),
     Local(BindingId),
     Global(BindingId, Option<ImplSelection>),
-    Rust(Rc<RustTemplate>),
+    Rust(TemplateLeaf),
 }
 
 #[derive(Clone, Debug)]

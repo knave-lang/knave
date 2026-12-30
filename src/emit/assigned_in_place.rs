@@ -2,10 +2,6 @@ use super::lift_placement::LiftPlacement;
 use super::lifted_temporaries::LiftedTemporaries;
 use super::lifted_temporary::LiftedTemporary;
 use super::tree_position::TreePosition;
-#[cfg(test)]
-use crate::core::TextOrigin;
-#[cfg(test)]
-use crate::types::TypedLeaf;
 use crate::types::owners::TemporaryScope;
 use crate::types::{Lifetime, RustLeaf, Type, TypedExpr, TypedExprKind};
 
@@ -36,12 +32,6 @@ impl AssignedInPlace {
             site: borrow,
             lend: LendSite::WrittenBorrow,
         }
-    }
-
-    #[cfg(test)]
-    pub fn is_assignment(callee: &TypedExpr) -> bool {
-        matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Rust(template))
-            if template.origin == TextOrigin::OwnerBlock)
     }
 
     fn assigned(&self, name: &str, site: TypedExpr) -> TypedExpr {

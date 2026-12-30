@@ -446,7 +446,7 @@ pub use regions::{MethodLifetimes, Regions, TraitMethodLifetimes};
 pub use result_regions::ResultRegions;
 pub use returned_values::{ReturnedFrom, ReturnedValues};
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
-pub use rust_leaf::RustLeaf;
+pub use rust_leaf::{RustLeaf, TemplateLeaf};
 pub use rust_types::{OpaqueTypes, RustDefinedTypes, RustType, RustTypeTable};
 pub use scheme_bindings::SchemeBindings;
 pub use single_instantiations::SingleInstantiations;

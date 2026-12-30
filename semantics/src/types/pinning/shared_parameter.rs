@@ -188,4 +188,14 @@ mod tests {
         );
         assert!(calls.stays_generic("make-sized"));
     }
+
+    #[test]
+    fn reads_of_a_field_without_a_function_pin_no_other_constructor() {
+        let calls = ConstructorCalls::in_main(
+            "(let (kept (->solo (vec 1)) spare (->solo (vec 2)))
+               (println (len (vec (->duo (:item kept) (:item spare)))))
+               (println (:size (->sized seven eight 1))))",
+        );
+        assert!(calls.stays_generic("make-sized"));
+    }
 }

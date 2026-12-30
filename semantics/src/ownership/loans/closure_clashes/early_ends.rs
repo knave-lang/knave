@@ -1,4 +1,8 @@
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, ValuelessTypes};
+use rustc_hash::FxHashSet;
+
+use crate::types::{
+    StructDefinition, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, ValuelessTypes,
+};
 
 pub struct EarlyEnds<'p>(pub &'p TypedProgram);
 
@@ -18,9 +22,30 @@ impl EarlyEnds<'_> {
     }
 
     fn may_lack_a_value(&self, ty: &Type) -> bool {
-        ValuelessTypes::new(self.0).is_valueless(ty)
-            || self.is_an_enum_of_another_crate(ty)
-            || (ty.parts().into_iter()).any(|part| self.may_lack_a_value(part))
+        (self.types_within(ty).into_iter()).any(|held| {
+            ValuelessTypes::new(self.0).is_valueless(held) || self.is_an_enum_of_another_crate(held)
+        })
+    }
+
+    fn types_within<'t>(&'t self, ty: &'t Type) -> Vec<&'t Type> {
+        let structs = self.0.declarations.types().structs();
+        let (mut found, mut opened) = (vec![ty], FxHashSet::default());
+        let mut next = 0;
+        while let Some(ty) = found.get(next).copied() {
+            next += 1;
+            found.extend(ty.parts());
+            if let Type::Named(binding, _) = ty
+                && opened.insert(*binding)
+            {
+                found.extend(
+                    structs
+                        .get(*binding)
+                        .into_iter()
+                        .flat_map(StructDefinition::field_types),
+                );
+            }
+        }
+        found
     }
 
     fn is_an_enum_of_another_crate(&self, ty: &Type) -> bool {

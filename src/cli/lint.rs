@@ -41,7 +41,7 @@ impl LintCommand {
         let warnings = linted.warnings(terminal, probe_mode)?;
         let report = terminal.source_report();
         let shown = scope.kept(report.sources(), warnings);
-        let printed = report.lints().print(&shown).passed();
+        let printed = report.lints().print(shown).passed();
         failure.map_or(printed, Err)
     }
 

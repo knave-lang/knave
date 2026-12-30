@@ -2,33 +2,30 @@ use super::lint_levels::LintLevels;
 use crate::diagnostic::{Diagnostic, Diagnostics, Severity};
 use crate::project::LintLevel;
 
-pub struct LeveledDiagnostics<'d> {
-    input: &'d Diagnostics,
-    levels: &'d LintLevels,
+pub struct LeveledDiagnostics<'l> {
+    input: Diagnostics,
+    levels: &'l LintLevels,
 }
 
-impl<'d> LeveledDiagnostics<'d> {
-    pub fn new(input: &'d Diagnostics, levels: &'d LintLevels) -> Self {
+impl<'l> LeveledDiagnostics<'l> {
+    pub fn new(input: Diagnostics, levels: &'l LintLevels) -> Self {
         Self { input, levels }
     }
 
-    pub fn shown(&self) -> Diagnostics {
+    pub fn shown(self) -> Diagnostics {
+        let levels = self.levels;
         self.input
             .into_iter()
-            .filter_map(|diagnostic| self.leveled(diagnostic))
+            .filter_map(|diagnostic| Self::leveled(diagnostic, levels))
             .collect()
     }
 
-    fn leveled(&self, diagnostic: &Diagnostic) -> Option<Diagnostic> {
-        match self.levels.level_of_lint(diagnostic) {
+    fn leveled(diagnostic: Diagnostic, levels: &LintLevels) -> Option<Diagnostic> {
+        match levels.level_of_lint(&diagnostic) {
             Some(LintLevel::Allow) => None,
-            Some(LintLevel::Deny) => Some(Self::raised(diagnostic)),
-            Some(LintLevel::Warn) | None => Some(diagnostic.clone()),
+            Some(LintLevel::Deny) => Some(diagnostic.into_severity(Severity::Error)),
+            Some(LintLevel::Warn) | None => Some(diagnostic),
         }
-    }
-
-    fn raised(diagnostic: &Diagnostic) -> Diagnostic {
-        diagnostic.clone().into_severity(Severity::Error)
     }
 }
 
@@ -59,7 +56,7 @@ mod tests {
         }
 
         fn shown(levels: &LintLevels, warnings: &Diagnostics) -> Vec<Severity> {
-            let leveled = LeveledDiagnostics::new(warnings, levels);
+            let leveled = LeveledDiagnostics::new(warnings.clone(), levels);
             leveled
                 .shown()
                 .in_source_order()
@@ -127,8 +124,8 @@ mod tests {
         warnings.push(LevelsFixture::warning(DiagnosticCode::UNREACHABLE_ARM, 5));
         warnings.extend(LevelsFixture::warnings(DiagnosticCode::UNUSED_PARAMETER));
         let levels = LevelsFixture::levels(LintLevel::Warn);
-        let shown = LeveledDiagnostics::new(&warnings, &levels).shown();
-        let codes: Vec<&str> = shown
+        let shown = LeveledDiagnostics::new(warnings, &levels).shown();
+        let codes: Vec<&str> = (&shown)
             .into_iter()
             .filter_map(Diagnostic::code)
             .map(DiagnosticCode::as_str)

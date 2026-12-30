@@ -77,7 +77,7 @@ impl LintedPrograms {
     fn report_refusal(terminal: &Terminal, scope: &PathScope, refusal: Diagnostics) -> ExitStatus {
         let report = terminal.source_report();
         let shown = scope.without_outside_lints(report.sources(), refusal);
-        report.lints().print(&shown)
+        report.lints().print(shown)
     }
 
     pub fn failure(&self) -> Option<ExitStatus> {

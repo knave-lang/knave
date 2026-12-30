@@ -26,7 +26,7 @@ impl<'a> LintReport<'a> {
     }
 
     #[must_use]
-    pub fn print(&self, diagnostics: &Diagnostics) -> ExitStatus {
+    pub fn print(&self, diagnostics: Diagnostics) -> ExitStatus {
         let leveled = LeveledDiagnostics::new(diagnostics, self.lint_levels);
         self.output.print(self.sources, &leveled.shown())
     }
@@ -89,7 +89,7 @@ mod tests {
     #[test]
     fn prints_a_lint_at_its_default_level_as_a_failure_of_knave_lint() {
         let fixture = LintReportFixture::leveling(&[]);
-        let status = fixture.report().print(&fixture.unused_binding());
+        let status = fixture.report().print(fixture.unused_binding());
         assert_eq!(status, ExitStatus::ProgramErrors);
         assert_eq!(fixture.output.writes(), ["1 diagnostics"]);
     }
@@ -98,7 +98,7 @@ mod tests {
     fn prints_a_warned_lint_as_a_pass_of_knave_lint() {
         let fixture =
             LintReportFixture::leveling(&[(DiagnosticCode::UNUSED_BINDING, LintLevel::Warn)]);
-        let status = fixture.report().print(&fixture.unused_binding());
+        let status = fixture.report().print(fixture.unused_binding());
         assert_eq!(status, ExitStatus::Success);
     }
 

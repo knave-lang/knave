@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/computed_value_that_a_template_lends_lasts_through_a_trait_call.knv
+---
+5
+6
+9
+5

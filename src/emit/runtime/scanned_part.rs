@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use super::emitted_code::EmittedCode;
 use super::runtime_part::RuntimePart;
 
-pub struct ScannedPart {
+pub(in crate::emit::runtime) struct ScannedPart {
     part: RuntimePart,
     markers: &'static [&'static str],
     companion: Option<RuntimePart>,
@@ -99,8 +99,8 @@ impl MarkerSearch {
 #[cfg(test)]
 mod tests {
     use super::ScannedPart;
-    use crate::emit::emitted_code::EmittedCode;
-    use crate::emit::runtime_part::RuntimePart;
+    use crate::emit::runtime::emitted_code::EmittedCode;
+    use crate::emit::runtime::runtime_part::RuntimePart;
 
     struct PartScan;
 

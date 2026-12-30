@@ -1,6 +1,4 @@
-use super::emitted_code::EmittedCode;
-use super::runtime::RuntimeModule;
-use super::runtime_part::RuntimePart;
+use super::runtime::{EmittedCode, RuntimeModule, RuntimePart};
 use super::runtime_signature::RuntimeSignature;
 use super::written_callee::WrittenCallee;
 

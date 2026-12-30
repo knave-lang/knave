@@ -1,4 +1,4 @@
-use super::emitted_code::EmittedCode;
+use super::runtime::EmittedCode;
 use super::runtime_callee::RuntimeCallee;
 use super::template::RustText;
 use super::written_callee::WrittenCallee;

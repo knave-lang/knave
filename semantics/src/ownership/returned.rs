@@ -1,6 +1,6 @@
-mod borrowing_closures;
-mod computed_values;
+mod calls;
 mod dropped_names;
+mod flows;
 mod lent_to_result;
 mod local_borrow_in_run;
 mod local_borrows_in_run;
@@ -9,6 +9,8 @@ mod returned_problems;
 mod returned_temporaries;
 mod returned_value;
 mod temporary_holders;
+mod values;
+mod walks;
 
 pub use local_borrow_in_run::{DroppedStorage, LocalBorrowInRun};
 pub use local_borrows_in_run::LocalBorrowsInRun;
@@ -29,7 +31,6 @@ use crate::types::{
     DefinitionTable, NameDisplay, PastedType, RustType, Type, TypeDisplay, TypePaster,
     TypedDefinition, TypedExprKind, TypedLambda, TypedProgram,
 };
-use borrowing_closures::BorrowingClosures;
 use nested_lambdas::NestedLambdas;
 
 pub struct ReturnedBorrows<'p> {
@@ -46,7 +47,7 @@ impl<'p> ReturnedBorrows<'p> {
             program,
             definitions,
             slots: DeclaredSlots::new(program),
-            owners_of_borrowing_closures: BorrowingClosures::of(program).owners(),
+            owners_of_borrowing_closures: BorrowingClosures { program }.owners(),
             constants: PromotedConstants::new(program),
         }
     }
@@ -91,7 +92,8 @@ impl<'p> ReturnedBorrows<'p> {
         definition: &'d TypedDefinition,
     ) -> Vec<(&'d TypedLambda, ParameterOwner)> {
         if self.owns_borrowing_closures(definition) {
-            return NestedLambdas::inside(&definition.value).with_owners();
+            return NestedLambdas::inside(&definition.value, &self.program.templates.borrows)
+                .with_owners();
         }
         Vec::new()
     }
@@ -214,5 +216,33 @@ impl<'p> ReturnedBorrows<'p> {
 
     fn display(&self) -> TypeDisplay<'p> {
         TypeDisplay::new(&self.program.bindings, &self.program.generics)
+    }
+}
+
+struct BorrowingClosures<'p> {
+    program: &'p TypedProgram,
+}
+
+impl BorrowingClosures<'_> {
+    fn owners(&self) -> FxHashSet<BindingId> {
+        self.program
+            .closure_types
+            .iter()
+            .filter(|closure| self.can_return_borrow(&closure.ty))
+            .map(|closure| closure.definition)
+            .collect()
+    }
+
+    fn can_return_borrow(&self, closure: &Type) -> bool {
+        matches!(closure, Type::Function(_, _, result)
+            if result.holds_reference() || self.names_borrowing_type(result))
+    }
+
+    fn names_borrowing_type(&self, ty: &Type) -> bool {
+        matches!(ty, Type::Named(binding, _) if self.program.definition_holds_borrow(*binding))
+            || ty
+                .parts()
+                .into_iter()
+                .any(|part| self.names_borrowing_type(part))
     }
 }

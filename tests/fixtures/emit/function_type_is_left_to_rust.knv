@@ -1,0 +1,52 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(defn add-eight! (actions) (push! actions eight))
+
+(defn pushed-after-two-in-a-vec ()
+  (let (actions (vec seven eight))
+    (push! actions nine)
+    (println (len actions))))
+
+(defn pushed-by-a-defn ()
+  (let (actions (vec))
+    (add-eight! actions)
+    (push! actions seven)
+    (push! actions nine)
+    (println (len actions))))
+
+(defn pushed-after-a-choice (is-odd)
+  (let (actions (vec))
+    (push! actions (if is-odd seven eight))
+    (push! actions nine)
+    (println (len actions))))
+
+(defn pushed-after-a-written-type ()
+  (let (actions (vec))
+    (push! actions (the (fn () int) seven))
+    (push! actions eight)
+    (println (len actions))))
+
+(defn set-to-the-same-function ()
+  (let (action seven)
+    (println (action))
+    (set! action seven)
+    (println (action))))
+
+(defn set-in-different-parts ()
+  (let (actions (pair seven eight))
+    (println ((first actions)))
+    (set! actions (pair seven eight))
+    (match actions
+      ((pair left right) (println (left) (right))))))
+
+(defn main ()
+  (pushed-after-two-in-a-vec)
+  (pushed-by-a-defn)
+  (pushed-after-a-choice true)
+  (pushed-after-a-written-type)
+  (set-to-the-same-function)
+  (set-in-different-parts))

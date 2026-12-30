@@ -1,0 +1,82 @@
+(defstruct (tin a)
+  :item a)
+
+(defstruct (duo a b)
+  :left a
+  :right b)
+
+(defn in-option (item) (some item))
+
+(defn in-vector (item) (vec item))
+
+(defn with-one (item) (pair item 1))
+
+(defn set-and-rewrap! (tin next)
+  (set! (:item tin) next)
+  (->tin (:item tin)))
+
+(defn replace-and-rewrap! (tin next)
+  (set! tin (->tin next))
+  (->tin (:item tin)))
+
+(defn set-and-return-in-option! (tin next)
+  (set! (:item tin) next)
+  (in-option (:item tin)))
+
+(defn set-and-return-in-vector! (tin next)
+  (set! (:item tin) next)
+  (in-vector (:item tin)))
+
+(defn set-and-return-with-one! (tin next)
+  (set! (:item tin) next)
+  (with-one (:item tin)))
+
+(defn set-and-return-in-duo! (tin next)
+  (set! (:item tin) next)
+  (->duo (:item tin) 1))
+
+(defn show-callees-at-int ()
+  (prn (in-option 1)
+       (in-vector 1)
+       (with-one 1))
+  (prn (->duo 1 2)))
+
+(defn show-changes ()
+  (local next (some "b"))
+  (let (tin (->tin (some "a")))
+    (prn (set-and-rewrap! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (replace-and-rewrap! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (set-and-return-in-option! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (set-and-return-in-vector! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (set-and-return-with-one! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (set-and-return-in-duo! tin next))))
+
+(defn show-changes-at-int ()
+  (let (tin (->tin 1))
+    (prn (set-and-rewrap! tin 2))
+    (prn tin))
+  (let (tin (->tin 1))
+    (prn (replace-and-rewrap! tin 2))
+    (prn tin))
+  (let (tin (->tin 1))
+    (prn (set-and-return-in-option! tin 2))
+    (prn tin))
+  (let (tin (->tin 1))
+    (prn (set-and-return-in-vector! tin 2))
+    (prn tin))
+  (let (tin (->tin 1))
+    (prn (set-and-return-with-one! tin 2))
+    (prn tin))
+  (let (tin (->tin 1))
+    (prn (set-and-return-in-duo! tin 2))
+    (prn tin)))
+
+(defn main ()
+  (show-callees-at-int)
+  (show-changes-at-int)
+  (show-changes))

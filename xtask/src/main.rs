@@ -18,6 +18,7 @@ mod crap_forecast_task;
 mod design;
 mod emitted_lints;
 mod failure;
+mod footprint;
 mod fork_point;
 mod function_owner;
 mod functions;
@@ -74,6 +75,7 @@ use bench::BenchTask;
 use crap_forecast_task::CrapForecastTask;
 use design::DesignRules;
 use failure::TaskFailure;
+use footprint::FootprintTask;
 use gate::QualityGate;
 use instrumented_tests::InstrumentedTests;
 use language_rules::LanguageRulesCensus;
@@ -132,6 +134,10 @@ enum Task {
         about = "Fail when a stage of the compiler, or its allocations, grows faster than linear on programs generated at three sizes. Uses the compilers that the last `bench measure` built"
     )]
     Scaling(ScalingTask),
+    #[command(
+        about = "Measure the CPU, the memory and the disk that sessions of the last compiler that `bench measure` built take, against the targets of RFC 0063"
+    )]
+    Footprint(FootprintTask),
     #[command(
         about = "Print the tag that follows the latest release, bumped by the pull requests' labels"
     )]
@@ -233,6 +239,7 @@ impl Task {
             Task::CrapForecast(forecast) => forecast.run(workspace_root),
             Task::Bench(task) => task.run(workspace_root),
             Task::Scaling(scaling) => scaling.run(workspace_root),
+            Task::Footprint(footprint) => footprint.run(workspace_root),
             Task::NextRelease(release) => release.run(),
             Task::SetVersion(version) => version.run(workspace_root),
             Task::ReleaseNotes(notes) => notes.run(),

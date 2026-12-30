@@ -94,6 +94,12 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 **To run the scaling tests before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask scaling`.** `cargo xtask scaling` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler.
 
+**The `footprint` job prints how much CPU, memory and disk the sessions of `knave` take, and does not fail on a target yet.** The job runs on each push to `main` except a release commit, and never on a pull request or in a merge group. It builds the compilers with `cargo xtask bench measure`, then runs `cargo xtask footprint`. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. A row that misses its target shows `missed`. The command rounds each amount up to one decimal, so a near miss never shows the same number as its target. The job fails only when a build or a measurement fails, such as when a command that it measures exits nonzero. The rmap item rm-3985 makes the job fail on a missed target.
+
+**For the CPU of `check` and `test`, the command compares only with the 0.25 s of the target, and not with today's path.** Today's path costs about 1.1 s on GitHub's runner, so a cycle that meets the 0.25 s also costs less than today's path.
+
+**To measure the footprint before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask footprint`.** `cargo xtask footprint` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler. NEVER compare a local CPU time with one from CI: the two machines differ in speed.
+
 **To read a program's counters, such as its `allocator.allocations`, read the job's comment on a ready pull request.** Before the pull request is ready, run `cargo xtask bench measure --save <file>` on Linux and read the program's line in `<file>`. Compare a local count only with another local count, and CI's only with CI's: the two environments give different counts for one tree.
 
 **The `File sizes` and `Design rules` steps compare each subject over a limit with its count at the merge base.** The merge base is the merge base of the pull request and its base branch. A subject over a limit fails in each of these cases:
@@ -183,6 +189,7 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 **These jobs run on `main` in both cases:**
 
 - `front-end instruction history`
+- `footprint`
 - `test build cache`
 - `lint` and `coverage (rest)`, which save the build caches
 

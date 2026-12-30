@@ -1,0 +1,87 @@
+(deftrait shaped
+  (fill!
+    (fn ((mut self) (mut int) int) int))
+
+  (peek!
+    (fn ((mut self) (option (mut int)) int)
+      int))
+
+  (many (fn ((ref self)) int)))
+
+(deftrait grown
+  (extend!
+    (fn ((mut self) (mut int) int) int)))
+
+(impl shaped (vec int)
+  (fill! (c slot n)
+    (push! c n)
+    (set! slot (+ (deref slot) n))
+    (deref slot))
+
+  (peek! (c slot n)
+    (push! c n)
+    (+ n (deref (unwrap slot))))
+
+  (many (c) (len c)))
+
+(impl shaped int
+  (fill! (c slot n)
+    (set! c n)
+    (set! slot (+ (deref slot) n))
+    (deref slot))
+
+  (peek! (c slot n)
+    (set! c n)
+    (+ n (deref (unwrap slot))))
+
+  (many (c) (deref c)))
+
+(defstruct crate
+  :items (vec int))
+
+(impl grown crate
+  (extend! (c slot n)
+    (push! (:items c) n)
+    (+ n (deref slot))))
+
+(def slot-of
+  (rust "std::convert::identity(&mut {0})"
+    (fn (int) (mut int))))
+
+(def borrowed-slot-of
+  (rust "std::borrow::BorrowMut::<i64>::borrow_mut(&mut {0})"
+    (fn (int) (mut int))))
+
+(def five
+  (rust "&mut 5" (fn () (mut int))))
+
+(def six (rust "&mut 6" (mut int)))
+
+(type kept! (fn ((mut int)) (mut int)))
+
+(defn kept! (x)
+  (set! x (+ (deref x) 10))
+  x)
+
+(defn main ()
+  (local c (vec 1 2))
+  (local n 7)
+  (local crate (->crate :items (vec 1 2 3)))
+  (println (fill! c (slot-of 5) (len c)))
+  (println (fill! c (borrowed-slot-of 5) (len c)))
+  (println (fill! c (kept! (five)) (len c)))
+  (println (fill! c (kept! six) (len c)))
+  (println (peek! c (some (slot-of 5)) (len c)))
+  (println (peek! c (some (kept! (five))) (len c)))
+  (println (fill! n (slot-of 5) (many n)))
+  (println (peek! n (some (kept! (five))) (many n)))
+  (println (fill! (:items crate)
+                  (kept! (five))
+                  (len (:items crate))))
+  (println (extend! crate
+                    (slot-of 5)
+                    (len (:items crate))))
+  (println (extend! crate
+                    (kept! (five))
+                    (len (:items crate))))
+  (println (len c)))

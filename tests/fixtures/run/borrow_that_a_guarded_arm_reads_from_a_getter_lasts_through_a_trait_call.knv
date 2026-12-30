@@ -1,0 +1,38 @@
+(deftrait shaped
+  (show!
+    (fn ((mut self) (ref int) int) int)))
+
+(impl shaped (vec int)
+  (show! (c shown n)
+    (push! c n)
+    (+ n (deref shown))))
+
+(defstruct point
+  :o (option int))
+
+(defstruct plot
+  :o (option int)
+  :z int)
+
+(type show-chosen
+  (where ((t (has :o (option int))))
+    (fn ((ref t) (ref string)) int)))
+
+(defn show-chosen (p choice)
+  (local k (+ (len choice) 50))
+  (local c (vec 1 2))
+  (show! c
+         (match (pair (ref (:o p)) choice)
+           ((pair (some v) "own") v)
+           (_ (ref k)))
+         (len c)))
+
+(defn main ()
+  (local own (str "own"))
+  (local other (str "other"))
+  (local point (->point :o (some 4)))
+  (local plot (->plot :o (some 6) :z 1))
+  (println (show-chosen (ref point) (ref own)))
+  (println (show-chosen (ref point) (ref other)))
+  (println (show-chosen (ref plot) (ref own)))
+  (println (show-chosen (ref plot) (ref other))))

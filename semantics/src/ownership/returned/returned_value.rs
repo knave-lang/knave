@@ -1,5 +1,6 @@
+use super::walks::ReturningFunction;
 use crate::ownership::loan_slots::{CoercedReferences, WantedSlots};
-use crate::types::{TypedDefinition, TypedExpr, TypedLambda};
+use crate::types::{Type, TypedExpr, TypedLambda};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ResultType {
@@ -15,24 +16,29 @@ pub struct ReturnedValue<'p> {
 }
 
 impl<'p> ReturnedValue<'p> {
-    pub fn of_function(definition: &'p TypedDefinition) -> Option<Self> {
-        let function = definition.with_lambda()?.1;
-        let value = function.body.tail()?;
-        let written = definition.scheme.body.function_result()?;
-        Some(Self {
+    pub fn of(function: ReturningFunction<'p>) -> Option<Self> {
+        let value = function.result()?;
+        Some(match function.written_result() {
+            Some(written) => Self::written_as(written, function.lambda(), value),
+            None => Self::inferred(function.lambda(), value),
+        })
+    }
+
+    fn written_as(written: &Type, function: &'p TypedLambda, value: &'p TypedExpr) -> Self {
+        Self {
             function,
             value,
             wanted: CoercedReferences::between(&value.ty, written).behind(&WantedSlots::all()),
             result: ResultType::WrittenInRust,
-        })
+        }
     }
 
-    pub fn of_closure(closure: &'p TypedLambda) -> Option<Self> {
-        Some(Self {
-            function: closure,
-            value: closure.body.tail()?,
+    fn inferred(function: &'p TypedLambda, value: &'p TypedExpr) -> Self {
+        Self {
+            function,
+            value,
             wanted: WantedSlots::all(),
             result: ResultType::InferredByRust,
-        })
+        }
     }
 }

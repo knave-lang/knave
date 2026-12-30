@@ -1,19 +1,20 @@
+use super::running_callees::RunningCallees;
 use crate::core::{PromotedCalls, TemplateExpression, TemplateValue};
 use crate::types::{
-    ClauseChoice, DefinitionTable, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram, TypedStructExpr,
+    ClauseChoice, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    TypedStructExpr,
 };
 
-pub struct ComputedValues<'p> {
-    definitions: DefinitionTable<'p>,
+pub struct ComputedValues<'p, R> {
     clauses: ClauseChoice<'p>,
+    running: R,
 }
 
-impl<'p> ComputedValues<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+impl<'p, R: RunningCallees> ComputedValues<'p, R> {
+    pub fn new(program: &'p TypedProgram, running: R) -> Self {
         Self {
-            definitions: DefinitionTable::of(program),
             clauses: ClauseChoice::new(program),
+            running,
         }
     }
 
@@ -32,7 +33,7 @@ impl<'p> ComputedValues<'p> {
 
     fn is_computed(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            TypedExprKind::Call(callee, _) if self.runs_a_function(callee) => true,
+            TypedExprKind::Call(callee, _) if self.running.include(callee) => true,
             TypedExprKind::Call(callee, arguments)
                 if matches!(callee.kind, TypedExprKind::Leaf(_)) =>
             {
@@ -78,10 +79,5 @@ impl<'p> ComputedValues<'p> {
                 value.any_part(&|part| *part == placeholder)
                     && self.is_part_computed(&argument.value)
             })
-    }
-
-    fn runs_a_function(&self, callee: &TypedExpr) -> bool {
-        (self.definitions.called_definition(callee))
-            .is_some_and(|definition| definition.with_lambda().is_some())
     }
 }

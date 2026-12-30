@@ -1,0 +1,112 @@
+(defstruct label
+  :name string)
+
+(defstruct view
+  :text (ref str))
+
+(deftrait named
+  (name-of
+    (fn ((ref self)) (ref str))))
+
+(impl named label
+  (name-of (self) (as-str (:name self))))
+
+(defn tidy (x) (trim x))
+
+(type apply-to
+  (where (a b) (fn (a (fn (a) b)) b)))
+
+(defn apply-to (value read) (read value))
+
+(type apply-two
+  (where (a b c)
+    (fn (a b (fn (a b) c)) c)))
+
+(defn apply-two (left right read) (read left right))
+
+(type apply-either
+  (where (a b)
+    (fn (a a (fn (a) b) (fn (a) b)) b)))
+
+(defn apply-either (value other read read-other)
+  (if (> 1 2)
+    (read value)
+    (read-other other)))
+
+(type keep-left (fn (str str) str))
+
+(defn keep-left (left _) left)
+
+(def fixed-text
+  (rust "{{ let _ = {0}; \"x\" }}"
+    (fn ((ref str)) (ref str))))
+
+(defn items-by-a-prelude-function (n)
+  (collect (map (vec (str "a" n)) as-str)))
+
+(defn payload-by-a-prelude-function ((n int))
+  (map-some (some (as-str (str "b" n)))
+            trim))
+
+(defn argument-by-a-program-function ((n int))
+  (apply-to (as-str (str "c" n)) tidy))
+
+(defn argument-in-a-local-closure ((n int))
+  (let (g (fn (m)
+            (apply-to (as-str (str "d" m)) tidy)))
+    (g n)))
+
+(defn argument-beside-any-value (shown (n int))
+  (println shown)
+  (apply-to (as-str (str "e" n)) tidy))
+
+(defn items-by-a-trait-method (n)
+  (collect (map (vec (->label (str "f" n)))
+                name-of)))
+
+(defn start-of-a-reduction ((items (vec (ref str))) (n int))
+  (reduce items (as-str (str "g" n)) keep-left))
+
+(defn left-of-two-arguments ((s (ref str)) (n int))
+  (apply-two (as-str (str "h" n)) s keep-left))
+
+(defn argument-of-the-second-of-two-callbacks ((s (ref str)) (n int))
+  (apply-either s (as-str (str "i" n)) fixed-text tidy))
+
+(defn argument-by-a-local-name ((n int))
+  (let (g trim)
+    (apply-to (as-str (str "j" n)) g)))
+
+(defn argument-by-another-local-name ((n int))
+  (let (g trim
+        h g)
+    (apply-to (as-str (str "n" n)) h)))
+
+(defn argument-by-a-struct-constructor ((n int))
+  (apply-to (as-str (str "k" n)) ->view))
+
+(defn argument-by-a-case-constructor ((n int))
+  (apply-to (as-str (str "l" n)) some))
+
+(defn payload-by-a-program-function ((n int))
+  (map-some (some (as-str (str "m" n)))
+            tidy))
+
+(defn main ()
+  (println (len (the (vec (ref str))
+                     (items-by-a-prelude-function 1))))
+  (println (unwrap (payload-by-a-prelude-function 1)))
+  (println (argument-by-a-program-function 1))
+  (println (argument-in-a-local-closure 1))
+  (println (argument-beside-any-value 1 1))
+  (println (argument-beside-any-value "z" 1))
+  (println (len (the (vec (ref str))
+                     (items-by-a-trait-method 1))))
+  (println (start-of-a-reduction (vec "z") 1))
+  (println (left-of-two-arguments "z" 1))
+  (println (argument-of-the-second-of-two-callbacks "z" 1))
+  (println (argument-by-a-local-name 1))
+  (println (argument-by-another-local-name 1))
+  (println (:text (argument-by-a-struct-constructor 1)))
+  (println (unwrap (argument-by-a-case-constructor 1)))
+  (println (unwrap (payload-by-a-program-function 1))))

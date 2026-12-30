@@ -1,0 +1,34 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn pushed ()
+  (let (actions (vec))
+    (push! actions seven)
+    (push! actions eight)
+    (println (len actions))))
+
+(defn set-over-none ()
+  (let (slot none)
+    (println (none? slot))
+    (set! slot (some seven))
+    (set! slot (some eight))
+    (println ((unwrap slot)))))
+
+(defn kept-under-keys ()
+  (let (actions (hash-map))
+    (set! actions (assoc actions "a" seven))
+    (set! actions (assoc actions "b" eight))
+    (println (len actions))))
+
+(defn kept-under-sorted-keys ()
+  (let (actions (sorted-map)
+        with-seven (assoc actions "a" seven)
+        with-both (assoc with-seven "b" eight))
+    (println (len with-both))))
+
+(defn main ()
+  (pushed)
+  (set-over-none)
+  (kept-under-keys)
+  (kept-under-sorted-keys))

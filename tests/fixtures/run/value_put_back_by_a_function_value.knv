@@ -1,0 +1,27 @@
+(defn put! (place value) (set! place value))
+
+(defn put-back! (both label)
+  (let (old both)
+    (set! both old)
+    (put! both old))
+  (match both
+    ((pair left right) (set! both (pair left right))))
+  (prn label))
+
+(type change-with
+  (fn ((fn ((mut (pair (ref str) (ref str)))
+            (ref str))
+         unit))
+    unit))
+
+(defn change-with (change)
+  (let (both (pair "left" "right"))
+    (let (label (str "short"))
+      (change both (as-str label)))
+    (prn both)))
+
+(defn main ()
+  (change-with put-back!)
+  (let (count 1)
+    (put! count 2)
+    (prn count)))

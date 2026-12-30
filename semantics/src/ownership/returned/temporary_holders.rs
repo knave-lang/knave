@@ -1,72 +1,48 @@
 use rustc_hash::FxHashSet;
 
-use super::borrowing_closures::BorrowingClosures;
-use super::computed_values::ComputedValues;
 use super::dropped_names::DroppedNames;
 use super::lent_to_result::LentToResult;
-use super::nested_lambdas::NestedLambdas;
 use super::returned_value::{ResultType, ReturnedValue};
+use super::values::DirectLoans;
+use super::walks::ReturningFunction;
 use crate::core::BindingId;
 use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
 use crate::ownership::call_result_sources::CallResultSources;
 use crate::ownership::held_parts::HeldParts;
 use crate::ownership::loan_slots::{AddedReference, CoercedReferences, FieldReads, WantedSlots};
-use crate::ownership::parameter_owner::ParameterOwner;
 use crate::ownership::result_source::ResultSource;
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    DefinitionTable, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
-pub struct TemporaryHolders<'b, 'p> {
+pub struct TemporaryHolders<'p> {
     program: &'p TypedProgram,
     sources: CallResultSources<'p>,
     held: HeldParts<'p>,
     fields: FieldReads<'p>,
-    computed: ComputedValues<'p>,
-    parts: &'b BuiltParts<'p>,
-    owners_of_borrowing_closures: FxHashSet<BindingId>,
+    loans: DirectLoans<'p>,
+    parts: BuiltParts<'p>,
 }
 
-impl<'b, 'p> TemporaryHolders<'b, 'p> {
-    pub fn new(program: &'p TypedProgram, parts: &'b BuiltParts<'p>) -> Self {
+impl<'p> TemporaryHolders<'p> {
+    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
         Self {
             program,
             sources: CallResultSources::new(program),
             held: HeldParts::new(program),
             fields: FieldReads::new(program),
-            computed: ComputedValues::new(program),
-            parts,
-            owners_of_borrowing_closures: BorrowingClosures::of(program).owners(),
+            loans: DirectLoans::new(program, definitions),
+            parts: BuiltParts::new(program, definitions),
         }
     }
 
-    pub fn lent_to_results_in(&self, definition: &'p TypedDefinition) -> Vec<LentToResult> {
-        let mut reported = FxHashSet::default();
-        (ReturnedValue::of_function(definition).into_iter())
-            .chain(self.returned_by_closures_in(definition))
-            .filter(|returned| self.program.type_holds_borrow(&returned.value.ty))
+    pub fn lent_to_the_result_of(&self, function: ReturningFunction<'p>) -> Vec<LentToResult> {
+        (function.result().into_iter())
+            .filter(|result| self.program.type_holds_borrow(&result.ty))
+            .filter_map(|_| ReturnedValue::of(function))
             .flat_map(|returned| HolderWalk::new(self, &returned).lent_to(&returned))
-            .filter(|lent| reported.insert(lent.borrow))
             .collect()
-    }
-
-    fn returned_by_closures_in(
-        &self,
-        definition: &'p TypedDefinition,
-    ) -> impl Iterator<Item = ReturnedValue<'p>> {
-        (self.owners_of_borrowing_closures)
-            .contains(&definition.binding)
-            .then(|| NestedLambdas::inside(&definition.value).with_owners())
-            .into_iter()
-            .flatten()
-            .filter(|(_, owner)| matches!(owner, ParameterOwner::Closure))
-            .filter_map(|(closure, _)| ReturnedValue::of_closure(closure))
-    }
-
-    fn is_dropped(&self, value: &TypedExpr) -> bool {
-        self.program.type_holds_borrow(&value.ty)
-            && (matches!(value.kind, TypedExprKind::Control(_)) || self.computed.include(value))
     }
 
     fn lends_its_owner(&self, read: &TypedExpr) -> bool {
@@ -79,7 +55,7 @@ impl<'b, 'p> TemporaryHolders<'b, 'p> {
 }
 
 struct HolderWalk<'w, 'p> {
-    holders: &'w TemporaryHolders<'w, 'p>,
+    holders: &'w TemporaryHolders<'p>,
     bound: BoundLocals<'w, 'p, 'p>,
     names: DroppedNames<'p>,
     followed: FxHashSet<(BindingId, WantedSlots)>,
@@ -88,10 +64,10 @@ struct HolderWalk<'w, 'p> {
 }
 
 impl<'w, 'p> HolderWalk<'w, 'p> {
-    fn new(holders: &'w TemporaryHolders<'w, 'p>, returned: &ReturnedValue<'p>) -> Self {
+    fn new(holders: &'w TemporaryHolders<'p>, returned: &ReturnedValue<'p>) -> Self {
         Self {
             holders,
-            bound: BoundLocals::in_body(&returned.function.body, holders.parts),
+            bound: BoundLocals::in_body(&returned.function.body, &holders.parts),
             names: DroppedNames::of(returned.function, holders.program),
             followed: FxHashSet::default(),
             result: returned.result,
@@ -250,7 +226,9 @@ impl<'w, 'p> HolderWalk<'w, 'p> {
                 let bound = self.bound.of(lent);
                 (self.lent).extend(self.names.lent_by((borrow, lent), bound));
             }
-            _ if self.holders.is_dropped(lent) => self.lent.push(LentToResult::temporary(lent)),
+            _ if self.holders.loans.dangle_from_the_holder(lent) => {
+                self.lent.push(LentToResult::temporary(lent))
+            }
             _ => {}
         }
     }

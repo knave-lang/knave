@@ -469,7 +469,7 @@ The interpreter trusts `check`, so it comes after the RFC 0065 work in that RFC'
 | 6 | Traits through the recorded impls, and natives that call closures, with lazy iterators | `src/run/` |
 | 7 | Maps: `hash-map` with the per-run seed, `sorted-map`, `assoc-at`, `map-at` and `set-at` | `src/run/` |
 | 8 | The program's edges: standard input, arguments, exit codes, `exit`, signals, panics as specified above, stack depth, and the runner records of `prelude/test` | `src/run/`, `src/cli/` |
-| 9 | `cargo xtask footprint`, with its CI job for CPU time and peak memory | `xtask/` |
+| 9 | `cargo xtask footprint`, with its CI job for CPU time and peak memory. The job runs only on pushes to `main`, prints the table and does not fail on a target yet. rm-3985 makes it fail on a missed target | `xtask/` |
 | 10 | `knave test`, `run`, `eval` and `task` interpret by default, with `--compiled`; inputs that reach a crate or a user's template take the compile path with a note. A task then writes nothing under `target/knave/<project>/tasks/`. It merges only when the footprint targets are met | `src/cli/`, `docs/language.md`, `tests/cli.rs` |
 | 11 | The prompt replays its buffer through the interpreter (decision 5) | `src/cli/` |
 | 12 | A `MacroRuntime` trait in the expander, implemented in the new crate of the type, ownership and interpreter stages, and, by decision 2, the type, ownership and interpreter stages in a crate that `build.rs` can use, with the build-cost measure that the section on build cost recommends. No behaviour changes | `expand/src/expand/`, `src/`, new crate, `build.rs`, `Cargo.toml`, `xtask/src/design.rs` |

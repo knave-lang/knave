@@ -1,0 +1,30 @@
+(defstruct note
+  :text (option (ref str)))
+
+(defn show-note-as! (note label)
+  (let (old (:text note))
+    (set! (:text note) none)
+    (prn note)
+    (set! (:text note) old))
+  label)
+
+(defn print-note-as! (note label)
+  (prn (show-note-as! note label))
+  (prn note))
+
+(defn put-back! (place next)
+  (let (old place) (set! place old))
+  next)
+
+(defn put-back-and-print! (place next)
+  (put-back! place next)
+  (prn place))
+
+(defn main ()
+  (let (note (->note (some "milk")))
+    (print-note-as! note "label")
+    (prn note))
+  (let (place (some "second")
+        next (some "next"))
+    (put-back-and-print! place next)
+    (prn place)))

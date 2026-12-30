@@ -187,7 +187,6 @@ fn a_form_that_loses_an_impl_of_a_mistyped_library_reports_the_library() {
     let impls = format!("(use tr big)\n(export side)\n(def side (+ 1 \"one\"))\n{IMPL_OF_BIG}\n");
     let mut failed = FailedUse::beside("eval_use_lost_impl", module, &library);
     failed.evaluation = failed.evaluation.with_file("impls.knv", &impls);
-    failed.assert_prints("(g 1)", "2\n");
     failed.assert_stops("(j)", "error[L0401]");
 }
 

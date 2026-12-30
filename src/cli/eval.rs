@@ -5,6 +5,7 @@ mod evaluation_rounds;
 mod expanded_evaluation;
 mod expanded_forms;
 pub(super) mod forms_text;
+mod lost_impl;
 pub(super) mod module_text;
 mod round_errors;
 mod set_aside_notes;

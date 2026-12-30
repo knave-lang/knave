@@ -1,4 +1,5 @@
 use super::broken_form::BrokenForm;
+use super::lost_impl::LostImpl;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::EvaluationSurvey;
 
@@ -23,15 +24,18 @@ impl SetAsideNotes {
         }));
     }
 
-    pub fn hold_an_import(&self) -> bool {
-        (self.noted.iter()).any(|noted| noted.failed_import.is_some())
-    }
-
     pub fn all(&self) -> Diagnostics {
         self.noted.iter().map(|noted| noted.note.clone()).collect()
     }
 
-    pub fn refusal_by_imports(&self) -> Diagnostics {
+    pub fn beside(&self, refusing: &Diagnostics) -> Diagnostics {
+        if LostImpl::may_cause_any(refusing) {
+            return self.with_import_errors();
+        }
+        self.all()
+    }
+
+    fn with_import_errors(&self) -> Diagnostics {
         let shown = |noted: &NotedForm| {
             let error = noted.failed_import.as_ref();
             error.unwrap_or(&noted.note).clone()

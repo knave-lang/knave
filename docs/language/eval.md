@@ -58,7 +58,15 @@ A `use` in a library that the module loads counts too. `eval` then checks no eva
 4. If the evaluated forms have an error of their own or reach a form that has an error, `eval` reports those errors as `check` prints them, runs nothing and exits 1.
 5. Otherwise `eval` sets aside each form that has an error and each form that reaches one, and starts again from step 1 with the rest. Once the rest checks, `eval` checks it together with the evaluated forms and runs them. A removal can break another definition: `(def nothing none)` is `L0407` once the only use that fixes its type is set aside.
 
-**After `eval` sets aside a `use` whose library has a type error, a form of the module that first fails to type reaches that `use`,** because only the removal causes the new error. `eval` sets each of these forms aside with no note. If the evaluated forms reach one, `eval` reports the error of the library.
+**A `use` that `eval` sets aside changes nothing about how `eval` treats a later error,** which is an error that `eval` first finds in a later round.
+
+The error belongs to the form that holds it: `eval` reports the error if the evaluated forms reach that form, and prints it as a note otherwise.
+
+**A lost `impl` adds one error to these.** A library that `eval` sets aside takes its `impl`s with it, so a form can fail only because the module lost one.
+
+If `eval` reports a later error that a lost `impl` can cause, it reports the error of the library beside it as an error and not as a note.
+
+These later errors are `L0401`, `L0404`, `L0423`, `L0446` and `L0472`. Beside any other error, such as an ownership error, the error of the library stays a note.
 
 **An evaluated form does not reach the `impl` of a library type that it gets only from a function of another `use`.** If that `impl` has an error, its error is a note. A form that needs the `impl` then reports `L0404`, which says that the type does not implement the trait.
 

@@ -70,7 +70,7 @@ impl<'a> EvaluationRounds<'a> {
             Ok(typed) => typed,
             Err(diagnostics) => {
                 let errors = self.located(terminal, round, &diagnostics);
-                return self.set_aside_mistyped(round, errors);
+                return self.set_aside_round(round, errors);
             }
         };
         Ok(Some(CheckedModule {
@@ -102,38 +102,6 @@ impl<'a> EvaluationRounds<'a> {
             Some(refusal) => Err(refusal),
             None => self.set_aside_round(round, errors),
         }
-    }
-
-    fn set_aside_mistyped(
-        &mut self,
-        round: &Round,
-        errors: RoundErrors,
-    ) -> Result<Option<CheckedModule>, Diagnostics> {
-        if !self.notes.hold_an_import() {
-            return self.set_aside_round(round, errors);
-        }
-        if !errors.entered.is_empty() {
-            let mut refusal = errors.entered;
-            refusal.extend(self.notes.all());
-            return Err(refusal);
-        }
-        self.set_aside_without_notes(round, &errors.broken)
-    }
-
-    fn set_aside_without_notes(
-        &mut self,
-        round: &Round,
-        mistyped: &[BrokenForm],
-    ) -> Result<Option<CheckedModule>, Diagnostics> {
-        let mistyped = mistyped.iter().map(|broken| ReachNode::Form(broken.form()));
-        let mistyped: Vec<ReachNode> = mistyped.collect();
-        let reached = self.reached(round);
-        if mistyped.iter().any(|form| reached.contains(form)) {
-            return Err(self.notes.refusal_by_imports());
-        }
-        let reaching = round.survey.reach().forms_reaching(mistyped);
-        self.request.set_aside.extend(reaching);
-        Ok(None)
     }
 
     fn report_module(
@@ -188,8 +156,8 @@ impl<'a> EvaluationRounds<'a> {
             return Ok(None);
         }
         let mut refusal = errors.warnings;
+        refusal.extend(self.notes.beside(&refusing));
         refusal.extend(refusing);
-        refusal.extend(self.notes.all());
         refusal.extend(BrokenForm::notes(&unreached, survey));
         Err(refusal)
     }

@@ -1,4 +1,5 @@
 mod attached_forms;
+mod errors_after_a_use;
 mod evaluation;
 mod failed_names;
 mod failed_uses;

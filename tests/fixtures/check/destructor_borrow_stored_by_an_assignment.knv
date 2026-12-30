@@ -53,6 +53,16 @@
   (println (len (:right r)))
   (push! s 3))
 
+(defn assigned-beside-an-item-that-stays ()
+  (local s (vec 1 2))
+  (local other (vec 1 2))
+  (local views
+    (vec (->view :shown (ref other))
+         (->view :shown (ref s))))
+  (set! (at views 0)
+        (->view :shown (ref other)))
+  (push! s 3))
+
 (defn assigned-through-a-stored-reference ()
   (local s (vec 1 2))
   (local other (vec 1 2))
@@ -77,5 +87,6 @@
   (assigned-to-a-field)
   (assigned-to-a-field-of-a-field)
   (assigned-to-an-item-of-a-field)
+  (assigned-beside-an-item-that-stays)
   (assigned-through-a-stored-reference)
   (changed-before-the-assignment-drops-the-old-value))

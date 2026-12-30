@@ -151,4 +151,21 @@ mod tests {
             .expect("an outdated flow");
         assert_eq!(at_drops.held().count(), 1);
     }
+
+    #[test]
+    fn a_second_outdated_flow_leaves_the_loan_out_of_the_first() {
+        let mut fixture = ReplacedFixture::with(ReplacedFixture::source());
+        let read = ReplacedFixture::read_from_the_source();
+        (fixture.replaced).note_flow(ReplacedFixture::holder(), &read, &ValueRegions::default());
+        let mut before_the_second = ValueRegions::default();
+        let loan = Holdings::from(LoanId::Lent(0));
+        before_the_second.flow_into(ReplacedFixture::holder(), &loan);
+        (fixture.replaced).note_flow(ReplacedFixture::holder(), &read, &before_the_second);
+        let at_drops = fixture
+            .replaced
+            .regions_at_drops()
+            .expect("an outdated flow");
+        let held = Holdings::from(HeldValue::of(ReplacedFixture::holder()));
+        assert_eq!(at_drops.slotted(&held).count(), 0);
+    }
 }

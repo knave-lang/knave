@@ -127,7 +127,8 @@ mod tests {
             (impl destructor (view item) (drop (self) (println \"drop\")))
             (defstruct (labeled a b) :read (view a) :unread b)
             (defenum (choice a b) (left (view a)) (right b))
-            (defstruct (plain item) :shown (ref item))";
+            (defstruct (plain item) :shown (ref item))
+            (defenum (chain item) (link (box (chain item))) (end item))";
 
         fn holding(value: &str) -> Self {
             let text = format!(
@@ -199,6 +200,12 @@ mod tests {
     #[test]
     fn a_destructor_is_found_among_the_items_of_a_vec() {
         assert_eq!(ReadsFixture::read_slots("(vec (->view :shown r))"), [true]);
+    }
+
+    #[test]
+    fn a_destructor_is_found_in_a_type_that_holds_itself() {
+        let read = ReadsFixture::read_slots("(chain/end (->view :shown r))");
+        assert_eq!(read, [true]);
     }
 
     #[test]

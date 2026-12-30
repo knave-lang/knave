@@ -3,8 +3,8 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::BudgetLink;
-use crate::core::Keyword;
 use crate::expand::budget_arena::BudgetId;
+use crate::expand::declared_field::DeclaredField;
 use crate::reader::Form;
 
 #[derive(Default)]
@@ -37,7 +37,7 @@ impl FieldSites {
 impl FieldRecord {
     pub(super) fn declare(&mut self, structure: &Form, declarer: BudgetId) {
         for field in structure.as_list().into_iter().flatten() {
-            if let Some(name) = Self::declared_name(field) {
+            if let Some(name) = DeclaredField::name_in(field) {
                 self.declare_name(&name, declarer);
             }
         }
@@ -78,10 +78,5 @@ impl FieldRecord {
     fn undeclared_reads(&self) -> impl Iterator<Item = BudgetId> {
         let undeclared = (self.fields.values()).filter(|sites| sites.declarers.is_empty());
         undeclared.flat_map(|sites| sites.readers.iter().copied())
-    }
-
-    fn declared_name(field: &Form) -> Option<Rc<str>> {
-        let name = field.as_list()?.first()?.as_symbol()?.name();
-        Some(Keyword::field_name(name).unwrap_or(name).into())
     }
 }

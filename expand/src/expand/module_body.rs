@@ -7,6 +7,7 @@ use pending_item::TypeDefinitionKind;
 
 use super::budget_arena::BudgetId;
 use super::context::DefinitionContext;
+use super::declared_field::DeclaredField;
 use super::declared_rows::RowForm;
 use super::declared_trait::DeclaredTrait;
 use super::form_records::attached_subjects::AttachedSubjects;
@@ -21,7 +22,7 @@ use super::{impl_problems::ImplProblems, problems::ExpandProblems};
 use crate::core::{
     BinderOrigin, BindingId, BindingInfo, BindingKind, ControlForm, CoreModule, DefinitionForm,
     Expr, ExprKind, ExpressionForm, FieldLabel, ImplAssociatedType, ImplMethod, ImplementorRows,
-    Item, ItemKind, KernelForm, Keyword, Leaf, ModuleId, Namespace, RUST_TRAIT_ASSOCIATED_MARKER,
+    Item, ItemKind, KernelForm, Leaf, ModuleId, Namespace, RUST_TRAIT_ASSOCIATED_MARKER,
     RUST_TRAIT_HELP_MARKER, RUST_TRAIT_METHOD_MARKER, RUST_TRAIT_REQUIRES_MARKER,
     RUST_TRAIT_STRUCTURAL_MARKER, RequiredTrait, RustTemplate, RustTraitAssociatedType,
     RustTraitDeclaration, RustTraitImplementor, TraitAssociatedType, TraitMethod, TypeBinder,
@@ -313,7 +314,7 @@ impl Expander<'_> {
             };
             let constructor = self.define_variant(info, name, variant_name, context)?;
             if let Some(fields) = self.named_fields(variant) {
-                let names = fields.iter().filter_map(Self::declared_field).collect();
+                let names = fields.iter().filter_map(DeclaredField::name_in).collect();
                 self.tables.variant_fields.insert(constructor, names);
             }
             constructors.push(constructor);
@@ -379,11 +380,6 @@ impl Expander<'_> {
         };
         self.is_struct_payload(single)
             .then(|| single.as_list().map_or(&[][..], |items| &items[1..]))
-    }
-
-    fn declared_field(field: &Form) -> Option<Rc<str>> {
-        let name = field.as_list()?.first()?.as_symbol()?.name();
-        Some(Keyword::field_name(name).unwrap_or(name).into())
     }
 
     fn is_struct_payload(&self, form: &Form) -> bool {

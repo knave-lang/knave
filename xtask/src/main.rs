@@ -112,7 +112,7 @@ enum Task {
     )]
     FileSizes(RatchetTask),
     #[command(
-        about = "Check that no type, function or module over a design rule's limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no quality limit is loosened without a `Limit-Raised:` trailer"
+        about = "Check that no type, function, module or folder over a design rule's limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no quality limit is loosened without a `Limit-Raised:` trailer"
     )]
     DesignRules(RatchetTask),
     #[command(

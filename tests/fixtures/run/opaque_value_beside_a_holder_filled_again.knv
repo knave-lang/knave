@@ -1,0 +1,93 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(def view-size
+  (rust "{0}.view.len() as i64" (fn (tag) int)))
+
+(defstruct tag
+  :view (ref str))
+
+(impl destructor tag
+  (drop (self)
+    (println "drop tag" (:view self))))
+
+(defn text-of ((text (ref string)))
+  (as-str text))
+
+(defn consume ((tag tag))
+  (println "consume"))
+
+(defn measuring (word)
+  (run-once (fn () (len word))))
+
+(defn set-again (word)
+  (let (name (str word)
+        view (text-of name)
+        tag (->tag :view view))
+    (consume tag)
+    (set! tag (->tag :view view))
+    (run-once (fn () (len name)))))
+
+(defn set-again-in-one-branch (word)
+  (let (name (str word)
+        view (text-of name)
+        tag (->tag :view view))
+    (consume tag)
+    (if (> (len word) 1)
+      (set! tag (->tag :view view))
+      (do))
+    (run-once (fn () (len name)))))
+
+(defn opaque-value-set-again (word)
+  (let (name (str word)
+        view (text-of name)
+        size (measuring view))
+    (println (force size))
+    (set! size (measuring view))
+    (run-once (fn () (len name)))))
+
+(defn set-again-in-a-loop (word)
+  (let (name (str word)
+        view (text-of name)
+        tag (->tag :view view))
+    (loop (index 0)
+      (if (< index 2)
+        (do
+          (consume tag)
+          (set! tag (->tag :view view))
+          (recur (+ index 1)))
+        (run-once (fn () (len name)))))))
+
+(defn moved-in-one-branch (word)
+  (let (name (str word)
+        tag (->tag :view (text-of name)))
+    (if (> (len word) 5) (consume tag) (do))
+    (run-once (fn () (len name)))))
+
+(defn called-by-a-template (word)
+  (let (name (str word)
+        size (measuring name))
+    (println (force size))
+    (run-once (fn () (len name)))))
+
+(defn read-by-a-template (word)
+  (let (name (str word)
+        tag (->tag :view (text-of name)))
+    (println (view-size tag))
+    (run-once (fn () (len name)))))
+
+(defn main ()
+  (println (force (set-again "abc")))
+  (println (force (set-again-in-one-branch "abc")))
+  (println (force (opaque-value-set-again "abc")))
+  (println (force (set-again-in-a-loop "abc")))
+  (println (force (moved-in-one-branch "abc")))
+  (println (force (called-by-a-template "abc")))
+  (println (force (read-by-a-template "abc"))))

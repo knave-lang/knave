@@ -99,10 +99,7 @@ impl SourceTree {
             let path = entry?.path();
             if path.is_dir() {
                 self.collect_files(&path, files)?;
-            } else if path
-                .extension()
-                .is_some_and(|extension| extension == SourceFile::EXTENSION)
-            {
+            } else if SourceFile::is_rust(&path) {
                 files.insert(path);
             }
         }

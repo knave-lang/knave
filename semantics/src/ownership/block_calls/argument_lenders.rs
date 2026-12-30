@@ -79,17 +79,27 @@ impl<'e> LenderSearch<'_, '_, 'e> {
         match &value.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, value),
             TypedExprKind::Borrow(_, place) => self.place(place),
+            TypedExprKind::Deref(reference) => self.value(reference),
+            _ => self.composed(value),
+        }
+    }
+
+    fn composed(&mut self, value: &'e TypedExpr) -> ArgumentLender {
+        match &value.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.place(owner),
             TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
                 self.furthest(fields.iter().map(|(_, field)| field))
             }
             TypedExprKind::Variant(_, payloads, _) => self.furthest(payloads),
             TypedExprKind::Control(control) => self.furthest(control.results()),
-            TypedExprKind::Deref(reference) => self.value(reference),
-            _ => match PassedCall::of(value) {
-                Some(call) => self.call(call),
-                None => ArgumentLender::Argument.max(self.furthest(value.children())),
-            },
+            _ => self.computed(value),
+        }
+    }
+
+    fn computed(&mut self, value: &'e TypedExpr) -> ArgumentLender {
+        match PassedCall::of(value) {
+            Some(call) => self.call(call),
+            None => ArgumentLender::Argument.max(self.furthest(value.children())),
         }
     }
 
@@ -243,6 +253,7 @@ mod tests {
                 "(match (ref zs) (z (leased z)))",
                 "(ref (deref (at xs 0)))",
                 "((fn ((ys (ref (vec int)))) ys) (ref zs))",
+                "(do (local r (ref zs)) (deref (ref r)))",
             ],
         );
     }
@@ -257,6 +268,8 @@ mod tests {
                 "(ref (:a (made 1)))",
                 "(match (ref (made 1)) (made-duo (pick made-duo)))",
                 "(match (made 1) (made-duo (pick (ref made-duo))))",
+                "(:of (leased (ref zs)))",
+                "(assoc (leased (ref xs)) :of (ref zs))",
             ],
         );
     }

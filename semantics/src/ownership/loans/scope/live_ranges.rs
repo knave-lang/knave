@@ -44,10 +44,10 @@ impl<'g> LiveRanges<'g> {
         let reads = (self.uses_of(value))
             .filter(|(_, kind)| *kind == UseKind::Read)
             .map(|(point, _)| point);
-        self.before(reads, value)
+        self.live_before_taking(reads, value)
     }
 
-    pub fn before(
+    pub fn live_before_taking(
         &self,
         taken_at: impl Iterator<Item = PointId>,
         value: BindingId,

@@ -100,7 +100,7 @@ impl ScopedLoans {
             .collect();
         for (value, read_at) in Self::reads(ranges.graph()) {
             let loans = self.placed_by(value, record);
-            for point in ranges.before(read_at.into_iter(), value.binding()) {
+            for point in ranges.live_before_taking(read_at.into_iter(), value.binding()) {
                 held[point.index()].absorb(&loans);
             }
         }

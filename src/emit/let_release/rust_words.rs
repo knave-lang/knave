@@ -1,6 +1,8 @@
 use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
+use crate::emit::template::Identifier;
+
 #[derive(Default)]
 pub struct RustWords<'t> {
     words: FxHashSet<&'t str>,
@@ -12,9 +14,7 @@ impl<'t> RustWords<'t> {
     const SEPARATOR: char = '_';
 
     pub fn read(&mut self, rust: &'t str) {
-        let words = rust
-            .split(|character: char| !character.is_alphanumeric() && character != Self::SEPARATOR)
-            .filter(|word| *word != Self::WILDCARD);
+        let words = Identifier::all_in(rust).filter(|word| *word != Self::WILDCARD);
         for word in words {
             self.words.insert(word);
             self.words.extend(Self::without_shadowing_number(word));

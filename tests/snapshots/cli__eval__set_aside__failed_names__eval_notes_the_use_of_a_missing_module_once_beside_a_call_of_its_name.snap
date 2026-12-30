@@ -1,0 +1,15 @@
+---
+source: tests/cli/eval/set_aside/failed_names.rs
+expression: "evaluation.transcript(\"(g 1)\")"
+---
+exit code: Some(0)
+--- stdout
+2
+--- stderr
+note: `eval` set aside this form, which does not check
+ --> session.knv:1:6
+  |
+1 | (use nothere foo)
+  |      ^^^^^^^ no module with this path
+  |
+  = note: error[L0204]: cannot find module `nothere`

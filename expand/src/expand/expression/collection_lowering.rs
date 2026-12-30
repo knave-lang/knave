@@ -3,7 +3,7 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
-use crate::expand::reach_record::Used;
+use crate::expand::form_records::reach_record::Used;
 use crate::expand::shape::Shape;
 use crate::reader::Form;
 

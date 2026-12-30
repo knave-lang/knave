@@ -1,6 +1,6 @@
 use super::Expander;
+use super::form_records::reach_record::Used;
 use super::problems::ExpandProblems;
-use super::reach_record::Used;
 use crate::core::{BindingKind, KernelType, KernelTypeForm, Namespace, TypeBound};
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;

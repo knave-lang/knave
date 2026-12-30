@@ -5,13 +5,15 @@ use crate::core::{ModuleId, ModulePath};
 use crate::diagnostic::Diagnostics;
 use crate::expand::budget_arena::BudgetId;
 use crate::expand::documented_terms::DocumentedTerms;
-use crate::expand::evaluated_forms::EvaluatedForms;
 use crate::expand::form_records::FormRecords;
-use crate::expand::kept_forms::{KeptForms, KeptNames};
-use crate::expand::reach_record::{OpenNames, OutsideNames, ReachRecord, SurveyedReach};
-use crate::expand::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
-use crate::expand::set_aside_forms::SetAsideForms;
-use crate::expand::written_notes::{WrittenNote, WrittenNotes};
+use crate::expand::form_records::evaluated_forms::EvaluatedForms;
+use crate::expand::form_records::kept_forms::{KeptForms, KeptNames};
+use crate::expand::form_records::reach_record::{
+    OpenNames, OutsideNames, ReachRecord, SurveyedReach,
+};
+use crate::expand::form_records::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
+use crate::expand::form_records::set_aside_forms::SetAsideForms;
+use crate::expand::form_records::written_notes::{WrittenNote, WrittenNotes};
 use crate::expand::{DefinitionReach, Expander, Program, ReachNode};
 use crate::reader::Reader;
 use crate::source::{SourceId, Span};

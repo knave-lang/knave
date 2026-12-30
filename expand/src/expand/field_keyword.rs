@@ -3,8 +3,8 @@ mod field_labels;
 use std::rc::Rc;
 
 use super::Expander;
+use super::form_records::reach_record::Used;
 use super::problems::ExpandProblems;
-use super::reach_record::Used;
 use crate::core::{
     Binder, BindingInfo, BindingKind, Block, BodyItem, Expr, ExprKind, FieldLabel, Keyword, Lambda,
     LambdaOrigin, Leaf, StructExpr,

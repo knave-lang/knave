@@ -1,5 +1,5 @@
 ---
-source: tests/cli/eval/set_aside.rs
+source: tests/cli/eval/set_aside/mod.rs
 expression: "evaluation.json(\"(g 1)\")"
 ---
 exit code: Some(0)

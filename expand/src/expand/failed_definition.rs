@@ -1,6 +1,6 @@
 use super::Expander;
 use super::context::DefinitionContext;
-use super::kept_forms::{DeclaredByMacro, Definer, KeptForm};
+use super::form_records::kept_forms::{DeclaredByMacro, Definer, KeptForm};
 use super::rest_of_body::RestOfBody;
 use crate::core::{
     Binder, BindingId, BindingKind, BodyItem, Declaration, DefinitionForm, Expr, ExprKind, Leaf,

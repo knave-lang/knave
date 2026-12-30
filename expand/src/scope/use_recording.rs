@@ -1,7 +1,9 @@
+pub(super) mod use_log;
+
 use std::rc::Rc;
 
 use super::name_entry::NameEntry;
-use super::use_log::{LoggedUse, UseLog};
+use use_log::{LoggedUse, UseLog};
 
 #[derive(Clone, Default)]
 pub(super) enum TableUses {

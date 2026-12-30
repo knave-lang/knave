@@ -7,8 +7,8 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
 use crate::expand::expression::pattern_heads::PatternHeads;
+use crate::expand::form_records::reach_record::{MatchedName, NameMeaning, Used};
 use crate::expand::problems::ExpandProblems;
-use crate::expand::reach_record::{MatchedName, NameMeaning, Used};
 use crate::reader::{Form, FormKind, Symbol};
 use crate::source::Span;
 

@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::recorded_inputs::BoundName;
+use super::form_records::recorded_inputs::BoundName;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct InputTerms {

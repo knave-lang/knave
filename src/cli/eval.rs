@@ -1,19 +1,26 @@
+mod broken_form;
+mod evaluation_inputs;
+pub(super) mod evaluation_round;
+mod evaluation_rounds;
+mod expanded_evaluation;
+mod expanded_forms;
+pub(super) mod forms_text;
+pub(super) mod module_text;
+mod round_errors;
+mod set_aside_notes;
+mod shown_warnings;
+
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use super::crate_name::CrateName;
-use super::evaluation_inputs::EvaluationInputs;
 use super::evaluation_output::EvaluationOutput;
 use super::evaluation_request::EvaluationRequest;
-use super::evaluation_rounds::EvaluationRounds;
 use super::exit_status::ExitStatus;
-use super::expanded_evaluation::CheckedEvaluation;
-use super::forms_text::FormsText;
 use super::library_walk::FetchingStore;
 use super::located_program::LocatedProgram;
 use super::located_project::LocatedProject;
 use super::module_of_sources::ModuleOfSources;
-use super::module_text::ModuleText;
 use super::program_file::ProgramFile;
 use super::rustc_route::RustcRoute;
 use super::standard_error::StandardError;
@@ -21,6 +28,11 @@ use super::temporary_directory::TemporaryDirectory;
 use super::terminal::Terminal;
 use crate::build::BuildProfile;
 use crate::emit::EmittedCrate;
+use evaluation_inputs::EvaluationInputs;
+use evaluation_rounds::EvaluationRounds;
+use expanded_evaluation::CheckedEvaluation;
+use forms_text::FormsText;
+use module_text::ModuleText;
 
 pub struct EvalCommand {
     module: ModuleText,

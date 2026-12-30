@@ -1,9 +1,18 @@
-use super::evaluated_forms::EvaluatedForms;
-use super::kept_forms::KeptForms;
-use super::reach_record::ReachRecord;
-use super::recorded_inputs::RecordedInputs;
-use super::set_aside_forms::SetAsideForms;
-use super::written_notes::WrittenNotes;
+pub(super) mod attached_subjects;
+pub(super) mod definition_reach;
+pub(super) mod evaluated_forms;
+pub(super) mod kept_forms;
+pub(super) mod reach_record;
+pub(super) mod recorded_inputs;
+pub(super) mod set_aside_forms;
+pub(super) mod written_notes;
+
+use evaluated_forms::EvaluatedForms;
+use kept_forms::KeptForms;
+use reach_record::ReachRecord;
+use recorded_inputs::RecordedInputs;
+use set_aside_forms::SetAsideForms;
+use written_notes::WrittenNotes;
 
 #[derive(Default)]
 pub(super) struct FormRecords {

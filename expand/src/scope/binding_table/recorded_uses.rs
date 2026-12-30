@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use super::BindingTable;
-use crate::scope::use_log::UseLog;
 use crate::scope::use_recording::TableUses;
+use crate::scope::use_recording::use_log::UseLog;
 
 pub(crate) struct RecordedUses<'t> {
     table: &'t mut BindingTable,

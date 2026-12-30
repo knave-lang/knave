@@ -5,13 +5,13 @@ use std::rc::Rc;
 pub(super) use pending_item::PendingItem;
 use pending_item::TypeDefinitionKind;
 
-use super::attached_subjects::AttachedSubjects;
 use super::budget_arena::BudgetId;
 use super::context::DefinitionContext;
 use super::declared_rows::RowForm;
 use super::declared_trait::DeclaredTrait;
+use super::form_records::attached_subjects::AttachedSubjects;
+use super::form_records::reach_record::{Defined, Written};
 use super::includes_clause::{IncludedTrait, IncludesClause, IncludesEntry};
-use super::reach_record::{Defined, Written};
 use super::rust_form::TemplateOrigin;
 use super::shape::Shape;
 use super::sourced_items::SourcedItems;

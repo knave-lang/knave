@@ -1,4 +1,4 @@
-use super::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
+use super::form_records::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
 use super::{Expander, Program};
 use crate::core::ModulePath;
 use crate::diagnostic::Diagnostics;

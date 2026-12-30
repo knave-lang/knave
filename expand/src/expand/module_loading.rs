@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use super::builtin_export::BuiltinExport;
 use super::context::DefinitionContext;
+use super::form_records::reach_record::Used;
 use super::imported_members::{ImportedMembers, MemberTables};
 use super::lint_records::UseFormText;
 use super::local_file_diagnosis::LocalFileDiagnosis;
@@ -9,7 +10,6 @@ use super::module_body::PendingItem;
 use super::module_load_site::ModuleLoadSite;
 use super::module_path_problems::ModulePathProblems;
 use super::problems::{ExpandProblems, MissingExportRemedy};
-use super::reach_record::Used;
 use super::shape::Shape;
 use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;

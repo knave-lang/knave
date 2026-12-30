@@ -1,21 +1,12 @@
-mod attached_forms;
 mod color;
 mod definitions;
-mod denied_lints;
 mod diagnostics;
-mod evaluation;
-mod failed_names;
-mod field_readers;
 mod json_outcomes;
 mod json_values;
-mod naming_forms;
 mod outcomes;
-mod pattern_names;
-mod prelude_names;
 mod project;
 mod set_aside;
 mod values;
-mod written_names;
 
 const SESSION: &str = "(defn square (n) (* n n))\n(defstruct point :x i64 :y i64)\n(defn main () (println \"written main\"))\n";
 const EVALUATED_GEOMETRY: &str = "(defn area (w h) (* w h))\n(area 2 3)\n(defn report ()\n  (println (area 4 5)))\n(do (defn twice (n) (* 2 n)))\n";

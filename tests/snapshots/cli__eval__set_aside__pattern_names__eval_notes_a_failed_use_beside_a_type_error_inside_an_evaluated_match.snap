@@ -1,0 +1,22 @@
+---
+source: tests/cli/eval/set_aside/pattern_names.rs
+expression: pattern.evaluation.transcript(matched)
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+note: `eval` set aside this form, which does not check
+ --> session.knv:1:6
+  |
+1 | (use shapse color)
+  |      ^^^^^^ no module with this path
+  |
+  = note: error[L0204]: cannot find module `shapse`
+
+error[L0401]: mismatched types
+ --> <eval>:1:32
+  |
+1 | (match (some 3) ((some n) (+ n "one")) (none 0))
+  |                                ^^^^^ expected an integer, found `str`
+  |
+  = note: run `knave doc L0401` for an explanation

@@ -14,7 +14,7 @@ use super::problems::ExpandProblems;
 use super::returned_arguments::ReturnedArguments;
 use super::shape::{Shape, WrittenDefiner};
 use super::spliced_forms::SplicedForm;
-use super::{Expander, reach_record::Written};
+use super::{Expander, form_records::reach_record::Written};
 use crate::core::{
     BindingId, BindingKind, DefinitionForm, Expr, KernelForm, Lambda, ModulePath, Namespace,
 };

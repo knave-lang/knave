@@ -11,11 +11,12 @@ use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::parameter_joins::ParameterJoins;
 use super::region_rules::RegionRules;
 use super::remembered_stores::RememberedStores;
-use super::store_sites::StoreSites;
+use super::store_sites::{StoreSite, StoreSites};
 use super::value_parameters::ValueParameters;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, StoredFlows, TailCalls, Type, TypedExprKind, TypedLambda, TypedProgram,
+    DefinitionTable, StoredFlows, TailCalls, Type, TypedBinder, TypedExprKind, TypedLambda,
+    TypedProgram,
 };
 
 pub(super) struct ResultBorrows<'a> {
@@ -82,10 +83,19 @@ impl<'a> ResultBorrows<'a> {
 
     fn stored_at_sites(&self, lambda: &TypedLambda) -> StoredFlows {
         let sites = StoreSites::of(self, lambda);
-        if sites.is_empty() {
+        let receives_a_borrow =
+            (lambda.params.iter()).any(|param| self.receives_a_borrow(param, &sites));
+        if !receives_a_borrow {
             return StoredFlows::default();
         }
         ParameterJoins::of_stores(self, lambda, &sites)
+    }
+
+    fn receives_a_borrow(&self, param: &TypedBinder, sites: &[StoreSite]) -> bool {
+        match param.ty {
+            Type::Ref(..) => (sites.iter()).any(|site| site.target.root() == Some(param.binding)),
+            _ => !sites.is_empty() && self.referent_holds_borrow(&param.ty),
+        }
     }
 
     fn may_receive_store(&self, lambda: &TypedLambda) -> bool {

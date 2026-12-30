@@ -38,6 +38,15 @@
   (println name)
   (replace-and-compare! name next other))
 
+(defn trade! (left right)
+  (let (old left)
+    (set! left right)
+    (set! right old)))
+
+(defn trade-names! (left right)
+  (println left right)
+  (trade! left right))
+
 (defn main ()
   (let (name "a")
     (announce! name)
@@ -52,6 +61,13 @@
   (let (name "a")
     (compare! name "b" "a")
     (prn name))
+  (let (left "a"
+        right "b"
+        low 1
+        high 2)
+    (trade-names! left right)
+    (trade! low high)
+    (prn left right low high))
   (let (count 1)
     (show-then-set! count 2)
     (replace-and-compare! count 3 4)

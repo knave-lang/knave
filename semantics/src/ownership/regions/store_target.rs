@@ -32,6 +32,10 @@ impl<'e> StoreTarget<'e> {
         self.expr
     }
 
+    pub(super) fn root(&self) -> Option<BindingId> {
+        self.crossed_from_root.map(|(root, _)| root)
+    }
+
     pub(super) fn crossed_from(&self, target: BindingId) -> usize {
         match self.crossed_from_root {
             Some((root, crossed)) if root == target => crossed,

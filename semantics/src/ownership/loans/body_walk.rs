@@ -1,4 +1,3 @@
-use super::assignment_walk::AssignmentWalk;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::bound_local::BoundLocal;
@@ -25,6 +24,7 @@ use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
 use super::value_use::ValueUse;
 use super::walked::Walked;
+use super::walks::AssignmentWalk;
 use crate::core::ReferenceKind;
 use crate::ownership::loan_slots::{ElidedLifetimes, Signature, SignatureLinks, SlotLinks};
 use crate::source::Span;

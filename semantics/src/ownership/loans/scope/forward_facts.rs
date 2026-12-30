@@ -1,6 +1,6 @@
 use super::fact_row::FactRow;
-use super::point_graph::PointGraph;
-use super::point_id::PointId;
+use crate::ownership::loans::point_graph::PointGraph;
+use crate::ownership::loans::point_id::PointId;
 
 pub trait FactTransfer {
     fn transfer(&self, point: PointId, facts: &mut FactRow);

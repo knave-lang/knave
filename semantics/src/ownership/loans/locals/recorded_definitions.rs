@@ -1,11 +1,11 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::defined_local::{DefinedLocal, DefinitionKind};
-use super::holdings::Holdings;
-use super::loan_id::LoanId;
 use super::owned_locals::OwnedLocals;
-use super::point_id::PointId;
 use crate::core::BindingId;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::point_id::PointId;
 
 #[derive(Default)]
 pub struct RecordedDefinitions {
@@ -59,10 +59,10 @@ mod tests {
 
     use super::RecordedDefinitions;
     use crate::core::{BindingId, PrimitiveType};
-    use crate::ownership::loans::defined_local::{DefinedLocal, DefinitionKind};
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::locals::{DefinedLocal, DefinitionKind};
     use crate::ownership::loans::point_id::PointId;
     use crate::types::Type;
 

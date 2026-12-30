@@ -1,9 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::live_ranges::LiveRanges;
-use super::pending_operands::PendingOperands;
+use super::locals::RecordedDefinitions;
+use super::pending::PendingOperands;
 use super::point_id::PointId;
-use super::recorded_definitions::RecordedDefinitions;
+use super::scope::LiveRanges;
 use crate::core::BindingId;
 
 #[derive(Default)]
@@ -62,10 +62,9 @@ mod tests {
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
-    use crate::ownership::loans::live_ranges::LiveRanges;
-    use crate::ownership::loans::pending_operands::PendingOperands;
+    use crate::ownership::loans::pending::{PendingOperands, PointRange};
     use crate::ownership::loans::point_id::PointId;
-    use crate::ownership::loans::point_range::PointRange;
+    use crate::ownership::loans::scope::LiveRanges;
     use crate::ownership::loans::value_use::ValueUse;
     use crate::source::{SourceId, Span};
 

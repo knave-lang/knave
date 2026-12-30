@@ -1,7 +1,7 @@
-use super::held_value::HeldValue;
-use super::holdings::Holdings;
 use super::pending_loans::PendingLoans;
 use super::point_range::PointRange;
+use crate::ownership::loans::held_value::HeldValue;
+use crate::ownership::loans::holdings::Holdings;
 
 #[derive(Default)]
 pub struct PendingOperands {
@@ -51,8 +51,8 @@ mod tests {
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::pending::PointRange;
     use crate::ownership::loans::point_id::PointId;
-    use crate::ownership::loans::point_range::PointRange;
 
     const LOAN: LoanId = LoanId::Lent(0);
 

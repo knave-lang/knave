@@ -1,18 +1,18 @@
-use super::argument_values::ArgumentValues;
-use super::call_site::CallSite;
-use super::call_walk::CallWalk;
-use super::defined_local::{DefinedLocal, DefinitionKind};
-use super::expression_walk::ExpressionWalk;
-use super::fitted_passing::FittedPassing;
-use super::lending::Lending;
-use super::loan_kind::MutableLoan;
-use super::loan_place::LoanPlace;
-use super::losses::Received;
-use super::outlived_borrows::OutlivedBorrows;
-use super::passed_holdings::PassedHoldings;
-use super::pending_loans::PendingLoans;
-use super::point_id::PointId;
-use super::taken_parameter::TakenParameter;
+use crate::ownership::loans::argument_values::ArgumentValues;
+use crate::ownership::loans::call_site::CallSite;
+use crate::ownership::loans::call_walk::CallWalk;
+use crate::ownership::loans::expression_walk::ExpressionWalk;
+use crate::ownership::loans::fitted_passing::FittedPassing;
+use crate::ownership::loans::lending::Lending;
+use crate::ownership::loans::loan_kind::MutableLoan;
+use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::locals::{DefinedLocal, DefinitionKind};
+use crate::ownership::loans::losses::Received;
+use crate::ownership::loans::outlived_borrows::OutlivedBorrows;
+use crate::ownership::loans::passed_holdings::PassedHoldings;
+use crate::ownership::loans::pending::PendingLoans;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::taken_parameter::TakenParameter;
 use crate::types::{PassedCall, TypedAssignment, TypedExpr, WholeWrite};
 
 pub struct AssignmentWalk<'c, 'w> {

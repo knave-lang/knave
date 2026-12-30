@@ -1,5 +1,5 @@
-use super::type_memo::TypeMemo;
 use crate::ownership::instantiated_copies::InstantiatedCopies;
+use crate::ownership::loans::type_memo::TypeMemo;
 use crate::types::owners::PlainDrop;
 use crate::types::{CopyRules, Type, TypedProgram};
 

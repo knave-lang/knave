@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
-use super::loan_id::LoanId;
-use super::point_id::PointId;
 use super::point_range::PointRange;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::point_id::PointId;
 
 #[derive(Default)]
 pub struct PendingLoans {

@@ -2,8 +2,8 @@ use super::body_builder::BodyBuilder;
 use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::loan_place::LoanPlace;
+use super::pending::PointRange;
 use super::point_id::PointId;
-use super::point_range::PointRange;
 use super::walked::Walked;
 use crate::types::{TypedBlock, TypedExpr};
 

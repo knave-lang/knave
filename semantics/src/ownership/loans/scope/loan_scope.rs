@@ -2,19 +2,19 @@ use std::collections::BTreeMap;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::body_record::BodyRecord;
 use super::fact_row::FactRow;
 use super::forward_facts::{FactTransfer, ForwardFacts};
-use super::held_value::HeldValue;
-use super::holdings::Holdings;
 use super::live_ranges::LiveRanges;
-use super::loan_id::LoanId;
-use super::loan_table::LoanTable;
-use super::point_graph::PointGraph;
-use super::point_id::PointId;
-use super::recorded_definitions::RecordedDefinitions;
-use super::value_use::UseKind;
 use crate::core::BindingId;
+use crate::ownership::loans::body_record::BodyRecord;
+use crate::ownership::loans::held_value::HeldValue;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::loan_table::LoanTable;
+use crate::ownership::loans::locals::RecordedDefinitions;
+use crate::ownership::loans::point_graph::PointGraph;
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::value_use::UseKind;
 
 #[derive(Default)]
 pub struct LoanScope {
@@ -207,19 +207,17 @@ mod tests {
     use crate::core::{BindingId, ReferenceKind};
     use crate::ownership::loans::body_record::BodyRecord;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
-    use crate::ownership::loans::defined_local::{DefinedLocal, DefinitionKind};
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lending::Lending;
-    use crate::ownership::loans::live_ranges::LiveRanges;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_kind::LoanKind;
     use crate::ownership::loans::loan_place::LoanPlace;
     use crate::ownership::loans::loan_table::LoanTable;
-    use crate::ownership::loans::pending_operands::PendingOperands;
+    use crate::ownership::loans::locals::{DefinedLocal, DefinitionKind, RecordedDefinitions};
+    use crate::ownership::loans::pending::{PendingOperands, PointRange};
     use crate::ownership::loans::point_id::PointId;
-    use crate::ownership::loans::point_range::PointRange;
-    use crate::ownership::loans::recorded_definitions::RecordedDefinitions;
+    use crate::ownership::loans::scope::LiveRanges;
     use crate::ownership::loans::value_regions::ValueRegions;
     use crate::ownership::loans::value_use::ValueUse;
     use crate::source::{SourceId, Span};

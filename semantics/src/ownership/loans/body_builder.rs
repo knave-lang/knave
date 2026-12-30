@@ -1,16 +1,14 @@
 use super::arm_exits::ArmExits;
 use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
-use super::defined_local::DefinedLocal;
 use super::finished_body::FinishedBody;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
-use super::local_values::LocalValues;
+use super::locals::{DefinedLocal, LocalValues, OwnedTypes};
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::losses::Losses;
-use super::owned_types::OwnedTypes;
 use super::point_id::PointId;
 
 #[derive(Default)]

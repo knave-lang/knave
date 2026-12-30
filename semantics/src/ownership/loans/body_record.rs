@@ -1,11 +1,10 @@
 use super::closure::Closure;
 use super::holdings::Holdings;
-use super::lasting_values::LastingValues;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
+use super::locals::{LastingValues, RecordedDefinitions};
 use super::outlived_binder::OutlivedBinder;
-use super::pending_operands::PendingOperands;
-use super::recorded_definitions::RecordedDefinitions;
+use super::pending::PendingOperands;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 

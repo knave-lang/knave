@@ -1,7 +1,7 @@
 use super::body_builder::BodyBuilder;
 use super::holdings::Holdings;
+use super::pending::PointRange;
 use super::point_id::PointId;
-use super::point_range::PointRange;
 use crate::ownership::loan_slots::SlotMove;
 
 pub struct Walked {

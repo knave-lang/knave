@@ -1,17 +1,16 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::defined_local::{DefinedLocal, DefinitionKind};
-use super::holdings::Holdings;
 use super::lasting_values::LastingValues;
-use super::lost_slots::LostSlots;
 use super::owned_locals::OwnedLocals;
 use super::owned_types::OwnedTypes;
-use super::pending_operands::PendingOperands;
-use super::point_id::PointId;
-use super::point_range::PointRange;
 use super::recorded_definitions::RecordedDefinitions;
-use super::value_regions::ValueRegions;
 use crate::core::BindingId;
+use crate::ownership::loans::holdings::Holdings;
+use crate::ownership::loans::lost_slots::LostSlots;
+use crate::ownership::loans::pending::{PendingOperands, PointRange};
+use crate::ownership::loans::point_id::PointId;
+use crate::ownership::loans::value_regions::ValueRegions;
 use crate::types::Type;
 
 #[derive(Default)]

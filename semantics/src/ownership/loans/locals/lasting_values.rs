@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::value_regions::ValueRegions;
 use crate::core::BindingId;
+use crate::ownership::loans::value_regions::ValueRegions;
 
 #[derive(Default)]
 pub struct LastingValues {

@@ -3,10 +3,10 @@ use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
 use super::passed_holdings::PassedHoldings;
+use super::pending::PointRange;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
-use super::point_range::PointRange;
 use crate::source::Span;
 use crate::types::TypedExpr;
 

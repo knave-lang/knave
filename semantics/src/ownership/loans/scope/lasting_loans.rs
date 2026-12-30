@@ -1,13 +1,13 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::body_record::BodyRecord;
-use super::holders_by_loan::HoldersByLoan;
 use super::live_ranges::LiveRanges;
-use super::live_values::LiveValues;
-use super::loan_id::LoanId;
-use super::point_id::PointId;
-use super::point_range::PointRange;
 use crate::core::BindingId;
+use crate::ownership::loans::body_record::BodyRecord;
+use crate::ownership::loans::holders_by_loan::HoldersByLoan;
+use crate::ownership::loans::live_values::LiveValues;
+use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::pending::PointRange;
+use crate::ownership::loans::point_id::PointId;
 
 #[derive(Default)]
 pub struct LastingLoans {

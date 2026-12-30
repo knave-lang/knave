@@ -1,6 +1,6 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
 use super::kept_reads::KeptReads;
-use super::owned_types::OwnedTypes;
+use super::locals::OwnedTypes;
 use super::value_detail::ValueDetail;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::update_bases::UpdateBases;

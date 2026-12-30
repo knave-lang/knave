@@ -1,0 +1,38 @@
+(defstruct store
+  :a (vec int))
+
+(defn bump! ((numbers (mut (vec int))) (added int))
+  (push! numbers added)
+  (len numbers))
+
+(defn fill! ((left (mut (vec int)))
+             (right (mut (vec int)))
+             (added int))
+  (push! left added)
+  (push! right added)
+  (len left))
+
+(defn second-of-two ()
+  (local a (vec 1))
+  (local b (vec 1))
+  (local r (ref b))
+  (println (fill! (mut a) (mut b) (len r))))
+
+(defn a-field ()
+  (local d (->store :a (vec 1)))
+  (local r (ref (:a d)))
+  (println (bump! (mut (:a d)) (len r))))
+
+(defn beside-a-chosen-parameter! ((k (mut (vec int)))
+                                  (w (mut (vec int)))
+                                  (n int))
+  (local v (vec 1))
+  (local r (fn () (len v)))
+  (fill! (mut v) (if (> n 5) k w) (r)))
+
+(defn main ()
+  (local k (vec 1))
+  (local w (vec 1))
+  (second-of-two)
+  (a-field)
+  (println (beside-a-chosen-parameter! (mut k) (mut w) 1)))

@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/written_mut_argument_of_several_beside_a_reader_that_is_read_first.knv
+---
+2
+2
+2
+2
+12

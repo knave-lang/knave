@@ -1,0 +1,41 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/written_mut_argument_of_several_conflicts_with_a_later_reader_of_its_place.knv
+---
+error[L0518]: `b` changes while `r` still borrows it
+  --> check/written_mut_argument_of_several_conflicts_with_a_later_reader_of_its_place.knv:19:32
+   |
+18 |   (local r (ref b))
+   |                 - `r` borrows `b` here
+19 |   (println (fill! (mut a) (mut b) (len r))))
+   |                                ^       - `r` is used here, after the change
+   |                                |
+   |                                `b` changes here
+   |
+   = help: finish using `r` before changing `b`, or copy what you need out of `b` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `d.a` changes while `r` still borrows it
+  --> check/written_mut_argument_of_several_conflicts_with_a_later_reader_of_its_place.knv:24:24
+   |
+23 |   (local r (ref (:a d)))
+   |                 ------ `r` borrows `d.a` here
+24 |   (println (bump! (mut (:a d)) (len r))))
+   |                        ^^^^^^       - `r` is used here, after the change
+   |                        |
+   |                        `d.a` changes here
+   |
+   = help: finish using `r` before changing `d.a`, or copy what you need out of `d.a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` changes while `r` still borrows it
+  --> check/written_mut_argument_of_several_conflicts_with_a_later_reader_of_its_place.knv:31:15
+   |
+30 |   (local r (fn () (len v)))
+   |                        - `r` borrows `v` here
+31 |   (fill! (mut v) (if (> n 5) k w) (r)))
+   |               ^ `v` changes here   - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation

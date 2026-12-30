@@ -81,6 +81,27 @@
     (push! self (len ys))
     self))
 
+(type fill-through-stored!
+  (where ('a)
+    (fn ((fn ((mut 'a (vec int)) (ref (vec int)))
+           (mut 'a (vec int)))
+         (mut 'a (vec int)))
+      int)))
+
+(defn fill-through-stored! (change! w)
+  (local v (vec 1))
+  (local k (vec 1))
+  (local stored (pair change! 1))
+  (fill! (mut v)
+         ((first stored) w (ref k))
+         (do (push! k 1) (len k))))
+
+(def beside
+  (rust "{{ let _ = {1}; {0} }}"
+    (where ('a)
+      (fn ((mut 'a (vec int)) (ref (vec int)))
+        (mut 'a (vec int))))))
+
 (defn main ()
   (local v (vec 1))
   (local w (vec 1))
@@ -131,8 +152,24 @@
   (println (fill! (mut v)
                   (joined! (mut w) (ref k))
                   (do (push! k 1) (len k))))
+  (println (fill! (mut v)
+                  (beside (mut w) (ref k))
+                  (do (push! k 1) (len k))))
+  (println (fill! (mut v)
+                  ((rust "{{ let _ = {1}; {0} }}"
+                     (where ('a)
+                       (fn ((mut 'a (vec int)) (ref (vec int)))
+                         (mut 'a (vec int)))))
+                   (mut w)
+                   (ref k))
+                  (do (push! k 1) (len k))))
   (println (fill-through-written! (fn ((xs (mut (vec int)))
                                        (ys (ref (vec int))))
                                     (push! xs (len ys))
                                     xs)
-                                  (mut w))))
+                                  (mut w)))
+  (println (fill-through-stored! (fn ((xs (mut (vec int)))
+                                      (ys (ref (vec int))))
+                                   (push! xs (len ys))
+                                   xs)
+                                 (mut w))))

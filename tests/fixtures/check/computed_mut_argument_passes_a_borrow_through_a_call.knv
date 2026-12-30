@@ -65,6 +65,21 @@
          (change! w (ref k))
          (+ (len v) (len w))))
 
+(type fill-through-stored!
+  (where ('a)
+    (fn ((fn ((mut 'a (vec int)) (ref (vec int)))
+           (mut 'a (vec int)))
+         (mut 'a (vec int)))
+      int)))
+
+(defn fill-through-stored! (change! w)
+  (local v (vec 1))
+  (local k (vec 1))
+  (local stored (pair change! 1))
+  (fill! (mut v)
+         ((first stored) w (ref k))
+         (+ (len v) (len w))))
+
 (deftrait choosing
   (placed!
     (fn (self (mut (vec int)))

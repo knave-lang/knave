@@ -1,0 +1,85 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_a_closure_of_literals.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+  --> check/literal_misfit_of_a_closure_of_literals.knv:18:21
+   |
+ 1 | (defn lazily (f) (+ (f) 300))
+   |                         --- out of range for `u8`
+...
+18 |   (let ((narrow u8) (lazily (fn () 5)))
+   |                     ^^^^^^^^^^^^^^^^^^ this call of `lazily` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `301` does not fit in `u8`
+  --> check/literal_misfit_of_a_closure_of_literals.knv:20:21
+   |
+ 3 | (defn changed-by (f) (+ (f 1) 301))
+   |                               --- out of range for `u8`
+...
+20 |   (let ((narrow u8) (changed-by (fn (x) (+ x 1))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `changed-by` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `302` does not fit in `u8`
+  --> check/literal_misfit_of_a_closure_of_literals.knv:22:21
+   |
+ 5 | (defn called (x) (+ x 302))
+   |                       --- out of range for `u8`
+...
+22 |   (let ((narrow u8) (called ((fn () 5))))
+   |                     ^^^^^^^^^^^^^^^^^^^^ this call of `called` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `303` does not fit in `u8`
+  --> check/literal_misfit_of_a_closure_of_literals.knv:24:21
+   |
+ 7 | (defn given (x) (+ x 303))
+   |                      --- out of range for `u8`
+...
+24 |   (let ((narrow u8) (given ((fn (x) x) 5)))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^ this call of `given` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `304` does not fit in `u8`
+  --> check/literal_misfit_of_a_closure_of_literals.knv:26:21
+   |
+ 9 |   (defn repeated (x) (+ x 304))
+   |                           --- out of range for `u8`
+...
+26 |     (let ((narrow u8) (repeated ((fn (n) (if (> n 3) n (recur (+ n 1))))
+   |  _____________________^
+27 | |                                1)))
+   | |__________________________________^ this call of `repeated` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `305` does not fit in `u8`
+  --> check/literal_misfit_of_a_closure_of_literals.knv:29:21
+   |
+11 | (defn tried (choice) (unwrap-or choice 305))
+   |                                        --- out of range for `u8`
+...
+29 |   (let ((narrow u8) (tried ((fn () (some (try (some 5)))))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `tried` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `306` does not fit in `u8`
+  --> check/literal_misfit_of_a_closure_of_literals.knv:31:21
+   |
+14 |     (reduce (iter xs) 306
+   |                       --- out of range for `u8`
+...
+31 |     (let ((narrow u8) (mapped (collect (map (iter (vec 1 2))
+   |  _____________________^
+32 | |                                        (fn (x) (deref x))))))
+   | |____________________________________________________________^ this call of `mapped` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation

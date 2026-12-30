@@ -117,6 +117,7 @@ impl GeneralizationFixture {
                 ty: ty.clone(),
                 span: Self::span(),
                 annotated: false,
+                names_its_type: false,
                 written_view: false,
                 bound_by: None,
             })

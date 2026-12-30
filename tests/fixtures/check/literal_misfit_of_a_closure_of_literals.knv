@@ -1,0 +1,33 @@
+(defn lazily (f) (+ (f) 300))
+
+(defn changed-by (f) (+ (f 1) 301))
+
+(defn called (x) (+ x 302))
+
+(defn given (x) (+ x 303))
+
+(defn repeated (x) (+ x 304))
+
+(defn tried (choice) (unwrap-or choice 305))
+
+(defn mapped (xs)
+  (reduce (iter xs) 306
+    (fn (a b) (+ a b))))
+
+(defn main ()
+  (let ((narrow u8) (lazily (fn () 5)))
+    (println narrow))
+  (let ((narrow u8) (changed-by (fn (x) (+ x 1))))
+    (println narrow))
+  (let ((narrow u8) (called ((fn () 5))))
+    (println narrow))
+  (let ((narrow u8) (given ((fn (x) x) 5)))
+    (println narrow))
+  (let ((narrow u8) (repeated ((fn (n) (if (> n 3) n (recur (+ n 1))))
+                               1)))
+    (println narrow))
+  (let ((narrow u8) (tried ((fn () (some (try (some 5)))))))
+    (println narrow))
+  (let ((narrow u8) (mapped (collect (map (iter (vec 1 2))
+                                       (fn (x) (deref x))))))
+    (println narrow)))

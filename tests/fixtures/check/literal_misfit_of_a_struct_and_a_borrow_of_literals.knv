@@ -1,0 +1,26 @@
+(defstruct (box a)
+  :v a)
+
+(defn named (held) (+ (:v held) 300))
+
+(defn updated (held) (+ (:v held) 301))
+
+(defn read (x) (+ x 302))
+
+(defn borrowed (xs)
+  (reduce (iter xs) 303
+    (fn (a b) (+ a b))))
+
+(defn copied (x) (+ x 304))
+
+(defn main ()
+  (let ((narrow u8) (named (->box :v 5)))
+    (println narrow))
+  (let ((narrow u8) (updated (assoc (->box 5) :v 6)))
+    (println narrow))
+  (let ((narrow u8) (read (:v (->box 5))))
+    (println narrow))
+  (let ((narrow u8) (borrowed (ref (vec 1 2))))
+    (println narrow))
+  (let ((narrow u8) (copied (deref (ref 5))))
+    (println narrow)))

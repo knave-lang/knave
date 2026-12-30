@@ -5,6 +5,7 @@ use super::type_carrier::TypeCarrier;
 use crate::types::function_uses::use_kind::UseKind;
 use crate::types::function_uses::use_site::UseSite;
 use crate::types::instantiation_target::InstantiationTarget;
+use crate::types::stated_types::SoughtNumber;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedArgument;
 
@@ -22,10 +23,10 @@ impl CollectedUse<'_> {
     ) -> Option<CarryingArgument> {
         let parameters = target.body().parameters().unwrap_or_default();
         (parameters.iter().zip(self.arguments))
-            .filter(|(parameter, _)| parameter.mentions(literal))
-            .map(|(_, argument)| &argument.value)
-            .find(|value| own_types.include(value))
-            .map(CarryingArgument::new)
+            .map(|(parameter, argument)| (SoughtNumber::new(parameter, literal), &argument.value))
+            .filter(|(sought, _)| sought.is_in_the_parameter())
+            .find(|(sought, value)| own_types.include(value, *sought))
+            .map(|(_, value)| CarryingArgument::new(value))
     }
 
     pub(super) fn carried(

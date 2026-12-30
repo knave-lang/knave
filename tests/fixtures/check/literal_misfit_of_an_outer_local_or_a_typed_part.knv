@@ -1,0 +1,34 @@
+(defenum (parcel a)
+  (empty)
+  (named :item a :label string))
+
+(defstruct (pair a b)
+  :left a
+  :right b)
+
+(defn weighed (held)
+  (match held
+    ((parcel/named :item item :label label)
+     (println label)
+     (+ item 300))
+    (parcel/empty 301)))
+
+(defn lefts (held) (+ (:left held) 302))
+
+(defn closed-over (f) (+ (f) 303))
+
+(defn typed-let (x) (+ x 304))
+
+(defn matched-part (x) (+ x 305))
+
+(defn main ()
+  (let ((narrow u8) (weighed (parcel/named :label (str "five") :item 5)))
+    (println narrow))
+  (println (weighed (parcel/named :label (str "six") :item (the i8 6))))
+  (let ((narrow u8) (lefts (->pair 5 (the i16 6))))
+    (println narrow))
+  (let (outer (the u8 7))
+    (println (closed-over (fn () outer))))
+  (println (typed-let (let ((n u8) 5) n)))
+  (println (matched-part (match (->pair 1 (the u8 2))
+                           ((pair :left _ :right b) b)))))

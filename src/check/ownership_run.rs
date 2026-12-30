@@ -9,10 +9,11 @@ use super::refused_typing::RefusedTyping;
 use crate::expand::Program;
 use crate::ownership::{CopyBoundGenerics, DecidedErrors, OwnershipGate, OwnershipVerdict};
 use crate::types::constants::ConstantEvaluation;
+use crate::types::literal_ranges::LiteralMisfits;
 use crate::types::{
     CheckedRun, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InheritedRules,
-    InstantiationReport, LiteralMisfits, OriginSearch, RefusedRun, SingleInstantiations,
-    TypedProgram, UndecidedGenerics,
+    InstantiationReport, OriginSearch, RefusedRun, SingleInstantiations, TypedProgram,
+    UndecidedGenerics,
 };
 
 pub(super) struct OwnershipRun<'r, Gate: OwnershipGate> {

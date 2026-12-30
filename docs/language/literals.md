@@ -118,6 +118,8 @@ error[L0406]: the literal `300` does not fit in `u8`
 ```
 
 - The mark is on the first argument that brings the type. An argument that holds only number literals, as `5`, `(+ 1 2)` or `(some 5)`, brings none.
+- An argument in any form follows that rule. `(->box :v 5)`, `(ref (vec 1 2))`, `(fn () 5)`, `((fn () 5))` and `(let (n 5) n)` bring none. `(->box :v (the u8 5))` and `(fn ((x u8)) x)` do, and so does a closure whose body passes its parameter to a function that takes a `u8`.
+- A local that is bound outside the argument brings its type, also when its value is a number literal.
 - If no argument brings the type, the use of the result does, and the mark is on the call.
 - A function passed as a value is marked where it is passed.
 - Through a chain of functions, the mark is on the first call that passes a concrete type, and one note for each step names the path.

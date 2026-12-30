@@ -1,0 +1,74 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_a_call_in_an_argument.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+  --> check/literal_misfit_of_a_call_in_an_argument.knv:31:19
+   |
+15 |     (reduce (iter xs) 300
+   |                       --- out of range for `u8`
+...
+31 |     (println (total (collect (map (iter (vec 1 2))
+   |  ___________________^
+32 | |                              (fn (x) (narrow (deref x)))))))
+   | |__________________________________________________________^ this argument is `(vec u8)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `301` does not fit in `u8`
+  --> check/literal_misfit_of_a_call_in_an_argument.knv:33:21
+   |
+19 |     (reduce (iter xs) 301
+   |                       --- out of range for `u8`
+...
+33 |     (let ((narrow u8) (summed (vec (reduce (iter (vec 1 2)) 0
+   |  _____________________^
+34 | |                                    (fn (a b) (+ a b))))))
+   | |________________________________________________________^ this call of `summed` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `302` does not fit in `u8`
+  --> check/literal_misfit_of_a_call_in_an_argument.knv:36:25
+   |
+22 | (defn trait-value (x) (+ x 302))
+   |                            --- out of range for `u8`
+...
+36 |   (println (trait-value (grown (the u8 5))))
+   |                         ^^^^^^^^^^^^^^^^^^ this argument is `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `303` does not fit in `u8`
+  --> check/literal_misfit_of_a_call_in_an_argument.knv:37:21
+   |
+24 | (defn trait-literal (x) (+ x 303))
+   |                              --- out of range for `u8`
+...
+37 |   (let ((narrow u8) (trait-literal (grown 5)))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `trait-literal` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `9999999999999999998` does not fit in `int`
+  --> check/literal_misfit_of_a_call_in_an_argument.knv:39:21
+   |
+26 | (defn counted (x) (+ x 9999999999999999998))
+   |                        ------------------- out of range for `int`
+...
+39 |   (println (counted (len (vec 1 2))))
+   |                     ^^^^^^^^^^^^^^^ this argument is `int`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `304` does not fit in `u8`
+  --> check/literal_misfit_of_a_call_in_an_argument.knv:40:24
+   |
+28 | (defn given-back (choice) (unwrap-or choice 304))
+   |                                             --- out of range for `u8`
+...
+40 |   (println (given-back (some (narrow 5)))))
+   |                        ^^^^^^^^^^^^^^^^^ this argument is `(option u8)`
+   |
+   = note: run `knave doc L0406` for an explanation

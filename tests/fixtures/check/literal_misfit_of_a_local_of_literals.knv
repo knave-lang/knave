@@ -1,0 +1,41 @@
+(defstruct (labeled a)
+  :label string
+  :choice (option a))
+
+(defn bound (x) (+ x 300))
+
+(defn stored (x) (+ x 301))
+
+(defn pushed (xs)
+  (reduce (iter xs) 302
+    (fn (a b) (+ a b))))
+
+(defn replaced (xs)
+  (reduce (iter xs) 303
+    (fn (a b) (+ a b))))
+
+(defn matched (x) (+ x 304))
+
+(defn closed (x) (+ x 305))
+
+(defn beside-a-text (held)
+  (match held
+    ((labeled :label label :choice choice)
+     (println label)
+     (unwrap-or choice 306))))
+
+(defn main ()
+  (let ((narrow u8) (bound (let (n 5) n)))
+    (println narrow))
+  (let ((narrow u8) (stored (let (n 5) (set! n 6) n)))
+    (println narrow))
+  (let ((narrow u8) (pushed (let (xs (vec)) (push! xs 5) xs)))
+    (println narrow))
+  (let ((narrow u8) (replaced (assoc (vec 1 2) 0 5)))
+    (println narrow))
+  (let ((narrow u8) (matched (match (some 5) ((some n) n) (none 6))))
+    (println narrow))
+  (let ((narrow u8) (closed (let (f (fn () 5)) (f))))
+    (println narrow))
+  (let ((narrow u8) (beside-a-text (->labeled (str "five") (some 5))))
+    (println narrow)))

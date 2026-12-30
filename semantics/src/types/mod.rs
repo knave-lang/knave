@@ -277,6 +277,7 @@ mod single_instantiations;
 mod size;
 mod sought_locals;
 mod spelled_apart;
+pub mod stated_types;
 mod stored_flows;
 mod string_view_calls;
 mod string_views;
@@ -416,7 +417,6 @@ pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes}
 pub use lent_places::LentPlaces;
 pub use lifetime_ties::LifetimeTies;
 pub use literal_primitives::LiteralPrimitives;
-pub use literal_ranges::LiteralMisfits;
 pub use main_result::MainResult;
 pub use map_type::MapType;
 pub use mode_demands::ModeDemands;

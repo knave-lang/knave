@@ -1,0 +1,46 @@
+(defstruct (box a)
+  :v a)
+
+(defstruct person
+  :age u8)
+
+(type narrow (fn (u8) u8))
+
+(defn narrow (x) x)
+
+(defn named (held) (+ (:v held) 300))
+
+(defn field (x) (+ x 301))
+
+(defn lazily (f) (+ (f) 302))
+
+(defn changed-by (f) (+ (f 1) 303))
+
+(defn passed-to (f) (+ (f 1) 304))
+
+(defn stored (x) (+ x 305))
+
+(defn pushed (xs)
+  (reduce (iter xs) 306
+    (fn (a b) (+ a b))))
+
+(defn replaced (xs)
+  (reduce (iter xs) 307
+    (fn (a b) (+ a b))))
+
+(defn repeated (x) (+ x 308))
+
+(defn main ()
+  (println (named (->box :v (the u8 5))))
+  (println (field (:age (->person 5))))
+  (println (lazily (fn () (the u8 5))))
+  (println (changed-by (fn (x) (narrow x))))
+  (println (passed-to (fn ((x u8)) x)))
+  (println (stored (let (n 5) (set! n (the u8 6)) n)))
+  (println (pushed (let (xs (vec))
+                     (push! xs (the u8 5))
+                     xs)))
+  (println (replaced (assoc (vec 1 2) 0 (the u8 5))))
+  (println (repeated ((fn (n)
+                        (if (> n 3) n (recur (the u8 4))))
+                      1))))

@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/temporary_with_a_destructor_after_a_function_drops_after_the_statement.knv
+---
+statement
+length
+size
+callab
+19
+dropafter a statement
+inner
+dropinner
+length
+size
+5
+callab
+16
+dropafter a local
+inner again
+dropinner again
+length
+size
+55
+callab
+20
+dropafter two locals
+1
+length
+size
+5
+callab
+18
+dropafter a match

@@ -1,0 +1,56 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/temporary_with_a_destructor_in_an_argument_drops_after_the_statement.knv
+---
+length
+size
+call
+7
+droplocal
+size
+calllent to a local
+3
+droplent to a local
+length
+size
+call
+14
+dropdeep
+size
+call
+9
+dropread
+size
+length
+call
+10
+droplast
+length
+size
+call
+6
+dropfield
+size
+calllent to a field
+2
+droplent to a field
+length
+size
+call
+8
+dropint
+size
+calllent to a type parameter
+3
+droplent to a type parameter
+length
+size
+call
+droptype parameter
+result17
+length
+size
+call
+11
+dropstruct

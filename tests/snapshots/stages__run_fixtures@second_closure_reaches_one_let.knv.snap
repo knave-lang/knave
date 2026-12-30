@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_closure_reaches_one_let.knv
+---
+5
+8
+24
+1
+grace

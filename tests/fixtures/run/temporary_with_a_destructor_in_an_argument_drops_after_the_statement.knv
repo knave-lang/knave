@@ -1,0 +1,152 @@
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(deftrait measured
+  (size (fn ((ref self)) int)))
+
+(deftrait shaped
+  (weigh!
+    (fn ((mut self) int int) int))
+
+  (keep!
+    (fn ((mut self) (ref guard) int) int))
+
+  (max!
+    (fn ((mut self) int int) int)))
+
+(impl measured (vec int)
+  (size (xs)
+    (println "size")
+    (len xs)))
+
+(impl shaped (vec int)
+  (weigh! (xs added n)
+    (println "call")
+    (push! xs added)
+    (+ n added))
+
+  (keep! (xs g n)
+    (println "call" (:name g))
+    (push! xs n)
+    n)
+
+  (max! (xs added n)
+    (println "call")
+    (push! xs added)
+    (+ n added)))
+
+(impl measured int
+  (size (n)
+    (println "size")
+    (deref n)))
+
+(impl shaped int
+  (weigh! (total added n)
+    (println "call")
+    (set! total added)
+    (+ n added))
+
+  (keep! (total g n)
+    (println "call" (:name g))
+    (set! total n)
+    n)
+
+  (max! (total added n)
+    (println "call")
+    (set! total added)
+    (+ n added)))
+
+(defstruct crate
+  :weight int)
+
+(impl measured crate
+  (size (c)
+    (println "size")
+    (:weight c)))
+
+(impl shaped crate
+  (weigh! (c added n)
+    (println "call")
+    (set! (:weight c) added)
+    (+ n added))
+
+  (keep! (c g n)
+    (println "call" (:name g))
+    (set! (:weight c) n)
+    n)
+
+  (max! (c added n)
+    (println "call")
+    (set! (:weight c) added)
+    (+ n added)))
+
+(defstruct holder
+  :items (vec int))
+
+(type name-length
+  (fn ((ref guard)) int))
+
+(defn name-length (g)
+  (println "length")
+  (len (:name g)))
+
+(type doubled (fn (int) int))
+
+(defn doubled (n) (* 2 n))
+
+(type weigh-items!
+  (fn ((mut holder)) unit))
+
+(defn weigh-items! (held)
+  (println (weigh! (:items held)
+                   (name-length (ref (->guard :name (str "field"))))
+                   (size (:items held))))
+  (println (keep! (:items held)
+                  (ref (->guard :name (str "lent to a field")))
+                  (size (:items held)))))
+
+(type weigh-any!
+  (where ((a shaped measured))
+    (fn ((mut a)) int)))
+
+(defn weigh-any! (item)
+  (println (keep! item
+                  (ref (->guard :name (str "lent to a type parameter")))
+                  (size item)))
+  (weigh! item
+          (name-length (ref (->guard :name (str "type parameter"))))
+          (size item)))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (println (weigh! xs
+                   (name-length (ref (->guard :name (str "local"))))
+                   (size xs)))
+  (println (keep! xs
+                  (ref (->guard :name (str "lent to a local")))
+                  (size xs)))
+  (println (weigh! xs
+                   (doubled (+ 1
+                               (name-length (ref (->guard :name (str
+                                                                  "deep"))))))
+                   (size xs)))
+  (println (weigh! xs
+                   (len (:name (->guard :name (str "read"))))
+                   (size xs)))
+  (println (weigh! xs
+                   (size xs)
+                   (name-length (ref (->guard :name (str "last"))))))
+  (local held (->holder :items (vec 1)))
+  (weigh-items! (mut held))
+  (local n 5)
+  (println (weigh! n
+                   (name-length (ref (->guard :name (str "int"))))
+                   (size n)))
+  (println "result" (weigh-any! (mut n)))
+  (local c (->crate :weight 5))
+  (println (max! c
+                 (name-length (ref (->guard :name (str "struct"))))
+                 (size c))))

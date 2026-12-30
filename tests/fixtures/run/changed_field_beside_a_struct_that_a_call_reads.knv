@@ -1,0 +1,14 @@
+(defstruct (tin a)
+  :item a)
+
+(defn same (value) value)
+
+(defn put! (place value) (set! place value))
+
+(defn main ()
+  (let (kept (->tin 1)
+        changed (->tin 5))
+    (put! (:item changed) 6)
+    (prn changed)
+    (prn (same kept))
+    (prn kept)))

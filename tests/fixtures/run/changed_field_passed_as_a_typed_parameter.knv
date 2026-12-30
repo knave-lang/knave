@@ -1,0 +1,22 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put-count! ((place (mut int)) value)
+  (set! place value))
+
+(defn fill-count! (tin value)
+  (put-count! (:item tin) value))
+
+(type write! (fn ((mut int) int) unit))
+
+(defn write! (place value) (set! place value))
+
+(defn write-field! ((tin (mut (tin int))) value)
+  (write! (:item tin) value))
+
+(defn main ()
+  (let (count (->tin 1))
+    (fill-count! count 2)
+    (prn count)
+    (write-field! count 3)
+    (prn count)))

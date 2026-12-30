@@ -1,0 +1,15 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put! (place value) (set! place value))
+
+(defn same (value) value)
+
+(defn make-tin (value) (->tin value))
+
+(defn fill! (value)
+  (put! (:item (make-tin (same value)))
+        value))
+
+(defn main ()
+  (let (name (str "new")) (fill! name)))

@@ -1,0 +1,8 @@
+(defn swap-for! (count next)
+  (match (do (set! count (+ count 1)) count)
+    (kept (set! count next) (println kept))))
+
+(defn main ()
+  (local count 1)
+  (swap-for! count 20)
+  (println count))

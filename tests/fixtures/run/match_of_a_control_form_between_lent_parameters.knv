@@ -1,0 +1,12 @@
+(defn show (value) (prn value))
+
+(defn show-one (left right pick-left)
+  (match (if pick-left left right)
+    (picked (show picked))))
+
+(defn main ()
+  (let (name (str "Ada")
+        items (vec 1))
+    (show-one name (str "Grace") true)
+    (show-one items (vec 2) false)
+    (prn name items)))

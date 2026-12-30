@@ -1,0 +1,17 @@
+(defn show-as! (place label)
+  (let (old place)
+    (set! place none)
+    (prn place)
+    (set! place old))
+  label)
+
+(defn choose! (place next keep?)
+  (let (old place)
+    (set! place (if keep? old next)))
+  next)
+
+(defn main ()
+  (let (place (some "first"))
+    (prn (show-as! place (some "label")))
+    (prn (choose! place (some "next") true))
+    (prn place)))

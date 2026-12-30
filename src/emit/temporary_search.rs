@@ -2,9 +2,8 @@ use rustc_hash::FxHashSet;
 
 use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
-use super::callee_definitions::CalleeDefinitions;
 use super::lift_placement::LiftPlacement;
-use super::plan::EmitPlan;
+use super::plan::{CalleeDefinitions, EmitPlan};
 use super::short_form::ShortForm;
 use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;

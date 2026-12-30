@@ -1,13 +1,26 @@
+mod callee_definitions;
+mod entry_point;
+mod item_visibilities;
+mod module_declarations;
+mod module_items;
+mod trait_use_search;
+mod visibility;
+
+pub(super) use callee_definitions::{CalleeDefinition, CalleeDefinitions};
+pub(super) use entry_point::EntryPoint;
+pub(super) use module_items::ModuleItems;
+pub(super) use trait_use_search::TraitUseSearch;
+pub(super) use visibility::Visibility;
+
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::entry_point::EntryPoint;
+use self::item_visibilities::ItemVisibilities;
+use self::module_declarations::ModuleDeclarations;
 use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
 use super::item_order::ItemOrder;
-use super::item_visibilities::ItemVisibilities;
 use super::main_body_name::MainBodyName;
-use super::module_declarations::ModuleDeclarations;
 use super::module_index::ModuleIndex;
 use super::module_name::ModuleName;
 use super::planned_definitions::PlannedDefinitions;

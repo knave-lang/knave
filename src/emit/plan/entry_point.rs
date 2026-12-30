@@ -1,6 +1,6 @@
 use crate::core::BindingId;
 
-pub struct EntryPoint {
+pub(in crate::emit) struct EntryPoint {
     function: Option<BindingId>,
     body_name: Option<String>,
 }

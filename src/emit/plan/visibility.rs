@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Visibility {
+pub(in crate::emit) enum Visibility {
     Private,
     Crate,
     Public,

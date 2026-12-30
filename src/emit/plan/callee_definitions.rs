@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
-use super::plan::EmitPlan;
 use crate::core::{BindingId, RustTemplate};
+use crate::emit::plan::EmitPlan;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
-pub enum CalleeDefinition<'c> {
+pub(in crate::emit) enum CalleeDefinition<'c> {
     Function,
     Template {
         template: &'c Rc<RustTemplate>,
@@ -14,7 +14,7 @@ pub enum CalleeDefinition<'c> {
 }
 
 #[derive(Clone, Copy)]
-pub struct CalleeDefinitions<'p> {
+pub(in crate::emit) struct CalleeDefinitions<'p> {
     plan: &'p EmitPlan<'p>,
 }
 

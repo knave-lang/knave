@@ -1,5 +1,4 @@
-use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
-use super::plan::EmitPlan;
+use super::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
 use super::template::call_layout::TemplateCallLayout;
 use crate::core::{BindingId, RustTemplate};
 use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLeaf};

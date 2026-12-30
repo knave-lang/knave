@@ -2,7 +2,7 @@ use crate::core::{BindingId, ModuleId};
 use crate::types::PlacedCopies;
 
 #[derive(Default)]
-pub struct ModuleItems {
+pub(in crate::emit) struct ModuleItems {
     modules: Vec<usize>,
     bindings: Vec<BindingId>,
 }

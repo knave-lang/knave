@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use crate::core::BindingId;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
-pub struct TraitUseSearch<'p> {
+pub(in crate::emit) struct TraitUseSearch<'p> {
     program: &'p TypedProgram,
 }
 

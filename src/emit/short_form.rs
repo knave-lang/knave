@@ -1,4 +1,4 @@
-use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::plan::{CalleeDefinition, CalleeDefinitions};
 use crate::core::{ParsedTemplate, Piece, RustTemplate};
 use crate::types::{
     PassedCall, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedLeaf,

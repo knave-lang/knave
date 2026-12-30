@@ -1,0 +1,69 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(def peek
+  (rust "{0}()"
+    (where (a) (fn ((ref (thunk a))) a))))
+
+(defn read-later (word)
+  (let (name (str word)
+        size (keep (fn () (len name)))
+        doubled (run-once (fn () (* 2 (peek size)))))
+    (println (peek size))
+    doubled))
+
+(defn beside-its-own-capture (word)
+  (let (name (str word)
+        size (keep (fn () (len name)))
+        total (run-once (fn () (+ (len name) (peek size)))))
+    total))
+
+(defn ran-at-once-beside-its-own-capture (word)
+  (let (name (str word)
+        size (run-once (fn () (len name)))
+        total (run-once (fn () (+ (len name) (peek size)))))
+    (println (peek size))
+    total))
+
+(defn beside-a-later-view (word)
+  (let (name (str word)
+        size (keep (fn () (len name)))
+        view (as-str name)
+        longer (run-once (fn () (+ (peek size) 1))))
+    (println view)
+    longer))
+
+(defn first-of-three-read-later (word)
+  (let (name (str word)
+        size (keep (fn () (len name)))
+        doubled (keep (fn () (* 2 (peek size))))
+        longer (run-once (fn () (+ (peek doubled) 1))))
+    (println (peek size))
+    longer))
+
+(defn capture-of-the-first-of-three-read-later (word)
+  (let (name (str word)
+        size (keep (fn () (len name)))
+        doubled (keep (fn () (* 2 (peek size))))
+        longer (run-once (fn () (+ (peek doubled) 1))))
+    (println name)
+    longer))
+
+(defn main ()
+  (println (force (read-later "abc")))
+  (println (force (beside-its-own-capture "abc")))
+  (println (force (ran-at-once-beside-its-own-capture "abc")))
+  (println (force (beside-a-later-view "abc")))
+  (println (force (first-of-three-read-later "abc")))
+  (println (force (capture-of-the-first-of-three-read-later "abc"))))

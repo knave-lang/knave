@@ -144,4 +144,16 @@ impl<'s, 'p> PlainForms<'s, 'p> {
             })
         }) || (value.children().into_iter()).any(|part| self.reads_a_part(part))
     }
+
+    pub fn write_mut_before(&self, callee: &TypedExpr, position: usize) -> bool {
+        (self.clauses).read_selected_template(callee, false, |template| {
+            (template.operation().expression())
+                .is_ok_and(|text| Self::has(text, &|part| Self::is_mut_borrow(part, position)))
+        })
+    }
+
+    fn is_mut_borrow(text: &TemplateExpression, position: usize) -> bool {
+        matches!(text, TemplateExpression::Reference { mutable: true, value }
+            if value.unwrapped().placeholder() == Some(position))
+    }
 }

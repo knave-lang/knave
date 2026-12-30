@@ -1,3 +1,4 @@
+use super::changed_places::ChangedPlaces;
 use super::lent_places::LentPlaces;
 use super::searched_function::SearchedFunction;
 use crate::diagnostic::Diagnostic;
@@ -30,7 +31,7 @@ impl<'p> OperandClashes<'_, 'p> {
         (call.arguments.iter().enumerate())
             .filter_map(|(position, argument)| {
                 let closure = argument.value.lambda_value()?;
-                Some((position + 1, self.0.places.changed_by(closure)))
+                Some((position + 1, ChangedPlaces(self.0).lent_to(closure)))
             })
             .flat_map(|(later, changed)| {
                 (call.arguments[later..].iter())

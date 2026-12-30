@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closures_that_pass_a_place_to_a_template_that_only_reads_it.knv
+---
+2242
+32

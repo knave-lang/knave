@@ -1,4 +1,4 @@
-use crate::core::{BindingId, ReferenceKind};
+use crate::core::{BindingId, ReferenceKind, TextOrigin};
 use crate::ownership::loans::capture_uses::{CaptureUse, CaptureUses};
 use crate::ownership::loans::closure_captures::ClosureCaptures;
 use crate::ownership::loans::lending::Lending;
@@ -31,6 +31,26 @@ impl<'p> LentPlaces<'p> {
             .filter(|lent| lent.kind == ReferenceKind::Mutable)
             .map(|lent| Self::lending(&lent))
             .collect()
+    }
+
+    pub fn changed_by_the_prelude(&self, callee: &TypedExpr, position: usize) -> bool {
+        let is_of_the_prelude = (self.definitions.called_template(callee))
+            .is_some_and(|template| template.origin == TextOrigin::Embedded);
+        is_of_the_prelude
+            && matches!(
+                self.declared_parameter(callee, position),
+                Some(Type::Mut(..))
+            )
+    }
+
+    fn declared_parameter<'t>(
+        &'t self,
+        callee: &'t TypedExpr,
+        position: usize,
+    ) -> Option<&'t Type> {
+        let definition = self.definitions.called_definition(callee);
+        let declared = definition.map_or(&callee.ty, |definition| &definition.scheme.body);
+        declared.parameters()?.get(position)
     }
 
     pub fn owned_by(&self, binders: &[&TypedBinder], closure: &'p TypedLambda) -> Vec<Lending> {

@@ -102,6 +102,10 @@ It also reports nothing in a function that holds one of these forms:
 - a `match` on anything but a literal, a `pair`, a struct or an enum value written there, or a call of a function written in Knave, because a `_` arm reads nothing of a place
 - a `loop`, or a call of a closure written in place, because a `loop` may never end
 
+A closure changes a place when a `set!` names the place, or when a call takes the place as `mut`. The call must be of a function written in Knave, of a prelude function such as `push!`, or of a template that writes `&mut` before the place.
+
+A template of the program such as `{0}.len()` may only read its `mut` parameter, so rustc checks a closure that calls it.
+
 `check` reports these clashes:
 
 - In a call of a function and in a `pair`, when one argument is a written closure that changes a place, a later argument cannot use that place, `L0518`. `(two (fn () (push! m 1) 1) (fn () (len m)))` is an error.

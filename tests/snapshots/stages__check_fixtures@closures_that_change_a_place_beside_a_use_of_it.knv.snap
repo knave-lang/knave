@@ -1,0 +1,68 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closures_that_change_a_place_beside_a_use_of_it.knv
+---
+warning[L0804]: `size-of` changes an argument, so its name should end with `!`
+  --> check/closures_that_change_a_place_beside_a_use_of_it.knv:19:7
+   |
+19 | (defn size-of (m) (size m))
+   |       ^^^^^^^ this function changes an argument
+   |
+   = help: rename it `size-of!`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0518]: `m` is borrowed while the call still borrows it as `mut`
+  --> check/closures_that_change_a_place_beside_a_use_of_it.knv:23:36
+   |
+23 |   (beside (fn () (size-of m)) (len m)))
+   |                           -        ^ `m` is borrowed here
+   |                           |
+   |                           the call borrows `m` here
+   |
+   = help: bind a `clone` of `m` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `m` is borrowed while the call still borrows it as `mut`
+  --> check/closures_that_change_a_place_beside_a_use_of_it.knv:27:33
+   |
+27 |   (beside (fn () (lend m)) (len m)))
+   |                        -        ^ `m` is borrowed here
+   |                        |
+   |                        the call borrows `m` here
+   |
+   = help: bind a `clone` of `m` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `m` is borrowed while the call still borrows it as `mut`
+  --> check/closures_that_change_a_place_beside_a_use_of_it.knv:32:16
+   |
+31 |   (beside (fn () (lend-grouped m))
+   |                                - the call borrows `m` here
+32 |           (len m)))
+   |                ^ `m` is borrowed here
+   |
+   = help: bind a `clone` of `m` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `m` is borrowed while the call still borrows it as `mut`
+  --> check/closures_that_change_a_place_beside_a_use_of_it.knv:40:36
+   |
+40 |   (beside (fn () (sort! m) 1) (len m)))
+   |                         -          ^ `m` is borrowed here
+   |                         |
+   |                         the call borrows `m` here
+   |
+   = help: bind a `clone` of `m` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `m` is borrowed while the call still borrows it as `mut`
+  --> check/closures_that_change_a_place_beside_a_use_of_it.knv:45:16
+   |
+44 |   (beside (fn () (when (> a 0) (push! m 1)) 1)
+   |                                       - the call borrows `m` here
+45 |           (len m)))
+   |                ^ `m` is borrowed here
+   |
+   = help: bind a `clone` of `m` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

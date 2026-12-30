@@ -1,0 +1,53 @@
+(def size
+  (rust "{0}.len() as i64"
+    (fn ((mut (vec int))) int)))
+
+(def lend
+  (rust "[&mut {0}].len() as i64"
+    (fn ((mut (vec int))) int)))
+
+(def lend-grouped
+  (rust "[&mut ({0})].len() as i64"
+    (fn ((mut (vec int))) int)))
+
+(def lend-shared
+  (rust "[&{0}].len() as i64"
+    (fn ((mut (vec int))) int)))
+
+(defn beside (f n) (+ (f) n))
+
+(defn size-of (m) (size m))
+
+(defn through-a-function (a)
+  (local m (vec a))
+  (beside (fn () (size-of m)) (len m)))
+
+(defn through-a-written-borrow (a)
+  (local m (vec a))
+  (beside (fn () (lend m)) (len m)))
+
+(defn through-a-grouped-borrow (a)
+  (local m (vec a))
+  (beside (fn () (lend-grouped m))
+          (len m)))
+
+(defn left-to-rustc (a)
+  (local m (vec a))
+  (beside (fn () (lend-shared m)) (len m)))
+
+(defn through-the-prelude (a)
+  (local m (vec a))
+  (beside (fn () (sort! m) 1) (len m)))
+
+(defn inside-a-branch (a)
+  (local m (vec a))
+  (beside (fn () (when (> a 0) (push! m 1)) 1)
+          (len m)))
+
+(defn main ()
+  (println (through-a-function 1)
+           (through-a-written-borrow 1)
+           (through-a-grouped-borrow 1)
+           (left-to-rustc 1)
+           (through-the-prelude 1))
+  (println (inside-a-branch 1)))

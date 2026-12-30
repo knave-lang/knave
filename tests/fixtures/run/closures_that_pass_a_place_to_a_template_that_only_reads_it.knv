@@ -1,0 +1,48 @@
+(def size
+  (rust "{0}.len() as i64"
+    (fn ((mut (vec int))) int)))
+
+(def first-item
+  (rust "{0}.first().copied().unwrap_or(0)"
+    (fn ((mut (vec int))) int)))
+
+(def size-beside-a-change
+  (rust "{0}.len() as i64 + [&mut {1}].len() as i64"
+    (fn ((mut (vec int)) (mut (vec int)))
+      int)))
+
+(defn beside (f n) (+ (f) n))
+
+(defn passed (a)
+  (local m (vec a))
+  (beside (fn () (size m)) (len m)))
+
+(defn passed-as-mut (a)
+  (local m (vec a))
+  (beside (fn () (size (mut m))) (len m)))
+
+(defn passed-from-a-parameter! (m)
+  (push! m 1)
+  (beside (fn () (size m)) (len m)))
+
+(defn read-by-a-method (a)
+  (local m (vec a))
+  (beside (fn () (first-item m)) (len m)))
+
+(defn read-beside-a-change (a)
+  (local m (vec a))
+  (local other (vec 1))
+  (beside (fn () (size-beside-a-change m other))
+          (len m)))
+
+(defn read-by-the-prelude (a)
+  (local m (vec a))
+  (beside (fn () (len (mut m))) (len m)))
+
+(defn main ()
+  (local held (vec 1))
+  (println (passed 1)
+           (passed-as-mut 1)
+           (passed-from-a-parameter! held)
+           (read-by-a-method 1))
+  (println (read-beside-a-change 1) (read-by-the-prelude 1)))

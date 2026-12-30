@@ -1,3 +1,4 @@
+mod changed_places;
 mod early_ends;
 mod lent_places;
 mod moved_captures;

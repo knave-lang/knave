@@ -2,8 +2,7 @@ use std::borrow::Cow;
 
 use super::emitted_value::EmittedValue;
 use super::fragment::{Code, Fragment, Precedence};
-use super::preceded_code::PrecededCode;
-use super::statement_start::StatementStart;
+use super::template::{PrecededCode, StatementStart};
 use crate::types::{Type, TypedExpr};
 
 pub type StatementPlace = for<'e> fn(&'e TypedExpr) -> ExpressionStatement<'e>;
@@ -114,7 +113,7 @@ impl EmittedValue for ExpressionStatement<'_> {
 mod tests {
     use super::{ExpressionStatement, StatementPlace};
     use crate::emit::fragment::{Code, Fragment};
-    use crate::emit::preceded_code::PrecededCode;
+    use crate::emit::template::PrecededCode;
     use crate::emit::test_program::TestProgram;
 
     struct StatementFixture;

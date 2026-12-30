@@ -50,10 +50,8 @@ impl Census for TestLineCensus {
 mod tests {
     use super::TestLineCensus;
     use crate::census::Census;
-    use crate::fork_point::ForkPoint;
-    use crate::git::Git;
     use crate::ratchet::Counts;
-    use crate::ratchet_gate::RatchetGate;
+    use crate::ratchet_gate::RatchetGateFixture;
     use crate::temporary_repository::TemporaryRepository;
 
     struct TestedPackage {
@@ -90,15 +88,7 @@ mod tests {
         }
 
         fn refusals(&self) -> String {
-            let root = self.repository.root();
-            let fork_point =
-                ForkPoint::resolve(&Git::new(root), "HEAD").expect("the base resolves");
-            RatchetGate::new(root, fork_point)
-                .checks(&[&TestLineCensus])
-                .expect("the gate measures")
-                .iter()
-                .map(|check| check.details())
-                .collect()
+            RatchetGateFixture::refusals(self.repository.root(), &TestLineCensus)
         }
     }
 
@@ -159,7 +149,7 @@ mod tests {
         package.write_test_lines(501);
         assert_eq!(
             package.refusals(),
-            "  tests/area.rs has 501 test lines, over the limit of 500, and did not exist at the base. Split the tests by what they test. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: test_lines tests/area.rs\n"
+            "  tests/area.rs has 501 test lines, over the limit of 500, and none at the base. Split the tests by what they test. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: test_lines tests/area.rs\n"
         );
     }
 

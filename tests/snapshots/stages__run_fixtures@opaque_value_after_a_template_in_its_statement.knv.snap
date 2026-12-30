@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_after_a_template_in_its_statement.knv
+---
+55
+5
+5
+5
+10
+53
+5
+5

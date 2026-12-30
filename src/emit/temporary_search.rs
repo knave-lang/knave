@@ -1,18 +1,19 @@
 use rustc_hash::FxHashSet;
 
+use self::lent_owners::LentOwners;
 use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
-use super::callee_definitions::CalleeDefinitions;
-use super::lent_owners::LentOwners;
 use super::lift_placement::LiftPlacement;
-use super::plan::EmitPlan;
+use super::plan::{CalleeDefinitions, EmitPlan};
 use super::short_form::ShortForm;
-use super::template::call_layout::TemplateCallLayout;
+use super::template::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
+
+mod lent_owners;
 
 pub struct TemporarySearch<'p, 'e> {
     program: &'p TypedProgram,

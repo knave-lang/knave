@@ -1,4 +1,4 @@
-use super::argument_role::ArgumentRole;
+use super::template::ArgumentRole;
 use crate::types::{CopiedOut, TypedArgument, TypedExpr};
 
 pub(super) struct ReceivedCopy;

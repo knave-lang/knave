@@ -1,7 +1,6 @@
+use super::text::{RustText, StatementStart};
 use crate::core::Piece;
 use crate::emit::fragment::{Code, Precedence};
-use crate::emit::operator::RustText;
-use crate::emit::statement_start::StatementStart;
 
 pub struct ArgumentSurroundings<'t> {
     before: &'t str,

@@ -1,0 +1,37 @@
+(def ignore
+  (rust "{{ let _ = {0}; 1 }}"
+    (fn ((fn () int)) int)))
+
+(def run-by-reference
+  (rust "{{ let ref work = {0}; work() }}"
+    (fn ((fn () int)) int)))
+
+(def has-no-address
+  (rust "{{ let place = std::ptr::addr_of!({0}); place.is_null() as i64 }}"
+    (fn ((fn () int)) int)))
+
+(defn ignored-first (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (println (ignore size))
+    (println (size))
+    size))
+
+(defn run-by-reference-first (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (println (run-by-reference size))
+    (println (size))
+    size))
+
+(defn addressed-first (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (println (has-no-address size))
+    (println (size))
+    size))
+
+(defn main ()
+  (println ((ignored-first "abc")))
+  (println ((run-by-reference-first "abc")))
+  (println ((addressed-first "abc"))))

@@ -1,28 +1,42 @@
+mod argument_role;
+mod argument_surroundings;
+mod call_layout;
+mod converted_argument;
+mod inlined_call;
+mod judged_templates;
+mod known_call_layouts;
+mod let_statement;
+mod memo;
+mod plan_templates;
+mod preceded_code;
+mod substitution;
+mod template_arguments;
+mod text;
+mod type_names;
+
+pub(super) use argument_role::ArgumentRole;
+pub(super) use call_layout::TemplateCallLayout;
+pub(super) use converted_argument::ConvertedArgument;
+pub(super) use judged_templates::JudgedTemplates;
+pub(super) use let_statement::LetStatement;
+pub(super) use plan_templates::PlanTemplates;
+pub(super) use preceded_code::PrecededCode;
+pub(super) use template_arguments::TemplateArguments;
+pub(super) use text::{Identifier, RustOperator, RustText, Side, StatementStart};
+pub(super) use type_names::TypeNames;
+
 use std::cell::OnceCell;
 use std::rc::Rc;
 
 use self::argument_surroundings::ArgumentSurroundings;
 use self::inlined_call::InlinedCall;
-use super::argument_role::ArgumentRole;
-use super::converted_argument::ConvertedArgument;
-use super::format_arguments::FormatArguments;
+use self::substitution::Substitution;
+use self::text::FormatArguments;
 use super::fragment::{Code, Fragment, Precedence};
-use super::operator::{RustOperator, RustText, Side};
-use super::preceded_code::PrecededCode;
 use super::receiver_role::ReceiverRole;
-use super::substitution::Substitution;
-use super::template_arguments::TemplateArguments;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
 use crate::core::{Access, Conversion, ParsedTemplate, Piece, PieceLiterals, PlaceholderOrder};
-
-mod argument_surroundings;
-pub(super) mod call_layout;
-mod inlined_call;
-pub(super) mod judged_templates;
-pub(super) mod known_call_layouts;
-pub(super) mod plan_templates;
-pub(super) mod type_names;
 
 pub struct Template {
     parsed: Rc<ParsedTemplate>,
@@ -202,17 +216,7 @@ impl Template {
     }
 
     fn is_outside_delimiters(preceding: &[Piece]) -> bool {
-        let text: String = preceding
-            .iter()
-            .filter_map(|piece| match piece {
-                Piece::Literal(literal) => Some(literal.as_str()),
-                Piece::Placeholder { .. }
-                | Piece::TypePlaceholder { .. }
-                | Piece::TypeNamePlaceholder { .. }
-                | Piece::BinderPlaceholder { .. }
-                | Piece::FormatPlaceholder { .. } => None,
-            })
-            .collect();
+        let text: String = preceding.iter().filter_map(Self::literal_text).collect();
         RustText::new(&text).closes_every_delimiter()
     }
 
@@ -291,29 +295,29 @@ impl Template {
     }
 
     fn is_operand(piece: &Piece) -> bool {
+        Self::literal_text(piece).is_none_or(|literal| !literal.trim().is_empty())
+    }
+
+    fn literal_text(piece: &Piece) -> Option<&str> {
         match piece {
+            Piece::Literal(literal) => Some(literal),
             Piece::Placeholder { .. }
             | Piece::TypePlaceholder { .. }
             | Piece::TypeNamePlaceholder { .. }
             | Piece::BinderPlaceholder { .. }
-            | Piece::FormatPlaceholder { .. } => true,
-            Piece::Literal(literal) => !literal.trim().is_empty(),
+            | Piece::FormatPlaceholder { .. } => None,
         }
     }
 
     fn precedence(&self) -> Precedence {
         let text = self.parsed.text().trim();
-        if Self::has_top_level_operator(text) {
+        if RustText::new(text).has_top_level_operator() {
             Precedence::Operator
         } else if text.starts_with(Self::UNARY_OPERATORS) {
             Precedence::Prefix
         } else {
             Precedence::Atom
         }
-    }
-
-    fn has_top_level_operator(text: &str) -> bool {
-        RustText::new(text).has_top_level_operator()
     }
 
     pub fn binds_arguments(&self, places: &[bool]) -> bool {

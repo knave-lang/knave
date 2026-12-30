@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::item_info::ItemInfo;
-use super::module_items::ModuleItems;
+use super::plan::ModuleItems;
 use crate::core::{BindingId, ModuleId};
 use crate::types::PlacedCopies;
 

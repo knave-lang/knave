@@ -5,7 +5,7 @@ use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::kept_binders::KeptBinders;
 use crate::emit::kept_declarations::KeptDeclarations;
 use crate::emit::prologue::Prologue;
-use crate::emit::statement_start::StatementStart;
+use crate::emit::template::StatementStart;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{

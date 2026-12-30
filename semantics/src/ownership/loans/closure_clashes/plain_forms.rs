@@ -83,9 +83,8 @@ impl<'p> PlainForms<'p> {
             TemplateExpression::Path(path) => Self::ends_with(path, &Self::ENDING_FUNCTIONS),
             _ => matches!(
                 text,
-                TemplateExpression::Block(_)
-                    | TemplateExpression::Closure(_)
-                    | TemplateExpression::Let(_)
+                TemplateExpression::Assignment(..)
+                    | TemplateExpression::Block(_)
                     | TemplateExpression::If(..)
                     | TemplateExpression::Match(..)
             ),

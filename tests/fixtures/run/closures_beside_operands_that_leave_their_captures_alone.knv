@@ -2,6 +2,12 @@
   :fresh (vec int)
   :stale (vec int))
 
+(defstruct shop
+  :size int)
+
+(defstruct sign
+  :of (ref shop))
+
 (defstruct label
   :name (ref str))
 
@@ -22,8 +28,29 @@
   (rust "stringify!({0}).len() as i64"
     (where (a) (fn (a) int))))
 
+(def let-go
+  (rust "{{ let _ = {0}; 2 }}"
+    (where (a) (fn (a) int))))
+
+(def assigned-to-nothing
+  (rust "[_ = {0}].len() as i64"
+    (where (a) (fn (a) int))))
+
 (def exit-with
   (rust "std::process::exit({0} as i32)" (fn (int) int)))
+
+(def exit-inside-a-list
+  (rust "vec![std::process::exit(0) as i64; 1].len() as i64"
+    (fn () int)))
+
+(def exit-inside-a-test
+  (rust "matches!(std::process::exit(0), ()) as i64"
+    (fn () int)))
+
+(def size-of-the-second
+  (rust "{0}.1.len() as i64"
+    (fn ((ref (pair (vec int) (vec int))))
+      int)))
 
 (defn call-once (f) (f))
 
@@ -48,6 +75,13 @@
             (len (first held)))
           (len (second held))))
 
+(defn other-part-in-a-template ()
+  (local held (pair (vec 1) (vec 2 3)))
+  (beside (fn ()
+            (push! (first held) 1)
+            (len (first held)))
+          (size-of-the-second held)))
+
 (defn earlier-operand (start)
   (local total start)
   (after total
@@ -68,6 +102,23 @@
   (beside (fn () (set! total 4) total)
           (let (_ total) 2)))
 
+(defn left-in-place-by-a-closure (start)
+  (local total start)
+  (beside (fn () (set! total 4) total)
+          (call-once (fn () (let (_ total) 2)))))
+
+(defn left-in-place-by-an-arm (start)
+  (local total start)
+  (beside (fn () (set! total 4) total)
+          (match (some 2)
+            ((some n) (local _ total) n)
+            (none 3))))
+
+(defn matched-and-not-read (start)
+  (local total start)
+  (beside (fn () (set! total 4) total)
+          (match total (_ 2))))
+
 (defn ignored-operand (start)
   (local total start)
   (beside (fn () (set! total 4) total)
@@ -77,6 +128,16 @@
   (local total start)
   (beside (fn () (set! total 4) total)
           (named total)))
+
+(defn let-go-operand (start)
+  (local total start)
+  (beside (fn () (set! total 4) total)
+          (let-go total)))
+
+(defn operand-assigned-to-nothing (start)
+  (local total start)
+  (beside (fn () (set! total 4) total)
+          (assigned-to-nothing total)))
 
 (defn ignored-block (n)
   (ignored (pair (let (m 3) (fn () (+ n m))) 1)))
@@ -99,6 +160,16 @@
   (call-once (let (again held)
                (fn () (len (:fresh again))))))
 
+(defn number-behind-a-borrow ((held (ref shop)))
+  (call-once (let (again held) (fn () (:size again)))))
+
+(defn number-behind-a-field ((held (ref shop)))
+  (call-once (let (made (->sign held))
+               (fn () (:size (:of made))))))
+
+(defn bare-text ((word str))
+  (call-once (let (again word) (fn () (len again)))))
+
 (defn text-in-a-label ((name (ref str)))
   (call-once (let (tag (->label name))
                (fn () (len (:name tag))))))
@@ -112,6 +183,18 @@
 (defn after-an-exit-inside-a-macro (start)
   (local total start)
   (print-exit total)
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-an-exit-inside-a-list (start)
+  (local total start)
+  (println (exit-inside-a-list))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-an-exit-inside-a-test (start)
+  (local total start)
+  (println (exit-inside-a-test))
   (beside (fn () (set! total 4) total)
           total))
 
@@ -142,8 +225,18 @@
   (println (outer-local 1) (borrowed-text 1))
   (println (field-behind-a-borrow (->basket (vec 1) (vec 2)))
            (text-in-a-label "ab"))
+  (println (other-part-in-a-template)
+           (left-in-place-by-a-closure 1)
+           (left-in-place-by-an-arm 1)
+           (matched-and-not-read 1))
+  (println (let-go-operand 1) (operand-assigned-to-nothing 1))
+  (println (number-behind-a-borrow (->shop 3))
+           (number-behind-a-field (->shop 4))
+           (bare-text "abc"))
   (when (< (outer-local 1) 0)
     (println (after-a-panic 1)
              (after-an-exit-inside-a-macro 1)
-             (after-an-endless-loop 1)))
+             (after-an-endless-loop 1))
+    (println (after-an-exit-inside-a-list 1)
+             (after-an-exit-inside-a-test 1)))
   (println (never-reached 0)))

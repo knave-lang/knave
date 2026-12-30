@@ -38,7 +38,7 @@ impl<'p> LentPlaces<'p> {
             (binders.iter()).any(|binder| binder.binding == root && !self.may_borrow(&binder.ty))
         };
         (self.lent_to(closure))
-            .filter(|lent| owned(lent.place.root()) && !self.may_borrow(lent.ty))
+            .filter(|lent| owned(lent.place.root()))
             .map(|lent| Self::lending(&lent))
             .collect()
     }
@@ -57,7 +57,7 @@ impl<'p> LentPlaces<'p> {
     }
 
     fn may_borrow(&self, ty: &Type) -> bool {
-        ty.holds_reference() || ty.is_held_as_view() || self.program.type_holds_borrow(ty)
+        ty.is_held_as_view() || self.program.type_holds_borrow(ty)
     }
 
     pub fn uses_in(value: &TypedExpr) -> Vec<Lending> {
@@ -70,11 +70,8 @@ impl<'p> LentPlaces<'p> {
         let call = PassedCall::of(value)?;
         let function = self.called_function(call.callee)?;
         let returned = Self::local(function.body.tail()?)?;
-        let stored = &self.program.ownership.stored_function_parameters;
         let position = (function.params.iter()).position(|parameter| {
-            parameter.binding == returned
-                && matches!(parameter.ty, Type::Function(..))
-                && !stored.contains(&returned)
+            parameter.binding == returned && matches!(parameter.ty, Type::Function(..))
         })?;
         call.arguments[position].value.lambda_value()
     }

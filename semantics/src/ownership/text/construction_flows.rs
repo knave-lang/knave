@@ -43,22 +43,15 @@ impl<'c, 'w, 'p> ConstructionFlows<'c, 'w, 'p> {
                 let field = SlotOwner::Field(structure, label.name.clone());
                 self.read(&field, Transfer::Refer)
             }
-            None => self.pair_part((owner, value), label),
+            None => self.pair_part(value, label),
         }
     }
 
-    fn pair_part(self, (pair, value): (&TypedExpr, &TextValue), label: &FieldLabel) -> TextValue {
+    fn pair_part(self, pair: &TextValue, label: &FieldLabel) -> TextValue {
         let FieldSpelling::Pair(position) = label.spelling else {
             return TextValue::default();
         };
-        let transfer = if pair.ty.is_reference() {
-            Transfer::Refer
-        } else {
-            Transfer::Move
-        };
-        ValueParts::of(value)
-            .part(position.index(), self.expr.span)
-            .transferred(transfer)
+        ValueParts::of(pair).part(position.index(), self.expr.span)
     }
 
     pub fn variant(self, variant: BindingId, payloads: &[(usize, TextValue)]) -> TextValue {

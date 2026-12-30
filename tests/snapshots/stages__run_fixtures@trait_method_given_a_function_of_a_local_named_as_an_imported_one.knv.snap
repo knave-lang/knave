@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_given_a_function_of_a_local_named_as_an_imported_one.knv
+---
+5
+9
+5
+8
+1
+5
+8

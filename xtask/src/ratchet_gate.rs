@@ -151,6 +151,8 @@ mod tests {
 
     impl Branch {
         const BASE: &str = "base";
+        const HEAD: &str = "head";
+        const FIRST_PARENT: &str = "HEAD^1";
 
         fn forked_with(name: &str, counts: &str) -> Self {
             let repository = TemporaryRepository::initialized(name);
@@ -172,8 +174,18 @@ mod tests {
             self.repository.git(&["checkout", "--quiet", "-"]);
         }
 
+        fn merge_into_base(&self) {
+            self.repository.git(&["branch", Self::HEAD]);
+            self.repository.git(&["checkout", "--quiet", Self::BASE]);
+            self.repository.merge(Self::HEAD);
+        }
+
         fn details(&self) -> Vec<String> {
-            let fork_point = ForkPoint::resolve(&Git::new(self.repository.root()), Self::BASE)
+            self.details_against(Self::BASE)
+        }
+
+        fn details_against(&self, base: &str) -> Vec<String> {
+            let fork_point = ForkPoint::resolve(&Git::new(self.repository.root()), base)
                 .expect("the branch forks from the base");
             RatchetGate::new(self.repository.root(), fork_point)
                 .checks(&[&CountsFile])
@@ -213,6 +225,35 @@ mod tests {
         branch.advance_base("src/a.rs 950\n");
         branch.commit("src/a.rs 920\n", "grow");
         assert!(branch.details()[0].contains("and 900 at the base"));
+    }
+
+    #[test]
+    fn a_rise_that_the_base_brought_passes_on_the_merge_commit() {
+        let branch = Branch::forked_with("gate-merged-base-rise", "src/a.rs 900\n");
+        branch.repository.write("src/b.rs", "");
+        branch.repository.commit_all();
+        branch.advance_base("src/a.rs 950\n");
+        branch.merge_into_base();
+        assert_eq!(branch.details_against(Branch::FIRST_PARENT), ["", ""]);
+    }
+
+    #[test]
+    fn a_rise_that_the_branch_brought_is_refused_on_the_merge_commit() {
+        let branch = Branch::forked_with("gate-merged-rise", "src/a.rs 900\n");
+        branch.commit("src/a.rs 901\n", "grow");
+        branch.merge_into_base();
+        assert!(branch.details_against(Branch::FIRST_PARENT)[0].contains("and 900 at the base"));
+    }
+
+    #[test]
+    fn a_trailer_in_a_branch_commit_accepts_the_rise_on_the_merge_commit() {
+        let branch = Branch::forked_with("gate-merged-trailer", "src/a.rs 900\n");
+        branch.commit(
+            "src/a.rs 901\n",
+            "grow\n\nRise-Accepted: production_lines src/a.rs",
+        );
+        branch.merge_into_base();
+        assert_eq!(branch.details_against(Branch::FIRST_PARENT), ["", ""]);
     }
 
     #[test]

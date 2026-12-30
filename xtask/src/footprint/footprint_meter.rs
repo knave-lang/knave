@@ -164,7 +164,7 @@ mod tests {
         for expected in [
             "| CPU of `check` and `test` on `warehouse` | at a batch of 10 |",
             "| largest process of the same cycle | at a batch of 10 |",
-            "| PSS per session | at a batch of 10 | 10.2 MB | 12.0 MB | met |",
+            "| PSS per session | at a batch of 10 | 10.3 MB | 12.0 MB | met |",
             "| PSS of 30 sessions together | 30 at once | 20.5 MB | 400.0 MB | met |",
             "| disk per worktree beyond the sources | after `check`, `test`, `run`, `eval` and `task` | 5 bytes | 0 bytes | missed |",
             "| CPU of `interpret` on `hello` | alone |",

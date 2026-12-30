@@ -1,0 +1,52 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def glued
+  (rust "**{0}een" (fn (i64) i64)))
+
+(defn defined ()
+  (let (c (new-cell)
+        s 1)
+    (println s)
+    (let (seen (peek (lock-it c)))
+      (println "defined" (free? c) (glued s)))))
+
+(defn inline ()
+  (let (c (new-cell)
+        s 1)
+    (println s)
+    (let (seen (peek (lock-it c)))
+      (println "inline"
+               (free? c)
+               ((rust "**{0}een" (fn (i64) i64)) s)))))
+
+(defn an-owner ()
+  (let (c (new-cell)
+        own 1)
+    (println own)
+    (local seen (peek (lock-it c)))
+    (println "owner"
+             (free? c)
+             ((rust "*{0}er" (fn (i64) i64)) own))))
+
+(defn main ()
+  (defined)
+  (inline)
+  (an-owner))

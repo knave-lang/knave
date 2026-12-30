@@ -1,6 +1,7 @@
 use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
+use super::whole_text::WholeText;
 use crate::core::{RustTemplate, TextOrigin};
 use crate::emit::template::Identifier;
 
@@ -32,7 +33,9 @@ impl<'t> RustWords<'t> {
     }
 
     fn hides_a_spelling(rust: &str) -> bool {
-        !rust.is_ascii() || (Self::ESCAPES_WITHIN_A_WORD.iter()).any(|escape| rust.contains(escape))
+        !rust.is_ascii()
+            || (Self::ESCAPES_WITHIN_A_WORD.iter()).any(|escape| rust.contains(escape))
+            || !WholeText::is_read_in(rust)
     }
 
     fn without_shadowing_number(word: &str) -> Option<&str> {
@@ -100,6 +103,7 @@ mod tests {
             r#"format!("{\x73een}")"#,
             "format!(\"{se\\\n   en}\")",
             "**e\u{301}",
+            "**\u{e9}",
         ] {
             assert!(WordFixture::may_name(rust, "seen"), "{rust}");
         }

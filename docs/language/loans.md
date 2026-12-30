@@ -122,7 +122,13 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   Rust text mentions a name when it holds the emitted name as a word, as `(rust "**xyz" i64)` mentions `xyz`. The word counts with or without the `r#` of a keyword and the number that shadowing adds, so `xyz_2` mentions each `xyz` of the definition.
 
-  Rust text mentions every name when it holds a character outside ASCII, a `\u` or `\x` escape, or a backslash at the end of a line, because each of them can spell a name in another way.
+  Rust text that the compiler cannot read whole mentions every name, `owner` included. The compiler reads a text whole only when each of these conditions holds:
+
+  - The text is one Rust expression that the compiler can read, as `L0247` lists them, or one block from its first `{{` to its last `}}`. A further statement or item, as in `(rust "f({0}); let extra = 5" ...)`, leaves a binding behind.
+  - Each macro that it calls is `print!`, `println!`, `eprint!`, `eprintln!`, `format!`, `vec!`, `write!` or `writeln!` of the standard library, because another one, such as `include!`, can write any name.
+  - It holds no `macro_rules!`, no `extern` and no attribute. Each `use` in it imports from `std`, `core` or `alloc` and renames nothing except to `_`.
+  - No placeholder touches a letter, a digit, `_`, `r#`, a backslash or another placeholder, because `**{0}een` can spell `seen`.
+  - It holds no character outside ASCII, no `\u` or `\x` escape and no backslash at the end of a line.
 
   Rust text is each text of a `rust` template that the program writes in the definition, or that a `def` of the program names and the definition uses. The texts of a template are the template itself, each type clause and the `lent` clause.
 

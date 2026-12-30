@@ -1,7 +1,11 @@
+mod named_macros;
+
 use super::lexeme::Lexeme;
 use super::piece::Piece;
 use super::template::ParsedTemplate;
 use super::template_lexer::TemplateLexer;
+use super::template_tokens::TemplateTokens;
+use named_macros::NamedMacros;
 
 pub struct TemplateCode<'t> {
     lexemes: Vec<Lexeme<'t>>,
@@ -46,6 +50,17 @@ impl<'t> TemplateCode<'t> {
                 _ => false,
             }
         })
+    }
+
+    pub fn is_one_block(&self) -> bool {
+        let mut tokens = TemplateTokens::new(&self.lexemes);
+        tokens.peek(0) == Some(Self::BLOCK)
+            && tokens.skip_group().is_ok()
+            && tokens.peek(0).is_none()
+    }
+
+    pub fn may_call_an_unknown_macro(&self) -> bool {
+        self.calls_another_macro() || NamedMacros::new(&self.lexemes).may_be_others()
     }
 
     pub fn surely_writes(&self, argument: usize) -> bool {

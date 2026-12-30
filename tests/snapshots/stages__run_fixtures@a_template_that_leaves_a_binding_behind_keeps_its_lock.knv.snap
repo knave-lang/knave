@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_template_that_leaves_a_binding_behind_keeps_its_lock.knv
+---
+numberfalse5
+boxfalse3
+importfalse2
+macrofalse5
+localfalse5

@@ -1,18 +1,9 @@
 use super::TemplateExpression;
+use crate::core::PromotedCalls;
 
 pub struct UnpromotedCalls;
 
 impl UnpromotedCalls {
-    const PROMOTED_FUNCTIONS: [&'static str; 6] = [
-        "align_of",
-        "max_value",
-        "min_value",
-        "null",
-        "null_mut",
-        "size_of",
-    ];
-    const PROMOTED_CONSTRUCTORS: [&'static str; 3] =
-        ["RangeInclusive", "RawWaker", "RawWakerVTable"];
     const BUILDING_MACROS: [&'static str; 2] = ["format", "vec"];
 
     pub fn include(expression: &TemplateExpression) -> bool {
@@ -22,23 +13,11 @@ impl UnpromotedCalls {
                 matches!(path.as_slice(), [name] if Self::BUILDING_MACROS.contains(name))
             }
             TemplateExpression::Call(callee, _) => match callee.unwrapped() {
-                TemplateExpression::Path(segments) => !Self::may_promote(segments),
+                TemplateExpression::Path(segments) => !PromotedCalls::may_include(segments),
                 _ => false,
             },
             _ => false,
         }
-    }
-
-    fn may_promote(function: &[&str]) -> bool {
-        match function {
-            [.., constructed, "new"] => Self::PROMOTED_CONSTRUCTORS.contains(constructed),
-            [.., name] => Self::PROMOTED_FUNCTIONS.contains(name) || Self::is_a_tuple_struct(name),
-            [] => true,
-        }
-    }
-
-    fn is_a_tuple_struct(name: &str) -> bool {
-        name.starts_with(|first: char| first.is_ascii_uppercase())
     }
 }
 

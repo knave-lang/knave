@@ -1,9 +1,12 @@
 mod computed_values;
+mod dropped_names;
+mod lent_to_result;
 mod local_borrow_in_run;
 mod local_borrows_in_run;
 mod nested_lambdas;
 mod returned_problems;
 mod returned_temporaries;
+mod returned_value;
 mod temporary_holders;
 
 pub use local_borrow_in_run::{DroppedStorage, LocalBorrowInRun};

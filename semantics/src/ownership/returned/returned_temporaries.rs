@@ -1,11 +1,11 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::computed_values::ComputedValues;
+use super::lent_to_result::LentToResult;
 use super::temporary_holders::TemporaryHolders;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::ownership::call_ties::CallTies;
-use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::problems::OwnershipProblems;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::owners::BuiltParts;
@@ -53,10 +53,10 @@ impl<'p> ReturnedTemporaries<'p> {
             .filter(|definition| self.is_emitted(definition))
             .flat_map(|definition| {
                 (self.returned_by(definition).into_iter())
+                    .map(LentToResult::temporary)
                     .chain(holders.lent_to_results_in(definition))
             })
-            .map(|temporary| DroppedValue::Temporary(temporary.span))
-            .map(|dropped| OwnershipProblems::local_borrow(dropped.span(), &dropped))
+            .map(|lent| OwnershipProblems::local_borrow(lent.borrow, &lent.dropped))
             .collect()
     }
 

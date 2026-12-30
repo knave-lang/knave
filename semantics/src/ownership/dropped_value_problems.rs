@@ -23,7 +23,8 @@ impl DroppedValueProblems {
             DroppedValue::Local(_)
             | DroppedValue::BlockLocal(_)
             | DroppedValue::FunctionParameter(_)
-            | DroppedValue::ClosureParameter(_) => "a local value",
+            | DroppedValue::ClosureParameter(_)
+            | DroppedValue::HeldReference(_) => "a local value",
         }
     }
 
@@ -43,11 +44,36 @@ impl DroppedValueProblems {
                 *built,
                 "this `def` is a `rust` template, so this use builds a temporary value that is dropped when the function returns",
             ),
+            DroppedValue::HeldReference(defined) => Label::new(
+                *defined,
+                "this name holds a borrow, and the name is dropped when the function returns",
+            ),
             DroppedValue::FunctionParameter(defined) | DroppedValue::ClosureParameter(defined) => {
                 Label::new(
                     *defined,
                     "this parameter owns its value, which is dropped when the function returns",
                 )
+            }
+        }
+    }
+
+    pub fn help(dropped: &DroppedValue) -> &'static str {
+        match dropped {
+            DroppedValue::Local(_) | DroppedValue::BlockLocal(_) => {
+                "return an owned value with `(clone ...)`, or borrow from a parameter"
+            }
+            DroppedValue::Temporary(_) => {
+                "return an owned value, or borrow from a parameter or a top-level `def`"
+            }
+            DroppedValue::InlinedTemplate(_) => "return an owned value, or borrow from a parameter",
+            DroppedValue::FunctionParameter(_) => {
+                "return an owned value with `(clone ...)`, or give this parameter a borrowed type"
+            }
+            DroppedValue::HeldReference(_) => {
+                "return the borrow that the name holds, or an owned value with `(clone ...)`"
+            }
+            DroppedValue::ClosureParameter(_) => {
+                "return an owned value with `(clone ...)`, or capture the value instead of passing it"
             }
         }
     }

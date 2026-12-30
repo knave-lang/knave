@@ -51,6 +51,7 @@ impl<'p> ComputedValues<'p> {
     fn is_part_computed(&self, part: &TypedExpr) -> bool {
         match &part.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(_)) => true,
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.is_part_computed(owner),
             TypedExprKind::Borrow(_, lent) => lent.place_root().is_some() || self.is_computed(lent),
             _ => self.is_computed(part),
         }

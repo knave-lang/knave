@@ -5,7 +5,7 @@ use super::lender::Lender;
 use super::loan_rules::LoanRules;
 use super::outlived_borrows::OutlivedBorrows;
 use crate::ownership::loan_slots::{
-    FlowSource, FunctionLinks, PassedFunctions, SlotLinks, SlotMove,
+    FlowSource, FunctionLinks, PassedFunctions, SlotLinks, SlotMove, WantedSlots,
 };
 use crate::types::{PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -93,6 +93,13 @@ impl<'c> PassedFlows<'c> {
             outlived.links_in(parameter)
         });
         held.then(&self.links_from(FlowSource::Argument(position)))
+    }
+
+    pub fn wanted_of_closures(&self, wanted: &WantedSlots) -> Vec<(usize, WantedSlots)> {
+        (self.closures.iter())
+            .map(|(position, _)| (*position, FlowSource::ResultOfFunction(*position)))
+            .map(|(position, result)| (position, wanted.reaching(&self.links_from(result))))
+            .collect()
     }
 
     fn links_from(&self, source: FlowSource) -> SlotLinks {

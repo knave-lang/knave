@@ -107,7 +107,8 @@ impl LentBorrowProblems {
             DroppedValue::Local(_)
             | DroppedValue::BlockLocal(_)
             | DroppedValue::FunctionParameter(_)
-            | DroppedValue::ClosureParameter(_) => DroppedValueProblems::label(dropped),
+            | DroppedValue::ClosureParameter(_)
+            | DroppedValue::HeldReference(_) => DroppedValueProblems::label(dropped),
         }
     }
 }

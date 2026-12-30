@@ -64,7 +64,7 @@ It holds too where the read is of a pair or a struct that the function builds ar
 
 A `(ref name)` whose `name` holds a shared borrow follows the same rule: with `(name (ref string))`, `(first (pair (ref name) (ref years)))` returns the borrow that `name` holds.
 
-A field read that reaches the result of a `match` over the pair is the error at the read.
+Anywhere else in such a function, returning a borrow of a name that holds a borrow is the error at the `ref`, as in `(pair (ref name) 1)` or in a pair that a `match` takes apart. A field read that reaches the result of a `match` over the pair is the error at the read.
 
 A `type` signature decides how many references the result has. When it leaves out the reference that the read or the `ref` adds, the function runs: `(first (pair (:left entry) 1))` runs with the result `(ref 'a string)`, and is the error with the result `(ref 'a (ref 'a string))`.
 

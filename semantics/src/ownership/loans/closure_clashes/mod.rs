@@ -22,13 +22,13 @@ use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{ProgramDefinitions, TypedDefinition, TypedProgram};
 
-pub struct ClosureClashes<'p> {
+pub struct ClosureClashes<'s, 'p> {
     program: &'p TypedProgram,
-    places: LentPlaces<'p>,
-    forms: PlainForms<'p>,
+    places: &'s LentPlaces<'p>,
+    forms: PlainForms<'s, 'p>,
 }
 
-impl<'p> ClosureClashes<'p> {
+impl<'p> ClosureClashes<'_, 'p> {
     pub fn in_program(program: &'p TypedProgram) -> Diagnostics {
         let makers: FxHashSet<BindingId> = (program.closure_types.iter())
             .map(|closure| closure.definition)
@@ -37,10 +37,11 @@ impl<'p> ClosureClashes<'p> {
             return Diagnostics::default();
         }
         let unreached = &program.ownership.reach.unreached;
-        let clashes = Self {
+        let places = LentPlaces::new(program);
+        let clashes = ClosureClashes {
             program,
-            places: LentPlaces::new(program),
-            forms: PlainForms::new(program),
+            places: &places,
+            forms: PlainForms::new(program, &places),
         };
         ProgramDefinitions::new(program)
             .judged_of_user()
@@ -57,7 +58,7 @@ impl<'p> ClosureClashes<'p> {
         let locals: Vec<_> = lambda.body.let_bindings().collect();
         let searched = SearchedFunction {
             program: self.program,
-            places: &self.places,
+            places: self.places,
             forms: &self.forms,
             binding: definition.binding,
             lambda,

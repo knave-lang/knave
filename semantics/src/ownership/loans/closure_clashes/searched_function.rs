@@ -7,7 +7,7 @@ use crate::types::{TypedBinder, TypedLambda, TypedProgram};
 pub struct SearchedFunction<'s, 'p> {
     pub program: &'p TypedProgram,
     pub places: &'s LentPlaces<'p>,
-    pub forms: &'s PlainForms<'p>,
+    pub forms: &'s PlainForms<'s, 'p>,
     pub binding: BindingId,
     pub lambda: &'p TypedLambda,
     pub path: StraightPath<'p>,

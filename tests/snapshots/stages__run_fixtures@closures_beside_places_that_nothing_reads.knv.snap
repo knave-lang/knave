@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closures_beside_places_that_nothing_reads.knv
+---
+6663
+6610
+66313
+00

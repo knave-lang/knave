@@ -71,132 +71,121 @@ error[L0518]: `total` is borrowed while the call still borrows it as `mut`
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:60:22
+  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:60:21
    |
 59 |   (beside (fn () (set! total 4) total)
    |                        ----- the call borrows `total` here
-60 |           (let (_ (+ total 1)) 2)))
-   |                      ^^^^^ `total` is borrowed here
-   |
-   = help: bind a `clone` of `total` to a local before the call, and pass the local
-   = note: run `knave doc L0518` for an explanation
-
-error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:65:21
-   |
-64 |   (beside (fn () (set! total 4) total)
-   |                        ----- the call borrows `total` here
-65 |           (->basket total)))
+60 |           (->basket total)))
    |                     ^^^^^ `total` is borrowed here
    |
    = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:70:24
+  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:65:24
    |
-69 |   (beside (fn () (set! total 4) total)
+64 |   (beside (fn () (set! total 4) total)
    |                        ----- the call borrows `total` here
-70 |           (tray/filled total)))
+65 |           (tray/filled total)))
    |                        ^^^^^ `total` is borrowed here
    |
    = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:75:12
+  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:70:12
    |
-74 |   (called-beside (fn () (set! total 4) total)
+69 |   (called-beside (fn () (set! total 4) total)
    |                               ----- the call borrows `total` here
-75 |     (fn () total)))
+70 |     (fn () total)))
    |            ^^^^^ `total` is borrowed here
    |
    = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` changes while the call still borrows it
-  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:80:21
+  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:75:21
    |
-79 |   (beside (fn () (set! total 4) total)
+74 |   (beside (fn () (set! total 4) total)
    |                        ----- the call borrows `total` here
-80 |           (do (set! total 5) 1)))
+75 |           (do (set! total 5) 1)))
    |                     ^^^^^ `total` changes here
    |
    = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:85:16
+  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:80:16
    |
-84 |   (match (pair (fn () (set! total 4) total)
+79 |   (match (pair (fn () (set! total 4) total)
    |                             ----- the call borrows `total` here
-85 |                total)
+80 |                total)
    |                ^^^^^ `total` is borrowed here
    |
    = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `shelf.size` is borrowed while the call still borrows it as `mut`
-  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:91:14
+  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:86:14
    |
-90 |   (beside (fn () (set! (:size shelf) 4) 1)
+85 |   (beside (fn () (set! (:size shelf) 4) 1)
    |                        ------------- the call borrows `shelf.size` here
-91 |           (+ (:size shelf) 1)))
+86 |           (+ (:size shelf) 1)))
    |              ^^^^^^^^^^^^^ `shelf.size` is borrowed here
    |
    = help: bind a `clone` of `shelf.size` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:96:24
+  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:91:24
    |
-95 |   (beside (fn () (set! total 4) total)
+90 |   (beside (fn () (set! total 4) total)
    |                        ----- the call borrows `total` here
-96 |           (same-number total)))
+91 |           (same-number total)))
    |                        ^^^^^ `total` is borrowed here
    |
    = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-   --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:102:20
+  --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:97:20
+   |
+96 |   (beside (fn () (set! total 4) total)
+   |                        ----- the call borrows `total` here
+97 |           (add-one total)))
+   |                    ^^^^^ `total` is borrowed here
+   |
+   = help: bind a `clone` of `total` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `total` is borrowed while the call still borrows it as `mut`
+   --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:102:29
     |
 101 |   (beside (fn () (set! total 4) total)
     |                        ----- the call borrows `total` here
-102 |           (add-one total)))
-    |                    ^^^^^ `total` is borrowed here
-    |
-    = help: bind a `clone` of `total` to a local before the call, and pass the local
-    = note: run `knave doc L0518` for an explanation
-
-error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-   --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:107:29
-    |
-106 |   (beside (fn () (set! total 4) total)
-    |                        ----- the call borrows `total` here
-107 |           (add (->basket 1) total)))
+102 |           (add (->basket 1) total)))
     |                             ^^^^^ `total` is borrowed here
     |
     = help: bind a `clone` of `total` to a local before the call, and pass the local
     = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-   --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:112:28
+   --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:107:28
     |
-111 |   (beside (fn () (set! total 4) total)
+106 |   (beside (fn () (set! total 4) total)
     |                        ----- the call borrows `total` here
-112 |           (:size (->basket total))))
+107 |           (:size (->basket total))))
     |                            ^^^^^ `total` is borrowed here
     |
     = help: bind a `clone` of `total` to a local before the call, and pass the local
     = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` changes while the call still borrows it
-   --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:117:27
+   --> check/each_form_that_uses_what_an_earlier_closure_changes.knv:112:27
     |
-116 |   (beside (fn () (set! total 4) total)
+111 |   (beside (fn () (set! total 4) total)
     |                        ----- the call borrows `total` here
-117 |           (do (bump! (mut total)) 1)))
+112 |           (do (bump! (mut total)) 1)))
     |                           ^^^^^ `total` changes here
     |
     = help: bind a `clone` of `total` to a local before the call, and pass the local

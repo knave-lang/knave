@@ -96,6 +96,14 @@ When it is not sure, it reports nothing, and rustc checks the program. It report
 
 Nor does it report in a function that holds a value of a Rust type that the program declares with `deftype`, or a call into a crate other than Rust's own.
 
+It also reports nothing in a function that holds one of these forms:
+
+- a `let` or a `local` that binds a value to `_`, because Rust reads nothing in `let _ = total;` and drops a new value at once
+- a `match` on anything but a literal, a `pair`, a struct or an enum value written there, or a call of a function written in Knave, because a `_` arm reads nothing of a place
+- a `loop`, or a call of a closure written in place, because a `loop` may never end
+
+`check` reports these clashes:
+
 - In a call of a function and in a `pair`, when one argument is a written closure that changes a place, a later argument cannot use that place, `L0518`. `(two (fn () (push! m 1) 1) (fn () (len m)))` is an error.
 - A closure that returns a captured value takes the value, so a named closure that borrows the value cannot be used after it in the same block, `L0519`.
 - A local holds a closure that a function returned, such as `(same (fn () a))`, until its block ends. A tail call cannot give the borrowed parameter `a` a new value before then, `L0518`.
@@ -105,6 +113,7 @@ Nor does it report in a function that holds a value of a Rust type that the prog
 
 rustc still reports these clashes:
 
+- one in a function that holds a form named above
 - one inside the body of another closure, or beside a template that is not a call of a function or a `pair`
 - one of a closure that a branch, a `match`, a struct or a call of a trait method gives, or a call of a function inside an argument
 - a move that a closure makes other than by returning the value, as `(fn () (eat text))` does

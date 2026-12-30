@@ -93,7 +93,7 @@ If the base commit is a release commit with no saved counts, the job looks for i
 - it was within the limit at the merge base
 - it did not exist at the merge base
 
-**If git detects that the pull request renamed a file, each subject of the file keeps its count from the merge base.** A moved file needs no trailer unless a count rose. Before you run a check locally, stage the new path with `git add`: git detects no rename to an untracked file. A subject that gets a new name, or that moves alone to another file, did not exist at the merge base.
+**If git detects that the pull request renamed a file, each subject of the file keeps its count from the merge base.** A moved file needs no trailer unless a count rose. Before you run a check locally, stage the new path with `git add`: git detects no rename to an untracked file. A subject that gets a new name, or that moves alone to another file, did not exist at the merge base. If a pull request moves or renames a folder, the folder at its new path did not exist at the merge base.
 
 A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request lets the subject pass. One trailer MAY list several subjects of one limit. The step's message names `<limit>` and gives the trailer line. If the step fails on a subject, stop and report the subject to the project owner. NEVER add a `Rise-Accepted:` trailer before the project owner approves the rise.
 

@@ -5,8 +5,7 @@
     "state": "open",
     "user": {
       "login": "github-actions[bot]"
-    },
-    "body": "Fixture body."
+    }
   },
   {
     "number": 900,
@@ -14,8 +13,7 @@
     "state": "open",
     "user": {
       "login": "a-contributor"
-    },
-    "body": "Fixture body."
+    }
   },
   {
     "number": 1100,
@@ -23,7 +21,6 @@
     "state": "open",
     "user": {
       "login": "github-actions[bot]"
-    },
-    "body": "Fixture body."
+    }
   }
 ]

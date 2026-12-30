@@ -63,6 +63,8 @@ jobs:
     if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      MERGED_INTO: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.merge_group.base_sha || github.event.before }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -86,21 +88,12 @@ jobs:
       - name: Lint without debug assertions
         if: env.SKIP_CHECKS != 'true'
         run: nix develop .#ci -c cargo clippy --workspace --all-targets --config 'profile.dev.package.knave.debug-assertions=false' --config 'profile.dev.package.knave-expand.debug-assertions=false' --config 'profile.dev.package.knave-semantics.debug-assertions=false' -- -D warnings
-      - name: Check out the pull request's head, as prepush measures it
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: git checkout --quiet --detach "$HEAD_SHA"
       - name: File sizes
         if: ${{ !cancelled() }}
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-        run: nix develop .#ci -c cargo xtask file-sizes --base "$BASE"
+        run: nix develop .#ci -c cargo xtask file-sizes --base "$MERGED_INTO"
       - name: Design rules
         if: ${{ !cancelled() }}
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-        run: nix develop .#ci -c cargo xtask design-rules --base "$BASE"
+        run: nix develop .#ci -c cargo xtask design-rules --base "$MERGED_INTO"
 
   coverage-shard:
     name: coverage (${{ matrix.shard }})

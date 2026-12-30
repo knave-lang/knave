@@ -175,3 +175,27 @@ A warning that a discarded trial reports, such as one inside `expand-call`, goes
 A program with an error prints its errors alone.
 
 Macro code that maps a function over a list of forms imports `map-list` with `(use prelude/macros map-list)`, and calls it as `(map-list items function)`.
+
+## The types
+
+`BuiltinSignature` in `expand/src/core/builtin/builtin_signature.rs` states the type of each built-in.
+
+A test checks all macro code of the prelude against these types. The compiler does not check a program's macro code against them. A mistake there is an error when the macro runs.
+
+`form` is the type of every compile-time datum: a symbol, a keyword, a string, a number and a list.
+
+A list of forms is a `form`.
+
+A `form` is copy, so macro code that uses one twice moves nothing.
+
+`never` is the type of `(fail ...)`. A value of type `never` fits every expected type. An `if` with one `never` branch has the type of the other branch. A `match` whose first arm is `never` does not take the type of a later arm.
+
+No program can write `form` or `never` as a type. A program can give its own type either name.
+
+`(quote x)` and `(template x)` are `form`s.
+
+In macro code, a string, number or boolean literal is a `form` where a `form` is expected. Elsewhere it has the type that it has in a program. A built-in that takes code, such as `list`, still refuses a boolean when the macro runs.
+
+Some built-ins take optional arguments or any number of arguments, such as `fail` and `list`. A direct call of one takes the type that fits its arguments. A built-in passed as an argument takes the number of parameters that the call expects. Anywhere else, such as in a `def` or a `local`, a built-in takes only its required arguments.
+
+`bool-not` takes a `bool`. Every other built-in takes only `form`s.

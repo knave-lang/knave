@@ -17,6 +17,7 @@ impl LiteralFit {
             return false;
         };
         match value {
+            _ if *primitive == PrimitiveType::Form => true,
             NumberValue::Float(float) => {
                 primitive.is_float() && Self::is_finite_as(*float, *primitive)
             }

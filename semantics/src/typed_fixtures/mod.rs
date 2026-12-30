@@ -1,3 +1,4 @@
+mod macro_code_source;
 mod typed_program_fixture;
 mod typed_source;
 

@@ -26,7 +26,7 @@ impl<'p> TypeNames<'p> {
     }
 
     fn name_at_run_time(rust: &str) -> Code {
-        let renamed: String = PrimitiveType::all()
+        let renamed: String = PrimitiveType::writable()
             .filter(|primitive| primitive.is_integer() || primitive.is_float())
             .map(PrimitiveType::names)
             .filter(|names| names.rust() != names.shown())

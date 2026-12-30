@@ -419,17 +419,17 @@ impl<'s> Expander<'s> {
             TopLevelLookup::new(&self.tables.table, &self.modules, &self.tables.bindings);
         let shadowed_names = ShadowedNames::of(&modules, &top_level);
         let module_paths = modules.iter().map(|module| (module.id, &module.path));
-        let origins = self.tables.bindings.origins_mut();
-        origins.set_module_paths(ModulePaths::new(module_paths));
+        (self.tables.bindings.origins_mut()).set_module_paths(ModulePaths::new(module_paths));
+        let ran = self.tables.globals.macro_helpers();
         let mut program = Program {
             modules,
             entry: ProgramEntry {
                 module: entry,
                 function: None,
             },
+            compile_time_roots: CompileTimeRoots::new(ran, named, self.tables.macros.take_ready()),
             bindings: self.tables.bindings,
             scopes: self.tables.scopes.supply(),
-            compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
             pending_definitions,
             shadowed_names,
             macro_calls: std::mem::take(&mut self.tables.macro_origins).into_calls(),

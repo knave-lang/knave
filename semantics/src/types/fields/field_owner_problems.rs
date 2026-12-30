@@ -105,6 +105,6 @@ impl FieldOwnerProblems {
     }
 
     pub(in crate::types) fn literal_owner(literal: LiteralKind, span: Span) -> Diagnostic {
-        TypeProblems::no_fields(literal.default_type().names().shown(), span)
+        TypeProblems::no_fields(literal.default_name(), span)
     }
 }

@@ -1,4 +1,3 @@
-use crate::core::PrimitiveType;
 use crate::source::Span;
 use crate::types::finalizer_state::FinalizerState;
 use crate::types::ty::{Type, TypeVar};
@@ -42,14 +41,10 @@ impl<'s, 'c> NumberLiterals<'s, 'c> {
         kind: LiteralKind,
         span: Span,
     ) {
-        let default = match kind {
-            LiteralKind::Integer => PrimitiveType::I64,
-            LiteralKind::Float => PrimitiveType::F64,
-        };
         let defaulted = self
             .state
             .unifier
-            .unify(&Type::Var(var), &Type::Primitive(default), span);
+            .unify(&Type::Var(var), &kind.default_type(), span);
         debug_assert!(
             defaulted.is_ok(),
             "a literal variable accepts its default type"

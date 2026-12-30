@@ -395,6 +395,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedLeaf::Rust(template) => {
                 self.rust_value(template, &expr.ty, TypeArguments::default(), expr.span)
             }
+            TypedLeaf::MacroCode(_) => unreachable!("macro code is not emitted"),
         }
     }
 

@@ -234,7 +234,7 @@ impl<'l, 'p> BodyLinker<'l, 'p> {
                 .map(|value| Node::Leaf(Leaf::Value(value)))
                 .ok_or_else(|| self.refused(UninterpretedForm::NUMBER_OF_OPEN_TYPE, expr.span)),
             TypedLeaf::Local(binding) => Ok(Node::Leaf(Leaf::Local(self.scopes.slot(*binding)))),
-            TypedLeaf::Global(..) | TypedLeaf::Rust(_) => {
+            TypedLeaf::Global(..) | TypedLeaf::Rust(_) | TypedLeaf::MacroCode(_) => {
                 let definition = self.definition(expr)?;
                 Ok(definition.map_or_else(
                     || unreachable!("a global or a template links to a definition"),

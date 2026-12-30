@@ -154,7 +154,7 @@ impl LiteralSignature<'_> {
     }
 
     fn default_name(literal: LiteralKind) -> String {
-        literal.default_type().names().shown().to_string()
+        literal.default_name().to_string()
     }
 
     fn name_of(&self, binding: BindingId) -> String {

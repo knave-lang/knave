@@ -1,10 +1,12 @@
+mod check_scope;
+mod macro_code_graph;
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::check_order::CheckOrder;
 use super::conditionally_checked::ConditionallyChecked;
-use super::deferred_definitions::DeferredDefinitions;
 use super::dependency_graph::DependencyGraph;
 use super::prelude_maps::PreludeMaps;
 use super::reached_traits::ReachedTraits;
@@ -13,6 +15,8 @@ use super::written_bodies::WrittenBodies;
 use crate::core::{BindingArena, BindingId, Expr, ItemKind, References};
 use crate::expand::Program;
 use crate::source::Span;
+use check_scope::CheckScope;
+pub use macro_code_graph::MacroCodeGraph;
 
 pub struct Definition<'p> {
     pub binding: BindingId,
@@ -54,18 +58,15 @@ impl ProgramReach {
 
 impl<'p> DefinitionGraph<'p> {
     pub fn of(program: &'p Program) -> Self {
-        Self::deferring(
-            program,
-            DeferredDefinitions::of(program, &WrittenBodies::of(&program.modules)),
-            program.prelude_macro_helpers(),
-        )
+        Self::within(program, CheckScope::of(program))
     }
 
-    fn deferring(
-        program: &'p Program,
-        deferred: FxHashSet<BindingId>,
-        macro_helpers: FxHashSet<BindingId>,
-    ) -> Self {
+    fn within(program: &'p Program, scope: CheckScope) -> Self {
+        let CheckScope {
+            deferred,
+            macro_helpers,
+            written,
+        } = scope;
         let walked =
             ReferenceWalk::new(&program.bindings, &deferred).run(Self::definitions_in(program));
         let maps = PreludeMaps::of(program);
@@ -75,7 +76,6 @@ impl<'p> DefinitionGraph<'p> {
             Self::definitions_in(program)
                 .filter(|definition| walked.contains_key(&definition.binding)),
         );
-        let written = WrittenBodies::of(&program.modules);
         let conditionally_checked = ConditionallyChecked {
             macro_helpers,
             deferred: &deferred,
@@ -108,7 +108,7 @@ impl<'p> DefinitionGraph<'p> {
 
     #[cfg(test)]
     pub(super) fn walked(program: &'p Program) -> FxHashMap<BindingId, References> {
-        let deferred = DeferredDefinitions::of(program, &WrittenBodies::of(&program.modules));
+        let deferred = CheckScope::of(program).deferred;
         ReferenceWalk::new(&program.bindings, &deferred).run(Self::definitions_in(program))
     }
 
@@ -231,7 +231,7 @@ mod tests {
 
     use rustc_hash::FxHashSet;
 
-    use super::DefinitionGraph;
+    use super::{CheckScope, DefinitionGraph};
     use crate::core::BindingId;
     use crate::expand::Program;
     use crate::modules::ModuleSources;
@@ -259,11 +259,7 @@ mod tests {
     #[test]
     fn every_prelude_definition_outside_compile_time_code_type_checks_once() {
         let source = TypedSource::expand(PreludeFixture::EMPTY_PROGRAM);
-        let graph = DefinitionGraph::deferring(
-            source.program(),
-            FxHashSet::default(),
-            FxHashSet::default(),
-        );
+        let graph = DefinitionGraph::within(source.program(), CheckScope::whole(source.program()));
         let typed = PreludeFixture::typed_bindings(&source.check(&graph));
         let unchecked = PreludeFixture::prelude_definitions(source.program())
             .into_iter()

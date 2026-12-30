@@ -3,6 +3,7 @@ use crate::core::{Expr, ExprKind, Lambda};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::{Expectation, ExpectedOrigin};
+use crate::types::macros::BuiltinFunctions;
 use crate::types::problems::MismatchContext;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedExpr};
@@ -61,6 +62,7 @@ impl<'a> PassedArgument<'a> {
 
     fn infer_value<C: ArgumentListTyping>(&self, context: &mut C) -> Result<TypedExpr, Diagnostic> {
         let value = self.type_value(context)?;
+        let value = BuiltinFunctions::fit_parameter(value, &context.shallow(self.parameter));
         let value = if self.writes_a_function(context) {
             context.copy_bound_function(value)
         } else {

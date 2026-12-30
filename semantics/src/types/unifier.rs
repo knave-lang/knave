@@ -309,22 +309,22 @@ impl Unifier {
         if left == right {
             return Ok(());
         }
-        if !self.merge_keeps_defaulted_results(left, right) {
+        if !self.merge_keeps_literals(left, right) {
             return Err(UnifyError::Mismatch);
         }
         self.merge_vars(left, right);
         Ok(())
     }
 
-    fn merge_keeps_defaulted_results(&self, left: TypeVar, right: TypeVar) -> bool {
+    fn merge_keeps_literals(&self, left: TypeVar, right: TypeVar) -> bool {
         let (left, right) = (&self.vars[left.index()], &self.vars[right.index()]);
         let Some(merged) = LiteralKind::merge(left.literal, right.literal) else {
-            return true;
+            return left.literal.is_none() && right.literal.is_none();
         };
         [left.defaulted_result, right.defaulted_result]
             .into_iter()
             .flatten()
-            .all(|result| merged.default_type() == result.default)
+            .all(|result| merged.default_type() == Type::Primitive(result.default))
     }
 
     fn unify_functions(
@@ -392,7 +392,7 @@ impl Unifier {
         }
         match (state.literal, value) {
             (None, _) | (Some(_), Type::Generic(_)) => Ok(()),
-            (Some(literal), Type::Primitive(primitive)) if literal.accepts(*primitive) => Ok(()),
+            (Some(literal), value) if literal.accepts(value) => Ok(()),
             (Some(_), _) => Err(UnifyError::NotNumeric),
         }
     }

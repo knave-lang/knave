@@ -1,0 +1,6 @@
+(defn beside (f n) (+ (f) n))
+
+(defn main ()
+  (local x 3)
+  (println (if (< (beside (fn () (set! x 4) x) x) 3)
+             1 2)))

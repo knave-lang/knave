@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_clash_inside_another_closure_has_no_report.knv
+---
+error[L0518]: `total` is borrowed while the call still borrows it as `mut`
+  --> check/closure_clash_inside_another_closure_has_no_report.knv:11:20
+   |
+10 |   (println (beside (fn () (set! total 5) total)
+   |                                 ----- the call borrows `total` here
+11 |                    total)))
+   |                    ^^^^^ `total` is borrowed here
+   |
+   = help: bind a `clone` of `total` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

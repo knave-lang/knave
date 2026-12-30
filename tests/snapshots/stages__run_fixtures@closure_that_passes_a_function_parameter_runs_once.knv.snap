@@ -4,6 +4,8 @@ expression: report
 input_file: tests/fixtures/run/closure_that_passes_a_function_parameter_runs_once.knv
 ---
 3
+3
+3
 6
 6
 6

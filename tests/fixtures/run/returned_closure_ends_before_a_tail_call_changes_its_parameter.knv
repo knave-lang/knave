@@ -1,5 +1,23 @@
 (defn same (f) f)
 
+(defn same-value (value) value)
+
+(deftype (undropped a) (rust "std::mem::ManuallyDrop<{0}>"))
+
+(def undrop
+  (rust "std::mem::ManuallyDrop::new({0})"
+    (where (a) (fn (a) (undropped a)))))
+
+(defn unused-after-a-generic-call (n a)
+  (local kept (same-value (fn () a)))
+  (if (< n 1)
+    (same-value 1)
+    (unused-after-a-generic-call (- n 1) 4)))
+
+(defn never-dropped (n a)
+  (local kept (undrop (same (fn () a))))
+  (if (< n 1) 2 (never-dropped (- n 1) 4)))
+
 (defn ends-in-a-block (n a)
   (local now
     (let (kept (same (fn () a))) (kept)))
@@ -58,4 +76,6 @@
   (println (taken-by-an-argument 2 3))
   (println (ends-in-a-block 2 3))
   (println (keeps-the-parameter 2 3))
-  (println (copies-the-parameter 2 3)))
+  (println (copies-the-parameter 2 3))
+  (println (unused-after-a-generic-call 2 3))
+  (println (never-dropped 2 3)))

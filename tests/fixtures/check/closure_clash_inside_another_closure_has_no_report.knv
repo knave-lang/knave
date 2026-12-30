@@ -1,0 +1,11 @@
+(defn beside (f value) (+ (f) value))
+
+(defn main ()
+  (local total 3)
+  (local inner
+    (fn ()
+      (beside (fn () (set! total 4) total)
+              total)))
+  (println (inner))
+  (println (beside (fn () (set! total 5) total)
+                   total)))

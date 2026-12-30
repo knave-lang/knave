@@ -14,9 +14,25 @@
 
 (defn call-twice (f) (+ (f) (f)))
 
+(def either
+  (rust "if {0} {{ {1} }} else {{ {2} }}"
+    (where (a) (fn (bool a a) a))))
+
+(def one-arm
+  (rust "match {0} {{ true => {1}, false => {2} }}"
+    (where (a) (fn (bool a a) a))))
+
 (defn once-in-each-branch (q)
   (let (x (fn () (hold (->shop 1) q)))
     (if (< 1 2) (x) (+ 1 (x)))))
+
+(defn once-in-each-template-branch (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (either (< 1 2) (x) (x))))
+
+(defn once-in-each-template-arm (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (one-arm (< 1 2) (x) (x))))
 
 (defn called-and-not-passed (q)
   (let (x (fn () (q))) (+ (x) (x))))
@@ -39,6 +55,8 @@
 
 (defn main ()
   (println (once-in-each-branch (fn () 3)))
+  (println (once-in-each-template-branch (fn () 3)))
+  (println (once-in-each-template-arm (fn () 3)))
   (println (called-and-not-passed (fn () 3)))
   (println (passed-inside-another-closure (fn () 3)))
   (println (result-passed (fn () 3))))

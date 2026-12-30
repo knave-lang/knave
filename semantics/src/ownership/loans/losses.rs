@@ -42,3 +42,36 @@ pub struct GivenToClosures {
     pub closures: Holdings,
     pub given: Holdings,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Holdings, Losses, PassedHoldings, PointId};
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::lost_slots::LostSlots;
+
+    struct CallFixture {
+        source: LambdaSource,
+    }
+
+    impl CallFixture {
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new("(defn main ()\n  (local callee 1)\n  (println callee))"),
+            }
+        }
+
+        fn receipts_of(&self, held: Holdings) -> usize {
+            let mut losses = Losses::default();
+            let passed = [PassedHoldings::new(held, Holdings::default())];
+            losses.receive((self.source.bound("callee"), PointId::ENTRY), &passed);
+            losses.received.len()
+        }
+    }
+
+    #[test]
+    fn only_a_call_that_passes_a_lost_borrow_receives_one() {
+        let call = CallFixture::new();
+        assert_eq!(call.receipts_of(LostSlots::everywhere().into()), 1);
+        assert_eq!(call.receipts_of(Holdings::default()), 0);
+    }
+}

@@ -1,12 +1,11 @@
-use rustc_hash::FxHashMap;
-
+use super::loan_ranges::LoanRanges;
 use super::point_range::PointRange;
 use crate::ownership::loans::loan_id::LoanId;
 use crate::ownership::loans::point_id::PointId;
 
 #[derive(Default)]
 pub struct PendingLoans {
-    in_replacements: FxHashMap<LoanId, Vec<PointRange>>,
+    in_replacements: LoanRanges,
     outside_replacements: Vec<(LoanId, PointRange)>,
     open_replacements: usize,
 }
@@ -22,7 +21,7 @@ impl PendingLoans {
 
     pub fn hold(&mut self, loan: LoanId, pending: PointRange) {
         if self.open_replacements > 0 {
-            self.in_replacements.entry(loan).or_default().push(pending);
+            self.in_replacements.add(loan, pending);
         } else {
             self.outside_replacements.push((loan, pending));
         }
@@ -33,7 +32,6 @@ impl PendingLoans {
     }
 
     pub fn keep_in_a_replacement(&self, loan: LoanId, point: PointId) -> bool {
-        (self.in_replacements.get(&loan))
-            .is_some_and(|pending| pending.iter().any(|range| range.contains(point)))
+        self.in_replacements.hold_at(loan, point)
     }
 }

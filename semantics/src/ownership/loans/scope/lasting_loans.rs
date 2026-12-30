@@ -6,13 +6,13 @@ use crate::ownership::loans::body_record::BodyRecord;
 use crate::ownership::loans::holders_by_loan::HoldersByLoan;
 use crate::ownership::loans::live_values::LiveValues;
 use crate::ownership::loans::loan_id::LoanId;
-use crate::ownership::loans::pending::PointRange;
+use crate::ownership::loans::pending::{LoanRanges, PointRange};
 use crate::ownership::loans::point_id::PointId;
 
 #[derive(Default)]
 pub struct LastingLoans {
     lasting: FxHashSet<LoanId>,
-    beside_operands: FxHashMap<LoanId, Vec<PointRange>>,
+    beside_operands: LoanRanges,
     holders: HoldersByLoan,
     values: LiveValues,
 }
@@ -31,7 +31,7 @@ impl LastingLoans {
         let holders = HoldersByLoan::of(
             (record.regions_without_replacements().held())
                 .chain(record.restored.iter().copied())
-                .filter(|(_, loan)| lasting.contains(loan) || beside_operands.contains_key(loan)),
+                .filter(|(_, loan)| lasting.contains(loan) || beside_operands.include(*loan)),
         );
         Self {
             values: LiveValues::across_replacements(
@@ -52,9 +52,7 @@ impl LastingLoans {
     }
 
     fn lasts_at(&self, loan: LoanId, point: PointId) -> bool {
-        self.lasting.contains(&loan)
-            || (self.beside_operands.get(&loan))
-                .is_some_and(|pending| pending.iter().any(|range| range.contains(point)))
+        self.lasting.contains(&loan) || self.beside_operands.hold_at(loan, point)
     }
 }
 
@@ -82,17 +80,17 @@ impl<'b> ReplacedLoans<'b> {
             .collect()
     }
 
-    fn beside_operands(&self) -> FxHashMap<LoanId, Vec<PointRange>> {
+    fn beside_operands(&self) -> LoanRanges {
         let mut by_lender: FxHashMap<BindingId, Vec<LoanId>> = FxHashMap::default();
         for loan in &self.loans {
             let lender = self.record.loans.lender_of(*loan);
             by_lender.entry(lender).or_default().push(*loan);
         }
-        let mut beside: FxHashMap<LoanId, Vec<PointRange>> = FxHashMap::default();
+        let mut beside = LoanRanges::default();
         for (operand, pending) in self.operands_lent_before_their_call() {
             let lender = self.record.loans.lender_of(*operand);
             for loan in by_lender.get(&lender).into_iter().flatten() {
-                beside.entry(*loan).or_default().push(*pending);
+                beside.add(*loan, *pending);
             }
         }
         beside

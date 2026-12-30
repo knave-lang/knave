@@ -145,9 +145,9 @@ A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets e
 2. Run `cargo xtask prepush` again and do what its message says for each item it names.
 3. Push.
 
-**`cargo xtask prepush` can pass on a changed function that the `Check coverage` step refuses.** `cargo xtask prepush` compares a changed function's complexity alone with `MAXIMUM_CRAP`. The `Check coverage` step also counts the lines that no test covers. If the step names a function whose complexity is within the limit, test its uncovered lines or split it.
-
 **CI does not measure a pull request again when `main` moves after the run.** Nothing runs the two steps again before a merge, so two pull requests that each pass can break a limit together on `main`.
+
+**`cargo xtask prepush` can pass on a changed function that the `Check coverage` step refuses.** `cargo xtask prepush` compares a changed function's complexity alone with `MAXIMUM_CRAP`. The `Check coverage` step also counts the lines that no test covers. If the step names a function whose complexity is within the limit, test its uncovered lines or split it.
 
 **Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli/`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 

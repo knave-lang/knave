@@ -15,7 +15,7 @@ struct NotedForm {
 impl SetAsideNotes {
     pub fn add(&mut self, broken: &[BrokenForm], survey: &EvaluationSurvey) {
         self.noted.extend(broken.iter().map(|broken| {
-            let is_import = survey.open_names().is_import(broken.form());
+            let is_import = survey.uses().are_in(broken.form());
             NotedForm {
                 note: broken.note(survey),
                 failed_import: is_import.then(|| broken.error().clone()),

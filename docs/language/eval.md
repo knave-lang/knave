@@ -35,30 +35,30 @@
 
 **If a top-level form of the module has an error, `eval` sets the form aside, and runs the evaluated forms unless they reach it** ([RFC 0109](../../rfcs/0109-eval-sets-aside-broken-definitions.md)).
 
+**`eval` knows every name that a `use` brings in, or it runs nothing** (decision rm-f56c in RFC 0109). A `use` hides its names in each of these cases:
+
+- The `use` is malformed, or its module is not found or cannot be read.
+- The module does not export a name of the `use`.
+- The definition behind such a name does not expand, such as a trait with an unknown type in a method.
+
+A `use` in a library that the module loads counts too. `eval` then checks no evaluated form, reports the errors of that `use` as `check` prints them and exits 1: with a misspelled `(use shapse color)`, even `(* 3 2)` does not run. A library that expands but has a type error hides no name, so the steps below decide.
+
+**`eval` finds what the evaluated forms reach in these steps:**
+
 1. `eval` checks the module without the evaluated forms, as `check` does. A module that checks takes this one round. A lint at level `deny` is an error of the module, as `check` prints it. A type that only the evaluated forms would fix is an error too.
 2. `eval` locates each error at a top-level form of the module, by the prompt's rule of [locating an error](prompt.md). An error inside the evaluated forms, or at no top-level form, is the evaluated forms' own error.
 3. A form reaches each top-level form that defines a name it uses, directly or through other top-level forms. It also reaches these forms:
-   - each form that fails and would define or import a name that it uses, whether the name is a value, a macro, a type or a case. The prelude or a sound `use` MAY give the same name: `(inc 1)` reaches a failed `(defn inc)`. A macro call that fails counts for each name that it writes and could define
+   - each form that fails and would define or import a name that it uses, whether the name is a value, a macro, a type or a case. The prelude or a sound `use` MAY give the same name: `(inc 1)` reaches a failed `(defn inc)`. A macro call that fails counts for each name that it writes and could define, the head of each list in the call included: `(defnn f (x) (+ x 1))` stops the forms that use `+`
    - each `impl`, `derive`, `type` and `document` of a trait, a type or a name that it uses and that the module defines or imports. Such a form belongs to every name that its text lets `eval` find, even when the form is malformed: `(type f)` belongs to `f`. An `impl` whose trait `eval` does not find belongs to the traits of the methods that it writes
    - as a `document`, the definition of the term that it documents
    - the struct that declares a field it reads or sets, unless several forms declare a field of that name. A `defstruct` declares each field it writes, even when it fails, and counts once
-   - for a field that nothing declares, each form that fails and could declare fields, and each `use`
+   - for a field that nothing declares, each form that fails and could declare fields
    - the `defenum` that fails and writes a case that one of its patterns names, bare or at the head of a list. A call of the module's or an import's macro that fails before it defines anything counts as such a `defenum`, and as such a `defstruct`
-   - for a list pattern whose head is not found, and for a qualified pattern name that is not found, each `use`
    - through a `use`, the module that the `use` loads, and every module that one loads
 4. If the evaluated forms have an error of their own or reach a form that has an error, `eval` reports those errors as `check` prints them, runs nothing and exits 1.
 5. Otherwise `eval` sets aside each form that has an error and each form that reaches one, and starts again from step 1 with the rest. Once the rest checks, `eval` checks it together with the evaluated forms and runs them. A removal can break another definition: `(def nothing none)` is `L0407` once the only use that fixes its type is set aside.
 
-**A bare name in a pattern can be a case that a failed `use` would import.** Once `eval` has set such a `use` aside and the rest checks, a form reaches the `use` in two cases:
-
-- The pattern's name binds a value of an enum that has a case of that name.
-- The pattern's name binds a value whose type is still open.
-
-A name that binds a value of any other type stays a binder: with `(some n)` over an `(option int)`, `n` reaches nothing.
-
-**`eval` always reports the type errors of the evaluated forms beside such a `use`.** It asks the same question of their patterns, and types each form past its errors to answer it. If a pattern's name could be a case, `eval` also reports the error of the `use`. Otherwise the `use` stays a note.
-
-**After a failed `use`, a form of the module that first fails to type also reaches that `use`,** because `check` stops at the `use` and does not print the later error. `eval` sets each of these forms aside with no note. If the evaluated forms reach one, `eval` reports the error of the `use`.
+**After `eval` sets aside a `use` whose library has a type error, a form of the module that first fails to type reaches that `use`,** because only the removal causes the new error. `eval` sets each of these forms aside with no note. If the evaluated forms reach one, `eval` reports the error of the library.
 
 **An evaluated form does not reach the `impl` of a library type that it gets only from a function of another `use`.** If that `impl` has an error, its error is a note. A form that needs the `impl` then reports `L0404`, which says that the type does not implement the trait.
 

@@ -101,21 +101,9 @@ fn eval_reports_a_use_of_a_missing_module_whose_struct_a_form_reads() {
 }
 
 #[test]
-fn eval_notes_a_use_of_a_missing_module_once_beside_a_reader_of_its_struct() {
-    let failed = "(use shapse ->point)";
-    FieldReader::beside("eval_missing_struct_beside", failed, READER).assert_adds_no_note();
-}
-
-#[test]
 fn eval_reports_a_use_of_a_missing_export_whose_struct_a_form_reads() {
     let failed = "(use shapes ->point nosuch)";
     FieldReader::beside("eval_missing_export_read", failed, READER).assert_reaches_the_struct();
-}
-
-#[test]
-fn eval_notes_a_use_of_a_missing_export_once_beside_a_reader_of_its_struct() {
-    let failed = "(use shapes ->point nosuch)";
-    FieldReader::beside("eval_missing_export_beside", failed, READER).assert_adds_no_note();
 }
 
 #[test]

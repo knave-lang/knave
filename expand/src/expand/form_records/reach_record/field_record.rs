@@ -64,9 +64,8 @@ impl FieldRecord {
         self.fields.values().flat_map(FieldSites::links)
     }
 
-    pub(super) fn links_of_undeclared_reads(&self, importers: &[BudgetId]) -> Vec<BudgetLink> {
-        let givers = self.incomplete.iter().chain(importers);
-        let links = givers.flat_map(|giver| {
+    pub(super) fn links_of_undeclared_reads(&self) -> Vec<BudgetLink> {
+        let links = self.incomplete.iter().flat_map(|giver| {
             let readers = self.undeclared_reads();
             readers.map(|user| BudgetLink {
                 user,

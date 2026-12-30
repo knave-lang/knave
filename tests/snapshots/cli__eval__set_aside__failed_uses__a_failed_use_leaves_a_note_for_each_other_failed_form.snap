@@ -1,0 +1,23 @@
+---
+source: tests/cli/eval/set_aside/failed_uses.rs
+expression: "failed.evaluation.transcript(\"(g \\\"one\\\")\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+error[L0204]: cannot find module `trr`
+ --> session.knv:1:6
+  |
+1 | (use trr big)
+  |      ^^^ no module with this path
+  |
+  = help: a module path names a file relative to the root directory, without its extension
+  = note: run `knave doc L0204` for an explanation
+
+note: `eval` set aside `f`, which does not check
+ --> session.knv:3:3
+  |
+3 |   (let))
+  |   ^^^^^ this has no list of bindings
+  |
+  = note: error[L0336]: `let` takes a list of bindings

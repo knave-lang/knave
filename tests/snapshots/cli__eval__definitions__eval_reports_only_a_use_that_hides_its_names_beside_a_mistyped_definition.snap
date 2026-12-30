@@ -1,0 +1,12 @@
+---
+source: tests/cli/eval/definitions.rs
+expression: "EvaluatedDefinition::beside_a_use(\"eval_definition_hidden_names\",\n\"(def side 3)\\n\")"
+---
+error[L0205]: module `shapes` does not export `side`
+ --> session.knv:1:13
+  |
+1 | (use shapes side)
+  |             ^^^^ not exported
+  |
+  = help: add `side` to the `export` list of `shapes`
+  = note: run `knave doc L0205` for an explanation

@@ -9,7 +9,7 @@ use crate::expand::form_records::FormRecords;
 use crate::expand::form_records::evaluated_forms::EvaluatedForms;
 use crate::expand::form_records::kept_forms::{KeptForms, KeptNames};
 use crate::expand::form_records::reach_record::{
-    OpenNames, OutsideNames, ReachRecord, SurveyedReach,
+    OutsideNames, ReachRecord, SurveyedReach, SurveyedUses,
 };
 use crate::expand::form_records::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
 use crate::expand::form_records::set_aside_forms::SetAsideForms;
@@ -153,8 +153,8 @@ impl EvaluationSurvey {
         &self.reached.reach
     }
 
-    pub fn open_names(&self) -> &OpenNames {
-        &self.reached.open_names
+    pub fn uses(&self) -> &SurveyedUses {
+        &self.reached.uses
     }
 
     pub fn form_holding(&self, place: Span) -> Option<Span> {

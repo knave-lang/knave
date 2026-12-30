@@ -160,7 +160,7 @@ pub use expansion_work::ExpansionWork;
 pub use fixture_runtime::FixtureRuntime;
 use form_records::FormRecords;
 pub use form_records::definition_reach::{DefinitionReach, ReachNode};
-pub use form_records::reach_record::{OpenNames, PatternName};
+pub use form_records::reach_record::SurveyedUses;
 pub use form_records::recorded_inputs::{BoundName, LoadedModule};
 pub use generated_entry::GeneratedEntry;
 use globals::GlobalTable;

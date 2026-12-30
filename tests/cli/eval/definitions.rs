@@ -117,59 +117,34 @@ fn eval_notes_a_struct_that_the_module_defines() {
     assert_eq!(eval.assert_exit_code(0).stdout(), "");
 }
 
+const MISTYPED_DEFINITION: &str = "(defn k (x)\n  (+ x \"one\"))";
+
 struct EvaluatedDefinition;
 
 impl EvaluatedDefinition {
-    fn beside_a_failed_use(name: &str, definition: &str) -> String {
-        let module = format!("(use shapse color)\n{definition}\n");
-        let sandbox = Sandbox::admitted(name).with_file("session.knv", &module);
+    fn beside_a_use(name: &str, library: &str) -> String {
+        let module = format!("(use shapes side)\n{MISTYPED_DEFINITION}\n");
+        let sandbox = Sandbox::admitted(name)
+            .with_file("session.knv", &module)
+            .with_file("shapes.knv", library);
         let place = ["eval", "--line", "2", "--column", "1"];
-        let arguments = [&place[..], &["session.knv", definition]].concat();
+        let arguments = [&place[..], &["session.knv", MISTYPED_DEFINITION]].concat();
         sandbox.compiler(&arguments).assert_exit_code(1).stderr()
     }
 }
 
 #[test]
-fn eval_reports_a_failed_use_whose_case_a_mistyped_definition_names() {
-    let definition = "(defn k (c)\n  (match c (red 1) (blue \"two\")))";
-    assert_snapshot!(EvaluatedDefinition::beside_a_failed_use(
-        "eval_mistyped_definition",
-        definition
+fn eval_reports_only_a_use_that_hides_its_names_beside_a_mistyped_definition() {
+    assert_snapshot!(EvaluatedDefinition::beside_a_use(
+        "eval_definition_hidden_names",
+        "(def side 3)\n"
     ));
 }
 
 #[test]
-fn eval_reports_a_failed_use_whose_case_a_definition_names() {
-    let definition = "(defn k (c)\n  (match c (red 1) (blue 2)))";
-    assert_snapshot!(EvaluatedDefinition::beside_a_failed_use(
-        "eval_matching_definition",
-        definition
-    ));
-}
-
-#[test]
-fn eval_reports_the_type_error_of_an_evaluated_definition_beside_a_failed_use() {
-    let definition = "(defn k (x)\n  (+ x \"one\"))";
-    assert_snapshot!(EvaluatedDefinition::beside_a_failed_use(
-        "eval_mistyped_beside_use",
-        definition
-    ));
-}
-
-#[test]
-fn eval_notes_a_failed_use_beside_a_type_error_inside_the_match_of_a_definition() {
-    let definition = "(defn k ()\n  (match (some 3) ((some n) (+ n \"one\")) (none 0)))";
-    assert_snapshot!(EvaluatedDefinition::beside_a_failed_use(
-        "eval_error_inside_definition",
-        definition
-    ));
-}
-
-#[test]
-fn eval_notes_a_failed_use_beside_a_type_error_outside_the_match_of_a_definition() {
-    let definition = "(defn k ()\n  (+ 1 \"one\")\n  (match (some 3) ((some n) n) (none 0)))";
-    assert_snapshot!(EvaluatedDefinition::beside_a_failed_use(
-        "eval_error_outside_definition",
-        definition
+fn eval_reports_the_type_error_of_a_definition_beside_a_mistyped_library() {
+    assert_snapshot!(EvaluatedDefinition::beside_a_use(
+        "eval_definition_known_names",
+        "(export side)\n(def side (+ 1 \"one\"))\n"
     ));
 }

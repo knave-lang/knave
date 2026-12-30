@@ -38,10 +38,18 @@ impl Expander<'_> {
         context: &mut DefinitionContext,
     ) -> Result<Option<PendingItem>, Diagnostic> {
         match definition {
-            DefinitionForm::Use => Ok(self.import(&form, context)?.map(PendingItem::Use)),
+            DefinitionForm::Use => {
+                let imported = self.import(&form, context);
+                let imported = imported.inspect_err(|_| self.note_unknown_names())?;
+                Ok(imported.map(PendingItem::Use))
+            }
             DefinitionForm::Export => Ok(Some(PendingItem::Export(form))),
             _ => unreachable!("only `use` and `export` reach this helper"),
         }
+    }
+
+    fn note_unknown_names(&mut self) {
+        self.records.reach.note(Used::UnknownNames);
     }
 
     pub(super) fn load_module(
@@ -199,6 +207,7 @@ impl Expander<'_> {
                 Ok(None) => {
                     let missing = self.missing_export(target, path, symbol, span);
                     self.problems.report(missing);
+                    self.note_unknown_names();
                     self.bind_failed_imports(std::slice::from_ref(name), context);
                 }
                 Err(diagnostic) => self.problems.report(diagnostic),
@@ -306,6 +315,7 @@ impl Expander<'_> {
         match Reader::new(self.sources.file(source)).read() {
             Ok(forms) => self.records.set_aside.taken_from(forms),
             Err(diagnostics) => {
+                self.records.reach.note(Used::UnreadSource(source));
                 self.problems.report_all(diagnostics);
                 Vec::new()
             }

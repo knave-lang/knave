@@ -111,7 +111,7 @@ impl Expander<'_> {
         });
         self.records.reach.define(Defined::Import(binding));
         self.bind_over_failed(symbol, namespace, binding, Phase::Runtime)
-            .inspect_err(|existing| self.records.reach.define(Defined::Global(*existing)))
+            .inspect_err(|existing| self.records.reach.define(Defined::Again(*existing)))
             .map_err(|existing| {
                 ExpandProblems::duplicate(
                     symbol.name(),
@@ -171,7 +171,7 @@ impl Expander<'_> {
         }
         self.bind_over_failed(symbol, namespace, binding, phase)
             .inspect_err(|existing| {
-                self.records.reach.define(Defined::Global(*existing));
+                self.records.reach.define(Defined::Again(*existing));
                 self.remember_duplicate_definition(symbol, binding);
             })
             .map_err(|existing| {

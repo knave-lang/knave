@@ -10,7 +10,6 @@ use crate::core::BindingId;
 use crate::expand::Program;
 use crate::types::checker::TypeChecker;
 use crate::types::checker::probe_round::ProbeRound;
-use crate::types::checker::probe_round::pattern_round::PatternRound;
 use crate::types::copy::InferredCopies;
 use crate::types::field_copies::CopyContext;
 use crate::types::graph::DefinitionGraph;
@@ -18,7 +17,6 @@ use crate::types::inherited_rules::InheritedRules;
 use crate::types::macros::MacroOrigins;
 use crate::types::open_annotations::OpenAnnotations;
 use crate::types::open_read_settlement::OpenReadSettlement;
-use crate::types::reports::PatternTypes;
 use crate::types::scheme_environment::SchemeEnvironment;
 use crate::types::settlement::PrivateReadVerdict;
 use crate::types::ty::Type;
@@ -69,12 +67,6 @@ impl<'r> CheckRun<'r> {
         };
         let checker = self.checker::<DroppedInlineSchemes>(&facts);
         ProbeRound::new(self.program, self.graph, &facts).failing_alone(checker, candidates)
-    }
-
-    pub fn pattern_types(&self) -> PatternTypes {
-        let facts = RoundFacts::default();
-        let checker = self.checker::<DroppedInlineSchemes>(&facts);
-        PatternRound::new(self.program, self.graph, checker).types(&facts)
     }
 
     fn settle<Inline: InlineSchemes>(

@@ -57,16 +57,6 @@ fn a_malformed_def_of_a_prelude_name_stops_only_its_users() {
 }
 
 #[test]
-fn a_malformed_use_that_writes_a_prelude_name_stops_only_its_users() {
-    OutsideName::also_in("eval_prelude_use", "(use shapes 3 inc)").assert_stops_only("(inc 1)");
-}
-
-#[test]
-fn a_malformed_use_that_lists_a_prelude_name_stops_only_its_users() {
-    OutsideName::also_in("eval_prelude_list", "(use shapes (inc))").assert_stops_only("(inc 1)");
-}
-
-#[test]
 fn a_malformed_defmacro_of_a_prelude_name_stops_only_its_users() {
     OutsideName::also_in("eval_prelude_defmacro", "(defmacro inc)").assert_stops_only("(inc 1)");
 }
@@ -131,11 +121,6 @@ fn a_def_without_a_name_does_not_stop_the_users_of_its_value() {
 #[test]
 fn a_malformed_defn_of_a_name_that_only_a_prelude_macro_writes_stops_no_form() {
     UnreachedName::assert_runs("eval_macro_name", "(defn +)\n(defn g (x) (inc x))");
-}
-
-#[test]
-fn a_malformed_use_that_writes_a_name_of_the_module_does_not_stop_its_users() {
-    UnreachedName::assert_runs("eval_own_name", "(use shapes 3 g)\n(defn g (x) (* x 2))");
 }
 
 #[test]

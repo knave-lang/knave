@@ -98,7 +98,6 @@ mod loaded_programs;
 mod loan_report_command;
 mod located_program;
 mod located_project;
-mod misread_patterns;
 mod module_alone;
 mod module_names;
 mod module_of_sources;

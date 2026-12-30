@@ -30,8 +30,8 @@ impl NameRecord {
         self.failures.write(giver, names.written);
     }
 
-    pub(super) fn cases_mut(&mut self) -> &mut CaseRecord {
-        &mut self.cases
+    pub(super) fn match_name(&mut self, name: Rc<str>, user: BudgetId) {
+        self.cases.match_name(name, user);
     }
 
     pub(super) fn read_field(&mut self, name: &Rc<str>, reader: BudgetId) {
@@ -42,14 +42,9 @@ impl NameRecord {
         self.failures.seek(name, user);
     }
 
-    pub(super) fn cases(&self) -> &CaseRecord {
-        &self.cases
-    }
-
     pub(super) fn links(&self) -> Vec<BudgetLink> {
-        let importers = self.cases.importers();
         (self.fields.links())
-            .chain(self.fields.links_of_undeclared_reads(importers))
+            .chain(self.fields.links_of_undeclared_reads())
             .chain(self.cases.links())
             .chain(self.failures.links())
             .collect()

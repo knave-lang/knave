@@ -88,6 +88,17 @@ impl<C: SubstitutionAccess> TypeUnification for C {
     }
 }
 
+impl<C: SubstitutionAccess> TypeFitting for C {
+    fn fit(
+        &mut self,
+        expectation: Expectation,
+        found: &Type,
+        span: Span,
+    ) -> Result<(), Diagnostic> {
+        self.unification().expect(expectation, found, span)
+    }
+}
+
 impl<C: SubstitutionAccess> TypeCoercions for C {
     fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
         self.unification().coerces(expected, found, span)
@@ -100,7 +111,7 @@ impl<C: SubstitutionAccess> TypeDisplays for C {
     }
 }
 
-impl<C: SubstitutionAccess + TypeFitting> CalleeFunctions for C {
+impl<C: SubstitutionAccess> CalleeFunctions for C {
     fn expect_function(
         &mut self,
         callee: &TypedExpr,

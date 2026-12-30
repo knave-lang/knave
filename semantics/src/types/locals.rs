@@ -23,8 +23,8 @@ impl Locals {
         self.written_types.record(binding, extent);
     }
 
-    pub(super) fn type_of(&self, binding: BindingId) -> Option<&Type> {
-        self.types.get(&binding)
+    pub(super) fn type_of(&self, binding: BindingId) -> Type {
+        self.types[&binding].clone()
     }
 
     pub(super) fn mark_variant_arm(&mut self, binding: BindingId, reference: VariantArmReference) {

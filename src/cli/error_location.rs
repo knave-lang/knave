@@ -58,6 +58,12 @@ impl InputLocator {
             .map_or(Location::Entered, Location::Buffered)
     }
 
+    pub fn place_of(diagnostic: &Diagnostic) -> Span {
+        Self::outermost_call(diagnostic)
+            .unwrap_or(diagnostic.primary())
+            .span()
+    }
+
     fn involves(diagnostic: &Diagnostic, is_entered: impl Fn(Span) -> bool) -> bool {
         is_entered(diagnostic.primary().span())
             || Self::calls(diagnostic).any(|call| is_entered(call.span()))

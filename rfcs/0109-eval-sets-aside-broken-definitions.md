@@ -114,23 +114,23 @@ When a definition is set aside, the rest may infer other types than the whole mo
 
 The project owner accepted the recommendation on 2026-12-20 (decision rm-8962, option `accept`): `eval` sets aside each broken definition and everything that reaches it, checks the rest, and reports each error that set a definition aside as a note. This replaces decision 2 of [RFC 0049](0049-eval-amendments.md).
 
-The project owner settled two points on 2026-12-29:
+The project owner settled three points on 2026-12-29 and 2026-12-30:
 
 - **Each round checks the module without the forms** (decision rm-65e1, option `module-alone`). The accepted text checked the module together with the forms, so a form could decide whether the file is correct. With `(def nothing none)`, the form `(unwrap-or nothing 1)` would then run, though `knave check` reports `L0407` for the file. It now reports that `L0407` and runs nothing.
 - **A lint at level `deny` is an error like any other** (decision rm-9d1d, option `like-any-error`). `eval` sets aside a definition that holds one, with a note, and a form that reaches the definition reports the lint as `knave check` prints it.
+- **`eval` knows every name that a `use` brings in, or it runs nothing** (decision rm-f56c, option `stop-if-unknown`). A `use` hides its names if it is malformed, if its module is not found or cannot be read, if the module does not export a name of the `use`, or if the definition behind such a name does not expand. `eval` then reports the errors of that `use` and checks no evaluated form. A `use` in a library counts the same. With a misspelled `(use trr big)`, where `big` is a trait with a method `inc`, the form `(inc 5)` would otherwise run the prelude's `inc` and print a wrong value. A library that expands but has a type error is set aside like any other broken form.
 
 Three rulings of 2026-12-29 settle what a form reaches when the form that it needs fails before it defines anything:
 
 - **A field** (rm-09e5). A `defstruct` declares each field it writes before any step of it can fail, and counts once for a name that it writes twice. Every use of a field reaches it, such as `(:x p)` and `(assoc p :x 2)`. A name that several forms declare reaches no struct.
-- **A case in a pattern** (rm-dfde). A failed `defenum` gives each case name that it writes. The text of a failed `use` does not say which of its names are cases, so `eval` asks the types after the rest checks: a bare name reaches the `use` if it binds a value of an enum with a case of that name, or a value whose type is still open. A binder of any other type, as `n` in `(some n)` over an `(option int)`, reaches nothing. The forms this finds are set aside with no note and no lint.
+- **A case in a pattern** (rm-dfde). A failed `defenum` of the module gives each case name that it writes, and a pattern that writes one of them reaches the `defenum`.
 - **An attached form** (rm-a9e4). A `type`, `impl`, `derive` or `document` belongs to every subject that its text names, in whatever order its parts stand and even if it is malformed. An `impl` with no findable subject belongs to nothing and is a note.
 
-Two later rulings of the same day complete these rules:
+A later ruling completes these rules.
 
-- **A name that something else has** (rm-295d). A failed form that would define or import a name is reached by each use of that name, even if the prelude or a sound `use` also has the name. With `(defn inc)`, the form `(inc 1)` would otherwise run the prelude's `inc`, though the module means its own. A failed macro call counts for each name that it writes and could define. `eval` can then stop for a name that the form would not have defined, which is safer than a value from the wrong definition.
-- **A type error beside a failed `use`** (rm-0200). `eval` always reports the type errors of the evaluated forms. It reports the failed `use` as an error only if a bare pattern name of those forms could be a case, by the rule above. A `match` that only binds names leaves the `use` a note.
+**A name that something else has** (rm-295d). A failed form that would define or import a name is reached by each use of that name, even if the prelude or a sound `use` also has the name. With `(defn inc)`, the form `(inc 1)` would otherwise run the prelude's `inc`, though the module means its own. A failed macro call counts for each name that it writes and could define. `eval` can then stop for a name that the form would not have defined, which is safer than a value from the wrong definition.
 
-A failed `use` also takes away fields, types and `impl`s that nothing in the module's text names. `check` stops at the failed `use` and types nothing. So a form that first fails to type after the `use` is set aside reaches the `use`, and gets no note of its own.
+When `eval` sets aside a `use` whose library has a type error, the module also loses the library's `impl`s, which no name in the module's text shows. So a form that first fails to type after that removal reaches the `use`, and gets no note of its own.
 
 ## Rejected options and why
 

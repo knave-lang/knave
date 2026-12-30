@@ -72,7 +72,9 @@ impl Expander<'_> {
         let writer = self.form_budgets.spending();
         let attempt = (self.records.forms).attempt(writer, Definer::Kernel(definition), &form);
         let registered = register(self, form);
-        self.records.forms.keep_registered(attempt, &registered);
+        if registered.is_err() {
+            self.records.forms.keep(attempt);
+        }
         registered
     }
 

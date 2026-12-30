@@ -1,4 +1,4 @@
-use super::{DeferralAccess, ReportAccess};
+use super::DeferralAccess;
 use crate::core::{BindingId, Pattern};
 use crate::diagnostic::Diagnostic;
 use crate::types::body_scope::BodyScope;
@@ -12,7 +12,6 @@ use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::passing::PassingBorrows;
 use crate::types::pattern_typing::PatternTyping;
 use crate::types::recur_target::RecurTarget;
-use crate::types::reports::RecoveredPattern;
 use crate::types::try_target::TryTarget;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedPattern};
@@ -53,9 +52,7 @@ impl<C: ScopeAccess> FunctionCopying for C {
 
 impl<C: ScopeAccess> LocalTypes for C {
     fn local_type(&self, binding: BindingId) -> Type {
-        (self.scope().locals().type_of(binding))
-            .expect("expansion checks that a local is bound before its use")
-            .clone()
+        self.scope().locals().type_of(binding)
     }
 }
 
@@ -98,10 +95,7 @@ impl<C: ScopeAccess> FunctionFrames for C {
     }
 }
 
-impl<C> PatternLowering for C
-where
-    C: ScopeAccess + DeferralAccess + ReportAccess,
-{
+impl<C: ScopeAccess + DeferralAccess> PatternLowering for C {
     fn lower_pattern(
         &mut self,
         pattern: &Pattern,
@@ -113,19 +107,6 @@ where
             locals,
             ..
         } = self.passing_borrows();
-        let lowered =
-            PatternTyping::new(tables, unifier, locals).lower_pattern(pattern, matched, None);
-        if !self.reports().recovery.passes_over_errors() {
-            return lowered;
-        }
-        let recovered = RecoveredPattern::new(pattern);
-        let PassingBorrows {
-            unifier, locals, ..
-        } = self.passing_borrows();
-        let typed = lowered.unwrap_or_else(|_| recovered.bind_any_value(unifier, locals));
-        let mut recovery = std::mem::take(&mut self.reports_mut().recovery);
-        recovered.note_binders(self.scope().locals(), &mut recovery);
-        self.reports_mut().recovery = recovery;
-        Ok(typed)
+        PatternTyping::new(tables, unifier, locals).lower_pattern(pattern, matched, None)
     }
 }

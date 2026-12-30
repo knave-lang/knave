@@ -3,7 +3,6 @@ mod kept_names;
 use std::rc::Rc;
 
 use crate::core::{BindingId, Declaration, DefinitionForm};
-use crate::diagnostic::Diagnostic;
 use crate::expand::budget_arena::BudgetId;
 use crate::reader::Form;
 pub(in crate::expand) use kept_names::KeptNames;
@@ -31,10 +30,6 @@ pub(in crate::expand) struct DeclaredByMacro {
 }
 
 impl KeptForm {
-    pub(in crate::expand) fn is_import(&self) -> bool {
-        matches!(self.definer, Definer::Kernel(DefinitionForm::Use))
-    }
-
     pub(in crate::expand) fn declaring(self, names: Vec<DeclaredByMacro>) -> Self {
         let definer = match self.definer {
             Definer::Macro(binding, _) => Definer::Macro(binding, names),
@@ -74,14 +69,6 @@ impl KeptForms {
         let mut kept = self.kept.iter().flatten();
         let first = attempt.filter(|attempt| !kept.any(|kept| kept.writer == attempt.writer));
         self.keep(first);
-    }
-
-    pub(in crate::expand) fn keep_registered<T>(
-        &mut self,
-        attempt: Option<KeptForm>,
-        registered: &Result<T, Diagnostic>,
-    ) {
-        self.keep(attempt.filter(|attempt| attempt.is_import() || registered.is_err()));
     }
 
     pub(in crate::expand) fn take(&mut self) -> Vec<KeptForm> {

@@ -7,7 +7,7 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
 use crate::expand::expression::pattern_heads::PatternHeads;
-use crate::expand::form_records::reach_record::{MatchedName, NameMeaning, Used};
+use crate::expand::form_records::reach_record::Used;
 use crate::expand::problems::ExpandProblems;
 use crate::reader::{Form, FormKind, Symbol};
 use crate::source::Span;
@@ -50,7 +50,7 @@ impl<'e, 'x> PatternLowering<'e, 'x> {
             .flatten();
         let binding =
             (self.expander).define_local(form, Namespace::Value, BindingKind::Local, None)?;
-        self.note_name(symbol, NameMeaning::of_binder(symbol.name(), binding));
+        self.note_name(symbol);
         if candidates.is_empty() {
             return Ok(PatternKind::Bind(binding));
         }
@@ -138,11 +138,10 @@ impl<'e, 'x> PatternLowering<'e, 'x> {
         span: Span,
     ) -> Result<PatternKind, Diagnostic> {
         let candidates = (self.expander.bindings()).resolve_variants_ending_in(head, |_| true);
+        self.note_name(head);
         if candidates.is_empty() {
-            self.note_name(head, NameMeaning::Unfound);
             return Err(ExpandProblems::not_a_pattern(span));
         }
-        self.note_name(head, NameMeaning::Case);
         Ok(PatternKind::ShortVariant {
             name: head.shared_name(),
             candidates,
@@ -150,15 +149,10 @@ impl<'e, 'x> PatternLowering<'e, 'x> {
         })
     }
 
-    fn note_name(&mut self, symbol: &Symbol, meaning: NameMeaning) {
+    fn note_name(&mut self, symbol: &Symbol) {
         if self.is_written_in_current_module(symbol) {
-            self.expander
-                .records
-                .reach
-                .note(Used::InPattern(MatchedName {
-                    name: symbol.shared_name(),
-                    meaning,
-                }));
+            let name = Used::InPattern(symbol.shared_name());
+            self.expander.records.reach.note(name);
         }
     }
 

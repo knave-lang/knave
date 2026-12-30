@@ -25,14 +25,9 @@ impl<'t> KeptNames<'t> {
             fields: Self::fields(kept),
             cases: self.cases(kept),
         };
-        let given = if kept.is_import() {
-            Defined::NamesOfImport(names)
-        } else {
-            Defined::NamesOf(names)
-        };
         Given {
             writer: kept.writer,
-            names: given,
+            names: Defined::NamesOf(names),
         }
     }
 

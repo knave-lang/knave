@@ -1,0 +1,147 @@
+(deftype (lines item)
+  (rust "impl IntoIterator<Item = {0}>"))
+
+(def total
+  (rust "{0}.into_iter().sum::<i64>()"
+    (fn ((lines int)) int)))
+
+(defstruct holder
+  :held (mut (vec (ref int)))
+  :size int)
+
+(defenum slot
+  (filled (mut (vec (ref int))))
+  empty)
+
+(def push-into
+  (rust "{0}.push({1})"
+    (fn ((mut (vec (ref int))) (ref int))
+      unit)))
+
+(def through-a-struct
+  (rust "Some(&mut Vec::new()).map({0}).map({1})"
+    (fn ((fn ((mut (vec (ref int)))) holder)
+         (fn (holder) int))
+      (lines int))))
+
+(def through-an-enum
+  (rust "Some(&mut Vec::new()).map({0}).map({1})"
+    (fn ((fn ((mut (vec (ref int)))) slot)
+         (fn (slot) int))
+      (lines int))))
+
+(defn hold! ((held (mut (vec (ref int)))))
+  (->holder :held held :size 1))
+
+(defn fill! ((held (mut (vec (ref int)))))
+  (slot/filled held))
+
+(def through-an-option
+  (rust "Some(Some(&mut Vec::new())).map({0})"
+    (fn ((fn ((option (mut (vec (ref int)))))
+           int))
+      (lines int))))
+
+(def push-through-an-option
+  (rust "{{ {0}.unwrap().push({1}); }}"
+    (fn ((option (mut (vec (ref int))))
+         (ref int))
+      unit)))
+
+(def through-a-pair
+  (rust "Some((&mut Vec::new(), 1)).map({0})"
+    (fn ((fn ((pair (mut (vec (ref int))) int))
+           int))
+      (lines int))))
+
+(def push-through-a-pair
+  (rust "{{ {0}.0.push({1}); }}"
+    (fn ((pair (mut (vec (ref int))) int)
+         (ref int))
+      unit)))
+
+(def through-a-list
+  (rust "Some(vec![&mut Vec::new()]).map({0})"
+    (fn ((fn ((vec (mut (vec (ref int))))) int))
+      (lines int))))
+
+(def push-through-a-list
+  (rust "{{ {0}.into_iter().for_each(|held| held.push({1})); }}"
+    (fn ((vec (mut (vec (ref int)))) (ref int))
+      unit)))
+
+(def through-a-map
+  (rust "Some(std::collections::BTreeMap::from([(1i64, &mut Vec::new())])).map({0})"
+    (fn ((fn ((sorted-map int (mut (vec (ref int)))))
+           int))
+      (lines int))))
+
+(def push-through-a-map
+  (rust "{{ {0}.into_values().for_each(|held| held.push({1})); }}"
+    (fn ((sorted-map int (mut (vec (ref int))))
+         (ref int))
+      unit)))
+
+(def through-a-borrow
+  (rust "Some(&mut &mut Vec::new()).map({0})"
+    (fn ((fn ((mut (mut (vec (ref int))))) int))
+      (lines int))))
+
+(def push-through-a-borrow
+  (rust "{{ {0}.push({1}); }}"
+    (fn ((mut (mut (vec (ref int)))) (ref int))
+      unit)))
+
+(defn lends-through-a-struct (word)
+  (let (size (len word))
+    (through-a-struct hold!
+      (fn (h)
+        (push-into (:held h) (ref size))
+        6))))
+
+(defn lends-through-an-enum (word)
+  (let (size (len word))
+    (through-an-enum fill!
+      (fn (s)
+        (match s
+          ((filled held) (push-into held (ref size)) 7)
+          (empty 0))))))
+
+(defn lends-through-an-option (word)
+  (let (size (len word))
+    (through-an-option (fn (h)
+                         (push-through-an-option h (ref size))
+                         1))))
+
+(defn lends-through-a-pair (word)
+  (let (size (len word))
+    (through-a-pair (fn (h)
+                      (push-through-a-pair h (ref size))
+                      2))))
+
+(defn lends-through-a-list (word)
+  (let (size (len word))
+    (through-a-list (fn (h)
+                      (push-through-a-list h (ref size))
+                      3))))
+
+(defn lends-through-a-map (word)
+  (let (size (len word))
+    (through-a-map (fn (h)
+                     (push-through-a-map h (ref size))
+                     4))))
+
+(defn lends-through-a-borrow (word)
+  (let (size (len word))
+    (through-a-borrow (fn (h)
+                        (push-through-a-borrow h (ref size))
+                        5))))
+
+(defn main ()
+  (println (total (lends-through-an-option "abc")))
+  (println (total (lends-through-a-pair "abc")))
+  (println (total (lends-through-a-list "abc")))
+  (println (total (lends-through-a-map "abc")))
+  (println (total (lends-through-a-borrow "abc")))
+  (println (total (lends-through-a-struct "abc")))
+  (println (total (lends-through-an-enum "abc"))))

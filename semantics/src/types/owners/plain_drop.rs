@@ -34,23 +34,24 @@ impl<'p> PlainDrop<'p> {
         plain
     }
 
-    pub fn knows_every_part(&self, ty: &Type) -> bool {
-        self.reaches_only_known(ty, &mut FxHashSet::default())
+    pub fn every_part(&self, ty: &Type) -> Option<FxHashSet<Type>> {
+        let mut reached = FxHashSet::default();
+        (self.reaches_only_known(ty, &mut reached)).then_some(reached)
     }
 
     fn reaches_only_known(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
+        if !reached.insert(ty.clone()) {
+            return true;
+        }
         match ty {
             Type::Primitive(_) | Type::Generic(_) => true,
             Type::Function(..) | Type::TraitObject(_) | Type::Var(_) => false,
             Type::Ref(_, value) | Type::Mut(_, value) => self.reaches_only_known(value, reached),
             Type::Named(..) => {
-                !reached.insert(ty.clone())
-                    || Self::node_count(ty) <= Self::LARGEST_JUDGED_TYPE
-                        && self.dropped_parts(ty).is_some_and(|parts| {
-                            parts
-                                .iter()
-                                .all(|part| self.reaches_only_known(part, reached))
-                        })
+                Self::node_count(ty) <= Self::LARGEST_JUDGED_TYPE
+                    && self.dropped_parts(ty).is_some_and(|parts| {
+                        (parts.iter()).all(|part| self.reaches_only_known(part, reached))
+                    })
             }
         }
     }

@@ -101,7 +101,7 @@ impl<'p> TakingSearch<'p> {
         let met = captures.met_types();
         captures.move_as_copies(&self.copy)
             && met.are_known(&self.plain)
-            && !met.may_lend_a_capture_out(&self.borrowing)
+            && !met.may_lend_a_capture_out(&self.plain, &self.borrowing)
     }
 }
 
@@ -151,7 +151,15 @@ mod tests {
             (defstruct shelf :shown view :size int)
             (def view-size (rust "{0}.len() as i64" (fn ((ref view)) int)))
             (def boxed-size (rust "{0}.len() as i64" (fn ((ref boxed-view)) int)))
-            (def file-size (rust "**{0}" (fn ((ref file)) int)))"#;
+            (def file-size (rust "**{0}" (fn ((ref file)) int)))
+            (def give (rust "Vec::new().into_iter().map({0})" (where (a) (fn ((fn (a) int)) (lines int)))))
+            (def push-in-option (rust "{0}.unwrap().push({1})" (where (a) (fn ((option (mut (vec a))) a) unit))))
+            (def push-in-pair (rust "{0}.0.push({1})" (fn ((pair (mut (vec (ref int))) int) (ref int)) unit)))
+            (def push-in-enum (rust "todo!({0}, {1})" (fn (slot (ref int)) unit)))
+            (def push-in-struct (rust "{0}.held.push({1})" (fn (holder (ref int)) unit)))
+            (def push-in-borrow (rust "{0}.push({1})" (fn ((mut (mut (vec (ref int)))) (ref int)) unit)))
+            (defstruct holder :held (mut (vec (ref int))))
+            (defenum slot (filled (mut (vec (ref int)))) empty)"#;
 
         fn moves(parameters: &str, body: &str) -> Vec<bool> {
             let declarations = Self::DECLARATIONS;
@@ -461,6 +469,42 @@ mod tests {
                     "(keep (fn () (len (first both))))",
                 ),
             ],
+        );
+    }
+
+    #[test]
+    fn a_passed_closure_lends_its_capture_to_a_mut_borrow_inside_a_parameter() {
+        TakingFixture::assert_each(
+            &[false],
+            &[
+                (
+                    "(size int)",
+                    "(give (fn (held) (push-in-option held (ref size)) 1))",
+                ),
+                (
+                    "(size int)",
+                    "(give (fn (held) (push-in-pair held (ref size)) 1))",
+                ),
+                (
+                    "(size int)",
+                    "(give (fn (held) (push-in-enum held (ref size)) 1))",
+                ),
+                (
+                    "(size int)",
+                    "(give (fn (held) (push-in-borrow held (ref size)) 1))",
+                ),
+                (
+                    "(size int)",
+                    "(give (fn (held) (push-in-struct held (ref size)) 1))",
+                ),
+            ],
+        );
+        TakingFixture::assert_each(
+            &[true],
+            &[(
+                "(size int)",
+                "(give (fn (held) (push-in-option held size) 1))",
+            )],
         );
     }
 }

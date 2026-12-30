@@ -132,7 +132,8 @@ A call can also run the closure at once and keep nothing, and it can need a clos
 
 - Each capture is Copy, so the closure stays `Copy`. A shared borrow is Copy.
 - The closure reaches no capture through a `mut` borrow, through a borrow in a borrow, or as a field of a type parameter.
-- The closure returns no borrow and changes no parameter or capture that can hold one. A borrow of a capture could not leave a closure that took the capture.
+- The closure returns no borrow and changes no capture that can hold one. A borrow of a capture could not leave a closure that took the capture.
+- No parameter has a type that holds, at any depth, a `mut` borrow of a value that can hold a borrow. `(mut (vec (ref int)))` is such a type, and so is that type in an option, a pair, a list, a map, a struct, an enum or another borrow.
 - No capture, parameter or result has a type that is or holds a function, a trait object, or a Rust type that a `deftype` of the program names. Such a type can store a borrow unseen, as a `RefCell` or a `std::thread::Scope` does.
 
 So a function that maps with an owned text ends in rustc `E0373`:

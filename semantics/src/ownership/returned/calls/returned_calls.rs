@@ -67,8 +67,10 @@ impl<'p> ReturnedCalls<'p> {
         match signature {
             _ if call.arguments.len() == 1 => self.ties(call.callee),
             Type::Function(_, parameters, items) => {
-                let lent = LifetimeTies::lent_positions(parameters, items);
-                Some(TemplateTies::new(&lent, &[]))
+                LifetimeTies::name_each_lender(parameters, items).then(|| {
+                    let lent = LifetimeTies::lent_positions(parameters, items);
+                    TemplateTies::new(&lent, &[])
+                })
             }
             _ => None,
         }

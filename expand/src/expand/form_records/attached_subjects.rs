@@ -1,10 +1,11 @@
 use rustc_hash::FxHashSet;
 
-use crate::core::{BindingId, BindingKind, ModuleId, Namespace};
+use crate::core::{BindingId, BindingKind, DefinitionForm, ModuleId, Namespace};
 use crate::expand::ExpansionTables;
 use crate::expand::bindings::Bindings;
+use crate::expand::form_records::written_symbols::WrittenSymbols;
 use crate::expand::module_body::PendingItem;
-use crate::reader::{Form, FormKind, Symbol};
+use crate::reader::{Form, Symbol};
 use crate::scope::Phase;
 
 pub(in crate::expand) struct AttachedSubjects<'t> {
@@ -29,6 +30,9 @@ impl<'t> AttachedSubjects<'t> {
             PendingItem::Signature(form) => self.signed(Self::parts(form)).into_iter().collect(),
             PendingItem::Derive(form) => self.deriving(Self::parts(form)),
             PendingItem::Impl(_, form) => self.implemented(Self::parts(form)),
+            PendingItem::Row(DefinitionForm::TextView, form) => {
+                self.named_types(WrittenSymbols::anywhere_in(Self::parts(form)))
+            }
             _ => Vec::new(),
         }
     }
@@ -41,7 +45,7 @@ impl<'t> AttachedSubjects<'t> {
 
     fn signed(&self, parts: &[Form]) -> Option<BindingId> {
         let direct = parts.iter().filter_map(Form::as_symbol);
-        let mut written = direct.chain(Self::symbols_in(parts));
+        let mut written = direct.chain(WrittenSymbols::anywhere_in(parts));
         written.find_map(|symbol| {
             let binding = self.bindings.lookup(symbol, Namespace::Value).bound()?;
             self.is_function_of_the_module(binding).then_some(binding)
@@ -56,7 +60,7 @@ impl<'t> AttachedSubjects<'t> {
     }
 
     fn deriving(&self, parts: &[Form]) -> Vec<BindingId> {
-        let mut named = self.named_types(Self::symbols_in(parts));
+        let mut named = self.named_types(WrittenSymbols::anywhere_in(parts));
         named.retain(|binding| {
             matches!(
                 self.kind(*binding),
@@ -74,7 +78,9 @@ impl<'t> AttachedSubjects<'t> {
                 continue;
             };
             if part.as_symbol().is_some() || heads.len() < Self::TRAIT_AND_IMPLEMENTOR {
-                subjects.extend(self.named_types(Self::symbols_in(std::slice::from_ref(part))));
+                subjects.extend(
+                    self.named_types(WrittenSymbols::anywhere_in(std::slice::from_ref(part))),
+                );
             }
             heads.insert(head);
         }
@@ -118,18 +124,6 @@ impl<'t> AttachedSubjects<'t> {
         symbols
             .filter_map(|symbol| self.bindings.lookup(symbol, Namespace::Type).bound())
             .collect()
-    }
-
-    fn symbols_in(parts: &[Form]) -> Vec<&Symbol> {
-        let mut symbols = Vec::new();
-        for part in parts {
-            match part.kind() {
-                FormKind::Symbol(symbol) => symbols.push(symbol),
-                FormKind::List(items) => symbols.extend(Self::symbols_in(items)),
-                FormKind::Number(_) | FormKind::String(_) => {}
-            }
-        }
-        symbols
     }
 
     fn kind(&self, binding: BindingId) -> BindingKind {

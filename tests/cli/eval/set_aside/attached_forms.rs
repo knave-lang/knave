@@ -102,6 +102,17 @@ fn a_derive_of_a_missing_type_stops_the_type_it_also_names() {
 }
 
 #[test]
+fn a_text_view_without_a_template_stops_its_type() {
+    let subject = "(defstruct s :t string)\n(defn n (x)\n  (len (the (ref str) x)))";
+    AttachedForm::after(
+        subject,
+        "eval_text_view_number",
+        "(text-view (ref s) (ref str) 3)",
+    )
+    .assert_stops_only("(n (ref (->s \"abc\")))");
+}
+
+#[test]
 fn a_document_without_a_text_stops_its_term() {
     AttachedForm::after(DOCUMENTED, "eval_document_short", "(document f)")
         .assert_stops_only("(f 1)");

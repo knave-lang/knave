@@ -6,6 +6,7 @@ pub(super) mod reach_record;
 pub(super) mod recorded_inputs;
 pub(super) mod set_aside_forms;
 pub(super) mod written_notes;
+pub(super) mod written_symbols;
 
 use evaluated_forms::EvaluatedForms;
 use kept_forms::KeptForms;

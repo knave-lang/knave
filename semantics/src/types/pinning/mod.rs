@@ -1,3 +1,4 @@
+mod constructor_parameter;
 mod generic_constructors;
 mod generic_definitions;
 mod given_type;
@@ -6,7 +7,6 @@ mod known_unreached;
 mod open_scheme;
 #[allow(clippy::module_inception)]
 mod pinning;
-mod shared_parameter;
 mod undecided_generics;
 mod unreached_bodies;
 mod unreached_functions;

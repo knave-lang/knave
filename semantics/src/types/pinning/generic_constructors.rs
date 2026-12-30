@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::shared_parameter::SharedParameter;
+use super::constructor_parameter::ConstructorParameter;
 use crate::core::BindingId;
 use crate::types::structs::{StoringConstructor, StructTable};
 use crate::types::ty::{GenericId, Type};
@@ -10,7 +10,7 @@ use crate::types::typed::{
 
 #[derive(Default)]
 pub(super) struct GenericConstructors {
-    shared: FxHashMap<BindingId, Vec<SharedParameter>>,
+    shared: FxHashMap<BindingId, Vec<ConstructorParameter>>,
 }
 
 impl GenericConstructors {
@@ -25,14 +25,14 @@ impl GenericConstructors {
         }
     }
 
-    fn shared_by(definition: &TypedDefinition, structs: &StructTable) -> Vec<SharedParameter> {
+    fn shared_by(definition: &TypedDefinition, structs: &StructTable) -> Vec<ConstructorParameter> {
         let is_constructor = (definition.value.lambda_value())
             .is_some_and(|lambda| StoringConstructor::of(lambda).is_some());
         match &definition.scheme.body {
             Type::Function(_, declared, built) if is_constructor => {
                 (definition.scheme.params.iter())
                     .filter(|param| Self::is_shared_in(built, param.id, structs))
-                    .filter_map(|param| SharedParameter::among(declared, param.id))
+                    .filter_map(|param| ConstructorParameter::among(declared, param.id))
                     .collect()
             }
             _ => Vec::new(),

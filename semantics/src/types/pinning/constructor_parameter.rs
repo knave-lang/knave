@@ -1,22 +1,21 @@
 use rustc_hash::FxHashMap;
 
-use crate::types::fields::FieldPlace;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedArgument, TypedExpr};
 
-pub(super) struct SharedParameter {
+pub(super) struct ConstructorParameter {
     generic: GenericId,
     declared: Vec<Type>,
-    takes_a_lent_function_beside_another: bool,
+    takes_a_lent_value_beside_another: bool,
 }
 
-impl SharedParameter {
+impl ConstructorParameter {
     pub(super) fn among(declared: &[Type], generic: GenericId) -> Option<Self> {
         let is_whole_type = declared.contains(&Type::Generic(generic));
         is_whole_type.then(|| Self {
             generic,
             declared: declared.to_vec(),
-            takes_a_lent_function_beside_another: false,
+            takes_a_lent_value_beside_another: false,
         })
     }
 
@@ -25,12 +24,12 @@ impl SharedParameter {
     }
 
     pub(super) fn is_refused(&self, agreed: &FxHashMap<GenericId, Type>) -> bool {
-        self.takes_a_lent_function_beside_another
+        self.takes_a_lent_value_beside_another
             && matches!(agreed.get(&self.generic), Some(Type::Function(..)))
     }
 
     pub(super) fn record_call(&mut self, arguments: &[TypedArgument]) {
-        self.takes_a_lent_function_beside_another |=
+        self.takes_a_lent_value_beside_another |=
             self.takes_a_lent_value(arguments) && !self.takes_one_place(arguments);
     }
 
@@ -44,11 +43,7 @@ impl SharedParameter {
         let Some(Some(first)) = places.next() else {
             return false;
         };
-        places.all(|place| place.is_some_and(|place| Self::is_same_place(&first, &place)))
-    }
-
-    fn is_same_place(left: &FieldPlace<'_>, right: &FieldPlace<'_>) -> bool {
-        left.root == right.root && left.names().eq(right.names())
+        places.all(|place| place.is_some_and(|place| first.is_same_place_as(&place)))
     }
 
     fn given<'g>(

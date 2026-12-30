@@ -26,6 +26,10 @@ impl<'a> FieldPlace<'a> {
         self.path.iter().map(|label| &*label.name)
     }
 
+    pub fn is_same_place_as(&self, other: &FieldPlace<'_>) -> bool {
+        self.root == other.root && self.names().eq(other.names())
+    }
+
     pub fn pair_part_type(&self) -> Option<&Type> {
         self.path.iter().try_fold(self.root_type, |owner, label| {
             match (label.spelling, owner) {

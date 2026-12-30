@@ -392,7 +392,7 @@ pub use collection_kind::CollectionKind;
 pub use copied_out::{CopiedOut, FunctionCopy};
 pub use copy::{CopyRules, InferredCopies};
 pub use declarations::{Declarations, DeclaredTypes, TraitDeclarations, TypeDeclarations};
-pub use declared_contents::{MutBorrows, SharedParameters};
+pub use declared_contents::{MutBorrows, SharingHolders};
 pub use declared_types::{DeclaredHolders, DeclaredParts, EnumCases, RestoredGeneric};
 pub use definition_entry::DefinitionEntry;
 pub use definition_lookup::DefinitionLookup;

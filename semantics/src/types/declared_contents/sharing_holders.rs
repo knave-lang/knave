@@ -6,12 +6,12 @@ use crate::types::declarations::TypeDeclarations;
 use crate::types::structs::{StructDefinition, StructTable};
 use crate::types::ty::Type;
 
-pub struct SharedParameters<'d> {
+pub struct SharingHolders<'d> {
     structs: &'d StructTable,
     fields: FieldTypes<'d>,
 }
 
-impl<'d> SharedParameters<'d> {
+impl<'d> SharingHolders<'d> {
     pub fn new(declared: &'d TypeDeclarations) -> Self {
         Self {
             structs: declared.structs(),
@@ -24,36 +24,34 @@ impl<'d> SharedParameters<'d> {
         holder: BindingId,
         mut filled: impl Iterator<Item = &'t Type>,
     ) -> bool {
-        filled.any(Type::holds_function) && self.are_declared_by(holder, &mut FxHashSet::default())
+        filled.any(Type::holds_function) && self.include(holder, &mut FxHashSet::default())
     }
 
-    fn are_declared_by(&self, holder: BindingId, visited: &mut FxHashSet<BindingId>) -> bool {
+    fn include(&self, holder: BindingId, visited: &mut FxHashSet<BindingId>) -> bool {
         let structure = self.structs.get(holder);
         visited.insert(holder)
             && (structure.is_some_and(StructDefinition::shares_a_parameter)
-                || (self.fields.of(holder).into_iter())
-                    .any(|part| self.are_reached_by(part, visited)))
+                || (self.fields.of(holder).into_iter()).any(|part| self.occur_in(part, visited)))
     }
 
-    fn are_reached_by(&self, part: &Type, visited: &mut FxHashSet<BindingId>) -> bool {
-        let is_holder =
-            matches!(part, Type::Named(holder, _) if self.are_declared_by(*holder, visited));
-        is_holder || (part.parts().into_iter()).any(|inner| self.are_reached_by(inner, visited))
+    fn occur_in(&self, part: &Type, visited: &mut FxHashSet<BindingId>) -> bool {
+        let is_holder = matches!(part, Type::Named(holder, _) if self.include(*holder, visited));
+        is_holder || (part.parts().into_iter()).any(|inner| self.occur_in(inner, visited))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::SharedParameters;
+    use super::SharingHolders;
     use crate::core::BindingId;
     use crate::typed_fixtures::TypedSource;
     use crate::types::{ClosureKind, Type, TypedProgram};
 
-    struct SharedParametersFixture {
+    struct SharingHoldersFixture {
         program: TypedProgram,
     }
 
-    impl SharedParametersFixture {
+    impl SharingHoldersFixture {
         const SOURCE: &str = "
             (defstruct (duo a) :first a :last a)
             (defstruct (solo a) :item a)
@@ -71,7 +69,7 @@ mod tests {
         }
 
         fn may_hold(&self, holder: &str, filled: &Type) -> bool {
-            SharedParameters::new(self.program.declarations.types())
+            SharingHolders::new(self.program.declarations.types())
                 .may_hold_functions(self.binding(holder), std::iter::once(filled))
         }
 
@@ -95,17 +93,17 @@ mod tests {
 
     #[test]
     fn a_struct_with_one_parameter_in_two_fields_shares_it() {
-        assert!(SharedParametersFixture::new().may_hold_functions("duo"));
+        assert!(SharingHoldersFixture::new().may_hold_functions("duo"));
     }
 
     #[test]
     fn a_struct_with_one_parameter_in_one_field_shares_none() {
-        assert!(!SharedParametersFixture::new().may_hold_functions("solo"));
+        assert!(!SharingHoldersFixture::new().may_hold_functions("solo"));
     }
 
     #[test]
     fn a_holder_of_a_sharing_struct_shares_its_parameter() {
-        let fixture = SharedParametersFixture::new();
+        let fixture = SharingHoldersFixture::new();
         for holder in ["nest", "deep", "room", "maker"] {
             assert!(fixture.may_hold_functions(holder), "{holder}");
         }
@@ -113,11 +111,11 @@ mod tests {
 
     #[test]
     fn a_recursive_struct_ends_the_search() {
-        assert!(!SharedParametersFixture::new().may_hold_functions("ring"));
+        assert!(!SharingHoldersFixture::new().may_hold_functions("ring"));
     }
 
     #[test]
     fn a_sharing_struct_of_numbers_holds_no_function() {
-        assert!(!SharedParametersFixture::new().may_hold("duo", &Type::bool()));
+        assert!(!SharingHoldersFixture::new().may_hold("duo", &Type::bool()));
     }
 }

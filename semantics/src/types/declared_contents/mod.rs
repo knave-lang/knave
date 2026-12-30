@@ -1,6 +1,6 @@
 mod field_types;
 mod mut_borrows;
-mod shared_parameters;
+mod sharing_holders;
 
 pub use mut_borrows::MutBorrows;
-pub use shared_parameters::SharedParameters;
+pub use sharing_holders::SharingHolders;

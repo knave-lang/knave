@@ -7,7 +7,6 @@ use crate::ownership::loans::lending::Lending;
 use crate::ownership::loans::loan_kind::MutableLoan;
 use crate::ownership::loans::loan_place::LoanPlace;
 use crate::ownership::loans::locals::{DefinedLocal, DefinitionKind};
-use crate::ownership::loans::losses::Received;
 use crate::ownership::loans::outlived_borrows::OutlivedBorrows;
 use crate::ownership::loans::passed_holdings::PassedHoldings;
 use crate::ownership::loans::pending::PendingLoans;
@@ -65,6 +64,8 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
     fn replaced(mut self, replaced: ReplacedLocal<'w>, at: PointId) -> PointId {
         let local = replaced.defined();
         let (point, passed) = self.passed_to(replaced, at);
+        let losses = self.walk.builder().losses();
+        losses.receive((&self.assignment.template, point), &passed);
         for passed in passed {
             self.define(point, local, passed);
         }
@@ -101,7 +102,6 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
     }
 
     fn define(&mut self, point: PointId, local: DefinedLocal<'w>, passed: PassedHoldings) {
-        self.receive(point, &passed);
         let held = OutlivedBorrows::new(self.walk.rules()).kept_as(local.ty, passed.all());
         self.walk.builder().define(point, local, &held);
     }
@@ -119,16 +119,6 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
             at
         } else {
             self.walk.expr(local, at).end
-        }
-    }
-
-    fn receive(&mut self, point: PointId, passed: &PassedHoldings) {
-        if passed.hold_a_lost_borrow() {
-            self.walk.builder().losses().received.push(Received {
-                callee: &self.assignment.template,
-                point,
-                held: passed.received().into_owned(),
-            });
         }
     }
 }

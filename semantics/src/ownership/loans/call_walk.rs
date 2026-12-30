@@ -4,7 +4,7 @@ use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
-use super::losses::{GivenToClosures, Received};
+use super::losses::GivenToClosures;
 use super::lost_borrows::LostBorrows;
 use super::lost_slots::LostSlots;
 use super::passed_flows::PassedFlows;
@@ -83,30 +83,21 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let stores = StoredBorrows::new(&self.site, self.walk.rules());
         let stored = stores.targets(called, passed);
         let closures = stores.closures(called, passed);
-        let receives_a_lost_borrow = passed.iter().any(PassedHoldings::hold_a_lost_borrow);
-        if stored.is_empty() && closures.is_empty() && !receives_a_lost_borrow {
-            return;
-        }
-        let received = (passed.iter())
-            .map(|passed| passed.received().into_owned())
-            .fold(Holdings::default(), Holdings::merged);
         let callee = self.site.callee();
         let losses = self.walk.builder().losses();
+        losses.receive((callee, point), passed);
+        if stored.is_empty() && closures.is_empty() {
+            return;
+        }
+        let received = Holdings::from(passed);
         if !stored.is_empty() {
             let stored_borrows = received.clone().merged(called.clone());
             losses.unfollowed.push(stored_borrows);
         }
         if !closures.is_empty() {
-            let given = received.clone();
+            let given = received;
             (losses.given_to_closures).push(GivenToClosures { closures, given });
         }
         losses.stored_into.extend(stored);
-        if receives_a_lost_borrow {
-            losses.received.push(Received {
-                callee,
-                point,
-                held: received,
-            });
-        }
     }
 }

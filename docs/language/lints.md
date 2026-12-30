@@ -67,6 +67,8 @@ A file of a project's own `prelude/` directory never replaces `prelude/lint`.
 
 `knave check` and `knave build` run no rule of `prelude/lint`.
 
+No rule runs on a module that Knave generates, such as the runner that loads every file of `tests/` or `tasks/`, because nobody can edit it.
+
 A rule reads each definition read back as kernel forms, with each symbol that names a binding referring to the binding that expansion resolved, and a kernel form's head referring to none.
 
 The read-back drops the scopes that expansion gave each symbol and gives each binding one fresh scope, numbered after every scope of the expansion of `prelude/lint`, so no symbol that a rule writes can name a binding of the program.

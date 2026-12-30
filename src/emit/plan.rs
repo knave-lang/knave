@@ -322,6 +322,7 @@ mod tests {
     use super::EmitPlan;
     use crate::core::{ModuleId, ModulePath};
     use crate::emit::RustEmitter;
+    use crate::emit::test_program::TestProgram;
     use crate::ownership::OwnershipChecker;
     use crate::source::{SourceId, Span};
     use crate::typed_fixtures::TypedSource;
@@ -458,5 +459,15 @@ mod tests {
         let emitted = EntryFixture::entering_at("main").emitted();
         assert!(emitted.contains("fn main() {"), "{emitted}");
         assert!(!emitted.contains("main_2"), "{emitted}");
+    }
+
+    #[test]
+    fn each_rust_name_comes_with_the_name_the_user_wrote() {
+        let program = TestProgram::new("(defn two-more (n) (+ n 2))\n(defn main () (two-more 1))");
+        let plan = program.plan();
+        assert!(
+            plan.rust_names()
+                .any(|names| names == ("two_more", "two-more"))
+        );
     }
 }

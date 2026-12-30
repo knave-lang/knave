@@ -34,34 +34,23 @@ impl StatementStart {
     }
 
     pub fn into_code(mut self) -> Code {
-        if Self::starts_with_owner(&self.code.fragments) {
-            Self::enclose_indexed_owner(&mut self.code.fragments, self.continuation);
-        }
+        Self::enclose_indexed_owner(&mut self.code.fragments, self.continuation);
         self.code
-    }
-
-    fn starts_with_owner(fragments: &[Fragment]) -> bool {
-        match fragments.iter().find(|part| Self::starts_operand(part)) {
-            Some(Fragment::Grouped(Grouping::OwnerBlock, _)) => true,
-            Some(Fragment::Grouped(_, inner) | Fragment::Spanned(_, inner)) => {
-                Self::starts_with_owner(inner)
-            }
-            _ => false,
-        }
     }
 
     fn enclose_indexed_owner(fragments: &mut Vec<Fragment>, continuation: Option<char>) {
         let Some(start) = fragments.iter().position(Self::starts_operand) else {
             return;
         };
-        let after = Self::first_character(&fragments[start + 1..]).or(continuation);
-        match &mut fragments[start] {
-            Fragment::Grouped(Grouping::OwnerBlock, _) if after == Some(Self::INDEX_START) => {
+        let (until_start, rest) = fragments.split_at_mut(start + 1);
+        let next = || Self::first_character(rest).or(continuation);
+        match &mut until_start[start] {
+            Fragment::Grouped(Grouping::OwnerBlock, _) if next() == Some(Self::INDEX_START) => {
                 fragments.insert(start + 1, Fragment::Text(")".to_string()));
                 fragments.insert(start, Fragment::Text("(".to_string()));
             }
             Fragment::Grouped(Grouping::Indented, inner) | Fragment::Spanned(_, inner) => {
-                Self::enclose_indexed_owner(inner, after);
+                Self::enclose_indexed_owner(inner, next());
             }
             _ => {}
         }

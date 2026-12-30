@@ -212,6 +212,8 @@ Every other borrow that a parameter's type takes, including one that a computed 
 
 A computed argument returns each borrow that the signature of its callee in the emitted Rust ties to the result. The callee can be a generic function, a trait method or a function value, so `(fill! (mut xs) (same (mut ys)) (len ys))` is `L0518` at the last `ys` if `same` gives back its argument.
 
+A computed `mut` argument also lends each place that it can give back: a `mut` parameter, a field of one, or a local that holds a `mut` borrow. The place can stand in a branch of an `if`, a `cond` or a `match`, or at the end of a `do`. So `(fill! (mut xs) (if (> n 5) ys zs) (len zs))` is `L0518` at the last `zs`, whichever branch runs. A later argument that uses none of these places still runs.
+
 The type of a function value in a field, a parameter or a `def` has one lifetime for every borrow that it takes and returns with no written lifetime. So a call of that value returns each of those borrows. A `local` that only names a function keeps the ties of that function.
 
 This rule reads the written type of a Rust template and not its text. A template `{0}.len() as i64 + {1}` of type `(fn ((ref (vec int)) int) int)` finishes with its `ref` argument before its second one runs, and a later argument that changes the vector is still `L0518`.

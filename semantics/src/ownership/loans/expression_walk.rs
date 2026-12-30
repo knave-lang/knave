@@ -13,6 +13,8 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked;
 
+    fn lend_results_of(&mut self, argument: &'w TypedExpr);
+
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
 
     fn held_by_a_lost_borrow(&self) -> &Holdings;

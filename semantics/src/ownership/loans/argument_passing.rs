@@ -17,6 +17,10 @@ pub trait Passing {
 
     fn waits_for_the_call(&self) -> bool;
 
+    fn lends_its_results_as_mut(&self) -> bool {
+        false
+    }
+
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings;
 }
 
@@ -181,6 +185,10 @@ impl Passing for Reborrows {
 
     fn waits_for_the_call(&self) -> bool {
         self.lends.waits_for_the_call()
+    }
+
+    fn lends_its_results_as_mut(&self) -> bool {
+        self.lends.kind.is_exclusive()
     }
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {

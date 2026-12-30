@@ -1,0 +1,106 @@
+(defstruct duo
+  :a (vec int)
+  :b (vec int))
+
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (left right item)
+  (push! left item)
+  (push! right item)
+  item)
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs item)
+  (println "grown")
+  (push! xs item)
+  xs)
+
+(type said (fn (int) int))
+
+(defn said (n)
+  (println "said " n)
+  n)
+
+(type use-another-parameter!
+  (fn ((mut (vec int))
+       (mut (vec int))
+       (ref (vec int)))
+    int))
+
+(defn use-another-parameter! (w k u)
+  (local v (vec 1))
+  (fill! (mut v)
+         (if (> (len u) 5)
+           k
+           (do (println "chosen") w))
+         (said (+ (len v) (len u)))))
+
+(type use-another-field!
+  (fn ((mut duo) (mut (vec int)) int) int))
+
+(defn use-another-field! (d k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (if (> n 5) (mut (:a d)) k)
+         (said (+ (len v) (len (:b d))))))
+
+(type give-back-one-place-twice!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn give-back-one-place-twice! (w k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (match n (1 w) (2 w) (_ k))
+         (said (len v))))
+
+(type use-the-places-after-the-call!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn use-the-places-after-the-call! (w k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (grown! (if (> n 5) k w) 1)
+         (said (len v)))
+  (push! w 1)
+  (push! k 1)
+  (+ (len w) (len k)))
+
+(type give-back-what-another-branch-passes-on!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn give-back-what-another-branch-passes-on! (w k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (if (> n 5)
+           (grown! w 1)
+           (if (> n 3) k w))
+         (said (len v))))
+
+(defn main ()
+  (local w (vec 1 2))
+  (local k (vec 1 2 3))
+  (local u (vec 1))
+  (local d (->duo (vec 1) (vec 1 2)))
+  (println (use-another-parameter! (mut w)
+                                   (mut k)
+                                   (ref u)))
+  (println (use-another-field! (mut d) (mut k) 6))
+  (println (give-back-one-place-twice! (mut w) (mut k) 2))
+  (println (give-back-what-another-branch-passes-on! (mut w) (mut k) 1))
+  (println (give-back-what-another-branch-passes-on! (mut w) (mut k) 6))
+  (println (use-the-places-after-the-call! (mut w) (mut k) 1))
+  (println (len w)
+           " "
+           (len k)
+           " "
+           (len (:a d))
+           " "
+           (len (:b d))))

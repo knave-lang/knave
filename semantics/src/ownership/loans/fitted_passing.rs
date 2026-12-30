@@ -49,6 +49,10 @@ impl<'w> FittedPassing<'w> {
         self.passing.waits_for_the_call()
     }
 
+    pub fn lends_its_results_as_mut(&self) -> bool {
+        self.passing.lends_its_results_as_mut()
+    }
+
     pub fn pass(&self, held: PlaceHoldings, lender: &mut Lender<'_>) -> PassedHoldings {
         let argument = PassedArgument::new(self.argument, self.layers_taken_off, held);
         (self.passing.pass(argument, lender)).moved(&self.onto_the_parameter)

@@ -42,6 +42,9 @@ impl<'w> ArgumentValues<'w> {
         at: PointId,
     ) -> EvaluatedArgument {
         let value = passing.evaluated_value();
+        if passing.lends_its_results_as_mut() {
+            walk.lend_results_of(value);
+        }
         let walked = if passing.takes_the_place() {
             PlaceWalk::new(walk).walk(value, at)
         } else {

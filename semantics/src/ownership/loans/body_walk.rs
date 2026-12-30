@@ -20,7 +20,7 @@ use super::lost_borrows::LostBorrows;
 use super::match_walk::MatchWalk;
 use super::mut_lending::ValuePlaces;
 use super::outlived_borrows::OutlivedBorrows;
-use super::passing::WrittenBorrow;
+use super::passing::{LentResults, WrittenBorrow};
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
@@ -38,6 +38,7 @@ pub struct BodyWalk<'w> {
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
     held_by_a_lost_borrow: Holdings,
+    lent_results: LentResults,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -47,6 +48,7 @@ impl<'w> BodyWalk<'w> {
             builder: BodyBuilder::default(),
             closures: Vec::new(),
             held_by_a_lost_borrow: Holdings::default(),
+            lent_results: LentResults::default(),
         }
     }
 
@@ -243,7 +245,10 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         if let Some(place) = copied {
             self.builder.lender(walked.end).copy(place, expr.span);
         }
-        walked
+        match self.lent_results.lending_of(expr) {
+            Some(lending) => self.lend_after(walked, lending),
+            None => walked,
+        }
     }
 
     fn walk_without_copying(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
@@ -271,6 +276,10 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),
             })
+    }
+
+    fn lend_results_of(&mut self, argument: &'w TypedExpr) {
+        self.lent_results.lend_each_place_of(argument);
     }
 
     fn builder(&mut self) -> &mut BodyBuilder<'w> {

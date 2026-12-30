@@ -1,3 +1,5 @@
+use std::ops::{Deref, DerefMut};
+
 pub struct Pattern;
 
 impl Pattern {
@@ -44,3 +46,29 @@ pub trait Marked {
 }
 
 impl<T> Marked for T {}
+
+pub struct Guard(i64);
+
+impl Guard {
+    pub fn new(held: i64) -> Self {
+        Self(held)
+    }
+
+    pub fn guarded_grow(&self) -> i64 {
+        993
+    }
+}
+
+impl Deref for Guard {
+    type Target = i64;
+
+    fn deref(&self) -> &i64 {
+        &self.0
+    }
+}
+
+impl DerefMut for Guard {
+    fn deref_mut(&mut self) -> &mut i64 {
+        &mut self.0
+    }
+}

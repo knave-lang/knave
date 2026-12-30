@@ -1,5 +1,4 @@
 use super::{RustType, RustTypeTable};
-use crate::core::BindingId;
 use crate::types::ty::Type;
 
 #[derive(Clone, Copy)]
@@ -10,10 +9,6 @@ pub struct RustDefinedTypes<'a> {
 impl<'a> RustDefinedTypes<'a> {
     pub fn new(rust_types: &'a RustTypeTable) -> Self {
         Self { rust_types }
-    }
-
-    pub fn get(&self, binding: BindingId) -> Option<&'a RustType> {
-        self.rust_types.get(binding)
     }
 
     pub fn all(&self) -> impl Iterator<Item = &'a RustType> {

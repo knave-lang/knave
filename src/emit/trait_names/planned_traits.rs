@@ -52,7 +52,6 @@ mod tests {
     impl NameFixture {
         const MODULE: &'static str = "fixture";
         const TRAIT: &'static str = "(deftrait captures (size! (fn ((mut self)) int)))";
-        const CRATE_TRAIT: &'static str = r#"(deftrait searched (rust "finder::Searched") int)"#;
 
         fn implemented_for(implementor: &str, declarations: &str) -> Self {
             let source = format!(
@@ -122,41 +121,43 @@ mod tests {
     }
 
     #[test]
-    fn an_impl_of_another_trait_on_a_type_of_a_crate_leaves_the_name_short() {
-        let declarations = r#"
-            (deftype pattern (rust "finder::Pattern"))
-            (deftrait shown (seen (fn ((ref self)) int)))
-            (impl shown pattern (seen (p) 1))"#;
-        let fixture = NameFixture::implemented_for("int", declarations);
-        assert_eq!(fixture.new_name(), "captures_size");
-    }
-
-    #[test]
-    fn a_method_on_a_type_with_a_clause_that_a_crate_may_define_is_numbered() {
-        let declaration = r#"(deftype (held item) (rust "Vec<{0}>") (int "finder::Numbers"))"#;
-        let fixture = NameFixture::implemented_for("(held string)", declaration);
-        assert_eq!(fixture.new_name(), "fixture_captures_size_2");
-    }
-
-    #[test]
-    fn a_method_on_a_type_with_a_parameter_is_numbered_only_beside_an_item_of_a_crate() {
-        let crate_type = r#"(deftype pattern (rust "finder::Pattern"))"#;
-        for (declarations, name) in [
-            ("", "captures_size"),
-            (crate_type, "fixture_captures_size_2"),
-            (NameFixture::CRATE_TRAIT, "fixture_captures_size_2"),
+    fn a_method_of_a_program_whose_text_may_name_a_crate_is_numbered() {
+        for declarations in [
+            r#"(deftype pattern (rust "finder::Pattern"))"#,
+            r#"(deftype (held item) (rust "Vec<{0}>") (int "finder::Numbers"))"#,
+            r#"(defenum lamp (rust "finder::Lamp") (lit int) dark)"#,
+            r#"(deftrait searched (rust "finder::Searched") int)"#,
+            r#"(def limit (rust "finder::LIMIT" int))"#,
+            r#"(def mark (rust "finder::mark({0})" (fn (int) int)))"#,
+            r#"(defn mark (n) ((rust "finder::mark({0})" (fn (int) int)) n))"#,
+            r#"(deftrait shown (seen (fn ((ref self)) int)))
+               (impl shown int (seen (n) ((rust "finder::mark({0})" (fn (int) int)) 1)))"#,
+            r#"(deftrait shown (seen (fn ((ref self)) int)
+                 ((rust "finder::mark({0})" (fn (int) int)) 1)))"#,
+            r#"(def marks (rust "vec![{0}]" (fn (int) (vec int))
+                 (lent (ref (slice int)) "finder::marks({0})")))"#,
+            r#"(text-view (vec (ref (own str))) (vec str) "finder::views({0})")"#,
         ] {
-            let fixture = NameFixture::implemented_for("(box a)", declarations);
-            assert_eq!(fixture.new_name(), name, "{declarations}");
+            let fixture = NameFixture::implemented_for("int", declarations);
+            assert_eq!(
+                fixture.new_name(),
+                "fixture_captures_size_2",
+                "{declarations}"
+            );
         }
     }
 
     #[test]
-    fn a_method_on_an_object_of_a_trait_of_a_crate_is_numbered() {
-        let found = "(deftrait (found searched) (seen (fn ((ref self)) int)))";
-        let declarations = format!("{} {found}", NameFixture::CRATE_TRAIT);
-        let fixture = NameFixture::implemented_for("(box found)", &declarations);
-        assert_eq!(fixture.new_name(), "fixture_captures_size_2");
+    fn a_method_of_a_program_whose_texts_name_only_the_standard_library_is_named_after_its_trait() {
+        for declarations in [
+            "",
+            r#"(deftrait hashed (rust "std::hash::Hash") int)"#,
+            r#"(def exit (rust "std::process::exit({0} as i32)" (fn (int) unit)))"#,
+            r#"(def grown (rust "{0} + 1" (fn (int) int)))"#,
+        ] {
+            let fixture = NameFixture::implemented_for("(box a)", declarations);
+            assert_eq!(fixture.new_name(), "captures_size", "{declarations}");
+        }
     }
 
     #[test]

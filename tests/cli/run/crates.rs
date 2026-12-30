@@ -109,16 +109,10 @@ fn a_trait_method_never_runs_a_method_of_a_crate_with_its_new_name() {
         ("src/main.knv", "7\n8\n"),
         ("src/bounds.knv", "7\n8\n9\n"),
         ("src/scope.knv", "17\n"),
+        ("src/template.knv", "8\n"),
+        ("src/guard.knv", "7\n"),
     ] {
         let run = sandbox.compiler_in("finder-app", &["run", file]);
         assert_eq!(run.assert_exit_code(0).stdout(), printed, "{file}");
     }
-}
-
-#[test]
-fn a_trait_of_a_crate_in_another_module_leaves_a_new_method_name_short() {
-    let sandbox = Sandbox::admitted("crate_trait_apart").with_fixture_tree("crates");
-    let emitted = sandbox.compiler_in("finder-app", &["emit", "src/apart.knv"]);
-    let rust = emitted.assert_exit_code(0).stdout();
-    assert!(rust.contains("p.picked_max()"), "{rust}");
 }

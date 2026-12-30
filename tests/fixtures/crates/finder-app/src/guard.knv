@@ -1,0 +1,11 @@
+(def lock
+  (rust "&mut finder::Guard::new({0})"
+    (fn (int) (mut int))))
+
+(deftrait guarded
+  (grow! (fn ((mut self)) int)))
+
+(impl guarded int (grow! (n) 7))
+
+(defn main ()
+  (println (grow! (lock 3))))

@@ -169,20 +169,19 @@ If the new name could be another method too, it also holds the last segment of t
 
 If the name with the module could still be another method for one of these reasons, it also ends in a number, as in `main_tally_reset_2`. A module `shrink` with a trait `to` and a method `fit!` gives `shrink_to_fit_2`, because `shrink_to_fit` is a method of a vector.
 
-If a method of a crate could have the new name, the name always holds the module and ends in a number, as in `main_captures_size_2`, because the compiler does not read the methods of a crate. That happens in each of these cases:
+If the program may use a crate, each new name holds the module and ends in a number, as in `main_captures_size_2`, because the compiler does not read the methods of a crate. A program may use a crate in each of these cases:
 
-- An `impl` of the trait names a type that a crate may define, by itself or inside another type, as `pattern` and `(box pattern)` do for `(deftype pattern (rust "finder::Pattern"))`.
-- An `impl` of the trait names a type with a type parameter, as `(box a)` does, and the program names a type or a trait that a crate may define.
-- The bounds of one type parameter, or the supertraits of one trait, bring both this trait and a trait that a crate may define.
-- A module that has this trait in scope calls a method of a trait that a crate may define.
+- The `rust` text of a type or a trait does not surely name the standard library: it holds a path outside `std`, `core`, `alloc` and `crate::rt`, or a name that is not a Rust keyword, a built-in type or a name of Rust's prelude.
+- A `rust` template, one of its clauses or a `text-view` holds such a path, as `"finder::mark({0})"` does, a `use` of anything outside those roots, or a call of a macro that the standard library does not define.
+- A `rust` template defines a trait, an `impl` or a macro, because that Rust may hold a method too.
 
-A crate may define each type or trait whose `rust` text does not surely name the standard library: a text that holds a path outside `std`, `core`, `alloc` and the emitted crate, or a name that is not a Rust keyword, a built-in type or a name of Rust's prelude.
+The rule counts each text of the program, whether or not it stands near a call of the method. A template that names a type or a trait of the program by a path, as `"Showing::label({0})"` does, counts as well. A template that only calls methods, as `"{0}.label()"` does, does not count.
 
 A new name whose first word cannot start a Rust identifier, such as that of a module `2048`, starts with `_`, as in `_2048_push_label`.
 
 A trait with a `rust` clause keeps its names, because Rust or a library defines it.
 
-A `rust` template that calls such a method writes the new name, as `"{0}.showing_extend({1})"` or `"Showing::showing_extend({0}, {1})"`.
+A `rust` template that calls such a method writes the new name, as `"{0}.showing_extend({1})"`. If it names the trait by a path, the name holds the module and a number, as in `"Showing::main_showing_extend_2({0}, {1})"`.
 
 A template that writes the old name, as `"{0}.extend({1})"`, calls Rust's method or fails in rustc.
 

@@ -2,23 +2,22 @@ use knave_expand::mangle::NameMangler;
 use knave_expand::value_name::ValueName;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::crate_methods::CrateMethods;
 use super::rust_method_words::RustMethodWords;
+use super::rust_texts::RustTexts;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::emit::trait_method::TraitMethod;
 use crate::types::{FieldGetterName, TypedProgram, TypedTrait};
 
-pub(super) struct NewNames<'m, 'p> {
+pub(super) struct NewNames<'p> {
     program: &'p TypedProgram,
-    crates: CrateMethods<'m, 'p>,
 }
 
-impl<'m, 'p> NewNames<'m, 'p> {
+impl<'p> NewNames<'p> {
     const WORD_SEPARATOR: &'static str = "_";
     const FIRST_SUFFIX: usize = 2;
 
-    pub fn new(program: &'p TypedProgram, crates: CrateMethods<'m, 'p>) -> Self {
-        Self { program, crates }
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self { program }
     }
 
     pub fn of(&self, methods: &[(&TypedTrait, BindingId)]) -> FxHashMap<BindingId, String> {
@@ -26,10 +25,12 @@ impl<'m, 'p> NewNames<'m, 'p> {
             .map(|(definition, method)| self.with_the_trait(definition, *method))
             .collect();
         let mut taken: FxHashSet<String> = short.iter().cloned().collect();
+        let may_be_methods_of_a_crate =
+            !methods.is_empty() && RustTexts::new(self.program).may_name_a_crate();
         let mut names = FxHashMap::default();
         for ((definition, method), name) in methods.iter().zip(&short) {
             let is_shared = short.iter().filter(|other| *other == name).count() > 1;
-            let name = if self.crates.may_run_in_calls_of(definition.binding) {
+            let name = if may_be_methods_of_a_crate {
                 self.numbered(&self.with_the_module(definition, *method), &taken)
             } else if is_shared || self.may_be_another_method(name) {
                 self.unused(self.with_the_module(definition, *method), &taken)

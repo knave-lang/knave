@@ -1,0 +1,82 @@
+(deftrait grown
+  (weigh (fn ((ref self)) int))
+
+  (fill!
+    (fn ((mut self) (mut (vec int)) int)
+      int)))
+
+(impl grown int
+  (weigh (n) (deref n))
+
+  (fill! (n xs more)
+    (push! xs more)
+    (set! n more)
+    (len xs)))
+
+(deftrait reshaped
+  (fold!
+    (fn ((mut self) (iterator int) int) int))
+
+  (append!
+    (fn ((mut self) (vec (ref str)) int)
+      int))
+
+  (extend!
+    (fn ((mut self) string) string)))
+
+(impl reshaped int
+  (fold! (n items more)
+    (set! n more)
+    (sum items))
+
+  (append! (n names more)
+    (set! n more)
+    (len names))
+
+  (extend! (n text)
+    (set! n (len text))
+    text))
+
+(type pushed!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn pushed! (xs x)
+  (push! xs x)
+  xs)
+
+(type numbers (fn () (vec int)))
+
+(defn numbers () (vec 1 2 3))
+
+(defstruct shelf
+  :count int
+  :items (vec int))
+
+(type fill-box!
+  (fn ((mut (box grown)) (mut (vec int)))
+    int))
+
+(defn fill-box! (b xs)
+  (fill! b (pushed! xs (weigh b)) 3))
+
+(defn main ()
+  (local n 5)
+  (local xs (vec 1))
+  (println (fill! n (pushed! xs (weigh n)) 3))
+  (println (fill! n (mut xs) (weigh n)))
+  (println (fold! n
+                  (map (iter (numbers))
+                    (fn (x) (* 2 (deref x))))
+                  (weigh n)))
+  (println (append! n
+                    (vec (as-str (str "ada")))
+                    (weigh n)))
+  (println (extend! n (str (weigh n))))
+  (local shelf (->shelf :count 7 :items (vec 1)))
+  (println (fill! (:count shelf)
+                  (mut (:items shelf))
+                  (weigh (:count shelf))))
+  (local b
+    (the (box grown) (box (the int 4))))
+  (println (fill-box! (mut b) (mut xs))))

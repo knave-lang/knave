@@ -1,0 +1,72 @@
+(deftrait shaped
+  (show!
+    (fn ((mut self) (ref str) int) int))
+
+  (many (fn ((ref self)) int)))
+
+(deftrait grown
+  (extend!
+    (fn ((mut self) (ref str) int) int)))
+
+(impl shaped (vec int)
+  (show! (c text n)
+    (push! c n)
+    (+ n (len text)))
+
+  (many (c) (len c)))
+
+(impl shaped int
+  (show! (c text n)
+    (set! c n)
+    (+ n (len text)))
+
+  (many (c) (deref c)))
+
+(defstruct crate
+  :items (vec int))
+
+(impl grown crate
+  (extend! (c text n)
+    (push! (:items c) n)
+    (+ n (len text))))
+
+(defstruct label
+  :text string)
+
+(defstruct tag
+  :label label)
+
+(def view-of
+  (rust "std::convert::AsRef::<str>::as_ref(&{0})"
+    (fn ((ref string)) (ref str))))
+
+(def title (rust "String::from(\"title\")" string))
+
+(type same
+  (fn ((ref string)) (ref string)))
+
+(defn same (text) text)
+
+(defn main ()
+  (local c (vec 1 2))
+  (local n 7)
+  (local crate (->crate :items (vec 1 2 3)))
+  (local word (str "ab"))
+  (local tag
+    (->tag :label (->label :text (str "abc"))))
+  (println (show! c (view-of word) (len c)))
+  (println (show! c
+                  (view-of (:text (:label tag)))
+                  (len c)))
+  (println (show! c (as-str (same title)) (len c)))
+  (println (show! n (view-of word) (many n)))
+  (println (show! (:items crate)
+                  (view-of word)
+                  (len (:items crate))))
+  (println (extend! crate
+                    (view-of (:text (:label tag)))
+                    (len (:items crate))))
+  (println word
+           (:text (:label tag))
+           title
+           (len c)))

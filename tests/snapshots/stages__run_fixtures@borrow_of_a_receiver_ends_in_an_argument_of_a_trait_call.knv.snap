@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_of_a_receiver_ends_in_an_argument_of_a_trait_call.knv
+---
+3
+3
+3
+3
+3
+3
+4

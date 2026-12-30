@@ -1,5 +1,5 @@
-use super::argument_role::ArgumentRole;
 use super::member::Member;
+use super::template::ArgumentRole;
 use crate::core::{AutoborrowedReceiver, ParsedTemplate, Piece};
 
 pub(super) struct ReceiverRole<'t> {
@@ -37,7 +37,7 @@ impl<'t> ReceiverRole<'t> {
 mod tests {
     use super::ReceiverRole;
     use crate::core::ParsedTemplate;
-    use crate::emit::argument_role::ArgumentRole;
+    use crate::emit::template::ArgumentRole;
 
     struct ReceiverFixture;
 

@@ -1,4 +1,4 @@
-use super::entry_point::EntryPoint;
+use super::plan::EntryPoint;
 use crate::core::BindingId;
 use crate::types::TypedProgram;
 

@@ -1,5 +1,4 @@
-use super::callee_definitions::CalleeDefinitions;
-use super::plan::EmitPlan;
+use super::plan::{CalleeDefinitions, EmitPlan};
 use super::short_form::ShortForm;
 use crate::ownership::OwnershipChecker;
 use crate::typed_fixtures::TypedProgramFixture;

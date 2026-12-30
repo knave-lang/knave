@@ -1,5 +1,5 @@
 use super::fragment::{Code, Fragment, Precedence};
-use super::template_arguments::TemplateArguments;
+use super::template::TemplateArguments;
 use crate::core::{OperatorShape, ParsedTemplate, PrimitiveType, RustTemplate};
 use crate::types::{Type, TypedArgument};
 

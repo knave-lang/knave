@@ -1,0 +1,113 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(def run-twice
+  (rust "{{ let work = {0}; let value = work() + work(); move || value }}"
+    (fn ((fn () int)) (thunk int))))
+
+(def call-twice
+  (rust "{{ let value = {0}() + {0}(); move || value }}"
+    (fn ((fn () int)) (thunk int))))
+
+(def run-boxed
+  (rust "{{ let work: Box<dyn Fn() -> i64> = Box::new({0}); let value = work() + work(); move || value }}"
+    (fn ((fn () int)) (thunk int))))
+
+(def run-cast-box
+  (rust "{{ let value = (Box::new({0}) as Box<dyn Fn() -> i64>)(); move || value }}"
+    (fn ((fn () int)) (thunk int))))
+
+(def run-borrowed
+  (rust "{{ let work = &{0}; let value = work(); move || value }}"
+    (fn ((fn () int)) (thunk int))))
+
+(def run-changing-twice
+  (rust "{{ let mut work = {0}; let value = work() + work(); move || value }}"
+    (fn ((fn-mut () int)) (thunk int))))
+
+(def bind-and-run
+  (rust "{{ let work = {0}; work() }}"
+    (fn ((fn () int)) int)))
+
+(defn use-twice (work)
+  (+ (work) (work)))
+
+(defn passed-to-map (word)
+  (let (name (str word)
+        longer (fn (size) (+ (deref size) (len name))))
+    (run-twice (fn () (sum (map (vec 1 2) longer))))))
+
+(defn passed-to-map-in-a-box (word)
+  (let (name (str word)
+        longer (fn (size) (+ (deref size) (len name))))
+    (run-boxed (fn () (sum (map (vec 1 2) longer))))))
+
+(defn passed-to-map-behind-a-borrow (word)
+  (let (name (str word)
+        longer (fn (size) (+ (deref size) (len name))))
+    (run-borrowed (fn () (sum (map (vec 1 2) longer))))))
+
+(defn passed-to-a-function (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-twice (fn () (use-twice size)))))
+
+(defn passed-to-a-function-in-a-box (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-cast-box (fn () (use-twice size)))))
+
+(defn passed-to-a-binding-template (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (call-twice (fn () (bind-and-run size)))))
+
+(defn passed-to-a-binding-template-in-a-box (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-boxed (fn () (bind-and-run size)))))
+
+(defn given-an-alias (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-twice (fn () (let (again size) (again))))))
+
+(defn given-an-alias-in-a-box (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-boxed (fn () (let (again size) (again))))))
+
+(defn put-into-a-pair (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-changing-twice (fn () ((first (pair size 1)))))))
+
+(defn put-into-an-option (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-changing-twice (fn ()
+                          (match (some size)
+                            ((some again) (again))
+                            (none 0))))))
+
+(defn put-into-a-vector (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-borrowed (fn () (len (vec size))))))
+
+(defn main ()
+  (println (force (passed-to-map "abc")))
+  (println (force (passed-to-map-in-a-box "abc")))
+  (println (force (passed-to-map-behind-a-borrow "abc")))
+  (println (force (passed-to-a-function "abc")))
+  (println (force (passed-to-a-function-in-a-box "abc")))
+  (println (force (passed-to-a-binding-template "abc")))
+  (println (force (passed-to-a-binding-template-in-a-box "abc")))
+  (println (force (given-an-alias "abc")))
+  (println (force (given-an-alias-in-a-box "abc")))
+  (println (force (put-into-a-pair "abc")))
+  (println (force (put-into-an-option "abc")))
+  (println (force (put-into-a-vector "abc"))))

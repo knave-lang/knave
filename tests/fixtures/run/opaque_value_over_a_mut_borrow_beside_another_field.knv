@@ -1,0 +1,59 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct (labeled a b)
+  :label a
+  :value b)
+
+(defn read-no-more ((q (labeled (mut (vec int)) int)))
+  (keep (fn () (len (:label q)))))
+
+(defn read-later ((q (labeled (mut (vec int)) int)))
+  (let (size (keep (fn () (len (:label q)))))
+    (println (len (:label q)))
+    size))
+
+(defn local-read-later ((q (labeled (mut (vec int)) int)))
+  (let (label (:label q)
+        size (keep (fn () (len label))))
+    (println (len label))
+    size))
+
+(defn local-read-no-more ((q (labeled (mut (vec int)) int)))
+  (let (label (:label q))
+    (keep (fn () (len label)))))
+
+(defn copy-read-later ((q (labeled (mut car) int)))
+  (let (year (keep (fn () (:year (:label q)))))
+    (println (:year (:label q)))
+    year))
+
+(defn local-beside-an-earlier-closure ((q (labeled (mut (vec int)) int)))
+  (let (label (:label q)
+        size (fn () (len label))
+        kept (keep (fn () (len label))))
+    (println (size))
+    kept))
+
+(defn main ()
+  (let (years (vec 1998 2004)
+        car (->car :make (str "mk") :year 1998))
+    (println (force (read-no-more (->labeled :label (mut years) :value 1))))
+    (println (force (read-later (->labeled :label (mut years) :value 1))))
+    (println (force (local-read-later (->labeled :label (mut years) :value 1))))
+    (println (force (local-read-no-more (->labeled :label (mut years)
+                                                   :value 1))))
+    (println (force (copy-read-later (->labeled :label (mut car) :value 1))))
+    (println (force (local-beside-an-earlier-closure
+                      (->labeled :label (mut years) :value 1))))))

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_made_in_an_argument_that_a_moving_closure_encloses.knv
+---
+3
+3
+3
+5

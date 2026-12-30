@@ -1,0 +1,77 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(def run-inside
+  (rust "move || {0}()"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def in-a-loop
+  (rust "{{ let mut value = 0; for _ in 0..2 {{ value += {0}(); }} move || value }}"
+    (fn ((fn () int)) (thunk int))))
+
+(defn same (work) work)
+
+(defn inside-after-a-do (years)
+  (push! years 1)
+  (let (size (fn () (len years)))
+    (run-inside (do (println "made") size))))
+
+(defn inside-after-a-let (years)
+  (push! years 1)
+  (let (size (fn () (len years)))
+    (run-inside (let (again size) again))))
+
+(defn inside-after-an-if (years)
+  (push! years 1)
+  (let (size (fn () (len years)))
+    (run-inside (if (> 1 0) size size))))
+
+(defn inside-after-a-pair (years)
+  (push! years 1)
+  (let (size (fn () (len years)))
+    (run-inside (first (pair size 1)))))
+
+(defn inside-after-a-function (years)
+  (push! years 1)
+  (let (size (fn () (len years)))
+    (run-inside (same size))))
+
+(defn inside-an-alias-of-a-closure-made-there (word)
+  (let (name (str word))
+    (run-inside (let (size (fn () (len name))
+                      again size)
+                  again))))
+
+(defn in-a-loop-in-place (word)
+  (let (name (str word))
+    (in-a-loop (fn () (len name)))))
+
+(defn in-a-loop-after-a-do (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (in-a-loop (do (println "made") size))))
+
+(defn in-a-loop-an-alias-of-a-closure-made-there (word)
+  (let (name (str word))
+    (in-a-loop (let (size (fn () (len name))
+                     again size)
+                 again))))
+
+(defn main ()
+  (let (years (vec 1 2))
+    (println (force (inside-after-a-do years))))
+  (let (years (vec 1 2))
+    (println (force (inside-after-a-let years))))
+  (let (years (vec 1 2))
+    (println (force (inside-after-an-if years))))
+  (let (years (vec 1 2))
+    (println (force (inside-after-a-pair years))))
+  (let (years (vec 1 2))
+    (println (force (inside-after-a-function years))))
+  (println (force (inside-an-alias-of-a-closure-made-there "abc")))
+  (println (force (in-a-loop-in-place "abc")))
+  (println (force (in-a-loop-after-a-do "abc")))
+  (println (force (in-a-loop-an-alias-of-a-closure-made-there "abc"))))

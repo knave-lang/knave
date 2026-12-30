@@ -14,12 +14,15 @@ pub(super) struct Writers {
 pub(super) enum Writer {
     Form(Span),
     Library(ModuleId, Span),
-    PartOf(BudgetId),
 }
 
 impl Writers {
     pub(super) fn add(&mut self, budget: BudgetId, writer: Writer) {
         self.writers.insert(budget, writer);
+    }
+
+    pub(super) fn of(&self, budget: BudgetId) -> Option<Writer> {
+        self.writers.get(&budget).copied()
     }
 
     pub(super) fn is_watched_form(&self, budget: BudgetId) -> bool {
@@ -30,14 +33,12 @@ impl Writers {
         match self.writers.get(&budget)? {
             Writer::Form(form) => Some(ReachNode::Form(*form)),
             Writer::Library(module, _) => Some(ReachNode::Library(*module)),
-            Writer::PartOf(whole) => self.node(*whole),
         }
     }
 
     pub(super) fn form(&self, budget: BudgetId) -> Option<Span> {
         match self.writers.get(&budget)? {
             Writer::Form(form) | Writer::Library(_, form) => Some(*form),
-            Writer::PartOf(whole) => self.form(*whole),
         }
     }
 }

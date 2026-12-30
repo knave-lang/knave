@@ -103,3 +103,11 @@ fn eval_reports_an_enum_that_repeats_the_case_a_bare_pattern_names() {
     let failing = "(defenum shade red red blue)";
     PatternName::beside("eval_repeated_case", failing, BARE_CASES).assert_reaches("(k 4)");
 }
+
+#[test]
+fn a_qualified_pattern_reaches_a_failed_macro_call_that_writes_only_its_case() {
+    let failing =
+        "(use prelude/macros defmacro)\n(defmacro mine (a b)\n  (missing a))\n(mine red blue)";
+    let matching = "(defn k (c)\n  (match c (color/red 1) (_ 2)))";
+    PatternName::beside("eval_failed_qualified_case", failing, matching).assert_reaches("(k 1)");
+}

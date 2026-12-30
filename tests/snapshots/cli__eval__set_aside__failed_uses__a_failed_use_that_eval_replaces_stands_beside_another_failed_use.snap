@@ -1,0 +1,24 @@
+---
+source: tests/cli/eval/set_aside/failed_uses.rs
+expression: "failed.evaluation.transcript_at(\"1\", \"1\", \"(use trr big)\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+error[L0204]: cannot find module `trr`
+ --> session.knv:1:6
+  |
+1 | (use trr big)
+  |      ^^^ no module with this path
+  |
+  = help: a module path names a file relative to the root directory, without its extension
+  = note: run `knave doc L0204` for an explanation
+
+error[L0204]: cannot find module `shapse`
+ --> session.knv:2:6
+  |
+2 | (use shapse area)
+  |      ^^^^^^ no module with this path
+  |
+  = help: a module path names a file relative to the root directory, without its extension
+  = note: run `knave doc L0204` for an explanation

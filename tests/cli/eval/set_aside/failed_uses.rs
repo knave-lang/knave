@@ -190,3 +190,38 @@ fn a_form_that_loses_an_impl_of_a_mistyped_library_reports_the_library() {
     failed.assert_prints("(g 1)", "2\n");
     failed.assert_stops("(j)", "error[L0401]");
 }
+
+#[test]
+fn a_use_without_names_of_a_module_that_cannot_be_read_stops_every_form() {
+    let library = "(export side)\n(def side 3)\n(defn oops (x)\n";
+    let failed = FailedUse::beside("eval_use_unread_nameless", "(use tr)\n", library);
+    failed.assert_stops("(g 1)", "tr.knv:3:1");
+}
+
+#[test]
+fn a_definition_that_fails_inside_the_macro_of_another_library_stops_every_form() {
+    let library = "(use makers make)\n(export inc)\n(make inc)\n";
+    let mut failed = FailedUse::beside("eval_use_failed_maker", "(use tr inc)\n", library);
+    let makers = "(use prelude/macros defmacro template)\n(use code first)\n(export make)\n\
+        (defmacro helper (name)\n  (first name))\n\
+        (defmacro make (name)\n  (template (helper (unquote name))))\n";
+    failed.evaluation = failed.evaluation.with_file("makers.knv", makers);
+    failed.assert_stops("(g 1)", "tr.knv:3:1");
+}
+
+#[test]
+fn a_failed_use_hides_the_unbound_names_of_a_replaced_definition() {
+    let definition = "(defn k () (zork 1))";
+    let module = format!("(use trr big)\n{definition}\n");
+    let failed = FailedUse::beside("eval_use_beside_unbound", &module, "");
+    let transcript = failed.evaluation.transcript_at("2", "1", definition);
+    assert!(transcript.contains("error[L0204]: cannot find module `trr`"));
+    assert!(!transcript.contains("cannot find `zork`"), "{transcript}");
+}
+
+#[test]
+fn a_failed_use_that_eval_replaces_stands_beside_another_failed_use() {
+    let module = "(use trr big)\n(use shapse area)\n";
+    let failed = FailedUse::beside("eval_use_replaced", module, "");
+    assert_snapshot!(failed.evaluation.transcript_at("1", "1", "(use trr big)"));
+}

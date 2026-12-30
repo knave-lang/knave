@@ -185,7 +185,7 @@ impl ReachRecord {
             Written::Form(module, form) => Some(Writer::Library(module, form)),
             Written::Macro(binding) => {
                 let definer = self.definers.get(&binding)?.first()?;
-                Some(Writer::PartOf(*definer))
+                self.writers.of(*definer)
             }
         }
     }

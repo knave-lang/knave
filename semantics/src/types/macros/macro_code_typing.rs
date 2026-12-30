@@ -1,8 +1,8 @@
 use super::{BuiltinFunctions, MacroCodeLeaf};
 use crate::core::{Builtin, Literal, PrimitiveType};
-use crate::reader::{Form, NumberValue};
+use crate::reader::Form;
 use crate::source::Span;
-use crate::types::forms::LiteralUnknowns;
+use crate::types::forms::{LiteralUnknowns, LiteralValue};
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unifier::LiteralKind;
@@ -21,19 +21,8 @@ impl MacroCodeTyping {
         context: &mut C,
         literal: &Literal,
     ) -> TypedExpr {
-        let ty = context.fresh_literal(Self::literal_kind(literal));
-        self.typed(TypedLeaf::Literal(literal.clone()), ty)
-    }
-
-    fn literal_kind(literal: &Literal) -> LiteralKind {
-        match literal {
-            Literal::String(_) => LiteralKind::Text,
-            Literal::Bool(_) => LiteralKind::Boolean,
-            Literal::Number(number) => match number.value() {
-                NumberValue::Integer(_) => LiteralKind::Integer,
-                NumberValue::Float(_) => LiteralKind::Float,
-            },
-        }
+        let ty = context.fresh_literal(LiteralKind::of(literal));
+        LiteralValue::new(literal, self.span).typed(ty)
     }
 
     pub(in crate::types) fn quote(&self, datum: &Form) -> TypedExpr {

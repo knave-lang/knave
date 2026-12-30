@@ -1,5 +1,6 @@
 use super::ty::Type;
-use crate::core::PrimitiveType;
+use crate::core::{Literal, PrimitiveType};
+use crate::reader::NumberValue;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LiteralKind {
@@ -10,6 +11,17 @@ pub enum LiteralKind {
 }
 
 impl LiteralKind {
+    pub fn of(literal: &Literal) -> Self {
+        match literal {
+            Literal::String(_) => LiteralKind::Text,
+            Literal::Bool(_) => LiteralKind::Boolean,
+            Literal::Number(number) => match number.value() {
+                NumberValue::Integer(_) => LiteralKind::Integer,
+                NumberValue::Float(_) => LiteralKind::Float,
+            },
+        }
+    }
+
     pub fn default_type(self) -> Type {
         match self {
             LiteralKind::Float => Type::Primitive(PrimitiveType::F64),
@@ -24,10 +36,6 @@ impl LiteralKind {
             Type::Primitive(primitive) => Some(primitive),
             _ => None,
         }
-    }
-
-    pub fn default_name(self) -> &'static str {
-        (self.default_primitive()).map_or("&str", |primitive| primitive.names().shown())
     }
 
     pub fn described(self) -> &'static str {
@@ -73,5 +81,33 @@ impl LiteralKind {
             | (LiteralKind::Float, LiteralKind::Integer) => Some(LiteralKind::Float),
             _ => (self == other).then_some(self),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::LiteralKind;
+    use crate::core::Literal;
+    use crate::reader::{Number, NumberValue};
+
+    #[test]
+    fn each_literal_has_its_own_kind() {
+        let literals = [
+            Literal::Number(Number::new("1", NumberValue::Integer(1))),
+            Literal::Number(Number::new("1.5", NumberValue::Float(1.5))),
+            Literal::String(Rc::from("text")),
+            Literal::Bool(true),
+        ];
+        assert_eq!(
+            literals.map(|literal| LiteralKind::of(&literal)),
+            [
+                LiteralKind::Integer,
+                LiteralKind::Float,
+                LiteralKind::Text,
+                LiteralKind::Boolean,
+            ]
+        );
     }
 }

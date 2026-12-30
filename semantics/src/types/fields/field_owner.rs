@@ -25,7 +25,10 @@ impl<'e> FieldOwner<'e> {
                 Ok((binding, arguments))
             }
             Type::Var(var) => match context.literal_kind(var) {
-                Some(literal) => Err(FieldOwnerProblems::literal_owner(literal, self.value.span)),
+                Some(literal) => {
+                    let shown = context.show(&literal.default_type());
+                    Err(FieldOwnerProblems::literal_owner(&shown, self.value.span))
+                }
                 None => self.only_declaring_struct(context, &Type::Var(var)),
             },
             other => {

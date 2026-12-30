@@ -1,4 +1,4 @@
-use super::template_expression::TemplateExpression;
+use super::TemplateExpression;
 
 pub struct VectorTemplate;
 

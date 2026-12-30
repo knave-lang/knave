@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_count_printed_from_a_block.knv
+---
+2
+2

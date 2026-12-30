@@ -1,0 +1,24 @@
+(defn replace-in-a-branch! (place next)
+  (let (old place)
+    (set! place next)
+    (prn old)))
+
+(defn replace-before-a-set! (place next)
+  (let (old place)
+    (set! place next)
+    (prn old)))
+
+(defn main ()
+  (let (count 1
+        change? true
+        ready true)
+    (if change? (replace-in-a-branch! count 2) (prn count))
+    (replace-in-a-branch! ready false)
+    (replace-in-a-branch! 7 8))
+  (let (count 1
+        ready true)
+    (replace-before-a-set! count 2)
+    (set! count 5)
+    (prn count)
+    (replace-before-a-set! ready false)
+    (replace-before-a-set! 7 8)))

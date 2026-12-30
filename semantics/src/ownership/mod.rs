@@ -29,7 +29,6 @@ mod checks;
 mod closure_arguments;
 mod closure_forms;
 mod closure_marking;
-mod closure_marks;
 mod closure_passes;
 mod closure_results;
 mod closure_sinking;

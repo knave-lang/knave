@@ -1,10 +1,12 @@
+mod closure_marks;
+
 use rustc_hash::FxHashSet;
 
-use super::closure_marks::ClosureMarks;
 use super::returned_closures::ReturnedClosures;
 use super::sunk_closures::SunkClosures;
 use crate::core::BindingId;
 use crate::types::TypedProgram;
+use closure_marks::ClosureMarks;
 
 pub(super) struct ClosureMarking<'d> {
     destroyed: &'d FxHashSet<BindingId>,

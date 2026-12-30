@@ -60,7 +60,9 @@ So with `(defstruct (sides left right) :left left :right right)`, a function tha
 
 That holds where the function returns the read itself, by a `let` name or from every branch of an `if` or a `match`.
 
-A read that reaches the result through another value, as in `(first (pair (:left entry) 1))`, is the error at the read. A `type` signature that names the result makes it run.
+A read that reaches the result through another value, as in `(first (pair (:left entry) 1))`, is the error at the read.
+
+A `type` signature decides how many references the result has. When it leaves out the reference that the read adds, the function runs: `(first (pair (:left entry) 1))` runs with the result `(ref 'a string)`, and is the error with the result `(ref 'a (ref 'a string))`.
 
 A program function's result borrows each argument whose parameter its result borrows, so with `(defn title-of (b) (:title b))`, returning `(title-of u)` for a local `u` is the error.
 

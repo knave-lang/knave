@@ -2,6 +2,7 @@ use std::iter;
 use std::rc::Rc;
 
 use super::added_reference::AddedReference;
+use super::coerced_references::CoercedReferences;
 use super::part_links::PartLinks;
 use super::part_moves::PartMoves;
 use super::part_source::{PartSource, TracedPart};
@@ -61,6 +62,15 @@ impl<'p> FieldReads<'p> {
                 (self.stored).reference_added_by(&read.ty, (&owner.ty, label))
             }
             _ => AddedReference::None,
+        }
+    }
+
+    pub fn coerced_references(&self, read: &TypedExpr) -> CoercedReferences {
+        match &read.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                (self.stored).coerced_by(&read.ty, (&owner.ty, label))
+            }
+            _ => CoercedReferences::NONE,
         }
     }
 

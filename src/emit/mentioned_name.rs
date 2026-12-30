@@ -57,11 +57,11 @@ mod tests {
             let TypedExprKind::Fn(lambda) = &definition.kind else {
                 panic!("the definition is a function");
             };
-            let binders = lambda.body.items.iter().filter_map(|item| match item {
+            let mut binders = lambda.body.items.iter().filter_map(|item| match item {
                 TypedBodyItem::Let(binder, _) => Some(binder),
                 TypedBodyItem::Expr(_) => None,
             });
-            binders.last().expect("the function binds a local")
+            binders.next_back().expect("the function binds a local")
         }
     }
 

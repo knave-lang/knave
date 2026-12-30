@@ -43,7 +43,15 @@ fn release_each(l: &&'static std::sync::Mutex<i64>, name: &str, flag: bool) {
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    release_each(&Box::leak(Box::new(std::sync::Mutex::new(7))), "text", true)
+    release_each(
+        &{
+            let lock: &'static std::sync::Mutex<i64> =
+                Box::leak(Box::new(std::sync::Mutex::new(7)));
+            lock
+        },
+        "text",
+        true,
+    )
 }
 
 mod rt {
@@ -205,4 +213,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/unmentioned_name_releases_its_temporaries.knv"]; const ENCODED: &'static str = r"'$#()#03'$%$%#0$'(#>?#6B'##<P$#69'$#=A#64'##C$H$#69'##BH$#69'##=I$#63'%#,@#7('$)()#6&''#<@#9,'$#04#:+'$#>?#:9'##<P$#:0'%&51#:0'#&02#:*'%#04#;+'$#@A#;9'##>R$#;0'%&51#;0'#&02#;*'$-9-#9('&#<=#<@'##:N$#<7'$#7;#<2'##=D$#<7'##<D$#<7'##7E$#<1'$#D$H$#=E$'##?I$#=?###?S$#=8'##,T$#=('$'()#<&'$#E$I$#>?'##6J$#>:'$#4;#>:###4D$#>2'$#(9#?('$B$%#5$'(#(4#F$''##6C%#F$4'##5C%#F$4'##E%K%#F$?'##M%Q%#F$F$'##(R%#F$&'$'$%#E$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/unmentioned_name_releases_its_temporaries.knv"]; const ENCODED: &'static str = r"'$#()#03'$%$%#0$'(#>?#6B'##<P$#69'$#=A#64'##C$H$#69'##BH$#69'##=I$#63'%#,@#7('$)()#6&''#<@#9,'$#04#:+'$#>?#:9'##<P$#:0'%&51#:0'#&02#:*'%#04#;+'$#@A#;9'##>R$#;0'%&51#;0'#&02#;*'$-9-#9('&#<=#<@'##:N$#<7'$#7;#<2'##=D$#<7'##<D$#<7'##7E$#<1'$#D$H$#=E$'##?I$#=?###?S$#=8'##,T$#=('$'()#<&'$#E$I$#>?'##6J$#>:'$#4;#>:###4D$#>2'$#(9#?('$B$%#5$'(#(4#F$''('--#F$4'#',-#F$4'$#,2#F$?'%$,(#F$F$'#+()#F$&'$/$%#E$$"; }

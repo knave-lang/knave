@@ -28,7 +28,7 @@
     (println "plain")))
 
 (def new-lock
-  (rust "Box::leak(Box::new(std::sync::Mutex::new(7)))"
+  (rust "{{ let lock: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); lock }}"
     (fn () lock)))
 
 (defn main ()

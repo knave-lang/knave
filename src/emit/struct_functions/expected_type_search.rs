@@ -10,8 +10,8 @@ use crate::emit::let_annotation::LetAnnotation;
 use crate::emit::unnamed_closures::UnnamedClosures;
 use crate::emit::unnamed_type::UnnamedType;
 use crate::types::{
-    GenericId, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr,
+    GenericId, PassedCall, SchemeBindings, Type, TypedArgument, TypedBinder, TypedBlock,
+    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr,
 };
 
 pub(super) struct ExpectedTypeSearch<'a> {
@@ -217,7 +217,7 @@ impl<'a> ExpectedTypeSearch<'a> {
     }
 
     fn known_functions(declared: &Type, actual: &Type) -> FxHashMap<GenericId, Type> {
-        let mut bound = Assembly::bound(declared.referent(), actual.referent());
+        let mut bound = SchemeBindings::generics_bound_by(declared.referent(), actual.referent());
         bound.retain(|_, ty| ty.holds_function());
         bound
     }

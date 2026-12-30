@@ -4,7 +4,7 @@ use super::assemblies::Assemblies;
 use super::assembly::Assembly;
 use super::assembly_form::AssemblyForm;
 use super::field_source::{FieldSource, FieldSources};
-use crate::types::{GenericId, Type, TypeVar, TypedExpr};
+use crate::types::{GenericId, SchemeBindings, Type, TypeVar, TypedExpr};
 
 struct ReachingFunction {
     source: FieldSource,
@@ -82,7 +82,7 @@ impl<'a> FunctionPlaces<'a> {
         if let Some(place) = self.place_of_several_functions(place, assembly) {
             return self.record(place, FieldSource::ArrayOfSeveral, value);
         }
-        let places = Assembly::bound(&assembly.result, place);
+        let places = SchemeBindings::generics_bound_by(&assembly.result, place);
         for (declared, part) in &assembly.parts {
             self.fill(&declared.substitute(&places), part);
         }

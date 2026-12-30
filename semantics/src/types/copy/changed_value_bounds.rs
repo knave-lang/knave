@@ -11,6 +11,10 @@ impl<'a> ChangedValueBounds<'a> {
         Self { unifier }
     }
 
+    pub(in crate::types) fn hold_on_any(&self, vars: impl IntoIterator<Item = TypeVar>) -> bool {
+        vars.into_iter().any(|var| self.hold_on(var))
+    }
+
     pub(in crate::types) fn hold_on(&self, var: TypeVar) -> bool {
         (self.unifier.bounds(var).iter())
             .flat_map(|bound| bound.origins.as_slice())

@@ -11,7 +11,7 @@ use crate::types::group_depths::GroupDepths;
 use crate::types::place_types::PlaceTypes;
 use crate::types::reference_depth::ReferenceDepth;
 use crate::types::ty::{Bound, Type, TypeVar};
-use crate::types::typed::TypedArgument;
+use crate::types::typed::{Borrow, TypedArgument};
 use crate::types::unifier::Unifier;
 use crate::types::written_argument::WrittenArgument;
 
@@ -92,6 +92,24 @@ impl<'a> SharedVariableGroup<'a> {
         }
     }
 
+    pub(in crate::types) fn borrow_into(
+        &self,
+        target: ReferenceDepth,
+        chosen: &Type,
+        argument: &WrittenArgument,
+    ) -> Borrow {
+        let references = argument.resolved.reference_depth();
+        let references_to_the_value = references.saturating_sub(chosen.reference_depth());
+        let reads_a_changed_value = references_to_the_value > 0
+            && ChangedValueBounds::new(self.unifier)
+                .hold_on_any(self.group.members().iter().map(|member| member.var));
+        if reads_a_changed_value {
+            Borrow::Deref(references_to_the_value)
+        } else {
+            target.borrow_from(argument.depth)
+        }
+    }
+
     fn assignment_as_written(
         &self,
         arguments: &[TypedArgument],
@@ -168,8 +186,8 @@ impl<'a> SharedVariableGroup<'a> {
 
     fn passes_a_changed_value(&self, referent: &Type) -> bool {
         !self.tables.declared_types().is_held_as_view(referent)
-            && (self.group.members().iter())
-                .any(|member| ChangedValueBounds::new(self.unifier).hold_on(member.var))
+            && ChangedValueBounds::new(self.unifier)
+                .hold_on_any(self.group.members().iter().map(|member| member.var))
     }
 
     fn group_fails_bounds(&self, referent: &Type) -> bool {

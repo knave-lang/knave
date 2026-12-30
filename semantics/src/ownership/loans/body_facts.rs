@@ -90,10 +90,11 @@ impl<'w> BodyFacts<'w> {
         let returned = self.record.regions.of_holdings(&self.record.returned);
         let holders = HoldersByLoan::of(self.record.regions.held());
         let ranges = LiveRanges::of(&self.graph);
+        let ended = (self.record.definitions).ended_by_a_definition(self.record.regions.held());
         LiveLoanFinder {
             loans: &self.record.loans,
-            scope: LoanScope::of(&ranges, &self.record),
-            lasting: LastingLoans::of(&ranges, &self.record),
+            scope: LoanScope::of(&ranges, &self.record, &ended),
+            lasting: LastingLoans::of(&ranges, &self.record, &ended),
             pending: &self.record.pending,
             values: LiveValues::of(&ranges, &self.record.pending, holders.holding_values()),
             result: ResultLoans::of(&self.graph, &self.record.loans, &returned),

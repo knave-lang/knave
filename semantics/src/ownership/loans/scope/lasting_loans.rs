@@ -20,12 +20,15 @@ pub struct LastingLoans {
 
 struct ReplacedLoans<'b> {
     record: &'b BodyRecord<'b>,
-    loans: FxHashSet<LoanId>,
+    loans: &'b FxHashSet<LoanId>,
 }
 
 impl LastingLoans {
-    pub fn of(ranges: &LiveRanges<'_>, record: &BodyRecord<'_>) -> Self {
-        let replaced = ReplacedLoans::of(record);
+    pub fn of(ranges: &LiveRanges<'_>, record: &BodyRecord<'_>, ended: &FxHashSet<LoanId>) -> Self {
+        let replaced = ReplacedLoans {
+            record,
+            loans: ended,
+        };
         let restored = record.restored.held().map(|(_, loan)| loan);
         let lasting: FxHashSet<LoanId> = restored.chain(replaced.lent_out_of_sight()).collect();
         let beside_operands = replaced.beside_operands();
@@ -58,13 +61,6 @@ impl LastingLoans {
 }
 
 impl<'b> ReplacedLoans<'b> {
-    fn of(record: &'b BodyRecord<'b>) -> Self {
-        Self {
-            record,
-            loans: (record.definitions).ended_by_a_definition(record.regions.held()),
-        }
-    }
-
     fn lent_out_of_sight(&self) -> impl Iterator<Item = LoanId> + '_ {
         let out_of_sight = LendersOutOfSight::of(self.record);
         (self.loans.iter().copied())
@@ -73,7 +69,7 @@ impl<'b> ReplacedLoans<'b> {
 
     fn beside_operands(&self) -> LoanRanges {
         let mut by_lender: FxHashMap<BindingId, Vec<LoanId>> = FxHashMap::default();
-        for loan in &self.loans {
+        for loan in self.loans {
             let lender = self.record.loans.lender_of(*loan);
             by_lender.entry(lender).or_default().push(*loan);
         }

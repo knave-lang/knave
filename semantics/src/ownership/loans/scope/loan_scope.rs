@@ -39,8 +39,8 @@ struct RepeatTransfer<'s> {
 }
 
 impl LoanScope {
-    pub fn of(ranges: &LiveRanges<'_>, record: &BodyRecord<'_>) -> Self {
-        let scoped = ScopedLoans::among(record);
+    pub fn of(ranges: &LiveRanges<'_>, record: &BodyRecord<'_>, ended: &FxHashSet<LoanId>) -> Self {
+        let scoped = ScopedLoans::among(ended);
         if scoped.facts.is_empty() {
             return Self::default();
         }
@@ -85,11 +85,10 @@ impl LoanScope {
 }
 
 impl ScopedLoans {
-    fn among(record: &BodyRecord<'_>) -> Self {
-        let ended = (record.definitions).ended_by_a_definition(record.regions.held());
+    fn among(ended: &FxHashSet<LoanId>) -> Self {
         Self {
-            facts: (ended.into_iter().enumerate())
-                .map(|(fact, loan)| (loan, fact))
+            facts: (ended.iter().enumerate())
+                .map(|(fact, loan)| (*loan, fact))
                 .collect(),
         }
     }
@@ -301,7 +300,8 @@ mod tests {
                 pending: self.pending,
                 ..BodyRecord::default()
             };
-            LoanScope::of(&LiveRanges::of(&graph), &record)
+            let ended = (record.definitions).ended_by_a_definition(record.regions.held());
+            LoanScope::of(&LiveRanges::of(&graph), &record, &ended)
         }
     }
 

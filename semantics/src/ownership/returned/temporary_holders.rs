@@ -141,34 +141,50 @@ impl<'w, 'p> HolderWalk<'w, 'p> {
             }
             TypedExprKind::Borrow(_, lent) => self.follow_a_loan(lent, wanted),
             TypedExprKind::Control(control) => {
-                for result in control.results() {
-                    self.follow_as(result, value, wanted);
-                }
-            }
-            TypedExprKind::Call(callee, _) if let TypedExprKind::Fn(run) = &callee.kind => {
-                if let Some(result) = run.body.tail() {
-                    self.follow_as(result, value, wanted);
-                }
+                self.follow_the_results(control.results(), value, wanted);
             }
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
-                if wanted.take_the_reference() && self.holders.lends_its_owner(value) =>
+                if wanted.take_the_reference() =>
             {
-                self.collect_an_owner(owner);
-            }
-            TypedExprKind::Struct(TypedStructExpr::Field(..))
-                if wanted.take_the_reference() && self.returns_a_copy(value) =>
-            {
-                self.lent.push(value);
+                self.follow_a_lent_field(owner, value, wanted);
             }
             TypedExprKind::Struct(_)
             | TypedExprKind::Variant(..)
             | TypedExprKind::Deref(_)
-            | TypedExprKind::Try { .. } => {
-                for (part, wanted) in self.holders.held.of(value, wanted) {
-                    self.follow(part, &wanted);
-                }
-            }
+            | TypedExprKind::Try { .. } => self.follow_the_held_parts(value, wanted),
             _ => self.follow_a_call(value, wanted),
+        }
+    }
+
+    fn follow_the_results(
+        &mut self,
+        results: impl IntoIterator<Item = &'p TypedExpr>,
+        read_as: &TypedExpr,
+        wanted: &WantedSlots,
+    ) {
+        for result in results {
+            self.follow_as(result, read_as, wanted);
+        }
+    }
+
+    fn follow_a_lent_field(
+        &mut self,
+        owner: &'p TypedExpr,
+        read: &'p TypedExpr,
+        wanted: &WantedSlots,
+    ) {
+        if self.holders.lends_its_owner(read) {
+            self.collect_an_owner(owner);
+        } else if self.returns_a_copy(read) {
+            self.lent.push(read);
+        } else {
+            self.follow_the_held_parts(read, wanted);
+        }
+    }
+
+    fn follow_the_held_parts(&mut self, holder: &'p TypedExpr, wanted: &WantedSlots) {
+        for (part, wanted) in self.holders.held.of(holder, wanted) {
+            self.follow(part, &wanted);
         }
     }
 
@@ -200,6 +216,15 @@ impl<'w, 'p> HolderWalk<'w, 'p> {
     }
 
     fn follow_a_call(&mut self, call: &'p TypedExpr, wanted: &WantedSlots) {
+        match &call.kind {
+            TypedExprKind::Call(callee, _) if let TypedExprKind::Fn(run) = &callee.kind => {
+                self.follow_the_results(run.body.tail(), call, wanted);
+            }
+            _ => self.follow_the_arguments(call, wanted),
+        }
+    }
+
+    fn follow_the_arguments(&mut self, call: &'p TypedExpr, wanted: &WantedSlots) {
         for source in (self.holders.sources.of(call, wanted))
             .into_iter()
             .flatten()

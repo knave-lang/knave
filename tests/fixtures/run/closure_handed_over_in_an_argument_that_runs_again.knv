@@ -8,7 +8,7 @@
   (rust "move || {0}()"
     (where (a) (fn ((fn () a)) (thunk a)))))
 
-(def in-a-loop
+(def add-each-pass
   (rust "{{ let mut value = 0; for _ in 0..2 {{ value += {0}(); }} move || value }}"
     (fn ((fn () int)) (thunk int))))
 
@@ -47,18 +47,18 @@
 
 (defn in-a-loop-in-place (word)
   (let (name (str word))
-    (in-a-loop (fn () (len name)))))
+    (add-each-pass (fn () (len name)))))
 
 (defn in-a-loop-after-a-do (word)
   (let (name (str word)
         size (fn () (len name)))
-    (in-a-loop (do (println "made") size))))
+    (add-each-pass (do (println "made") size))))
 
 (defn in-a-loop-an-alias-of-a-closure-made-there (word)
   (let (name (str word))
-    (in-a-loop (let (size (fn () (len name))
-                     again size)
-                 again))))
+    (add-each-pass (let (size (fn () (len name))
+                         again size)
+                     again))))
 
 (defn main ()
   (let (years (vec 1 2))

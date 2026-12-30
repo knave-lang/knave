@@ -1,6 +1,6 @@
 (deftype (thunk result) (rust "impl Fn() -> {0}"))
 
-(def in-a-loop
+(def keep-the-last-pass
   (rust "{{ let mut kept = None; for _ in 0..2 {{ kept = Some({0}()); }} let value = kept.unwrap(); move || value }}"
     (where (a) (fn ((fn () a)) (thunk a)))))
 
@@ -13,52 +13,52 @@
 (defn after-a-do (word)
   (let (name (str word)
         size (fn () (len name)))
-    (in-a-loop (do (println "made") size))))
+    (keep-the-last-pass (do (println "made") size))))
 
 (defn after-a-let (word)
   (let (name (str word)
         size (fn () (len name)))
-    (in-a-loop (let (again size) again))))
+    (keep-the-last-pass (let (again size) again))))
 
 (defn after-an-if (word)
   (let (name (str word)
         size (fn () (len name)))
-    (in-a-loop (if (> 1 0) size size))))
+    (keep-the-last-pass (if (> 1 0) size size))))
 
 (defn after-a-pair (word)
   (let (name (str word)
         size (fn () (len name)))
-    (in-a-loop (first (pair size 1)))))
+    (keep-the-last-pass (first (pair size 1)))))
 
 (defn after-a-function (word)
   (let (name (str word)
         size (fn () (len name)))
-    (in-a-loop (same size))))
+    (keep-the-last-pass (same size))))
 
 (defn out-of-a-pair-made-before (word)
   (let (name (str word)
         size (fn () (len name)))
     (let (sizes (pair size 1))
-      (in-a-loop (do (println "made") (first sizes))))))
+      (keep-the-last-pass (do (println "made") (first sizes))))))
 
 (defn in-a-local (word)
   (let (name (str word)
         size (fn () (len name)))
-    (in-a-loop size)))
+    (keep-the-last-pass size)))
 
 (defn made-in-place (word)
   (let (name (str word))
-    (in-a-loop (fn () (len name)))))
+    (keep-the-last-pass (fn () (len name)))))
 
 (defn made-in-a-let (word)
   (let (name (str word))
-    (in-a-loop (let (size (fn () (len name))
-                     again size)
-                 again))))
+    (keep-the-last-pass (let (size (fn () (len name))
+                              again size)
+                          again))))
 
 (defn made-in-a-pair (word)
   (let (name (str word))
-    (in-a-loop (first (pair (fn () (len name)) 1)))))
+    (keep-the-last-pass (first (pair (fn () (len name)) 1)))))
 
 (defn main ()
   (println (force (after-a-do "abc")))

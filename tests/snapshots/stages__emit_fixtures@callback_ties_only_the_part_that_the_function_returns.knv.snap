@@ -3,11 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/callback_ties_only_the_part_that_the_function_returns.knv
 ---
-fn kept_half<'a>(name: &'a String, other: &String) -> &'a String {
+fn kept_half<'a>(name: &'a String, other: &String, years: &'a [i64]) -> &'a String {
     if crate::rt::length(other.len()) > 9 {
         name
     } else {
-        vec![1_i64, 2_i64]
+        years
             .iter()
             .map(|i: &i64| (name, other))
             .collect::<Vec<_>>()
@@ -21,9 +21,10 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     let text = "leaf".to_string();
+    let years: Vec<i64> = vec![1_i64, 2_i64];
     println!("{}", {
         let spare = "stem".to_string();
-        kept_half(&text, &spare)
+        kept_half(&text, &spare, &years)
     })
 }
 
@@ -202,4 +203,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/callback_ties_only_the_part_that_the_function_returns.knv"]; const ENCODED: &'static str = r"'$#=B#&2'##+I$#&-'##L$M$#&9###+M$#&*'$#,0#'('%#16#(V$'##8=#(X$'$$,0#(Q$#$%,0#(K$'##@D$#)V$'##F$K$#)[$###?L$#)P$'##5L$#)H$#$&,0#(F$#$',0#(=#$(,0#(7#$),0#(/##),2#(('$-()#&&'$/$%#$$'(#3E$#,2'%#8J$#-;'$#,5#.2'##6;#.<'##=C$#.G$'##,D$#.1'$&7)#-/'#&(*#-&'$+$%#+$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/callback_ties_only_the_part_that_the_function_returns.knv"]; const ENCODED: &'static str = r"'$#=B#'2'##+I$#'-'##L$M$#'9###+M$#'*'$#,0#(('&$,0#)Q$#$%,0#)K$'##@D$#*V$'##F$K$#*[$###?L$#*P$'##5L$#*H$#$&,0#)F$#$',0#)=#$(,0#)7#$),0#)/##),2#)('$-()#'&'$/$%#$$'(#3E$#-2'$#C$H$#.8'##J$O$#.:'##>P$#.3'%#8J$#/;'$#,5#02'##6;#0<'##=C$#1<'##E$K$#2<'##,L$#01'$&7)#//'#&(*#/&'$,$%#,$"; }

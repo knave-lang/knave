@@ -82,7 +82,11 @@ A call of a closure or a trait method creates a temporary, so `(tidy (as-str (la
 
 A callback's result is part of the call's result when the callee's type gives both the same type parameter, or when the callback returns a type with no type parameter that the callee's type ties to the result. The result type of `map-some` names the type that its callback returns, so `(map-some value (fn (n) (tidy (as-str (str n)))))` is the error at the `str`.
 
-A function that returns a part of an item that the callback of a `map` builds borrows only what that part borrows. So `(first (unwrap (last (collect (map items (fn (i) (pair name other)))))))` borrows `name`, and the caller of a function that returns it can drop `other` before the result.
+A function that returns a part of an item that the callback of a `map` builds borrows, of the names that the callback reads, only those that the part borrows.
+
+So a function that returns `(first (unwrap (last (collect (map (iter items) (fn (i) (pair name other)))))))` borrows `name` and not `other`, and its caller can drop `other` before the result.
+
+The function also borrows `items` when `items` is a parameter, even though the part holds none of them.
 
 A callback can be the name of a function of the program, of the prelude or of a trait, or a name that a `let` binds to one. The call then gives back what a direct call of that function gives back, so `(map-some (some (as-str (str n))) trim)` is the error, as it is with `(fn (x) (trim x))`. `(map-some (some (as-str (str n))) len)` runs, because `len` returns no borrow.
 

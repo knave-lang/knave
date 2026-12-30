@@ -1,0 +1,98 @@
+(deftype (safe result)
+  (rust "impl Fn() -> {0} + std::panic::UnwindSafe"))
+
+(def keep-safe
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (safe a)))))
+
+(def force-safe
+  (rust "{0}()"
+    (where (a) (fn ((safe a)) a))))
+
+(deftype (cloned result) (rust "impl Fn() -> {0} + Clone"))
+
+(def keep-cloned
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (cloned a)))))
+
+(def force-cloned
+  (rust "{0}.clone()()"
+    (where (a) (fn ((cloned a)) a))))
+
+(deftype (lasting result)
+  (rust "impl Fn() -> {0} + 'static"))
+
+(def keep-lasting
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (lasting a)))))
+
+(def force-lasting
+  (rust "{0}()"
+    (where (a) (fn ((lasting a)) a))))
+
+(deftype view (rust "&'static str"))
+
+(def view-of-abc
+  (rust "\"abc\"" (fn () view)))
+
+(def view-size
+  (rust "{0}.len().cast_signed() as i64"
+    (fn ((ref view)) int)))
+
+(deftype slot (rust "&'static mut Vec<i64>"))
+
+(def slot-of-three
+  (rust "Box::leak(Box::new(vec![1i64, 2, 3]))" (fn () slot)))
+
+(def slot-size
+  (rust "{0}.len().cast_signed() as i64"
+    (fn ((ref slot)) int)))
+
+(deftype boxed-slot
+  (rust "std::boxed::Box<&'static mut Vec<i64>>"))
+
+(def boxed
+  (rust "Box::new({0})" (fn (slot) boxed-slot)))
+
+(def boxed-size
+  (rust "{0}.len().cast_signed() as i64"
+    (fn ((ref boxed-slot)) int)))
+
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct shelf
+  :held slot
+  :label string)
+
+(defn view-beside-a-mut-borrow! ((c (mut car)) (v view))
+  (keep-safe (fn ()
+               (+ (view-size (ref v)) (:year c)))))
+
+(defn over-a-slot ((s slot))
+  (keep-cloned (fn () (slot-size (ref s)))))
+
+(defn over-a-slot-in-a-field ((s shelf))
+  (keep-cloned (fn () (slot-size (ref (:held s))))))
+
+(defn over-a-boxed-slot ((s boxed-slot))
+  (keep-cloned (fn () (boxed-size (ref s)))))
+
+(defn over-a-borrowed-view ((v (ref view)))
+  (keep-lasting (fn () (view-size v))))
+
+(defn view-beside-a-text ((v view) (name string))
+  (keep-safe (fn ()
+               (+ (view-size (ref v)) (len name)))))
+
+(defn main ()
+  (let (c (->car :make (str "mk") :year 9))
+    (println (force-safe (view-beside-a-mut-borrow! (mut c) (view-of-abc)))))
+  (println (force-cloned (over-a-slot (slot-of-three))))
+  (println (force-cloned (over-a-slot-in-a-field (->shelf :held (slot-of-three)
+                                                          :label (str "top")))))
+  (println (force-cloned (over-a-boxed-slot (boxed (slot-of-three)))))
+  (let (v (view-of-abc))
+    (println (force-lasting (over-a-borrowed-view (ref v)))))
+  (println (force-safe (view-beside-a-text (view-of-abc) (str "de")))))

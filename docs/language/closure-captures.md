@@ -107,18 +107,31 @@ In these rules, a closure consumes a value that it moves out of the capture, as 
 
 A closure that a text gives back takes its captures when it reads, copies or changes a value that is not a borrow without consuming it. A borrow of that value could not leave the function.
 
-If it consumes every such value, or has none, it borrows the rest in each of these cases:
+A value of a `deftype` is no reason to take the captures, whether the closure reaches it as a local, as a field or through a borrow. The Rust type can be a reference, as in `(deftype view (rust "&'static str"))`, or a `Box` of one, and then the closure can leave the function without `move`. The prelude's `vec`, `box` and maps are such types too.
 
+If the closure has no reason to take its captures, it borrows them in each of these cases:
+
+- It reaches a value of a `deftype`.
 - It reaches a capture through a `mut` borrow, because a closure that holds the borrow is neither `Clone` nor `UnwindSafe`.
 - It reaches a capture through a borrow that it reads from another borrow, because it would hold the outer borrow, whose type can lack `Send` or `UnwindSafe`.
 - It reads a field of a value whose type is a type parameter through a borrow, because the compiler does not know what the field holds.
 
-Such a closure can already leave the function: Rust moves a consumed value into it without `move`, and it borrows the rest from outside the function.
+Except in the first case, such a closure can already leave the function: Rust moves a consumed value into it without `move`, and it borrows the rest from outside the function.
+
+In the first case, the closure can leave the function when the Rust type is a reference. Otherwise rustc refuses the program with `E0373`, as in this one:
+
+```lisp
+(deftype file (rust "std::rc::Rc<i64>"))
+(def handle (rust "**{0}" (fn ((ref file)) int)))
+
+(defn reading (source)
+  (keep (fn () (handle (ref source)))))
+```
 
 A call can also run the closure at once and keep nothing, and it can need a closure that is `Copy`. The text shows neither. Such a program runs when the closure borrows, so a closure that a text passes to a call takes its captures only if all of this holds:
 
 - Each capture is Copy, so the closure stays `Copy`. A shared borrow is Copy.
-- None of the three cases above holds.
+- The closure reaches no capture through a `mut` borrow, through a borrow in a borrow, or as a field of a type parameter.
 - The closure returns no borrow and changes no parameter or capture that can hold one. A borrow of a capture could not leave a closure that took the capture.
 - No capture, parameter or result has a type that is or holds a function, a trait object, or a Rust type that a `deftype` of the program names. Such a type can store a borrow unseen, as a `RefCell` or a `std::thread::Scope` does.
 

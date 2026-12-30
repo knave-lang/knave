@@ -144,7 +144,14 @@ mod tests {
             (defstruct lot :parked (ref car) :year int)
             (defstruct garage :held (mut car) :size int)
             (defstruct noisy :name string :year int)
-            (impl destructor noisy (drop (self) (println "drop")))"#;
+            (impl destructor noisy (drop (self) (println "drop")))
+            (deftype view (rust "&'static str"))
+            (deftype file (rust "std::rc::Rc<i64>"))
+            (deftype boxed-view (rust "std::boxed::Box<&'static str>"))
+            (defstruct shelf :shown view :size int)
+            (def view-size (rust "{0}.len() as i64" (fn ((ref view)) int)))
+            (def boxed-size (rust "{0}.len() as i64" (fn ((ref boxed-view)) int)))
+            (def file-size (rust "**{0}" (fn ((ref file)) int)))"#;
 
         fn moves(parameters: &str, body: &str) -> Vec<bool> {
             let declarations = Self::DECLARATIONS;
@@ -416,6 +423,42 @@ mod tests {
                 (
                     "(size int)",
                     "(filled-by (fn (held) (push-into (some held) (ref size)) 1))",
+                ),
+            ],
+        );
+    }
+
+    #[test]
+    fn a_value_of_a_deftype_is_no_reason_to_take() {
+        TakingFixture::assert_each(
+            &[false],
+            &[
+                ("(shown view)", "(keep (fn () (view-size (ref shown))))"),
+                ("(source file)", "(keep (fn () (file-size (ref source))))"),
+                (
+                    "(shown boxed-view)",
+                    "(keep (fn () (boxed-size (ref shown))))",
+                ),
+                ("(items (vec int))", "(keep (fn () (len items)))"),
+                ("(shown (ref view))", "(keep (fn () (view-size shown)))"),
+                ("(s shelf)", "(keep (fn () (view-size (ref (:shown s)))))"),
+                (
+                    "(shown view) (c (mut car))",
+                    "(keep (fn () (+ (view-size (ref shown)) (:year c))))",
+                ),
+            ],
+        );
+        TakingFixture::assert_each(
+            &[true],
+            &[
+                (
+                    "(shown view) (name string)",
+                    "(keep (fn () (+ (view-size (ref shown)) (len name))))",
+                ),
+                ("(s shelf)", "(keep (fn () (:size s)))"),
+                (
+                    "(both (pair string int))",
+                    "(keep (fn () (len (first both))))",
                 ),
             ],
         );

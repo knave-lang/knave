@@ -34,12 +34,12 @@ impl<'l> SoleCaptures<'l> {
     pub fn include_an_unconsumed_owned_place(&self, copy: &CopyRules) -> bool {
         let consumed = self.closure.facts.moved_capture_bindings();
         (self.places.iter())
-            .filter(|place| place.is_owned())
+            .filter(|place| place.is_known_to_be_owned())
             .any(|place| place.is_copy(copy) || !consumed.contains(&place.local()))
     }
 
     pub fn move_as_they_are_borrowed(&self) -> bool {
-        (self.places.iter()).all(CapturedPlace::moves_as_it_is_borrowed)
+        (self.places.iter()).all(CapturedPlace::is_known_to_move_as_it_is_borrowed)
     }
 
     pub fn move_as_copies(&self, copy: &CopyRules) -> bool {

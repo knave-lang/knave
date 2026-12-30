@@ -43,7 +43,7 @@ impl ConstructorParameter {
         let Some(Some(first)) = places.next() else {
             return false;
         };
-        places.all(|place| place.is_some_and(|place| first.is_same_place_as(&place)))
+        places.all(|place| place.is_some_and(|place| place == first))
     }
 
     fn given<'g>(

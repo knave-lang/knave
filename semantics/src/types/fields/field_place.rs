@@ -27,10 +27,6 @@ impl<'a> FieldPlace<'a> {
         self.path.iter().map(|label| &*label.name)
     }
 
-    pub fn is_same_place_as(&self, other: &FieldPlace<'_>) -> bool {
-        self.root == other.root && self.names().eq(other.names())
-    }
-
     pub fn holds(&self, part: &FieldPlace) -> bool {
         self.root == part.root
             && self.path.len() <= part.path.len()
@@ -55,5 +51,11 @@ impl<'a> FieldPlace<'a> {
 
     pub fn written_borrowed(&self, bindings: &BindingArena) -> String {
         WrittenRoot::borrowed(bindings.get(self.root).name()).with_fields(&self.path)
+    }
+}
+
+impl PartialEq for FieldPlace<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.root == other.root && self.names().eq(other.names())
     }
 }

@@ -21,6 +21,15 @@
 
 (defn apply-two (left right read) (read left right))
 
+(type apply-or
+  (where (a b c)
+    (fn (a (fn (a) b) c) (result b c))))
+
+(defn apply-or (value read other)
+  (if (> 2 1)
+    (ok (read value))
+    (err other)))
+
 (type keep-right (fn (str str) str))
 
 (defn keep-right (_ right) right)
@@ -39,6 +48,10 @@
 (defn owned-by-a-trait-method (n)
   (collect (map (vec (->label (str "h" n)))
                 greeting)))
+
+(defn owned-text-beside-a-parameter ((s (ref str)) (n int))
+  (apply-or (ref (->label (str "i" n)))
+            greeting s))
 
 (defn length-of-a-payload ((n int))
   (map-some (some (as-str (str "b" n)))
@@ -74,6 +87,7 @@
                  "-"))
   (println (join (the (vec string) (owned-by-a-trait-method 1))
                  "-"))
+  (println (unwrap-ok (owned-text-beside-a-parameter "s" 1)))
   (println (unwrap (length-of-a-payload 1)))
   (println (owned-by-program-rust 1))
   (println (unwrap (owned-payload-by-program-rust 1)))

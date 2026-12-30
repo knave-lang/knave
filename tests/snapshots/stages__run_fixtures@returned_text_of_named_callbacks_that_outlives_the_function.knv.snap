@@ -5,6 +5,7 @@ input_file: tests/fixtures/run/returned_text_of_named_callbacks_that_outlives_th
 ---
 a1
 hi h1
+hi i1
 2
 c1
 d1

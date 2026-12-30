@@ -74,7 +74,7 @@
       (declare-variant-name enum-name variant)
       (if (named-list? variant)
         (declare-variant-name enum-name (first variant))
-        (quote skipped)))))
+        (do)))))
 
 (def declare-variant-name
   (fn (enum-name variant)

@@ -27,9 +27,19 @@ impl<'p> PlainForms<'p> {
     }
 
     fn include(&self, value: &TypedExpr) -> bool {
-        let is_plain = match &value.kind {
-            TypedExprKind::Fn(closure) => return self.include_block(&closure.body),
-            TypedExprKind::Control(TypedControl::Block(block)) => return self.include_block(block),
+        match &value.kind {
+            TypedExprKind::Fn(closure) => self.include_block(&closure.body),
+            TypedExprKind::Control(TypedControl::Block(block)) => self.include_block(block),
+            _ => {
+                self.is_plain(value)
+                    && !EarlyEnds(self.program).may_occur_at(value)
+                    && (value.children().into_iter()).all(|part| self.include(part))
+            }
+        }
+    }
+
+    fn is_plain(&self, value: &TypedExpr) -> bool {
+        match &value.kind {
             TypedExprKind::Control(TypedControl::Match(matched)) => {
                 LoanPlace::of(&matched.value).is_none()
                     && (matched.arms.iter()).all(|arm| self.include_block(&arm.body))
@@ -38,10 +48,7 @@ impl<'p> PlainForms<'p> {
                 self.runs_each(&PassedCall { callee, arguments })
             }
             _ => true,
-        };
-        is_plain
-            && !EarlyEnds(self.program).may_occur_at(value)
-            && (value.children().into_iter()).all(|part| self.include(part))
+        }
     }
 
     fn discards_a_place(&self, item: &TypedBodyItem) -> bool {

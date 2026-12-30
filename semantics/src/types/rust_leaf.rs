@@ -7,11 +7,22 @@ use crate::source::Span;
 
 pub struct RustLeaf {
     text: String,
+    origin: TextOrigin,
 }
 
 impl RustLeaf {
     pub fn new(text: impl Into<String>) -> Self {
-        Self { text: text.into() }
+        Self {
+            text: text.into(),
+            origin: TextOrigin::Embedded,
+        }
+    }
+
+    pub fn owner_block(text: impl Into<String>) -> Self {
+        Self {
+            origin: TextOrigin::OwnerBlock,
+            ..Self::new(text)
+        }
     }
 
     pub fn typed(self, ty: Type, span: Span) -> TypedExpr {
@@ -21,7 +32,7 @@ impl RustLeaf {
             clauses: Vec::new(),
             lent: None,
             native: None,
-            origin: TextOrigin::Embedded,
+            origin: self.origin,
         };
         TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(template))),

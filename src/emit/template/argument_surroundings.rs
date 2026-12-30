@@ -54,7 +54,7 @@ impl<'t> ArgumentSurroundings<'t> {
 #[cfg(test)]
 mod tests {
     use super::ArgumentSurroundings;
-    use crate::core::{ParsedTemplate, Piece};
+    use crate::core::{ParsedTemplate, Piece, TextOrigin};
     use crate::emit::fragment::{Code, Precedence};
 
     struct SurroundingsFixture;
@@ -64,10 +64,14 @@ mod tests {
             Self::of(template, |surroundings| surroundings.keep_whole(argument))
         }
 
-        fn placed(template: &str, argument: &str) -> String {
+        fn placed(template: &str, argument: &Code) -> String {
             Self::of(template, |surroundings| {
-                surroundings.place(Code::atom(argument)).text()
+                surroundings.place(argument.clone()).text()
             })
+        }
+
+        fn owner_block() -> Code {
+            Code::atom("{ &v }").written_by(TextOrigin::OwnerBlock)
         }
 
         fn of<T>(template: &str, answer: impl Fn(ArgumentSurroundings<'_>) -> T) -> T {
@@ -87,21 +91,32 @@ mod tests {
     }
 
     #[test]
-    fn a_block_that_starts_a_statement_before_an_index_gets_parentheses() {
+    fn an_owner_block_that_starts_a_statement_before_an_index_gets_parentheses() {
+        let block = SurroundingsFixture::owner_block();
         for template in ["{{ {0}[0] }}", "{{ f(); &{0} [0] }}"] {
-            assert_eq!(SurroundingsFixture::placed(template, "{ &v }"), "({ &v })");
+            assert_eq!(SurroundingsFixture::placed(template, &block), "({ &v })");
         }
         assert_eq!(
-            SurroundingsFixture::placed("{{ {0}.len() }}", "{ &v }[0]"),
+            SurroundingsFixture::placed("{{ {0}.len() }}", &Code::indexed_owner_block()),
             "({ &v })[0]"
         );
     }
 
     #[test]
-    fn a_block_elsewhere_gets_no_parentheses() {
+    fn an_owner_block_elsewhere_gets_no_parentheses() {
+        let block = SurroundingsFixture::owner_block();
         for template in ["{0}[0]", "&{0}[0]", "f({0}[0])", "{{ {0}.len() }}"] {
-            assert_eq!(SurroundingsFixture::placed(template, "{ &v }"), "{ &v }");
+            assert_eq!(SurroundingsFixture::placed(template, &block), "{ &v }");
         }
+    }
+
+    #[test]
+    fn a_block_of_the_program_gets_no_parentheses() {
+        let block = Code::atom("{ &v }");
+        assert_eq!(
+            SurroundingsFixture::placed("{{ {0}[0] }}", &block),
+            "{ &v }"
+        );
     }
 
     #[test]

@@ -1613,7 +1613,7 @@ impl<'a> ExpressionEmitter<'a> {
             self.inline_with_places(inlined.template(), codes, types, &places, span)
         });
         self.locals.leave();
-        code
+        code.written_by(template.origin)
     }
 
     fn compares_borrowed_operands(&self, template: &Template, roles: &[ArgumentRole]) -> bool {

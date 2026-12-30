@@ -52,6 +52,7 @@ impl RustWriter {
                 Fragment::Text(text) => self.text(text),
                 Fragment::Newline => self.newline(),
                 Fragment::Indented(inner) => self.indented(inner),
+                Fragment::OwnerBlock(inner) => self.write(inner),
                 Fragment::Spanned(span, inner) => self.spanned(*span, inner),
             }
         }

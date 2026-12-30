@@ -58,8 +58,12 @@ mod tests {
 
     impl PrecededFixture {
         fn with_statement(code: &str) -> PrecededCode {
+            Self::preceding(Code::atom(code))
+        }
+
+        fn preceding(code: Code) -> PrecededCode {
             let statement = Fragment::Text("let owner = make();".to_string());
-            PrecededCode::new(vec![statement], Code::atom(code))
+            PrecededCode::new(vec![statement], code)
         }
     }
 
@@ -88,14 +92,14 @@ mod tests {
     }
 
     #[test]
-    fn a_body_puts_an_indexed_block_after_its_statements_in_parentheses() {
-        let body = PrecededFixture::with_statement("{ &v }[0]").into_body();
+    fn a_body_puts_an_indexed_owner_block_after_its_statements_in_parentheses() {
+        let body = PrecededFixture::preceding(Code::indexed_owner_block()).into_body();
         assert_eq!(body.text(), "{\nlet owner = make();\n({ &v })[0]\n}");
     }
 
     #[test]
     fn a_body_without_statements_stays_as_it_is() {
-        let body = PrecededCode::plain(Code::atom("{ &v }[0]")).into_body();
+        let body = PrecededCode::plain(Code::indexed_owner_block()).into_body();
         assert_eq!(body.text(), "{ &v }[0]");
     }
 

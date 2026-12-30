@@ -2,4 +2,5 @@
 pub enum TextOrigin {
     Embedded,
     Written,
+    OwnerBlock,
 }

@@ -1,5 +1,4 @@
 mod argument_start;
-mod first_delimited;
 mod format_arguments;
 mod format_string;
 mod identifier;

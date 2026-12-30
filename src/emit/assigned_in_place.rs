@@ -3,6 +3,8 @@ use super::lifted_temporaries::LiftedTemporaries;
 use super::lifted_temporary::LiftedTemporary;
 use super::tree_position::TreePosition;
 #[cfg(test)]
+use crate::core::TextOrigin;
+#[cfg(test)]
 use crate::types::TypedLeaf;
 use crate::types::owners::TemporaryScope;
 use crate::types::{Lifetime, RustLeaf, Type, TypedExpr, TypedExprKind};
@@ -39,15 +41,13 @@ impl AssignedInPlace {
     #[cfg(test)]
     pub fn is_assignment(callee: &TypedExpr) -> bool {
         matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Rust(template))
-            if Self::BLOCK
-                .split(Self::OWNER_SLOT)
-                .all(|part| template.template.contains(part)))
+            if template.origin == TextOrigin::OwnerBlock)
     }
 
     fn assigned(&self, name: &str, site: TypedExpr) -> TypedExpr {
         let (owned, reference) = self.owned_and_reference(site);
         let block = Self::BLOCK.replace(Self::OWNER_SLOT, name);
-        RustLeaf::new(block).called_with(owned, reference)
+        RustLeaf::owner_block(block).called_with(owned, reference)
     }
 
     fn owned_and_reference(&self, site: TypedExpr) -> (TypedExpr, Type) {

@@ -1,3 +1,4 @@
+use crate::core::TextOrigin;
 use crate::source::Span;
 
 #[derive(Clone, Debug)]
@@ -5,6 +6,7 @@ pub enum Fragment {
     Text(String),
     Newline,
     Indented(Vec<Fragment>),
+    OwnerBlock(Vec<Fragment>),
     Spanned(Span, Vec<Fragment>),
 }
 
@@ -91,6 +93,22 @@ impl Code {
         }
     }
 
+    pub fn written_by(self, origin: TextOrigin) -> Self {
+        match origin {
+            TextOrigin::OwnerBlock => Self {
+                fragments: vec![Fragment::OwnerBlock(self.fragments)],
+                ..self
+            },
+            TextOrigin::Embedded | TextOrigin::Written => self,
+        }
+    }
+
+    #[cfg(test)]
+    pub fn indexed_owner_block() -> Self {
+        let block = Self::atom("{ &v }").written_by(TextOrigin::OwnerBlock);
+        Self::joined(vec![block, Self::atom("[0]")], Precedence::Atom)
+    }
+
     pub fn parenthesized(self) -> Self {
         Self::joined(
             vec![Code::atom("("), self, Code::atom(")")],
@@ -133,9 +151,9 @@ impl Code {
             match fragment {
                 Fragment::Text(part) => text.push_str(part),
                 Fragment::Newline => text.push('\n'),
-                Fragment::Indented(inner) | Fragment::Spanned(_, inner) => {
-                    Self::collect_text(inner, text)
-                }
+                Fragment::Indented(inner)
+                | Fragment::OwnerBlock(inner)
+                | Fragment::Spanned(_, inner) => Self::collect_text(inner, text),
             }
         }
     }

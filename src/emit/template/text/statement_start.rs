@@ -1,16 +1,12 @@
-use std::ops::Range;
+use crate::emit::fragment::{Code, Fragment};
 
-use super::operator::RustText;
-use crate::emit::fragment::{Code, Fragment, Precedence};
-
-pub(in crate::emit) struct StatementStart<'t> {
+pub(in crate::emit) struct StatementStart {
     code: Code,
-    continuation: &'t str,
+    continuation: Option<char>,
 }
 
-impl<'t> StatementStart<'t> {
+impl StatementStart {
     const PREFIX_OPERATORS: [char; 4] = ['&', '*', '-', '!'];
-    const BLOCK_START: char = '{';
     const INDEX_START: char = '[';
     const STATEMENT_ENDS: [char; 3] = ['{', '}', ';'];
     const ARM_ARROW: &'static str = "=>";
@@ -18,157 +14,165 @@ impl<'t> StatementStart<'t> {
     pub fn new(code: Code) -> Self {
         Self {
             code,
-            continuation: "",
+            continuation: None,
         }
     }
 
     pub fn follows(text: &str) -> bool {
-        let before = text.trim_end_matches(|character: char| {
-            character.is_whitespace() || Self::PREFIX_OPERATORS.contains(&character)
-        });
+        let before = text.trim_end_matches(Self::is_prefix);
         before.ends_with(Self::STATEMENT_ENDS) || before.ends_with(Self::ARM_ARROW)
     }
 
-    pub fn continued_by(self, continuation: &'t str) -> Self {
+    pub fn continued_by(self, continuation: &str) -> Self {
         Self {
-            continuation,
+            continuation: continuation.trim_start().chars().next(),
             ..self
         }
     }
 
     pub fn into_code(mut self) -> Code {
-        if let Some(block) = self.indexed_block() {
-            Self::replace(&mut self.code.fragments, block.end - 1, "})");
-            Self::replace(&mut self.code.fragments, block.start, "({");
-        }
+        Self::enclose_indexed_owner(&mut self.code.fragments, self.continuation);
         self.code
     }
 
-    fn indexed_block(&self) -> Option<Range<usize>> {
-        if self.code.precedence == Precedence::Block || !self.starts_with_block() {
-            return None;
-        }
-        let text = self.code.text();
-        let operand = Self::without_prefix(&text);
-        let length = RustText::new(operand).first_delimited_end()?;
-        let start = text.len() - operand.len();
-        self.is_index(&operand[length..])
-            .then_some(start..start + length)
-    }
-
-    fn is_index(&self, after: &str) -> bool {
-        let next = after.trim_start().chars().next();
-        next.or(self.continuation.chars().next()) == Some(Self::INDEX_START)
-    }
-
-    fn starts_with_block(&self) -> bool {
-        Self::operand_start(&self.code.fragments) == Some(Self::BLOCK_START)
-    }
-
-    fn operand_start(fragments: &[Fragment]) -> Option<char> {
-        fragments.iter().find_map(|fragment| match fragment {
-            Fragment::Text(text) => Self::without_prefix(text).chars().next(),
-            Fragment::Newline => Some('\n'),
-            Fragment::Indented(inner) | Fragment::Spanned(_, inner) => Self::operand_start(inner),
-        })
-    }
-
-    fn without_prefix(text: &str) -> &str {
-        text.trim_start_matches(Self::PREFIX_OPERATORS)
-    }
-
-    fn replace(fragments: &mut [Fragment], position: usize, brace: &str) {
-        let mut start = 0;
-        for fragment in fragments {
-            let end = start + Code::text_of(std::slice::from_ref(fragment)).len();
-            if (start..end).contains(&position) {
-                return Self::replace_within(fragment, position - start, brace);
-            }
-            start = end;
-        }
-    }
-
-    fn replace_within(fragment: &mut Fragment, position: usize, brace: &str) {
-        match fragment {
-            Fragment::Text(text) => text.replace_range(position..=position, brace),
-            Fragment::Newline => unreachable!("a newline holds no brace"),
+    fn enclose_indexed_owner(fragments: &mut Vec<Fragment>, continuation: Option<char>) {
+        let Some(start) = fragments.iter().position(Self::starts_operand) else {
+            return;
+        };
+        let next = Self::first_character(&fragments[start + 1..]).or(continuation);
+        match &mut fragments[start] {
             Fragment::Indented(inner) | Fragment::Spanned(_, inner) => {
-                Self::replace(inner, position, brace);
+                Self::enclose_indexed_owner(inner, next);
             }
+            Fragment::OwnerBlock(_) if next == Some(Self::INDEX_START) => {
+                fragments.insert(start + 1, Fragment::Text(")".to_string()));
+                fragments.insert(start, Fragment::Text("(".to_string()));
+            }
+            Fragment::OwnerBlock(_) | Fragment::Text(_) | Fragment::Newline => {}
         }
+    }
+
+    fn starts_operand(fragment: &Fragment) -> bool {
+        !matches!(fragment, Fragment::Text(text) if text.chars().all(Self::is_prefix))
+    }
+
+    fn is_prefix(character: char) -> bool {
+        character.is_whitespace() || Self::PREFIX_OPERATORS.contains(&character)
+    }
+
+    fn first_character(fragments: &[Fragment]) -> Option<char> {
+        fragments.iter().find_map(|fragment| match fragment {
+            Fragment::Text(text) => text.trim_start().chars().next(),
+            Fragment::Newline => None,
+            Fragment::Indented(inner)
+            | Fragment::OwnerBlock(inner)
+            | Fragment::Spanned(_, inner) => Self::first_character(inner),
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::StatementStart;
+    use crate::core::TextOrigin;
     use crate::emit::fragment::{Code, Fragment, Precedence};
     use crate::source::{SourceId, Span};
 
     struct StartFixture;
 
     impl StartFixture {
-        fn written(code: Code) -> String {
+        fn written(before: &str, after: &str) -> String {
+            let code = Self::around(Self::owner_block(), before, after);
             StatementStart::new(code).into_code().text()
         }
 
-        fn unchanged(text: &str) -> bool {
-            Self::written(Code::atom(text)) == text
+        fn unchanged(code: Code) -> bool {
+            let text = code.text();
+            StatementStart::new(code).into_code().text() == text
         }
 
-        fn block() -> Vec<Fragment> {
-            ["{ owner = ", "v", "; &owner }"]
-                .map(|part| Fragment::Text(part.to_string()))
-                .to_vec()
+        fn owner_block() -> Code {
+            Code::atom("{ &v }").written_by(TextOrigin::OwnerBlock)
         }
 
-        fn indexed(block: Fragment) -> Code {
-            Code {
-                fragments: vec![block, Fragment::Text("[0].title".to_string())],
-                ..Code::atom("")
+        fn around(block: Code, before: &str, after: &str) -> Code {
+            let parts = vec![Code::atom(before), block, Code::atom(after)];
+            Code::joined(parts, Precedence::Atom)
+        }
+    }
+
+    #[test]
+    fn puts_an_owner_block_that_an_index_follows_in_parentheses() {
+        for (before, after, written) in [
+            ("", "[0]", "({ &v })[0]"),
+            ("", " [0]", "({ &v }) [0]"),
+            ("", "[0].title", "({ &v })[0].title"),
+            ("", "[0] + 1", "({ &v })[0] + 1"),
+            ("&", "[0].title", "&({ &v })[0].title"),
+            ("-", "[0]", "-({ &v })[0]"),
+            ("!*", "[0]", "!*({ &v })[0]"),
+        ] {
+            assert_eq!(StartFixture::written(before, after), written);
+        }
+    }
+
+    #[test]
+    fn leaves_an_owner_block_that_no_index_follows() {
+        for (before, after) in [("", ""), ("", ".len()"), ("&", ".title[0]")] {
+            let code = StartFixture::around(StartFixture::owner_block(), before, after);
+            assert!(StartFixture::unchanged(code));
+        }
+    }
+
+    #[test]
+    fn leaves_an_owner_block_that_does_not_start_the_text() {
+        for before in ["size(", "&size(", "n + "] {
+            let code = StartFixture::around(StartFixture::owner_block(), before, "[0])");
+            assert!(StartFixture::unchanged(code));
+        }
+    }
+
+    #[test]
+    fn leaves_a_block_that_a_template_of_the_program_writes() {
+        for text in [
+            "{ println!(\"start\"); } [4, 5].iter().for_each(show)",
+            "{ println!(\"start\") } [4, 5].iter().for_each(show)",
+            "{ println!(\"{}\", 4); } [4]",
+            "{ let _ = 4; } [4, 5].iter().for_each(show)",
+            "{ println!(\"x\"); } [1, 2].len() as i64",
+            "&{ &v }[0]",
+        ] {
+            for origin in [TextOrigin::Written, TextOrigin::Embedded] {
+                assert!(StartFixture::unchanged(Code::atom(text).written_by(origin)));
             }
         }
     }
 
     #[test]
-    fn puts_a_block_that_an_index_follows_in_parentheses() {
-        for (text, written) in [
-            ("{ &v }[0]", "({ &v })[0]"),
-            ("{ &v } [0]", "({ &v }) [0]"),
-            ("{ &v }[0].title", "({ &v })[0].title"),
-            ("{ &v }[0] + 1", "({ &v })[0] + 1"),
-            ("&{ &v }[0].title", "&({ &v })[0].title"),
-            ("-{ &v }[0]", "-({ &v })[0]"),
+    fn leaves_an_owner_block_inside_a_block_of_the_program() {
+        let code = StartFixture::around(Code::indexed_owner_block(), "{ show(", "); } [4]");
+        assert!(StartFixture::unchanged(code));
+    }
+
+    #[test]
+    fn puts_an_owner_block_that_continues_with_an_index_in_parentheses() {
+        for (after, continuation, written) in [
+            ("", "[0]", "({ &v })"),
+            ("", " [0]", "({ &v })"),
+            ("", ".len()", "{ &v }"),
+            (".first()", "[0]", "{ &v }.first()"),
         ] {
-            assert_eq!(StartFixture::written(Code::atom(text)), written);
-        }
-    }
-
-    #[test]
-    fn leaves_a_block_that_no_index_follows() {
-        assert!(StartFixture::unchanged("{ &v }"));
-        assert!(StartFixture::unchanged("{ &v }.len()"));
-        assert!(StartFixture::unchanged("&{ &v }.len()"));
-        assert!(StartFixture::unchanged("{ &v[0] }.title[0]"));
-    }
-
-    #[test]
-    fn leaves_a_block_that_does_not_start_the_text() {
-        assert!(StartFixture::unchanged("size({ &v }[0])"));
-        assert!(StartFixture::unchanged("&size({ &v }[0])"));
-        assert!(StartFixture::unchanged("v[0]"));
-    }
-
-    #[test]
-    fn puts_a_block_that_continues_with_an_index_in_parentheses() {
-        for (text, continuation, written) in [
-            ("{ &v }", "[0]", "({ &v })"),
-            ("{ &v }", ".len()", "{ &v }"),
-            ("{ &v }.first()", "[0]", "{ &v }.first()"),
-        ] {
-            let start = StatementStart::new(Code::atom(text)).continued_by(continuation);
+            let code = StartFixture::around(StartFixture::owner_block(), "", after);
+            let start = StatementStart::new(code).continued_by(continuation);
             assert_eq!(start.into_code().text(), written);
         }
+    }
+
+    #[test]
+    fn adds_the_parentheses_once() {
+        let once = StatementStart::new(Code::indexed_owner_block()).into_code();
+        assert_eq!(once.text(), "({ &v })[0]");
+        assert!(StartFixture::unchanged(once));
     }
 
     #[test]
@@ -182,35 +186,37 @@ mod tests {
     }
 
     #[test]
-    fn leaves_code_that_is_a_whole_block() {
-        let code = Code::with("{ &v }[0]", Precedence::Block);
-        assert_eq!(StartFixture::written(code), "{ &v }[0]");
-    }
-
-    #[test]
     fn leaves_code_without_text() {
-        assert_eq!(StartFixture::written(Code::block(Vec::new())), "");
+        assert!(StartFixture::unchanged(Code::block(Vec::new())));
     }
 
     #[test]
-    fn leaves_a_block_on_a_later_line() {
-        let code = Code {
-            fragments: vec![Fragment::Newline, Fragment::Text("{ &v }[0]".to_string())],
-            ..Code::atom("")
-        };
-        assert_eq!(StartFixture::written(code), "\n{ &v }[0]");
+    fn leaves_an_owner_block_on_a_later_line() {
+        let mut code = Code::indexed_owner_block();
+        code.fragments.insert(0, Fragment::Newline);
+        assert!(StartFixture::unchanged(code));
     }
 
     #[test]
-    fn writes_the_parentheses_inside_the_fragment_that_holds_the_block() {
-        for block in [
-            Fragment::Spanned(Span::new(SourceId::new(0), 0..1), StartFixture::block()),
-            Fragment::Indented(StartFixture::block()),
+    fn finds_an_index_on_a_later_line() {
+        let code = StartFixture::around(StartFixture::owner_block(), "", "[0]");
+        let mut fragments = code.fragments;
+        fragments.insert(2, Fragment::Newline);
+        let written = StatementStart::new(Code::block(fragments)).into_code();
+        assert_eq!(written.text(), "({ &v })\n[0]");
+    }
+
+    #[test]
+    fn finds_the_owner_block_and_the_index_inside_other_fragments() {
+        let span = Span::new(SourceId::new(0), 0..1);
+        for wrap in [
+            |code: Code, span| code.spanned(span),
+            |code: Code, _| Code::block(vec![Fragment::Indented(code.fragments)]),
         ] {
-            assert_eq!(
-                StartFixture::written(StartFixture::indexed(block)),
-                "({ owner = v; &owner })[0].title"
-            );
+            let block = wrap(StartFixture::owner_block(), span);
+            let index = wrap(Code::atom("[0]"), span);
+            let code = Code::joined(vec![block, index], Precedence::Atom);
+            assert_eq!(StatementStart::new(code).into_code().text(), "({ &v })[0]");
         }
     }
 }

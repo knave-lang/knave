@@ -121,7 +121,7 @@ mod tests {
     impl StatementFixture {
         fn terminated(place: StatementPlace) -> String {
             Self::at(place, |statement| {
-                statement.terminated(Code::atom("{ &v }[0]"))
+                statement.terminated(Code::indexed_owner_block())
             })
         }
 
@@ -142,7 +142,7 @@ mod tests {
     }
 
     #[test]
-    fn puts_an_indexed_block_that_starts_a_statement_in_parentheses() {
+    fn puts_an_indexed_owner_block_that_starts_a_statement_in_parentheses() {
         assert_eq!(
             StatementFixture::terminated(ExpressionStatement::leading),
             "({ &v })[0];"

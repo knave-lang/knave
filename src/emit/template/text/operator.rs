@@ -1,5 +1,4 @@
 use super::argument_start::ArgumentStart;
-use super::first_delimited::FirstDelimited;
 use super::literal::Literal;
 use super::nesting::{Depth, Nesting};
 use super::open_calls::OpenCalls;
@@ -122,12 +121,6 @@ impl<'a> RustText<'a> {
             .nesting
             .depth()
             == 0
-    }
-
-    pub(super) fn first_delimited_end(&self) -> Option<usize> {
-        TokenScanner::scan(self.text, FirstDelimited::default())
-            .nesting
-            .end()
     }
 
     pub(super) fn argument_starts(&self, marks: &[usize]) -> Vec<Option<ArgumentStart<'a>>> {

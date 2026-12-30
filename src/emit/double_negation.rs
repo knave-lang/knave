@@ -49,7 +49,7 @@ impl<'a> DoubleNegation<'a> {
             Fragment::Spanned(span, inner) => {
                 Fragment::Spanned(*span, Self::without_negation(inner)?)
             }
-            Fragment::Newline | Fragment::Indented(_) => return None,
+            Fragment::Newline | Fragment::Indented(_) | Fragment::OwnerBlock(_) => return None,
         };
         Some(
             std::iter::once(stripped)
@@ -77,7 +77,9 @@ mod tests {
             match fragment {
                 Fragment::Text(text) => text.clone(),
                 Fragment::Spanned(_, inner) => inner.iter().map(Self::text).collect(),
-                Fragment::Newline | Fragment::Indented(_) => String::new(),
+                Fragment::Newline | Fragment::Indented(_) | Fragment::OwnerBlock(_) => {
+                    String::new()
+                }
             }
         }
     }

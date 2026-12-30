@@ -1,0 +1,9 @@
+(defn change-later (place change)
+  (set! place (change place))
+  (fn () 1))
+
+(defn main ()
+  (let (count 1)
+    (prn ((change-later count (fn (value) value)))))
+  (let (ready true)
+    (prn ((change-later ready (fn (value) value))))))

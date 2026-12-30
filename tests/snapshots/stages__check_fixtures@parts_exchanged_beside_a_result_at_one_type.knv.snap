@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/parts_exchanged_beside_a_result_at_one_type.knv
+---
+error[L0501]: use of moved value `both`
+ --> check/parts_exchanged_beside_a_result_at_one_type.knv:8:8
+  |
+2 |   (match both
+  |          ---- `swap!` owns `both` because of this use
+...
+7 |   (prn (swap! both label))
+  |               ---- value moved here
+8 |   (prn both))
+  |        ^^^^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+7 -   (prn (swap! both label))
+7 +   (prn (swap! (clone both) label))
+  |
+  = note: run `knave doc L0501` for an explanation

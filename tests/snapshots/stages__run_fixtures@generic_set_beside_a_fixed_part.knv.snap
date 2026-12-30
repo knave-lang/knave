@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_beside_a_fixed_part.knv
+---
+4
+(pair 1 4) (pair 1 false)

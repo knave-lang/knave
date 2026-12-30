@@ -5,10 +5,10 @@ use super::part_move_reports::PartMoveReports;
 use super::verdict::OwnershipVerdict;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
-use crate::types::{InferredCopies, TypedProgram, UnreachedBodies};
+use crate::types::{NeededCopies, TypedProgram, UnreachedBodies};
 
 pub(super) struct OwnershipFindings {
-    inferred_copies: InferredCopies,
+    needed_copies: NeededCopies,
     refusals: Diagnostics,
     kept_values: KeptValueReports,
     postponed: Diagnostics,
@@ -20,11 +20,11 @@ pub(super) struct OwnershipFindings {
 impl OwnershipFindings {
     pub(super) fn new(
         refusals: Diagnostics,
-        inferred_copies: InferredCopies,
+        needed_copies: NeededCopies,
         part_moves: PartMoveReports,
     ) -> Self {
         Self {
-            inferred_copies,
+            needed_copies,
             refusals,
             kept_values: KeptValueReports::default(),
             postponed: Diagnostics::default(),
@@ -61,7 +61,7 @@ impl OwnershipFindings {
         program.warnings.extend(self.warnings);
         program.ownership.lasting_lenders.arm_binders = self.kept_arm_binders;
         OwnershipVerdict {
-            inferred_copies: self.inferred_copies,
+            needed_copies: self.needed_copies,
             refusals: self.refusals,
             kept_values: self.kept_values,
             postponed: self.postponed,
@@ -80,9 +80,12 @@ impl OwnershipFindings {
         UnreachedBodies::of(program).take_errors_from(refusals)
     }
 
-    pub(super) fn waived(self, program: &mut TypedProgram) -> InferredCopies {
+    pub(super) fn waived(self, program: &mut TypedProgram) -> OwnershipVerdict {
         program.warnings.extend(self.warnings);
         program.ownership.lasting_lenders.arm_binders = self.kept_arm_binders;
-        self.inferred_copies
+        OwnershipVerdict {
+            needed_copies: self.needed_copies,
+            ..OwnershipVerdict::default()
+        }
     }
 }

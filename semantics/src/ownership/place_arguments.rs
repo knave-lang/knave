@@ -6,7 +6,7 @@ use super::whole_value_changes::WholeValueChanges;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
-    CopyRules, PassedCall, ProgramDefinitions, TailCalls, Type, TypedArgument, TypedExpr,
+    Borrow, CopyRules, PassedCall, ProgramDefinitions, TailCalls, Type, TypedArgument, TypedExpr,
     TypedExprKind, TypedLeaf, TypedProgram,
 };
 
@@ -79,18 +79,22 @@ impl<'a> PlaceArguments<'a> {
             return;
         };
         for ((slot, param), argument) in info.params.iter().zip(params).zip(arguments) {
-            if slot.inferable
-                && matches!(param, Type::Mut(..))
-                && !Self::can_change(&argument.value)
-            {
+            if slot.inferable && matches!(param, Type::Mut(..)) && !Self::can_change(argument) {
                 let change = self.change_site(function, info, slot.binding);
                 diagnostics.push(self.copy_argument(&argument.value, change));
             }
         }
     }
 
-    fn can_change(value: &TypedExpr) -> bool {
-        value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..))
+    fn can_change(argument: &TypedArgument) -> bool {
+        let value = &argument.value;
+        (value.is_place() && !Self::is_read_through_a_shared_borrow(argument))
+            || matches!(value.kind, TypedExprKind::Borrow(..))
+    }
+
+    fn is_read_through_a_shared_borrow(argument: &TypedArgument) -> bool {
+        matches!(argument.value.ty, Type::Ref(..))
+            && matches!(argument.borrow, Borrow::Deref(_) | Borrow::Passthrough)
     }
 
     fn change_site(
@@ -106,7 +110,8 @@ impl<'a> PlaceArguments<'a> {
     }
 
     fn copy_argument(&self, value: &TypedExpr, change: Option<ChangeSite>) -> Diagnostic {
-        if matches!(value.ty, Type::Ref(..)) {
+        let is_literal = matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_)));
+        if matches!(value.ty, Type::Ref(..)) && !is_literal {
             return OwnershipProblems::inferred_mut_of_shared_borrow(value.span, change);
         }
         let TypedExprKind::Leaf(TypedLeaf::Global(definition, _)) = value.kind else {

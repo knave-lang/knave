@@ -11,9 +11,10 @@ use crate::core::{
     TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::Diagnostic;
-use crate::source::Span;
 use crate::types::bounds::BoundOrigins;
+use crate::types::copy::CopyingUse;
 use crate::types::expectation::Expectation;
+use crate::types::obligations::ObligationSite;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 use crate::types::written_parameters::WrittenExtent;
@@ -142,13 +143,13 @@ impl LocalScope for BodyFixture {
 }
 
 impl Obligations for BodyFixture {
-    fn require_copy(&mut self, value: &Type, _origins: BoundOrigins) {
+    fn require_copy(&mut self, value: &Type, _origins: BoundOrigins, _site: ObligationSite) {
         self.copies.push(value.clone());
     }
 }
 
 impl CopyDemands for BodyFixture {
-    fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
-        (self.copied == Some(binding)).then(FormFixtures::span)
+    fn copying_use(&self, binding: BindingId) -> Option<CopyingUse> {
+        (self.copied == Some(binding)).then(|| CopyingUse::Again(FormFixtures::span()))
     }
 }

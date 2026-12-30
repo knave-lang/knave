@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_of_a_struct_beside_an_owning_use.knv
+---
+(->crate :size 9 :item 3) (->crate :size 9 :item false)

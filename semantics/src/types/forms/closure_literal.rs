@@ -215,7 +215,7 @@ where
             (None, None) => self.context.fresh(),
         };
         (self.context).bind_local(param.binding, ty.clone(), extent);
-        (self.context).require_copy_when_copied_again(param.binding, &ty);
+        (self.context).require_copy_when_copied(param.binding, &ty);
         let written_by_signature = matches!(
             expected,
             Some(ExpectedParameter::Written(expected))

@@ -1,4 +1,5 @@
 use super::bounds::BoundFit;
+use super::copy::ChangedValueBounds;
 use super::expectation::Expectation;
 use super::passing::PassingFacts;
 use super::passing::PassingTables;
@@ -168,7 +169,13 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
     fn dereferences(&self, var: TypeVar, reference: &Type, referent: &Type) -> bool {
         let fails_traits = self.unifier.literal_kind(var).is_some()
             || self.bound_fit().misses_a_bound(var, reference);
-        fails_traits && self.facts().holds_copy_value(referent)
+        let copies_a_value = fails_traits && self.facts().holds_copy_value(referent);
+        copies_a_value || self.takes_the_changed_value(var, referent)
+    }
+
+    fn takes_the_changed_value(&self, var: TypeVar, referent: &Type) -> bool {
+        !self.tables.declared_types().is_held_as_view(referent)
+            && ChangedValueBounds::new(self.unifier).hold_on(var)
     }
 
     pub(super) fn fit(

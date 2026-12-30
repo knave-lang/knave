@@ -1,5 +1,6 @@
 use super::passing_tables::PassingTables;
 use crate::core::{Keyword, PrimitiveType};
+use crate::types::copy::ChangedValueBounds;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unifier::Unifier;
@@ -33,11 +34,10 @@ impl<'a> PassingFacts<'a> {
     }
 
     pub(in crate::types) fn allows_only_copy_values(&self, var: TypeVar) -> bool {
-        self.unifier.bounds(var).iter().any(|bound| {
-            self.tables
-                .copy_rules()
-                .bound_allows_only_copy_values(bound.binding)
-        })
+        ChangedValueBounds::new(self.unifier).hold_on(var)
+            || self.unifier.bounds(var).iter().any(|bound| {
+                (self.tables.copy_rules()).bound_allows_only_copy_values(bound.binding)
+            })
     }
 
     pub(in crate::types) fn string_as_str_help(

@@ -6,6 +6,7 @@ use super::shared_call::SharedCall;
 use super::shared_group::SharedGroup;
 use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::callee_borrows::CalleeBorrows;
+use crate::types::copy::ChangedValueBounds;
 use crate::types::group_depths::GroupDepths;
 use crate::types::place_types::PlaceTypes;
 use crate::types::reference_depth::ReferenceDepth;
@@ -75,7 +76,7 @@ impl<'a> SharedVariableGroup<'a> {
         referent: &Type,
         depths: &GroupDepths,
     ) -> ReferenceDepth {
-        if self.copies_out(referent) {
+        if self.copies_out(referent) || self.passes_a_changed_value(referent) {
             ReferenceDepth::VALUE
         } else if depths.depths_agree() {
             let depth = depths.first().depth;
@@ -163,6 +164,12 @@ impl<'a> SharedVariableGroup<'a> {
                     && !self.group_fails_bounds(referent)
             }
         }
+    }
+
+    fn passes_a_changed_value(&self, referent: &Type) -> bool {
+        !self.tables.declared_types().is_held_as_view(referent)
+            && (self.group.members().iter())
+                .any(|member| ChangedValueBounds::new(self.unifier).hold_on(member.var))
     }
 
     fn group_fails_bounds(&self, referent: &Type) -> bool {

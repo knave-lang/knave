@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_that_puts_the_old_value_back.knv
+---
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/generic_set_that_puts_the_old_value_back.knv:16:12
+   |
+ 3 |     (set! place next)
+   |     ----------------- `show!` changes its parameter here
+...
+16 |     (show! 7 8)
+   |            ^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value 7) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0515]: `show!` changes its argument, but this call passes it a copy
+  --> check/generic_set_that_puts_the_old_value_back.knv:17:12
+   |
+ 3 |     (set! place next)
+   |     ----------------- this would change only the copy
+...
+17 |     (twice show! 7 8)
+   |            ^^^^^ this parameter expects `int`, and `show!` takes `(mut int)`
+   |
+   = help: to change a copy on purpose, write `(type show! (fn (int int) unit))`, or wrap the body in `(let (place place) ...)`
+   = note: run `knave doc L0515` for an explanation

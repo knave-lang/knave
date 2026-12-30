@@ -9,6 +9,7 @@ use super::ty::{Type, TypeVar};
 use super::unifier::Unifier;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::obligations::ObligationSite;
 use crate::types::typed::Borrow;
 
 pub(super) struct PendingBorrowDecision<'s, 'a> {
@@ -28,12 +29,15 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
             && self.facts().referent_unknown(&argument)
             && self.needs_value(var)
         {
-            let levels = argument.reference_depth();
             let referent = argument.innermost_referent().clone();
+            let passed_by_value = match argument.reference_depth() {
+                0 => Borrow::None,
+                levels => Borrow::Deref(levels),
+            };
             return self
                 .rules()
                 .fit(&parameter, &referent, pending.span)
-                .map(|()| Borrow::Deref(levels));
+                .map(|()| passed_by_value);
         }
         if Self::borrows_open_parameter_type(&parameter, &argument) {
             return Ok(self.copy_through_borrow(&parameter, &argument, pending.span));
@@ -96,6 +100,7 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
         CopyRequirement::new(self.tables.collected.copy_trait, self.unifier).require(
             parameter,
             BoundOrigins::of(BoundOrigin::BorrowCopied(copied)),
+            ObligationSite { span: copied },
         );
         Borrow::Deref(argument.reference_depth())
     }

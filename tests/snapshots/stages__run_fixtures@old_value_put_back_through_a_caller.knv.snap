@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/old_value_put_back_through_a_caller.knv
+---
+none
+(some "short")
+none
+(some "short")
+(some "first")
+none
+(some "short")
+(some "first")
+(some "short")
+(some "first")
+none
+(some 2)
+none
+(some 2)
+(some 1)
+(some 2)
+(some 1)

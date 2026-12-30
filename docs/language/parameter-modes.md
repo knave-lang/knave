@@ -20,6 +20,19 @@ A read of a Copy parameter needs no ownership, whatever its size, so a change ou
 
 A use that moves a value that is not Copy still outranks `mut`, so `(defn append (s) (set! s (str s "x")) s)` keeps `fn append(mut s: String)`: the caller gave the value up.
 
+The rule is the same for a function called at several types. `(defn step! (p) (set! p (flip p)))`, called on a `(pair int int)` and on a `(pair int bool)`, emits `fn step<A: Copy>(p: &mut (i64, A))`, and each caller sees its value change.
+
+Such a function takes a `mut` parameter whether or not a caller reads the value afterwards. So an argument that is no place, such as the literal in `(step! (pair 1 2))`, is `L0514`, as it is for a function called at one type.
+
+When a use in the body moves the changed parameter, as `(flip p)` does, the compiler infers the `copy` bound of [Copy types](#copy-types) for it. So a caller that passes a `(pair int string)` to `step!` gets `L0404` at its argument.
+
+When every caller passes one type that is not Copy, the function gets no bound and owns the value.
+
+Two functions keep a parameter by value that they replace, so the caller sees no change:
+
+- a function whose `match` binds the whole parameter to a name, as `(match p (whole (keep whole)))`
+- a function called at one type that holds a borrow, such as a `(pair str str)`, that replaces the parameter inside the `match` arm that binds its parts, as `(match p ((pair a b) (set! p (pair b a))))`, and also moves it
+
 A closure's own parameter and a `loop` binder stay by value, so a `set!` on one changes the local copy, as `|mut x: i64|` does.
 
 A body that wants a value of its own binds a copy first, as `(let (limited x) ...)`.
@@ -167,6 +180,10 @@ So does a closure's parameter without a written type whose type is such a parame
 A `deref` of a borrow whose referent type is open requires `copy` the same way.
 
 A caller that passes a type without `copy` gets `L0404` at its argument, with a label at the use that copies it again or at the `deref` and a help that suggests `(clone ...)`.
+
+A parameter that the body both changes and moves gets the bound too, as `p` in `(defn step! (p) (set! p (flip p)))`. The label of its `L0404` is at the use that moves it.
+
+When only a loop back to the function replaces the parameter, as in `(recur (next p))`, the label is at the change, and no help suggests a `clone`.
 
 A parameter whose field the body reads through an inferred `has` bound gets no `copy` when a struct that reaches it is not Copy, and the second use is `L0501`. A generic struct is not Copy there, whatever its type arguments.
 

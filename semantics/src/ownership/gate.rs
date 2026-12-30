@@ -45,7 +45,7 @@ impl OwnershipGate for WaivedOwnership {
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
     ) -> OwnershipVerdict {
-        OwnershipChecker::waived(program, instantiations).into()
+        OwnershipChecker::waived(program, instantiations)
     }
 
     fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics> {

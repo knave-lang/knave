@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_passes_a_field_on.knv
+---
+(->tin :item 2)
+(->tin :item false)
+(->tin :item (->tin :item 6))

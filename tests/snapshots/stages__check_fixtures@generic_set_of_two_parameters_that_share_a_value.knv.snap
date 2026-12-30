@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_of_two_parameters_that_share_a_value.knv
+---
+error[L0516]: this call changes `count` through two arguments at once
+ --> check/generic_set_of_two_parameters_that_share_a_value.knv:9:23
+  |
+9 |     (prn (swap! count count)))
+  |                 ----- ^^^^^ this argument changes `count` again
+  |                 |
+  |                 this argument already changes `count`
+  |
+  = help: pass a different place to each argument that the call changes
+  = note: run `knave doc L0516` for an explanation
+
+error[L0516]: this call changes `ready` through two arguments at once
+  --> check/generic_set_of_two_parameters_that_share_a_value.knv:11:23
+   |
+11 |     (prn (swap! ready ready))))
+   |                 ----- ^^^^^ this argument changes `ready` again
+   |                 |
+   |                 this argument already changes `ready`
+   |
+   = help: pass a different place to each argument that the call changes
+   = note: run `knave doc L0516` for an explanation

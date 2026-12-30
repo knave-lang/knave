@@ -16,7 +16,9 @@ impl<'a> ArgumentContext<'a> {
 
     pub(super) fn mode(&self) -> ParamMode {
         match self.argument.borrow {
-            Borrow::Passthrough if self.argument.lends_field_place_to(self.callee_mode) => {
+            Borrow::Passthrough | Borrow::Deref(1)
+                if self.argument.lends_field_place_to(self.callee_mode) =>
+            {
                 ParamMode::Mut
             }
             Borrow::Shared | Borrow::Passthrough | Borrow::Deref(_) | Borrow::Collapse(_) => {

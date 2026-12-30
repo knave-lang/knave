@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_beside_a_function_value.knv
+---
+warning[L0804]: `step-later` changes an argument, so its name should end with `!`
+  --> check/generic_set_beside_a_function_value.knv:12:7
+   |
+12 | (defn step-later (both)
+   |       ^^^^^^^^^^ this function changes an argument
+13 |   (set! both (add-one-to-left both))
+   |   ---------------------------------- this changes the caller's value
+   |
+   = help: rename it `step-later!`
+   = help: to change only this function's copy, wrap the body in `(let (both both) ...)`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0517]: a returned closure cannot use `both`, which `step-later` changes
+  --> check/generic_set_beside_a_function_value.knv:14:15
+   |
+14 |   (fn () (prn both)))
+   |               ^^^^ the closure uses `both` here
+   |
+   = note: `both` borrows the caller's value as `mut`, and the closure would keep that borrow for as long as it lives
+   = help: copy it first with `(let (value both) ...)` and use `value` in the closure
+   = note: run `knave doc L0517` for an explanation
+
+error[L0515]: `step!` changes its argument, but this call passes it a copy
+  --> check/generic_set_beside_a_function_value.knv:18:19
+   |
+ 6 |   (set! both (add-one-to-left both)))
+   |   ---------------------------------- this would change only the copy
+...
+18 |     (twice! years step!))
+   |                   ^^^^^ this parameter expects `(pair int int)`, and `step!` takes `(mut (pair int int))`
+   |
+   = help: to change a copy on purpose, write `(type step! (fn ((pair int int)) unit))`, or wrap the body in `(let (both both) ...)`
+   = note: run `knave doc L0515` for an explanation

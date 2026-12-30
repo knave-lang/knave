@@ -1,11 +1,12 @@
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::copy::CopyingUse;
 use crate::types::inferred_read::InferredRead;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BoundOrigin {
     BorrowCopied(Span),
-    CopiedAgain(Span),
+    Copied(CopyingUse),
     ImplBody(Span),
     Included(BindingId),
     InferredRead(InferredRead),
@@ -15,10 +16,9 @@ impl BoundOrigin {
     pub fn including_trait(&self) -> Option<BindingId> {
         match self {
             Self::Included(including) => Some(*including),
-            Self::BorrowCopied(_)
-            | Self::CopiedAgain(_)
-            | Self::ImplBody(_)
-            | Self::InferredRead(_) => None,
+            Self::BorrowCopied(_) | Self::Copied(_) | Self::ImplBody(_) | Self::InferredRead(_) => {
+                None
+            }
         }
     }
 
@@ -26,9 +26,14 @@ impl BoundOrigin {
         matches!(self, Self::InferredRead(_))
     }
 
+    pub fn keeps_a_write(&self) -> bool {
+        matches!(self, Self::Copied(copying) if copying.keeps_a_write())
+    }
+
     pub fn encloses(&self, fault: Span) -> bool {
         match self {
-            Self::BorrowCopied(copied) | Self::CopiedAgain(copied) => copied.contains(fault),
+            Self::BorrowCopied(copied) => copied.contains(fault),
+            Self::Copied(copying) => copying.span().contains(fault),
             Self::ImplBody(_) | Self::Included(_) | Self::InferredRead(_) => false,
         }
     }

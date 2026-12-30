@@ -1,0 +1,20 @@
+(defn show-old! (place next)
+  (let (old place)
+    (set! place next)
+    (prn old)))
+
+(defn show-old-when-asked! (place next ask?)
+  (let (old place)
+    (when ask? (set! place next))
+    (prn old)))
+
+(defn main ()
+  (let (count 1
+        ready true)
+    (show-old! count 1)
+    (show-old! ready false)
+    (show-old! 7 8)
+    (show-old-when-asked! count 2 false)
+    (show-old-when-asked! ready false false)
+    (show-old-when-asked! 7 8 false)
+    (prn count)))

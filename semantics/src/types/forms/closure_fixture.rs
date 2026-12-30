@@ -8,6 +8,7 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::bounds::BoundOrigins;
+use crate::types::copy::CopyingUse;
 use crate::types::expectation::{Expectation, ExpectedOrigin};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
@@ -17,6 +18,7 @@ use crate::types::forms::{
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
+use crate::types::obligations::ObligationSite;
 use crate::types::problems::MismatchContext;
 use crate::types::recur_target::RecurTarget;
 use crate::types::ty::{Type, TypeVar};
@@ -255,7 +257,7 @@ impl ClosureResultViewing for ClosureFixture {
 }
 
 impl Obligations for ClosureFixture {
-    fn require_copy(&mut self, value: &Type, _origins: BoundOrigins) {
+    fn require_copy(&mut self, value: &Type, _origins: BoundOrigins, _site: ObligationSite) {
         self.copies.push(value.clone());
     }
 }
@@ -268,8 +270,8 @@ impl Unknowns for ClosureFixture {
 }
 
 impl CopyDemands for ClosureFixture {
-    fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
-        (self.copied == Some(binding)).then(FormFixtures::span)
+    fn copying_use(&self, binding: BindingId) -> Option<CopyingUse> {
+        (self.copied == Some(binding)).then(|| CopyingUse::Again(FormFixtures::span()))
     }
 }
 

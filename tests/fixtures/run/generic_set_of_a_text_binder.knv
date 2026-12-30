@@ -1,0 +1,23 @@
+(defn keep (value) value)
+
+(defn keep-and-set! (place next)
+  (keep place)
+  (set! place next))
+
+(defn main ()
+  (let (count 1)
+    (keep-and-set! count 2)
+    (prn count))
+  (let (rename (fn (name)
+                 (keep-and-set! name "bob")
+                 (prn name)))
+    (rename "ann"))
+  (match (some "cid")
+    ((some name) (keep-and-set! name "dan") (prn name))
+    (none (do)))
+  (loop (name "eve"
+         turn 0)
+    (when (< turn 2)
+      (keep-and-set! name "fay")
+      (prn name)
+      (recur name (+ turn 1)))))

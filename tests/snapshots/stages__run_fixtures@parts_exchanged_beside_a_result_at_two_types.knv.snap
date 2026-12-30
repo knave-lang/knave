@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parts_exchanged_beside_a_result_at_two_types.knv
+---
+"short"
+(pair "right" "left")
+"short"
+"short"
+"short"
+(pair "left" "right") (pair "down" "up")
+5
+(pair 2 1)
+6
+6
+6
+(pair 1 2) (pair 4 3)

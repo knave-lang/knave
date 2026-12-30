@@ -13,10 +13,6 @@
   (set! both (add-one-to-left both))
   (fn () (prn both)))
 
-(defn change-later (place change)
-  (set! place (change place))
-  (fn () 1))
-
 (defn main ()
   (let (years (pair 1 2))
     (twice! years step!))
@@ -26,8 +22,4 @@
   (let (years (pair 1 2))
     ((step-later years)))
   (let (ready (pair 1 true))
-    ((step-later ready)))
-  (let (count 1)
-    (prn ((change-later count (fn (value) value)))))
-  (let (ready true)
-    (prn ((change-later ready (fn (value) value))))))
+    ((step-later ready))))

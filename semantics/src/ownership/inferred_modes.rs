@@ -9,6 +9,7 @@ use crate::source::Span;
 pub struct InferredModes {
     modes: FxHashMap<BindingId, ParamMode>,
     first_owning_uses: FxHashMap<BindingId, Span>,
+    changing_uses: FxHashMap<BindingId, Span>,
 }
 
 impl InferredModes {
@@ -16,6 +17,7 @@ impl InferredModes {
         Self {
             modes: initial,
             first_owning_uses: FxHashMap::default(),
+            changing_uses: FxHashMap::default(),
         }
     }
 
@@ -27,7 +29,12 @@ impl InferredModes {
         self.first_owning_uses.get(&parameter).copied()
     }
 
+    pub fn changing_use(&self, parameter: BindingId) -> Option<Span> {
+        self.changing_uses.get(&parameter).copied()
+    }
+
     pub fn raise(&mut self, usage: Usage, copied: &CopiedParameters) -> bool {
+        self.replace_changing_uses(&usage);
         let mut changed = false;
         for (parameter, needed) in usage.required {
             let current = self.modes[&parameter];
@@ -45,6 +52,15 @@ impl InferredModes {
             }
         }
         changed
+    }
+
+    fn replace_changing_uses(&mut self, usage: &Usage) {
+        for parameter in usage.kinds.keys() {
+            match usage.changing_uses.get(parameter) {
+                Some(changing_use) => self.changing_uses.insert(*parameter, *changing_use),
+                None => self.changing_uses.remove(parameter),
+            };
+        }
     }
 
     pub fn own(&mut self, parameters: Vec<(BindingId, Span)>) -> bool {

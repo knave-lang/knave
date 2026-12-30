@@ -1,10 +1,10 @@
 use super::{KeptValueReports, PartMoveReports};
 use crate::diagnostic::Diagnostics;
-use crate::types::InferredCopies;
+use crate::types::NeededCopies;
 
 #[derive(Default)]
 pub struct OwnershipVerdict {
-    pub inferred_copies: InferredCopies,
+    pub needed_copies: NeededCopies,
     pub refusals: Diagnostics,
     pub kept_values: KeptValueReports,
     pub postponed: Diagnostics,
@@ -61,15 +61,6 @@ impl From<Diagnostics> for DecidedErrors {
         Self {
             diagnostics,
             kept_values: KeptValueReports::default(),
-        }
-    }
-}
-
-impl From<InferredCopies> for OwnershipVerdict {
-    fn from(inferred_copies: InferredCopies) -> Self {
-        Self {
-            inferred_copies,
-            ..Self::default()
         }
     }
 }

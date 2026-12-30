@@ -99,6 +99,7 @@ mod lent_text_origin;
 mod loan_slots;
 mod loans;
 mod local_borrows;
+mod lost_writes;
 mod map_field;
 mod marked_lambda_walk;
 mod matched_place;
@@ -225,7 +226,7 @@ mod written_updates;
 
 use crate::types::owners::{BuiltParts, MovingOwners};
 use crate::types::{
-    CopyRules, DefinitionTable, Destructors, InferredCopies, InstantiationReport, ParameterModes,
+    CopyRules, DefinitionTable, Destructors, InstantiationReport, NeededCopies, ParameterModes,
     Pipelines, ProgramDefinitions, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
@@ -248,6 +249,7 @@ use kept_temporaries::KeptTemporaries;
 use kind_mismatch::KindMismatch;
 use kind_sources::KindSources;
 use kinds::ClosureKinds;
+use lost_writes::LostWrites;
 use modes::ModeInference;
 use move_causes::MoveCauses;
 use move_reconciliation::{MoveReconciliation, ReconciledMoves};
@@ -305,7 +307,7 @@ impl OwnershipChecker {
     pub fn waived(
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
-    ) -> InferredCopies {
+    ) -> OwnershipVerdict {
         Self::findings(program, instantiations).waived(program)
     }
 
@@ -319,12 +321,10 @@ impl OwnershipChecker {
     ) -> OwnershipFindings {
         let functions = FunctionTable::collect(program);
         let copied = CopiedParameters::of(program.ownership.field_copies.placed());
-        let inferred = ModeInference::new(
-            &functions,
-            CopyRules::new(&program.declarations, &program.generics),
-            &copied,
-        )
-        .run();
+        let inference = ModeInference::new(program, &functions, &copied);
+        let inferred = inference.run();
+        let beside_writes =
+            LostWrites::new(program, &functions).copies_that_keep_them(&inferred, inference);
         let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());
         let mut diagnostics = WrittenModes::new(program, &functions, modes).check();
@@ -412,7 +412,7 @@ impl OwnershipChecker {
         diagnostics.extend(DeferredTemporaries::new(program).check());
         OwnershipFindings::new(
             diagnostics.distinct(),
-            moves.inferred_copies,
+            NeededCopies::new(moves.inferred_copies, beside_writes),
             moves.part_moves,
         )
         .with_kept_values(KeptTemporaries::new(tables).check_beside(local_borrows))

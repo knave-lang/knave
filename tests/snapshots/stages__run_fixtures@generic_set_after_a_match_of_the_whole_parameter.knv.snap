@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_after_a_match_of_the_whole_parameter.knv
+---
+1
+true

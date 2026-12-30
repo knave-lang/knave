@@ -390,7 +390,7 @@ pub use closures::{
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
 pub use copied_out::{CopiedOut, FunctionCopy};
-pub use copy::{CopyRules, InferredCopies};
+pub use copy::{CopyRules, CopyingUse, InferredCopies, NeededCopies};
 pub use declarations::{Declarations, DeclaredTypes, TraitDeclarations, TypeDeclarations};
 pub use declared_types::{DeclaredHolders, DeclaredParts, EnumCases, RestoredGeneric};
 pub use definition_entry::DefinitionEntry;

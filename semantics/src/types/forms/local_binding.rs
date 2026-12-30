@@ -37,7 +37,7 @@ impl<'e> LocalBinding<'e> {
             }
         };
         context.bind_local(self.binder.binding, ty.clone(), self.written_extent());
-        context.require_copy_when_copied_again(self.binder.binding, &ty);
+        context.require_copy_when_copied(self.binder.binding, &ty);
         let binder = TypedBinder {
             binding: self.binder.binding,
             ty,

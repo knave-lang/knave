@@ -1,15 +1,16 @@
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{TypedExpr, TypedExprKind, TypedLambda, WholeWrite};
+use crate::types::{TypedBlock, TypedExpr, TypedExprKind, TypedLambda, WholeWrite};
 
 pub struct WholeValueChanges;
 
 impl WholeValueChanges {
     pub fn site(lambda: &TypedLambda, param: BindingId) -> Option<Span> {
-        lambda
-            .body
-            .expressions()
-            .find_map(|expr| Self::site_in(expr, param))
+        Self::site_in_block(&lambda.body, param)
+    }
+
+    pub fn site_in_block(block: &TypedBlock, param: BindingId) -> Option<Span> {
+        (block.expressions()).find_map(|expr| Self::site_in(expr, param))
     }
 
     fn site_in(expr: &TypedExpr, param: BindingId) -> Option<Span> {

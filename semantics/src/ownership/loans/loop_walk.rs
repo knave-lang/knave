@@ -35,8 +35,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
 
     pub fn recur(mut self, arguments: &'w [TypedArgument], at: PointId) -> Walked {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
-            let again = self.walk.builder().join(&[at]);
-            return PathEnds::new(self.walk).repeated(again);
+            return Walked::at(at);
         };
         let again = self.bound(parameters, arguments, at);
         self.walk.builder().loops().return_to_innermost(again);

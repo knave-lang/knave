@@ -267,7 +267,9 @@ mod tests {
     #[test]
     fn a_fill_of_a_value_that_is_never_dropped_has_no_range() {
         let mut fixture = DropFixture::filled_at_the_entry();
-        fixture.point_with(ValueEvent::Emptied, &[PointId::ENTRY]);
+        let taken = fixture.point_with(ValueEvent::Emptied, &[PointId::ENTRY]);
+        let other = BindingId::from_index(DropFixture::HELD - 1);
+        fixture.events.record(other, ValueEvent::Dropped, taken);
         assert!(fixture.ranges().is_empty());
     }
 

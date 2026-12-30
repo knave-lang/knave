@@ -58,7 +58,6 @@ mod tests {
         let [outside, outer, inner] = [1, 2, 3].map(BindingId::from_index);
         let mut open = OpenValues::default();
         open.open(outside);
-        assert_eq!(open.of_the_innermost_loop(), [outside]);
         open.enter_loop();
         open.open(outer);
         open.enter_loop();

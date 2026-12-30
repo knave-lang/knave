@@ -131,4 +131,37 @@ mod tests {
         let fixture = NameFixture::implemented_for("(box found)", &declarations);
         assert_eq!(fixture.new_name(), "fixture_captures_size_2");
     }
+
+    #[test]
+    fn a_new_name_that_is_the_getter_of_a_field_also_names_its_module() {
+        let declarations = r#"
+            (defstruct crate :captures-size int)
+            (defstruct pallet :captures-size int)
+            (type size-of (where ((a (has :captures-size int))) (fn ((ref a)) int)))
+            (defn size-of (item) (:captures-size item))"#;
+        let fixture = NameFixture::implemented_for("int", declarations);
+        assert_eq!(fixture.new_name(), "fixture_captures_size");
+    }
+
+    #[test]
+    fn a_new_name_with_its_module_that_another_trait_declares_is_numbered() {
+        let declarations = r#"
+            (deftrait shown
+              (captures-size (fn ((ref self)) int))
+              (fixture-captures-size (fn ((ref self)) int)))"#;
+        let fixture = NameFixture::implemented_for("int", declarations);
+        assert_eq!(fixture.new_name(), "fixture_captures_size_2");
+    }
+
+    #[test]
+    fn a_trait_of_the_rust_prelude_beside_the_trait_leaves_the_name_short() {
+        for path in ["Clone", "std::clone::Clone"] {
+            let declarations = format!(
+                r#"(deftrait copied (rust "{path}") int)
+                (deftrait (both captures copied) (seen (fn ((ref self)) int)))"#
+            );
+            let fixture = NameFixture::implemented_for("int", &declarations);
+            assert_eq!(fixture.new_name(), "captures_size", "{path}");
+        }
+    }
 }

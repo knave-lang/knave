@@ -97,6 +97,7 @@ pub use interpreted::Interpreted;
 pub use interpreter_disagrees::InterpreterDisagrees;
 pub use judgement::Judgement;
 pub use knave_compiler::KnaveCompiler;
+pub use knave_standard_error::ErrorHeading;
 pub use left_out_fixtures::LeftOutFixtures;
 pub use oracle::Oracle;
 pub use parallel_map::ParallelMap;

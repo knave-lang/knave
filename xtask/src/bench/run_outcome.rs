@@ -1,6 +1,6 @@
 use std::process::Output;
 
-use knave_expand::diagnostic::{CodeStage, DiagnosticCode};
+use knave_agree::ErrorHeading;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RunOutcome {
@@ -11,8 +11,7 @@ pub enum RunOutcome {
 
 impl RunOutcome {
     const REPORTED_PROBLEMS_EXIT_CODE: i32 = 1;
-    const ERROR_HEADINGS: [&'static str; 2] = ["error", "note: error"];
-    const CODED_ERROR: &'static str = "error[";
+    const NOTE: &'static str = "note: ";
 
     pub fn of(output: &Output) -> Self {
         match output.status.code() {
@@ -28,20 +27,14 @@ impl RunOutcome {
     fn reports_error(stderr: &[u8]) -> bool {
         String::from_utf8_lossy(stderr)
             .lines()
-            .any(|line| Self::heads_an_error(line) && !Self::heads_a_denied_lint(line))
+            .any(Self::heads_a_program_error)
     }
 
-    fn heads_an_error(line: &str) -> bool {
-        Self::ERROR_HEADINGS
-            .iter()
-            .any(|heading| line.starts_with(heading))
-    }
-
-    fn heads_a_denied_lint(line: &str) -> bool {
-        line.strip_prefix(Self::CODED_ERROR)
-            .and_then(|rest| rest.split_once(']'))
-            .map(|(code, _)| DiagnosticCode::from_text(code.to_string()))
-            .is_some_and(|code| CodeStage::LINTS.contains(&code))
+    fn heads_a_program_error(line: &str) -> bool {
+        match line.strip_prefix(Self::NOTE) {
+            Some(noted) => ErrorHeading::read(noted).is_some(),
+            None => ErrorHeading::read(line).is_some_and(|heading| heading.refuses_the_program()),
+        }
     }
 }
 
@@ -142,6 +135,17 @@ note: error[L0325]: macro code built a list nested too deeply
             RunOutcomeFixture::reporting(
                 RunOutcomeFixture::EXITED_WITH_REPORTED_PROBLEMS,
                 RunOutcomeFixture::FAILED_LINT_RULE
+            ),
+            RunOutcome::Rejected
+        ));
+    }
+
+    #[test]
+    fn a_run_that_notes_an_error_without_a_code_is_rejected() {
+        assert!(matches!(
+            RunOutcomeFixture::reporting(
+                RunOutcomeFixture::EXITED_WITH_REPORTED_PROBLEMS,
+                "note: error: the rule stopped\n"
             ),
             RunOutcome::Rejected
         ));

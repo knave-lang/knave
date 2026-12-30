@@ -45,7 +45,6 @@ impl<'p> TemplateEnds<'p> {
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 (block.tail()).map_or(TemplateEnd::GoesOn, |tail| self.after_the_last_of(tail))
             }
-            TypedExprKind::Infer(inner) => self.after_the_last_of(inner),
             _ => self.after(branch),
         }
     }

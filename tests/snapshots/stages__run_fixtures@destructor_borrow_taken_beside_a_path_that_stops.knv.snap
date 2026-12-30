@@ -14,6 +14,12 @@ drop view
 a value stops3
 1
 drop view
+an inline value stops3
+1
+drop view
+an inline call stops3
+1
+drop view
 an unknown call ends a branch3
 1
 drop view

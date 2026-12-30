@@ -107,3 +107,33 @@ error[L0518]: `s` changes while `v` still borrows it
    = note: dropping `v` runs a destructor, which can still use `s`
    = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_that_a_path_still_drops_at_its_end.knv:83:10
+   |
+81 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+82 |   (call-when false stop)
+83 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_that_a_path_still_drops_at_its_end.knv:91:10
+   |
+87 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+...
+91 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation

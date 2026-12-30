@@ -73,6 +73,23 @@
       (do (push! s 3) (stop))
       (println (len (take v))))))
 
+(defn call-when (early function)
+  (if early (function) (println 0)))
+
+(defn kept-where-a-stop-is-only-passed-on ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (call-when false stop)
+  (push! s 3))
+
+(defn kept-by-a-branch-that-goes-on (early)
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if early
+    (do (println 1))
+    (println (len (take v))))
+  (push! s 3))
+
 (defn main ()
   (kept-by-the-exit-of-a-loop)
   (taken-on-one-path-to-the-exit true)
@@ -80,4 +97,6 @@
   (kept-where-a-loop-repeats)
   (kept-where-a-function-repeats 0)
   (kept-where-a-template-stops true)
-  (kept-in-a-loop-that-a-template-stops))
+  (kept-in-a-loop-that-a-template-stops)
+  (kept-where-a-stop-is-only-passed-on)
+  (kept-by-a-branch-that-goes-on true))

@@ -60,8 +60,12 @@ mod tests {
     }
 
     #[test]
-    fn a_name_that_starts_no_identifier_takes_a_separator_first() {
-        for (name, valid) in [("2048_push", "_2048_push"), ("été_push", "été_push")] {
+    fn only_a_name_that_starts_no_identifier_takes_a_separator_first() {
+        for (name, valid) in [
+            ("2048_push", "_2048_push"),
+            ("été_push", "été_push"),
+            ("_push", "_push"),
+        ] {
             assert_eq!(ValueName::valid_start(name.to_string()), valid);
         }
     }

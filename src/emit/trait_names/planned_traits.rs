@@ -72,6 +72,11 @@ mod tests {
             let (name, _) = renamed.next().expect("the method has a new name");
             name.to_string()
         }
+
+        fn renames_the_method(&self) -> bool {
+            let traits = PlannedTraits::new(self.source.program());
+            traits.method_names().renamed().next().is_some()
+        }
     }
 
     #[test]
@@ -154,14 +159,19 @@ mod tests {
     }
 
     #[test]
-    fn a_trait_of_the_rust_prelude_beside_the_trait_leaves_the_name_short() {
-        for path in ["Clone", "std::clone::Clone"] {
+    fn a_method_is_renamed_beside_a_rust_trait_only_outside_the_rust_prelude() {
+        for (path, is_renamed) in [
+            ("Clone", false),
+            ("std::clone::Clone", false),
+            ("std::hash::Hash", true),
+        ] {
             let declarations = format!(
-                r#"(deftrait copied (rust "{path}") int)
+                r#"(defstruct crate :weight int)
+                (deftrait copied (rust "{path}") int)
                 (deftrait (both captures copied) (seen (fn ((ref self)) int)))"#
             );
-            let fixture = NameFixture::implemented_for("int", &declarations);
-            assert_eq!(fixture.new_name(), "captures_size", "{path}");
+            let fixture = NameFixture::implemented_for("crate", &declarations);
+            assert_eq!(fixture.renames_the_method(), is_renamed, "{path}");
         }
     }
 }

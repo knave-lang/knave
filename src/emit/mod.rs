@@ -185,7 +185,6 @@ mod try_scope;
 mod type_anchor;
 mod type_argument_search;
 mod type_arguments;
-mod type_cast;
 mod type_context;
 mod type_parameters;
 mod type_position;

@@ -1,0 +1,45 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct car
+  :make string
+  :year int)
+
+(defn copied-local ()
+  (let (count 0
+        next (fn () (set! count (+ count 1)) count)
+        seen (keep (fn () count)))
+    (println (next))
+    seen))
+
+(defn copied-field ()
+  (let (owned (->car :make (str "Saab") :year 1)
+        age (fn ()
+              (set! (:year owned) 2)
+              (:year owned))
+        seen (keep (fn () (:year owned))))
+    (println (age))
+    seen))
+
+(defn copied-local-at-once ()
+  (let (count 0
+        next (fn () (set! count (+ count 1)) count)
+        seen (run-once (fn () (+ count 1))))
+    (println (next))
+    seen))
+
+(defn main ()
+  (println (force (copied-local)))
+  (println (force (copied-field)))
+  (println (force (copied-local-at-once))))

@@ -5,11 +5,13 @@ mod expected_type_search;
 mod function_places;
 mod function_source;
 mod sharing_structs;
+mod type_cast;
 mod untyped_locals;
 mod untyped_positions;
 
 pub(super) use assemblies::Assemblies;
 pub(super) use sharing_structs::SharingStructs;
+pub(super) use type_cast::TypeCast;
 
 use rustc_hash::FxHashSet;
 

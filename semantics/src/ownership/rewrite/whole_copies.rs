@@ -15,7 +15,6 @@ impl WholeCopies {
     pub(super) fn among(copy_binders: &CopyBinders) -> Self {
         let mut copies = Self::default();
         for function in copy_binders.functions_with_a_whole_one() {
-            copies.used_later.clear();
             copies.before_all(function.lambda.body.expressions());
         }
         copies

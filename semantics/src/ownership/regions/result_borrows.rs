@@ -83,6 +83,9 @@ impl<'a> ResultBorrows<'a> {
 
     fn stored_at_sites(&self, lambda: &TypedLambda) -> StoredFlows {
         let sites = StoreSites::of(self, lambda);
+        if sites.is_empty() {
+            return StoredFlows::default();
+        }
         let receives_a_borrow =
             (lambda.params.iter()).any(|param| self.receives_a_borrow(param, &sites));
         if !receives_a_borrow {
@@ -94,7 +97,7 @@ impl<'a> ResultBorrows<'a> {
     fn receives_a_borrow(&self, param: &TypedBinder, sites: &[StoreSite]) -> bool {
         match param.ty {
             Type::Ref(..) => (sites.iter()).any(|site| site.target.root() == Some(param.binding)),
-            _ => !sites.is_empty() && self.referent_holds_borrow(&param.ty),
+            _ => self.referent_holds_borrow(&param.ty),
         }
     }
 

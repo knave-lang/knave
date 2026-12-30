@@ -31,6 +31,10 @@ impl<'p> LentOwners<'p> {
         })
     }
 
+    pub fn admit_borrows(&self) -> bool {
+        matches!(self, Self::Every)
+    }
+
     pub fn admit(&self, path: &[&TypedExpr]) -> bool {
         match self {
             Self::Every => true,
@@ -44,7 +48,7 @@ impl<'p> PlainOwners<'p> {
         let temporary = path[path.len() - 1];
         !self.program.type_holds_borrow(&temporary.ty)
             && !self.drops().may_have_an_effect_within(temporary)
-            && self.values().include(temporary)
+            && self.values().include_temporary(temporary)
             && !path.windows(2).any(|step| self.defers(step[0], step[1]))
     }
 

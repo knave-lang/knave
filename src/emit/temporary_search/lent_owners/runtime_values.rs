@@ -20,19 +20,20 @@ impl<'p> RuntimeValues<'p> {
         }
     }
 
-    pub fn include(&self, value: &TypedExpr) -> bool {
+    pub fn include_temporary(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             _ if let Some(call) = PassedCall::of(value) => {
                 self.computes(call, |text| self.is_built_by_a_text(text, call.arguments))
             }
             TypedExprKind::Try { .. } => true,
             TypedExprKind::Struct(built) => self.is_built_by_a_struct(built),
-            TypedExprKind::Variant(..) | TypedExprKind::Assoc(..) => {
-                value.children().into_iter().any(|part| self.reads(part))
-            }
+            TypedExprKind::Variant(..) | TypedExprKind::Assoc(..) => value
+                .children()
+                .into_iter()
+                .any(|part| self.is_no_constant(part)),
             TypedExprKind::Control(control) => (value.let_block_value()).map_or_else(
                 || self.is_built_by_control(control),
-                |only| self.reads(only),
+                |only| self.is_no_constant(only),
             ),
             _ => false,
         }
@@ -44,7 +45,7 @@ impl<'p> RuntimeValues<'p> {
             _ if self.is_a_trait_method(callee) => true,
             CalleeDefinition::Function => true,
             CalleeDefinition::Template { template, .. } if template.lent.is_some() => {
-                self.any_is_read(arguments)
+                self.any_is_no_constant(arguments)
             }
             CalleeDefinition::Template { .. } => {
                 (self.clauses).read_selected_template(callee, false, |template| {
@@ -63,18 +64,16 @@ impl<'p> RuntimeValues<'p> {
 
     fn is_built_by_a_text(&self, text: &TemplateExpression, arguments: &[TypedArgument]) -> bool {
         match text.placeholder() {
-            Some(position) => {
-                (arguments.get(position)).is_some_and(|argument| self.include(&argument.value))
-            }
-            None => TemplateValue::of(text).is_built() && self.text_reads(text, arguments),
+            Some(position) => (arguments.get(position))
+                .is_some_and(|argument| self.include_temporary(&argument.value)),
+            None => TemplateValue::of(text).is_built() && self.text_is_no_constant(text, arguments),
         }
     }
 
-    fn text_reads(&self, text: &TemplateExpression, arguments: &[TypedArgument]) -> bool {
+    fn text_is_no_constant(&self, text: &TemplateExpression, arguments: &[TypedArgument]) -> bool {
         TemplateValue::of(text).any_part(&|part| match part.placeholder() {
-            Some(position) => {
-                (arguments.get(position)).is_some_and(|argument| self.reads(&argument.value))
-            }
+            Some(position) => (arguments.get(position))
+                .is_some_and(|argument| self.is_no_constant(&argument.value)),
             None => UnpromotedCalls::include(part),
         })
     }
@@ -82,24 +81,27 @@ impl<'p> RuntimeValues<'p> {
     fn is_built_by_an_undefined_callee(&self, call: PassedCall) -> bool {
         match &call.callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(_)) => true,
-            TypedExprKind::Fn(lambda) => self.block_reads(&lambda.body),
-            _ => self.any_is_read(call.arguments),
+            TypedExprKind::Fn(lambda) => self.block_is_no_constant(&lambda.body),
+            _ => self.any_is_no_constant(call.arguments),
         }
     }
 
     fn is_built_by_a_struct(&self, built: &TypedStructExpr) -> bool {
         match built {
-            TypedStructExpr::New(_, fields) => self.any_field_is_read(fields),
+            TypedStructExpr::New(_, fields) => self.any_field_is_no_constant(fields),
             TypedStructExpr::Update(structure, base, fields) => {
-                self.any_field_is_read(fields)
-                    || (self.leaves_a_field_to_its_base(*structure, fields) && self.reads(base))
+                self.any_field_is_no_constant(fields)
+                    || (self.leaves_a_field_to_its_base(*structure, fields)
+                        && self.is_no_constant(base))
             }
-            TypedStructExpr::Field(owner, _) => !owner.ty.is_reference() && self.include(owner),
+            TypedStructExpr::Field(owner, _) => {
+                !owner.ty.is_reference() && self.include_temporary(owner)
+            }
         }
     }
 
-    fn any_field_is_read(&self, fields: &[(FieldLabel, TypedExpr)]) -> bool {
-        fields.iter().any(|(_, value)| self.reads(value))
+    fn any_field_is_no_constant(&self, fields: &[(FieldLabel, TypedExpr)]) -> bool {
+        fields.iter().any(|(_, value)| self.is_no_constant(value))
     }
 
     fn leaves_a_field_to_its_base(
@@ -113,32 +115,34 @@ impl<'p> RuntimeValues<'p> {
 
     fn is_built_by_control(&self, control: &TypedControl) -> bool {
         match control {
-            TypedControl::Block(block) => self.block_reads(block),
-            TypedControl::If(_, then, otherwise) => self.reads(then) && self.reads(otherwise),
+            TypedControl::Block(block) => self.block_is_no_constant(block),
+            TypedControl::If(_, then, otherwise) => {
+                self.is_no_constant(then) && self.is_no_constant(otherwise)
+            }
             TypedControl::Match(matched) => {
-                (matched.arms.iter()).all(|arm| self.block_reads(&arm.body))
+                (matched.arms.iter()).all(|arm| self.block_is_no_constant(&arm.body))
             }
         }
     }
 
-    fn any_is_read(&self, arguments: &[TypedArgument]) -> bool {
-        (arguments.iter()).any(|argument| self.reads(&argument.value))
+    fn any_is_no_constant(&self, arguments: &[TypedArgument]) -> bool {
+        (arguments.iter()).any(|argument| self.is_no_constant(&argument.value))
     }
 
-    fn block_reads(&self, block: &TypedBlock) -> bool {
-        block.tail().is_some_and(|tail| self.reads(tail))
+    fn block_is_no_constant(&self, block: &TypedBlock) -> bool {
+        block.tail().is_some_and(|tail| self.is_no_constant(tail))
     }
 
-    fn reads(&self, part: &TypedExpr) -> bool {
+    fn is_no_constant(&self, part: &TypedExpr) -> bool {
         match &part.kind {
             _ if let Some(call) = PassedCall::of(part) => {
-                self.computes(call, |text| self.text_reads(text, call.arguments))
+                self.computes(call, |text| self.text_is_no_constant(text, call.arguments))
             }
             TypedExprKind::Leaf(leaf) => matches!(leaf, TypedLeaf::Local(_)),
             TypedExprKind::Borrow(_, inner)
             | TypedExprKind::Deref(inner)
-            | TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => self.reads(inner),
-            _ => self.include(part),
+            | TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => self.is_no_constant(inner),
+            _ => self.include_temporary(part),
         }
     }
 }
@@ -183,7 +187,8 @@ mod tests {
             );
             let program = TestProgram::new(source.leak());
             let plan = program.plan();
-            RuntimeValues::new(program.program(), &plan).include(program.last_let_value("probed"))
+            RuntimeValues::new(program.program(), &plan)
+                .include_temporary(program.last_let_value("probed"))
         }
     }
 

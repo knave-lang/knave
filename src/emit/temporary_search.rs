@@ -138,7 +138,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn borrowed_borrow(&mut self, inner: &'e TypedExpr) {
-        if !self.owners.admit(&[inner]) {
+        if !self.owners.admit_borrows() {
             return self.operand(inner, TemporaryScope::Statement);
         }
         if self.binds_before() {

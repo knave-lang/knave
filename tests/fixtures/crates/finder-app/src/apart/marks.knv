@@ -1,0 +1,8 @@
+(export marked-four)
+
+(deftrait marked
+  (rust "finder::Marked")
+  (method mark (fn ((ref self)) i64))
+  int)
+
+(defn marked-four () (the i64 (mark 4)))

@@ -1,0 +1,13 @@
+(use apart/marks marked-four)
+
+(defstruct parcel
+  :weight int)
+
+(deftrait picked
+  (max! (fn ((mut self)) int)))
+
+(impl picked parcel (max! (p) 7))
+
+(defn main ()
+  (local p (->parcel 1))
+  (println (marked-four) (max! p)))

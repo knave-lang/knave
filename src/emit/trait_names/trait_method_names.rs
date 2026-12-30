@@ -1,6 +1,8 @@
 use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashMap;
 
+use super::crate_methods::CrateMethods;
+use super::joint_bounds::JointBounds;
 use super::mistakable_methods::MistakableMethods;
 use super::new_names::NewNames;
 use crate::core::BindingId;
@@ -22,8 +24,10 @@ impl RenamedMethods {
         scopes: &TraitScopes,
         bodies: &[&TypedDefinition],
     ) -> Self {
-        let mistakable = MistakableMethods::new(program, scopes, bodies).all();
-        let names = NewNames::new(program).of(&mistakable);
+        let bounds = JointBounds::new(program, scopes.declared(), bodies);
+        let mistakable = MistakableMethods::new(program, scopes, &bounds).all();
+        let crates = CrateMethods::new(program, scopes, &bounds);
+        let names = NewNames::new(program, crates).of(&mistakable);
         Self { names }
     }
 }

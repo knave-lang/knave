@@ -47,6 +47,16 @@ impl<'p> TraitScopes<'p> {
             })
     }
 
+    pub(super) fn import_a_trait_beside(
+        &self,
+        trait_binding: BindingId,
+        is_wanted: &dyn Fn(BindingId) -> bool,
+    ) -> bool {
+        (self.program.modules.iter())
+            .map(|module| self.of_module(module.id))
+            .any(|scope| scope.includes(trait_binding) && scope.imported().any(is_wanted))
+    }
+
     pub(super) fn of_module(&self, module: ModuleId) -> TraitScope<'_> {
         let used = self.used.get(&module).unwrap_or(Self::NONE_USED);
         TraitScope::new(module, used, &self.declared)

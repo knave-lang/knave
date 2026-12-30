@@ -3,24 +3,24 @@ use crate::core::BindingId;
 use crate::emit::rust_prelude_methods::RustPreludeMethods;
 use crate::emit::trait_method::TraitMethod;
 use crate::emit::trait_scopes::TraitScopes;
-use crate::types::{ReceiverKind, RustDefinedTypes, TypedDefinition, TypedProgram, TypedTrait};
+use crate::types::{ReceiverKind, RustDefinedTypes, TypedProgram, TypedTrait};
 
 pub(super) struct MistakableMethods<'m, 'p> {
     program: &'p TypedProgram,
     scopes: &'m TraitScopes<'p>,
-    bounds: JointBounds<'m, 'p>,
+    bounds: &'m JointBounds<'m, 'p>,
 }
 
 impl<'m, 'p> MistakableMethods<'m, 'p> {
     pub fn new(
         program: &'p TypedProgram,
         scopes: &'m TraitScopes<'p>,
-        bodies: &[&'p TypedDefinition],
+        bounds: &'m JointBounds<'m, 'p>,
     ) -> Self {
         Self {
             program,
             scopes,
-            bounds: JointBounds::new(program, scopes.declared(), bodies),
+            bounds,
         }
     }
 

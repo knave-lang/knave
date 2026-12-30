@@ -101,3 +101,24 @@ fn loose_files_in_a_project_with_crates_share_the_built_crates() {
     }
     assert_eq!(sandbox.built_libraries_of("answer"), 1);
 }
+
+#[test]
+fn a_trait_method_never_runs_a_method_of_a_crate_with_its_new_name() {
+    let sandbox = Sandbox::admitted("crate_method_names").with_fixture_tree("crates");
+    for (file, printed) in [
+        ("src/main.knv", "7\n8\n"),
+        ("src/bounds.knv", "7\n8\n9\n"),
+        ("src/scope.knv", "17\n"),
+    ] {
+        let run = sandbox.compiler_in("finder-app", &["run", file]);
+        assert_eq!(run.assert_exit_code(0).stdout(), printed, "{file}");
+    }
+}
+
+#[test]
+fn a_trait_of_a_crate_in_another_module_leaves_a_new_method_name_short() {
+    let sandbox = Sandbox::admitted("crate_trait_apart").with_fixture_tree("crates");
+    let emitted = sandbox.compiler_in("finder-app", &["emit", "src/apart.knv"]);
+    let rust = emitted.assert_exit_code(0).stdout();
+    assert!(rust.contains("p.picked_max()"), "{rust}");
+}

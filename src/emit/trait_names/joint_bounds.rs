@@ -31,17 +31,31 @@ impl<'m, 'p> JointBounds<'m, 'p> {
     }
 
     pub fn may_bring_the_method_beside(&self, rust_name: &str, trait_binding: BindingId) -> bool {
-        let definitions = self.program.declarations.traits().definitions().iter();
-        let mut of_objects = definitions.map(|definition| [Bound::plain(definition.binding)]);
-        (self.of_parameters.iter())
-            .any(|bounds| self.bring_a_rival(bounds, rust_name, trait_binding))
-            || of_objects.any(|bounds| self.bring_a_rival(&bounds, rust_name, trait_binding))
+        self.bring_a_trait_beside(trait_binding, &|binding| {
+            self.may_have_the_method(binding, rust_name)
+        })
     }
 
-    fn bring_a_rival(&self, bounds: &[Bound], rust_name: &str, trait_binding: BindingId) -> bool {
+    pub fn bring_a_trait_beside(
+        &self,
+        trait_binding: BindingId,
+        is_wanted: &dyn Fn(BindingId) -> bool,
+    ) -> bool {
+        let definitions = self.program.declarations.traits().definitions().iter();
+        let mut of_objects = definitions.map(|definition| [Bound::plain(definition.binding)]);
+        (self.of_parameters.iter()).any(|bounds| self.bring_both(bounds, trait_binding, is_wanted))
+            || of_objects.any(|bounds| self.bring_both(&bounds, trait_binding, is_wanted))
+    }
+
+    fn bring_both(
+        &self,
+        bounds: &[Bound],
+        trait_binding: BindingId,
+        is_wanted: &dyn Fn(BindingId) -> bool,
+    ) -> bool {
         self.bring(bounds, &|bound| bound.binding == trait_binding)
             && self.bring(bounds, &|bound| {
-                bound.binding != trait_binding && self.may_have_the_method(bound.binding, rust_name)
+                bound.binding != trait_binding && is_wanted(bound.binding)
             })
     }
 

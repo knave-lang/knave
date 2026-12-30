@@ -1,21 +1,23 @@
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::crate_methods::CrateMethods;
 use super::rust_method_words::RustMethodWords;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::emit::trait_method::TraitMethod;
 use crate::types::{FieldGetterName, TypedProgram, TypedTrait};
 
-pub(super) struct NewNames<'p> {
+pub(super) struct NewNames<'m, 'p> {
     program: &'p TypedProgram,
+    crates: CrateMethods<'m, 'p>,
 }
 
-impl<'p> NewNames<'p> {
+impl<'m, 'p> NewNames<'m, 'p> {
     const WORD_SEPARATOR: char = '_';
     const FIRST_SUFFIX: usize = 2;
 
-    pub fn new(program: &'p TypedProgram) -> Self {
-        Self { program }
+    pub fn new(program: &'p TypedProgram, crates: CrateMethods<'m, 'p>) -> Self {
+        Self { program, crates }
     }
 
     pub fn of(&self, methods: &[(&TypedTrait, BindingId)]) -> FxHashMap<BindingId, String> {
@@ -26,7 +28,9 @@ impl<'p> NewNames<'p> {
         let mut names = FxHashMap::default();
         for ((definition, method), name) in methods.iter().zip(&short) {
             let is_shared = short.iter().filter(|other| *other == name).count() > 1;
-            let name = if is_shared || self.may_be_another_method(name) {
+            let name = if self.crates.may_run_in_calls_of(definition.binding) {
+                self.numbered(&self.with_the_module(definition.module, name), &taken)
+            } else if is_shared || self.may_be_another_method(name) {
                 self.unused(self.with_the_module(definition.module, name), &taken)
             } else {
                 name.clone()
@@ -92,14 +96,20 @@ impl<'p> NewNames<'p> {
     }
 
     fn unused(&self, name: String, taken: &FxHashSet<String>) -> String {
-        let is_free =
-            |candidate: &String| !self.is_written(candidate) && !taken.contains(candidate);
-        if is_free(&name) && !RustMethodWords::begin(&name) {
+        if self.is_free(&name, taken) && !RustMethodWords::begin(&name) {
             return name;
         }
+        self.numbered(&name, taken)
+    }
+
+    fn numbered(&self, name: &str, taken: &FxHashSet<String>) -> String {
         (Self::FIRST_SUFFIX..)
             .map(|suffix| format!("{name}{}{suffix}", Self::WORD_SEPARATOR))
-            .find(is_free)
+            .find(|candidate| self.is_free(candidate, taken))
             .expect("an unbounded range holds a free name")
+    }
+
+    fn is_free(&self, name: &str, taken: &FxHashSet<String>) -> bool {
+        !self.is_written(name) && !taken.contains(name)
     }
 }

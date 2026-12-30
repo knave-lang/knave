@@ -169,6 +169,15 @@ If the new name could be another method too, it also holds the last segment of t
 
 If the name with the module could still be another method for one of these reasons, it also ends in a number, as in `main_tally_reset_2`. A module `shrink` with a trait `to` and a method `fit!` gives `shrink_to_fit_2`, because `shrink_to_fit` is a method of a vector.
 
+If a method of a crate could have the new name, the name always holds the module and ends in a number, as in `main_captures_size_2`, because the compiler does not read the methods of a crate. That happens in each of these cases:
+
+- An `impl` of the trait names a type that a crate may define, by itself or inside another type, as `pattern` and `(box pattern)` do for `(deftype pattern (rust "finder::Pattern"))`.
+- An `impl` of the trait names a type with a type parameter, as `(box a)` does, and the program names a type or a trait that a crate may define.
+- The bounds of one type parameter, or the supertraits of one trait, bring both this trait and a trait that a crate may define.
+- A module that has this trait in scope calls a method of a trait that a crate may define.
+
+A crate may define each type or trait whose `rust` text does not surely name the standard library: a text that holds a path outside `std`, `core`, `alloc` and the emitted crate, or a name that is not a Rust keyword, a built-in type or a name of Rust's prelude.
+
 A trait with a `rust` clause keeps its names, because Rust or a library defines it.
 
 A `rust` template that calls such a method writes the new name, as `"{0}.showing_extend({1})"` or `"Showing::showing_extend({0}, {1})"`.

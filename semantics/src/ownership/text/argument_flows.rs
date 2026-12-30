@@ -192,40 +192,41 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
         position: &SchemePosition,
         index: usize,
     ) {
-        let values = self.values;
-        let value = &values[index];
         match position {
             SchemePosition::Generic { outer, .. } if outer.is_top() => {}
-            SchemePosition::Generic {
-                generic,
-                inner,
-                access: Access::Referenced,
-                ..
-            } if inner.is_top() && self.gives_to_a_function((target, index), &position.path()) => {
-                if let Some(parameter) = Self::nested_at(value, &position.path()) {
-                    let variable = self.variable_node(*generic, inner);
-                    self.lend_to(parameter, variable);
-                }
-            }
-            SchemePosition::Generic {
-                generic,
-                inner,
-                access,
-                ..
-            } => {
-                if let Some(argument) = Self::nested_at(value, &position.path()) {
-                    if *access == Access::Referenced && inner.is_top() {
-                        self.context.marks().refer_to(argument);
-                    }
-                    let variable = self.variable_node(*generic, inner);
-                    self.context.nodes().require(variable, Need::Given);
-                    self.context.nodes().unite(variable, argument);
-                }
-            }
+            SchemePosition::Generic { .. } => self.generic_argument(target, position, index),
             SchemePosition::Written { written, path } if path.is_top() => {
                 self.top_written_argument(target, *written, index)
             }
             SchemePosition::Written { .. } => {}
+        }
+    }
+
+    fn generic_argument(
+        &mut self,
+        target: &dyn CallTarget<'_>,
+        position: &SchemePosition,
+        index: usize,
+    ) {
+        let path = position.path();
+        if let SchemePosition::Generic {
+            generic,
+            inner,
+            access,
+            ..
+        } = position
+            && let Some(argument) = Self::nested_at(&self.values[index], &path)
+        {
+            let variable = self.variable_node(*generic, inner);
+            let is_referenced = *access == Access::Referenced && inner.is_top();
+            if is_referenced && self.gives_to_a_function((target, index), &path) {
+                return self.lend_to(argument, variable);
+            }
+            if is_referenced {
+                self.context.marks().refer_to(argument);
+            }
+            self.context.nodes().require(variable, Need::Given);
+            self.context.nodes().unite(variable, argument);
         }
     }
 

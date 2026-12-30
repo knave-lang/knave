@@ -122,14 +122,14 @@ impl<'c, 'g> CallExpressions<'c, 'g> {
         (callee, arguments): (&mut TypedExpr, &mut [PassedText<'_>]),
         result: (Site, &mut Type),
     ) {
+        if let Some(declared) = self.trait_method_of(callee) {
+            let settled = self.trait_method(declared, &callee.ty);
+            let checked = std::mem::replace(&mut callee.ty, settled);
+            return self.settled_call((checked, &callee.ty), arguments, result.1);
+        }
         let inline;
         let (written, decided) = match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
-                if let Some(declared) = self.scope.written.trait_method(*binding) {
-                    let settled = self.trait_method(declared, &callee.ty);
-                    let checked = std::mem::replace(&mut callee.ty, settled);
-                    return self.settled_call((checked, &callee.ty), arguments, result.1);
-                }
                 match self.scope.signatures.of_definition(*binding) {
                     Some(signature) => (&signature.written, &signature.decided),
                     None => return self.closures(arguments, &[]),
@@ -158,6 +158,15 @@ impl<'c, 'g> CallExpressions<'c, 'g> {
         self.closures(arguments, &retyping.parameters(&bound));
         retyping.bind_closure_views(&mut bound, arguments);
         retyping.retype(bound, (callee, result), arguments);
+    }
+
+    fn trait_method_of(&self, callee: &TypedExpr) -> Option<BindingId> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
+                self.scope.written.trait_method(*binding)
+            }
+            _ => None,
+        }
     }
 
     fn trait_method(&self, declared: BindingId, checked: &Type) -> Type {

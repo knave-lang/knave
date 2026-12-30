@@ -97,20 +97,24 @@ impl<'r, 'g> ExpressionRetyping<'r, 'g> {
                 CallExpressions::new(&self.scope, &self.bindings, self).recur(arguments);
             }
             TypedExprKind::Control(control) => self.control(control, &mut expr.ty),
+            TypedExprKind::Assign(assignment) => {
+                (assignment.arguments.iter_mut())
+                    .for_each(|argument| self.expr(&mut argument.value));
+                AssignmentRetyping::new(TextTypes::new(self.scope.program))
+                    .view_queries(assignment);
+            }
+            _ => self.held(expr, site),
+        }
+    }
+
+    fn held(&self, expr: &mut TypedExpr, site: Site) {
+        match &mut expr.kind {
             TypedExprKind::Borrow(_, value) => {
                 let written = value.ty.clone();
                 self.expr(value);
                 expr.ty = PointedType::around(&expr.ty, &written, &value.ty);
             }
-            TypedExprKind::Deref(value) => {
-                let dropped =
-                    CoercedLayers::between(PointedType::behind(&value.ty).as_ref(), &expr.ty);
-                self.expr(value);
-                expr.ty = match PointedType::behind(&value.ty) {
-                    Some(held) => dropped.off(&held),
-                    None => expr.ty.clone(),
-                };
-            }
+            TypedExprKind::Deref(value) => self.pointed(value, &mut expr.ty),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 let read = FieldReadType::new(self.scope.program, self.scope.slots, label);
                 let checked = read.field(&owner.ty);
@@ -129,16 +133,15 @@ impl<'r, 'g> ExpressionRetyping<'r, 'g> {
                     .map(|(written, value)| (order.field_of(written), value.ty.clone()));
                 expr.ty = self.constructed(site, &expr.ty).variant(*variant, held);
             }
-            TypedExprKind::Assign(assignment) => {
-                (assignment.arguments.iter_mut())
-                    .for_each(|argument| self.expr(&mut argument.value));
-                AssignmentRetyping::new(TextTypes::new(self.scope.program))
-                    .view_queries(assignment);
-            }
-            _ => expr
-                .children_mut()
-                .into_iter()
-                .for_each(|child| self.expr(child)),
+            _ => (expr.children_mut().into_iter()).for_each(|child| self.expr(child)),
+        }
+    }
+
+    fn pointed(&self, value: &mut TypedExpr, ty: &mut Type) {
+        let dropped = CoercedLayers::between(PointedType::behind(&value.ty).as_ref(), ty);
+        self.expr(value);
+        if let Some(held) = PointedType::behind(&value.ty) {
+            *ty = dropped.off(&held);
         }
     }
 

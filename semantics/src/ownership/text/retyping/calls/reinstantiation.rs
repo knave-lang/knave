@@ -14,20 +14,10 @@ impl Reinstantiation {
     }
 
     pub fn of(&self, declared: &Type, instantiated: &Type) -> Type {
+        if let Some(settled) = self.settled(declared, instantiated) {
+            return settled;
+        }
         match (declared, instantiated) {
-            (Type::Generic(generic), _) => self
-                .bound
-                .get(generic)
-                .cloned()
-                .unwrap_or_else(|| instantiated.clone()),
-            _ if declared.without_written_lifetimes()
-                == instantiated.without_written_lifetimes() =>
-            {
-                instantiated.clone()
-            }
-            _ if DecidedText::of(declared).is_some() && DecidedText::of(instantiated).is_some() => {
-                declared.clone()
-            }
             (Type::Ref(_, declared), Type::Ref(lifetime, inner)) => {
                 Type::Ref(*lifetime, Box::new(self.of(declared, inner)))
             }
@@ -38,6 +28,18 @@ impl Reinstantiation {
             _ if declared.shares_head_with(instantiated) => self.parts(declared, instantiated),
             _ => instantiated.clone(),
         }
+    }
+
+    fn settled(&self, declared: &Type, instantiated: &Type) -> Option<Type> {
+        if let Type::Generic(generic) = declared {
+            return Some(self.bound.get(generic).unwrap_or(instantiated).clone());
+        }
+        if declared.without_written_lifetimes() == instantiated.without_written_lifetimes() {
+            return Some(instantiated.clone());
+        }
+        let are_text =
+            DecidedText::of(declared).is_some() && DecidedText::of(instantiated).is_some();
+        are_text.then(|| declared.clone())
     }
 
     fn parts(&self, declared: &Type, instantiated: &Type) -> Type {

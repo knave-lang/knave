@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_reaches_cloned_text_in_a_closure.knv
+---
+error[L0503]: this value is literal text, but this call needs owned text
+  --> check/literal_reaches_cloned_text_in_a_closure.knv:26:28
+   |
+17 |   (local age (clone (:age b)))
+   |              ---------------- this call takes owned text
+...
+26 |   (println (twice (->crate "t" 1))))
+   |                            ^^^ this needs owned text
+   |
+   = help: make owned text with `(str "t")`
+   = note: run `knave doc L0503` for an explanation

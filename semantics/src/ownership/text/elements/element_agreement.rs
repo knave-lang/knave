@@ -2,6 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::ownership::text::class_role::ClassRole;
 use crate::ownership::text::elements::generic_elements::GenericElements;
+use crate::ownership::text::flow::Flow;
 use crate::ownership::text::need::Need;
 use crate::ownership::text::node_id::NodeId;
 use crate::ownership::text::reaching_text::ReachingText;
@@ -40,38 +41,52 @@ impl ElementAgreement {
         let written_views: FxHashSet<NodeId> = (passed.iter().copied())
             .filter(|class| classes.need(*class) == Some(Need::View))
             .collect();
-        let mut callers: FxHashMap<NodeId, Vec<NodeId>> = (ClassRoles::of(classes).into_iter())
+        let mut agreement = Self {
+            callers: Self::called_elements(classes, &passed)
+                .chain(written_views.iter().copied())
+                .map(|class| (class, Vec::new()))
+                .collect(),
+            written_views,
+            grown: FxHashSet::default(),
+            given_views: FxHashSet::default(),
+            generic: FxHashSet::default(),
+        };
+        for (index, flow) in classes.graph().flows().iter().enumerate() {
+            if classes.graph().elements().are_passed_by(index) {
+                agreement.pass(flow, classes, facts);
+            } else {
+                agreement.store(classes.class(flow.target), facts.arriving(flow));
+            }
+        }
+        agreement
+    }
+
+    fn called_elements(
+        classes: &SlotClasses<'_>,
+        passed: &FxHashSet<NodeId>,
+    ) -> impl Iterator<Item = NodeId> {
+        (ClassRoles::of(classes).into_iter())
             .filter(|(_, role)| *role == ClassRole::ParameterElement)
             .filter(|(class, _)| passed.contains(class))
             .map(|(class, _)| class)
-            .chain(written_views.iter().copied())
-            .map(|class| (class, Vec::new()))
-            .collect();
-        let mut grown = FxHashSet::default();
-        let mut given_views = FxHashSet::default();
-        for (index, flow) in classes.graph().flows().iter().enumerate() {
-            let element = classes.class(flow.target);
-            if !classes.graph().elements().are_passed_by(index) {
-                let arriving = facts.arriving(flow);
-                if arriving.holds(ReachingText::OWNED) {
-                    grown.insert(element);
-                } else if arriving != ReachingText::NOTHING {
-                    given_views.insert(element);
-                }
-            } else if let Source::Slot(node) = flow.source
-                && let Some(known) = callers.get_mut(&element)
-                && classes.class(node) != element
-                && facts.knows_text_of(classes.class(node))
-            {
-                known.push(classes.class(node));
-            }
+    }
+
+    fn store(&mut self, element: NodeId, arriving: ReachingText) {
+        if arriving.holds(ReachingText::OWNED) {
+            self.grown.insert(element);
+        } else if arriving != ReachingText::NOTHING {
+            self.given_views.insert(element);
         }
-        Self {
-            callers,
-            written_views,
-            grown,
-            given_views,
-            generic: FxHashSet::default(),
+    }
+
+    fn pass(&mut self, flow: &Flow, classes: &SlotClasses<'_>, facts: &TextFacts<'_, '_>) {
+        let element = classes.class(flow.target);
+        if let Source::Slot(node) = flow.source
+            && let Some(known) = self.callers.get_mut(&element)
+            && classes.class(node) != element
+            && facts.knows_text_of(classes.class(node))
+        {
+            known.push(classes.class(node));
         }
     }
 

@@ -47,16 +47,18 @@ impl<'a> PassedText<'a> {
         if let Some(function) = FunctionLeaf::of(&mut self.argument.value) {
             return function.take_text_as(parameter);
         }
-        let held = &self.argument.value.ty;
         if self.argument.borrow == Borrow::Passthrough {
             return self.pass_a_read((parameter, removal), copies);
         }
-        if DecidedText::of(held).is_none() || DecidedText::of(parameter).is_none() {
-            return;
+        let holds_text = DecidedText::of(&self.argument.value.ty).is_some();
+        if holds_text && DecidedText::of(parameter).is_some() {
+            self.pass_text(checked, (parameter, removal));
         }
+    }
+
+    fn pass_text(&mut self, checked: Option<&Type>, (parameter, removal): (&Type, LayerRemoval)) {
         self.drop_a_borrow_of_a_view(parameter);
-        let held = &self.argument.value.ty;
-        let surplus = Self::surplus(held, parameter);
+        let surplus = Self::surplus(&self.argument.value.ty, parameter);
         let lacks_a_borrow = self.argument.borrow == Borrow::None && surplus.is_err();
         if !lacks_a_borrow
             && checked.is_some_and(|checked| Self::surplus(&self.written, checked) == surplus)
@@ -66,7 +68,7 @@ impl<'a> PassedText<'a> {
         self.argument.borrow = match surplus {
             Ok(0) => Borrow::None,
             Ok(extra) => removal.of(extra),
-            Err(_) if held.is_reference() => {
+            Err(_) if self.argument.value.ty.is_reference() => {
                 self.refer_to_the_reference();
                 Borrow::None
             }

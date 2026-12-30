@@ -73,24 +73,23 @@ impl<'p> TextNames<'p> {
     }
 
     pub fn written_parameter(&self, parameter: BindingId) -> Option<WrittenParameter<'p>> {
-        let (function, written_in, binder) = (self.named_functions())
-            .flat_map(|(function, value, lambda)| {
-                (lambda.params.iter()).map(move |binder| (function, value.span, binder))
+        let (function, binder) = (self.named_functions())
+            .flat_map(|(function, lambda)| {
+                (lambda.params.iter()).map(move |binder| (function, binder))
             })
-            .find(|(_, _, binder)| binder.binding == parameter)?;
+            .find(|(_, binder)| binder.binding == parameter)?;
         Some(WrittenParameter {
             function: WrittenFunctions::new(self.program).name(function)?,
             binder,
-            written_in,
         })
     }
 
     pub fn parameter_at(&self, function: BindingId, position: usize) -> Option<&'p str> {
-        let (_, _, lambda) = (self.named_functions()).find(|(named, ..)| *named == function)?;
+        let (_, lambda) = (self.named_functions()).find(|(named, _)| *named == function)?;
         Some(self.name(lambda.params.get(position)?.binding))
     }
 
-    fn named_functions(&self) -> impl Iterator<Item = (BindingId, &'p TypedExpr, &'p TypedLambda)> {
+    fn named_functions(&self) -> impl Iterator<Item = (BindingId, &'p TypedLambda)> {
         (self.program.modules.iter())
             .flat_map(|module| &module.definitions)
             .flat_map(|definition| {
@@ -99,7 +98,7 @@ impl<'p> TextNames<'p> {
                     .chain(locals.map(|(binder, value)| (binder.binding, value)))
             })
             .filter_map(|(function, value)| match &value.kind {
-                TypedExprKind::Fn(lambda) => Some((function, value, &**lambda)),
+                TypedExprKind::Fn(lambda) => Some((function, &**lambda)),
                 _ => None,
             })
     }

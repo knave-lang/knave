@@ -23,13 +23,14 @@ impl<'r> MatchedTemporaries<'r> {
     }
 
     fn are_absent_from(&self, value: &TypedExpr) -> bool {
-        !self.borrow_holding.include(&value.ty) || self.are_absent_from_borrows_in(value)
+        !self.borrow_holding.include(&value.ty)
+            || match self.viewed_by(value) {
+                Some(viewed) => self.are_absent_from_a_view_of(viewed),
+                None => self.are_absent_from_borrows_in(value),
+            }
     }
 
     fn are_absent_from_borrows_in(&self, value: &TypedExpr) -> bool {
-        if let Some(viewed) = self.viewed_by(value) {
-            return self.are_absent_from_a_view_of(viewed);
-        }
         match &value.kind {
             TypedExprKind::Leaf(_) => !self.program.templates.borrows.is_template(value),
             TypedExprKind::Borrow(_, lent) => self.outlives_the_match(lent),

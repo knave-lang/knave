@@ -88,7 +88,17 @@ impl<'c, 't> Signatures<'c, 't> {
         if let TypedExprKind::Call(callee, _) = &expr.kind
             && let Some(key) = CalleeKey::of(callee)
             && !self.found.contains_key(&key)
-            && let Some(target) = self.callee.of(callee)
+        {
+            self.find(callee, key);
+        }
+        self.payloads.plan(expr, self.types.payloads());
+        for child in expr.children() {
+            self.visit(child);
+        }
+    }
+
+    fn find(&mut self, callee: &'t TypedExpr, key: CalleeKey) {
+        if let Some(target) = self.callee.of(callee)
             && let Some((declared, result)) = target.scheme().signature()
             && declared.iter().any(|parameter| !parameter.is_concrete())
         {
@@ -98,10 +108,6 @@ impl<'c, 't> Signatures<'c, 't> {
                 self.comparisons.insert(key.clone());
             }
             self.found.insert(key, scheme);
-        }
-        self.payloads.plan(expr, self.types.payloads());
-        for child in expr.children() {
-            self.visit(child);
         }
     }
 }

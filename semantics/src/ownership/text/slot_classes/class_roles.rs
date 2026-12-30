@@ -44,12 +44,18 @@ impl<'c, 'g> ClassRoles<'c, 'g> {
             Some(Need::Lent) => ClassRole::KeepsLent,
             Some(Need::Lendable) if Self::hold_a_parameter(&members) => ClassRole::KeepsLent,
             Some(Need::Lendable) => ClassRole::Lendable,
-            Some(Need::Given) if Self::hold_a_stored_place(&members) => ClassRole::Stored,
-            Some(Need::Given) if Self::are_parameter_elements(&members) => {
-                ClassRole::ParameterElement
-            }
-            Some(Need::Given) => ClassRole::Given,
+            Some(Need::Given) => Self::given_role(&members),
             _ => self.unpinned_role(class, &members),
+        }
+    }
+
+    fn given_role(members: &[&Slot]) -> ClassRole {
+        if Self::hold_a_stored_place(members) {
+            ClassRole::Stored
+        } else if Self::are_parameter_elements(members) {
+            ClassRole::ParameterElement
+        } else {
+            ClassRole::Given
         }
     }
 

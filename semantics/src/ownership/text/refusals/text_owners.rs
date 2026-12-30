@@ -58,9 +58,6 @@ impl<'r, 'g> TextOwners<'r, 'g> {
         }
         (self.owning_use(parameter).map(OwnershipCause::Use))
             .or_else(|| self.lent_use(parameter).map(OwnershipCause::LentUse))
-            .or_else(|| {
-                (self.new_value(parameter, written.written_in)).map(OwnershipCause::NewValue)
-            })
     }
 
     fn owning_use(&self, parameter: BindingId) -> Option<Span> {
@@ -91,14 +88,5 @@ impl<'r, 'g> TextOwners<'r, 'g> {
 
     fn reads(&self, source: Source, parameter: BindingId) -> bool {
         matches!(source, Source::Slot(node) if self.graph.nodes().slot(node).parameter() == Some(parameter))
-    }
-
-    fn new_value(&self, parameter: BindingId, function: Span) -> Option<Span> {
-        let node = (self.classes.graph().flows().iter()).find(|flow| {
-            flow.transfer == Transfer::Move
-                && function.contains(flow.span)
-                && self.graph.nodes().slot(flow.target).parameter() == Some(parameter)
-        });
-        node.map(|flow| flow.span)
     }
 }

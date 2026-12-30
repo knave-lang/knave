@@ -1,6 +1,7 @@
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::loan_place::LoanPlace;
+use super::path_ends::PathEnds;
 use super::point_id::PointId;
 use super::scope_walk::ScopeWalk;
 use super::walked::Walked;
@@ -31,9 +32,15 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
                     }
                 }
                 self.bind(&arm.pattern, (&matched.value.ty, &value.held), bound);
+                let binders = arm.pattern.binders();
+                ScopeWalk::new(self.walk).open(&binders);
                 let left = self.walk.block(&arm.body, bound);
                 (self.walk.builder().exits().arms).leave((arm, matched), &left.held);
-                ScopeWalk::new(self.walk).ended(left, &arm.pattern.binders())
+                let ended = ScopeWalk::new(self.walk).ended(left, &binders);
+                match arm.body.tail() {
+                    Some(tail) => PathEnds::new(self.walk).after_branch(tail, ended),
+                    None => ended,
+                }
             })
             .collect();
         Walked::joined(arms, self.walk.builder())

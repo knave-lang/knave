@@ -1,15 +1,36 @@
 use super::fill::Fill;
+use super::open_values::OpenValues;
+use super::point_id::PointId;
 use super::replaced_values::ReplacedValues;
-use super::value_events::ValueEvents;
+use super::value_events::{ValueEvent, ValueEvents};
+use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct ValueDrops {
     pub events: ValueEvents,
     pub replaced: ReplacedValues,
+    pub open: OpenValues,
 }
 
 impl ValueDrops {
     pub fn record_fill(&mut self, fill: Fill) {
         self.events.record_fill(fill.holding_no(&self.replaced));
+    }
+
+    pub fn end_scope(&mut self, value: BindingId, at: PointId) {
+        self.open.close(value);
+        self.events.record(value, ValueEvent::Dropped, at);
+    }
+
+    pub fn repeat_the_loop(&mut self, at: PointId) {
+        for value in self.open.of_the_innermost_loop() {
+            self.events.record(*value, ValueEvent::Dropped, at);
+        }
+    }
+
+    pub fn stop(&mut self, at: PointId) {
+        for value in self.open.every() {
+            self.events.record(*value, ValueEvent::Dropped, at);
+        }
     }
 }

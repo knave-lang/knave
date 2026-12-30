@@ -14,6 +14,7 @@ pub enum ValueEvent {
 pub struct ValueEvents {
     fills: Vec<Fill>,
     events: Vec<(BindingId, ValueEvent, PointId)>,
+    doubted: Vec<PointId>,
 }
 
 impl ValueEvents {
@@ -23,6 +24,10 @@ impl ValueEvents {
 
     pub fn record_fill(&mut self, fill: Fill) {
         self.fills.push(fill);
+    }
+
+    pub fn doubt(&mut self, at: PointId) {
+        self.doubted.push(at);
     }
 
     pub fn dropped_values(&self) -> FxHashSet<BindingId> {
@@ -35,6 +40,10 @@ impl ValueEvents {
         (self.events.iter())
             .filter(move |(_, kind, _)| *kind == event)
             .map(|(value, _, point)| (*value, *point))
+    }
+
+    pub fn doubted(&self) -> &[PointId] {
+        &self.doubted
     }
 
     pub fn fills(&self) -> impl Iterator<Item = &Fill> {

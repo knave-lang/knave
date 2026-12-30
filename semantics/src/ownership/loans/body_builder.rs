@@ -52,7 +52,7 @@ impl<'w> BodyBuilder<'w> {
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {
-        LoopScope::new(&mut self.graph, &mut self.loops)
+        LoopScope::new(&mut self.graph, &mut self.loops, &mut self.exits.drops.open)
     }
 
     pub fn losses(&mut self) -> &mut Losses<'w> {
@@ -66,7 +66,9 @@ impl<'w> BodyBuilder<'w> {
 
 impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
     fn from(built: BodyBuilder<'w>) -> Self {
-        let ValueDrops { events, replaced } = built.exits.drops;
+        let ValueDrops {
+            events, replaced, ..
+        } = built.exits.drops;
         let regions_at_drops = replaced.regions_at_drops();
         let regions = built.regions.resolved();
         let record = BodyRecord {

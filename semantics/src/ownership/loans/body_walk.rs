@@ -19,6 +19,7 @@ use super::loop_walk::LoopWalk;
 use super::lost_borrows::LostBorrows;
 use super::match_walk::MatchWalk;
 use super::outlived_borrows::OutlivedBorrows;
+use super::path_ends::PathEnds;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
@@ -220,10 +221,10 @@ impl<'w> BodyWalk<'w> {
             TypedControl::Block(block) => self.block(block, at),
             TypedControl::If(condition, then, otherwise) => {
                 let decided = self.expr(condition, at);
-                let branches = [
-                    self.taken(then, decided.end),
-                    self.taken(otherwise, decided.end),
-                ];
+                let branches = [then, otherwise].map(|branch| {
+                    let left = self.taken(branch, decided.end);
+                    PathEnds::new(self).after_branch(branch, left)
+                });
                 Walked::joined(branches, &mut self.builder)
             }
             TypedControl::Match(matched) => MatchWalk::new(self).walk(matched, at),
@@ -256,12 +257,13 @@ impl<'w> LambdaBodies<'w> for BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        if self.rules.types().borrow_holding.include(&expr.ty) {
+        let walked = if self.rules.types().borrow_holding.include(&expr.ty) {
             let walked = self.expr_holding(expr, at);
             self.kept_of(expr, walked)
         } else {
             Walked::at(self.end_of(expr, at))
-        }
+        };
+        PathEnds::new(self).after(expr, walked)
     }
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {

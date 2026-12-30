@@ -34,11 +34,17 @@ A borrow of an element lends the whole collection, and two different fields of o
 
 A loan lives wherever a value that holds it is still used, and from the loan to every exit when the function returns it.
 
-A name whose value runs a destructor when it is dropped also uses the loans that the destructor can read where the name drops: at the end of its scope, and at the `recur` that replaces it.
+A name whose value runs a destructor when it is dropped also uses the loans that the destructor can read where the name drops: at the end of its scope, at the `recur` that replaces it or leaves its scope, and at a `rust` template that stops the program or the thread, such as `panic!` or `std::process::exit`.
 
 That covers a value with a destructor inside a `vec`, an `option`, a `pair` or a field.
 
 The drop is no use if the value has moved out of the name on every path by then. A call that takes the value ends its loans, and a `match` that takes only a part does not.
+
+A `recur` leads only to the head of its loop, and a template that stops leads nowhere. So a value that a call takes in the exit branch of a loop has no drop after the loop.
+
+A template stops if its text is a call of a macro or a function that Rust knows never returns, or a block that ends in one. If a branch ends in a template that calls a function outside `std`, `core` and `alloc`, or that Knave cannot read, the text cannot show whether the call returns. The drop is then no use of the loan after that branch.
+
+A `defn` that calls such a template returns, as it does for rustc.
 
 A borrow beside such a value, as in `(pair (->view :shown (ref s)) (ref t))`, ends at its last use, unless a struct or an enum gives both borrows one lifetime, as it does for fields that name no lifetime.
 

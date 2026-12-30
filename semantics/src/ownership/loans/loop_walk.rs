@@ -2,9 +2,9 @@ use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::outlived_borrows::OutlivedBorrows;
+use super::path_ends::PathEnds;
 use super::point_id::PointId;
 use super::scope_walk::ScopeWalk;
-use super::value_events::ValueEvent;
 use super::walked::Walked;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
 
@@ -26,30 +26,22 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let started = self.bound(&lambda.params, arguments, at);
         let head = self.walk.builder().join(&[started]);
         self.walk.builder().loops().enter(head, &lambda.params);
-        let body = self.walk.block(&lambda.body, head);
-        self.walk.builder().loops().leave();
         let parameters: Vec<&TypedBinder> = lambda.params.iter().collect();
-        ScopeWalk::new(self.walk).ended(body, &parameters)
+        ScopeWalk::new(self.walk).open(&parameters);
+        let body = self.walk.block(&lambda.body, head);
+        let ended = ScopeWalk::new(self.walk).ended(body, &parameters);
+        self.walk.builder().loops().leave();
+        ended
     }
 
     pub fn recur(mut self, arguments: &'w [TypedArgument], at: PointId) -> Walked {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
-            return Walked::at(at);
+            let again = self.walk.builder().join(&[at]);
+            return PathEnds::new(self.walk).repeated(again);
         };
         let again = self.bound(parameters, arguments, at);
-        self.drop_replaced(parameters, again);
         self.walk.builder().loops().return_to_innermost(again);
-        Walked::at(again)
-    }
-
-    fn drop_replaced(&mut self, parameters: &'w [TypedBinder], at: PointId) {
-        let reads = &self.walk.rules().types().destructor_reads;
-        for parameter in parameters {
-            if reads.follow_the_scope_of(parameter) {
-                let events = &mut self.walk.builder().exits().drops.events;
-                events.record(parameter.binding, ValueEvent::Dropped, at);
-            }
-        }
+        PathEnds::new(self.walk).repeated(again)
     }
 
     fn bound(

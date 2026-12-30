@@ -1,0 +1,29 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_borrow_taken_where_a_loop_ends.knv
+---
+1
+drop view
+a call takes it3
+2
+drop view
+a let takes it3
+1
+drop view
+the loop returns it3
+1
+drop view
+a match leaves the loop3
+1
+drop view
+a vec holds it3
+1
+drop view
+the lender moves1
+1
+drop view
+a loop inside a loop takes it3
+1
+drop view
+the other arm never ends3

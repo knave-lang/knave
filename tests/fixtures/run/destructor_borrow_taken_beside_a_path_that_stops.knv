@@ -1,0 +1,79 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defn take (value) (vec value))
+
+(def stop
+  (rust "panic!(\"no\")" (fn () unit)))
+
+(def quit
+  (rust "std::process::exit(1)" (fn () unit)))
+
+(def stopped (rust "panic!(\"no\")" unit))
+
+(def leave
+  (rust "{{ use std::process::exit; exit(1) }}" (fn () unit)))
+
+(defn a-panic-stops-the-other-branch ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if (> (len s) 5)
+    (stop)
+    (println (len (take v))))
+  (push! s 3)
+  (println "a panic stops" (len s)))
+
+(defn an-exit-stops-the-other-branch ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if (> (len s) 5)
+    (quit)
+    (println (len (take v))))
+  (push! s 3)
+  (println "an exit stops" (len s)))
+
+(defn a-value-stops-the-other-branch ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if (> (len s) 5)
+    stopped
+    (println (len (take v))))
+  (push! s 3)
+  (println "a value stops" (len s)))
+
+(defn an-unknown-call-ends-the-other-branch ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if (> (len s) 5)
+    (do (println "leaving") (leave))
+    (println (len (take v))))
+  (push! s 3)
+  (println "an unknown call ends a branch" (len s)))
+
+(defn an-unknown-call-ends-the-other-arm ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (match (len s)
+    (2 (println (len (take v))))
+    (_ (leave)))
+  (push! s 3)
+  (println "an unknown call ends an arm" (len s)))
+
+(defn a-change-after-the-stop-never-runs ()
+  (local s (vec 1 2))
+  (println "nothing runs after this")
+  (quit)
+  (local v (->view :shown (ref s)))
+  (push! s 3)
+  (println "never"))
+
+(defn main ()
+  (a-panic-stops-the-other-branch)
+  (an-exit-stops-the-other-branch)
+  (a-value-stops-the-other-branch)
+  (an-unknown-call-ends-the-other-branch)
+  (an-unknown-call-ends-the-other-arm)
+  (a-change-after-the-stop-never-runs))

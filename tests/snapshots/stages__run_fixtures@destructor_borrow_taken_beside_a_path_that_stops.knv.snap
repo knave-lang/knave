@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_borrow_taken_beside_a_path_that_stops.knv
+---
+1
+drop view
+a panic stops3
+1
+drop view
+an exit stops3
+1
+drop view
+a value stops3
+1
+drop view
+an unknown call ends a branch3
+1
+drop view
+an unknown call ends an arm3
+nothing runs after this
+stderr:
+exit code: 1

@@ -26,7 +26,7 @@ struct DroppedFills<'e> {
 
 impl<'e> DropRanges<'e> {
     pub fn of(graph: &PointGraph, events: &'e ValueEvents) -> Self {
-        let fills = DroppedFills::among(events);
+        let fills = DroppedFills::among(graph, events);
         if fills.fills.is_empty() {
             return Self::default();
         }
@@ -50,10 +50,14 @@ impl<'e> DropRanges<'e> {
 }
 
 impl<'e> DroppedFills<'e> {
-    fn among(events: &'e ValueEvents) -> Self {
+    fn among(graph: &PointGraph, events: &'e ValueEvents) -> Self {
         let dropped = events.dropped_values();
+        if dropped.is_empty() {
+            return Self::default();
+        }
+        let reached = graph.reachable_from(PointId::ENTRY);
         let mut fills: Vec<&Fill> = (events.fills())
-            .filter(|fill| dropped.contains(&fill.value()))
+            .filter(|fill| dropped.contains(&fill.value()) && reached.contains(&fill.at()))
             .collect();
         fills.sort_by_key(|fill| fill.value());
         let mut of_values: FxHashMap<BindingId, Range<usize>> = FxHashMap::default();
@@ -67,6 +71,9 @@ impl<'e> DroppedFills<'e> {
         let mut transfer = self.ended_by(events);
         for (index, fill) in self.fills.iter().enumerate() {
             transfer.start(fill.at(), index..index + 1);
+        }
+        for doubted in events.doubted() {
+            transfer.end(*doubted, 0..self.fills.len());
         }
         transfer
     }
@@ -237,6 +244,26 @@ mod tests {
                 FxHashSet::from_iter([dropped])
             ]
         );
+    }
+
+    #[test]
+    fn a_fill_is_not_dropped_after_a_doubted_point() {
+        let mut fixture = DropFixture::filled_at_the_entry();
+        let doubted = fixture.point_after(&[PointId::ENTRY]);
+        fixture.events.doubt(doubted);
+        fixture.point_with(ValueEvent::Dropped, &[doubted]);
+        assert_eq!(fixture.ranges(), [FxHashSet::from_iter([doubted])]);
+    }
+
+    #[test]
+    fn a_fill_that_no_path_reaches_has_no_range() {
+        let mut fixture = DropFixture::filled_at_the_entry();
+        let dropped = fixture.point_with(ValueEvent::Dropped, &[PointId::ENTRY]);
+        let unreached = fixture.point_after(&[]);
+        let held = DropFixture::held();
+        fixture.fill(Fill::whole(held, unreached, DropFixture::nothing()));
+        fixture.point_with(ValueEvent::Dropped, &[unreached]);
+        assert_eq!(fixture.ranges(), [FxHashSet::from_iter([dropped])]);
     }
 
     #[test]

@@ -2,7 +2,6 @@ use super::block_scope::BlockScope;
 use super::bound_local::BoundLocal;
 use super::expression_walk::ExpressionWalk;
 use super::point_id::PointId;
-use super::value_events::ValueEvent;
 use super::walked::Walked;
 use crate::core::BindingId;
 use crate::types::owners::KeptLocals;
@@ -34,6 +33,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
                 self.walk.bind(end, binder, &held);
                 let reads = &self.walk.rules().types().destructor_reads;
                 let own = Some(binder).filter(|binder| reads.follow_the_scope_of(binder));
+                self.open(&[binder]);
                 scope
                     .at(Walked::at(end))
                     .dropping(own.into_iter().chain(bound.dropped))
@@ -79,21 +79,32 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         }
     }
 
+    pub fn open(&mut self, binders: &[&'w TypedBinder]) {
+        let opened = self.followed(binders);
+        let open = &mut self.walk.builder().exits().drops.open;
+        for value in opened {
+            open.open(value);
+        }
+    }
+
     pub fn ended(&mut self, scope: Walked, binders: &[&'w TypedBinder]) -> Walked {
-        let reads = &self.walk.rules().types().destructor_reads;
-        let dropped: Vec<BindingId> = binders
-            .iter()
-            .filter(|binder| reads.follow_the_scope_of(binder))
-            .map(|binder| binder.binding)
-            .collect();
+        let dropped = self.followed(binders);
         if dropped.is_empty() {
             return scope;
         }
         let end = self.walk.builder().join(&[scope.end]);
-        let events = &mut self.walk.builder().exits().drops.events;
+        let drops = &mut self.walk.builder().exits().drops;
         for value in dropped {
-            events.record(value, ValueEvent::Dropped, end);
+            drops.end_scope(value, end);
         }
         Walked::holding(end, scope.held)
+    }
+
+    fn followed(&self, binders: &[&'w TypedBinder]) -> Vec<BindingId> {
+        let reads = &self.walk.rules().types().destructor_reads;
+        (binders.iter())
+            .filter(|binder| reads.follow_the_scope_of(binder))
+            .map(|binder| binder.binding)
+            .collect()
     }
 }

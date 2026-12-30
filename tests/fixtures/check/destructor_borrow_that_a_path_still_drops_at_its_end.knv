@@ -1,0 +1,83 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defn take (value) (vec value))
+
+(def stop
+  (rust "panic!(\"no\")" (fn () unit)))
+
+(defn stop-in-a-call () (stop))
+
+(defn kept-by-the-exit-of-a-loop ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (loop (n 0)
+    (if (< n 1)
+      (recur (+ n 1))
+      (println (len (:shown v)))))
+  (push! s 3))
+
+(defn taken-on-one-path-to-the-exit (early)
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (loop (n 0)
+    (if (< n 1)
+      (recur (+ n 1))
+      (if early
+        (println (len (take v)))
+        (println 0))))
+  (push! s 3))
+
+(defn kept-by-a-function-that-stops (early)
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if early
+    (stop-in-a-call)
+    (println (len (take v))))
+  (push! s 3))
+
+(defn kept-where-a-loop-repeats ()
+  (local s (vec 1 2))
+  (loop (n 0)
+    (if (< n 1)
+      (let (v (->view :shown (ref s)))
+        (println (len (:shown v)))
+        (push! s 3)
+        (recur (+ n 1)))
+      (println n))))
+
+(defn kept-where-a-function-repeats (n)
+  (if (< n 1)
+    (let (s (vec 1 2)
+          v (->view :shown (ref s)))
+      (println (len (:shown v)))
+      (push! s 3)
+      (recur (+ n 1)))
+    (println n)))
+
+(defn kept-where-a-template-stops (early)
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if early
+    (do (push! s 3) (stop))
+    (println (len (take v)))))
+
+(defn kept-in-a-loop-that-a-template-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (loop (n 0)
+    (if (< n 1)
+      (do (push! s 3) (stop))
+      (println (len (take v))))))
+
+(defn main ()
+  (kept-by-the-exit-of-a-loop)
+  (taken-on-one-path-to-the-exit true)
+  (kept-by-a-function-that-stops true)
+  (kept-where-a-loop-repeats)
+  (kept-where-a-function-repeats 0)
+  (kept-where-a-template-stops true)
+  (kept-in-a-loop-that-a-template-stops))

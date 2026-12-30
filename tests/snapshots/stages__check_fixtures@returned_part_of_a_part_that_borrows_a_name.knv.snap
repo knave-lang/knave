@@ -1,0 +1,73 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_part_of_a_part_that_borrows_a_name.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/returned_part_of_a_part_that_borrows_a_name.knv:7:49
+  |
+5 | (defn field-of-a-chosen-struct ((name (ref string)))
+  |                                  ---- this name holds a borrow, and the name is dropped when the function returns
+6 |   (:left (:left (if (> (len name) 9)
+7 |                   (->sides :left (->sides :left (ref name) :right 1) :right 2)
+  |                                                 ^^^^^^^^^^ this borrows a local value
+  |
+  = help: return the borrow that the name holds, or an owned value with `(clone ...)`
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+ --> check/returned_part_of_a_part_that_borrows_a_name.knv:8:49
+  |
+5 | (defn field-of-a-chosen-struct ((name (ref string)))
+  |                                  ---- this name holds a borrow, and the name is dropped when the function returns
+...
+8 |                   (->sides :left (->sides :left (ref name) :right 3)
+  |                                                 ^^^^^^^^^^ this borrows a local value
+  |
+  = help: return the borrow that the name holds, or an owned value with `(clone ...)`
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_part_of_a_part_that_borrows_a_name.knv:14:51
+   |
+11 | (defn field-of-a-looped-struct ((name (ref str)))
+   |                                  ---- this name holds a borrow, and the name is dropped when the function returns
+...
+14 |                     (->sides :left (->sides :left (ref name) :right 1) :right 2)
+   |                                                   ^^^^^^^^^^ this borrows a local value
+   |
+   = help: return the borrow that the name holds, or an owned value with `(clone ...)`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_part_of_a_part_that_borrows_a_name.knv:18:54
+   |
+17 | (defn field-of-an-updated-struct ((name (ref string)))
+   |                                    ---- this name holds a borrow, and the name is dropped when the function returns
+18 |   (:left (:left (assoc (->sides :left (->sides :left (ref name) :right 1)
+   |                                                      ^^^^^^^^^^ this borrows a local value
+   |
+   = help: return the borrow that the name holds, or an owned value with `(clone ...)`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_part_of_a_part_that_borrows_a_name.knv:23:63
+   |
+22 | (defn field-of-an-item ((name (ref string)))
+   |                          ---- this name holds a borrow, and the name is dropped when the function returns
+23 |   (:left (:left (deref (at (vec (->sides :left (->sides :left (ref name)
+   |                                                               ^^^^^^^^^^ this borrows a local value
+   |
+   = help: return the borrow that the name holds, or an owned value with `(clone ...)`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_part_of_a_part_that_borrows_a_name.knv:29:21
+   |
+28 | (defn half-of-a-pair-of-a-block ((name (ref string)))
+   |                                   ---- this name holds a borrow, and the name is dropped when the function returns
+29 |   (match (let (held (ref name))
+   |                     ^^^^^^^^^^ this borrows a local value
+   |
+   = help: return the borrow that the name holds, or an owned value with `(clone ...)`
+   = note: run `knave doc L0510` for an explanation

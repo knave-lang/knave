@@ -1,0 +1,39 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn field-of-a-chosen-struct ((name (ref string)))
+  (:left (:left (if (> (len name) 9)
+                  (->sides :left (->sides :left (ref name) :right 1) :right 2)
+                  (->sides :left (->sides :left (ref name) :right 3)
+                           :right 4)))))
+
+(defn field-of-a-looped-struct ((name (ref str)))
+  (:left (:left (loop (count 0)
+                  (if (> count 2)
+                    (->sides :left (->sides :left (ref name) :right 1) :right 2)
+                    (recur (+ count 1)))))))
+
+(defn field-of-an-updated-struct ((name (ref string)))
+  (:left (:left (assoc (->sides :left (->sides :left (ref name) :right 1)
+                                :right 2)
+                       :right 3))))
+
+(defn field-of-an-item ((name (ref string)))
+  (:left (:left (deref (at (vec (->sides :left (->sides :left (ref name)
+                                                        :right 1)
+                                         :right 2))
+                           0)))))
+
+(defn half-of-a-pair-of-a-block ((name (ref string)))
+  (match (let (held (ref name))
+           (second (pair (ref held) (pair (ref held) held))))
+    ((pair left right) right)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (println (field-of-a-chosen-struct (ref text)))
+  (println (field-of-a-looped-struct "stem"))
+  (println (field-of-an-updated-struct (ref text)))
+  (println (field-of-an-item (ref text)))
+  (println (half-of-a-pair-of-a-block (ref text))))

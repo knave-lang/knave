@@ -144,8 +144,8 @@ impl<'p> HeldParts<'p> {
             AddedReference::ToACopy => wanted.reaching(&SlotMove::INTO_A_REFERENCE.into()),
         };
         let moves = self.fields.moves_of(TracedPart::FieldOf(&owner.ty, label));
-        let stored_references = self.fields.stored_references(owner).len();
-        CoercedReferences::from(stored_references).behind(&stored.reaching(moves.read()))
+        let crossed = owner.ty.depth_of_references_and_muts();
+        CoercedReferences::from(crossed).behind(&stored.reaching(moves.read()))
     }
 
     fn of_the_children(holder: &TypedExpr) -> Vec<WantedPart<'_>> {

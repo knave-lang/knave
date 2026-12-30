@@ -66,14 +66,23 @@ impl<'e, C: DeclaredFieldReads + SchemeAccess + UnknownResolution> CopiedResult<
     }
 
     fn part_built_into(&self, owner: &'e TypedExpr, label: &FieldLabel) -> Option<&'e TypedExpr> {
-        match &owner.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                self.part_built_into(self.bound.get(binding)?, label)
-            }
+        match &self.built_value(owner)?.kind {
             TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => (fields.iter())
                 .find_map(|(field, value)| (field.name == label.name).then_some(value)),
             TypedExprKind::Call(callee, arguments) => self.half_given_to(callee, arguments, label),
             _ => None,
+        }
+    }
+
+    fn built_value(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                self.built_value(self.bound.get(binding)?)
+            }
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.built_value(self.part_built_into(owner, label)?)
+            }
+            _ => Some(value),
         }
     }
 

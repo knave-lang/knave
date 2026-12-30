@@ -2,7 +2,6 @@ use super::assembly::Assembly;
 use super::assembly_form::AssemblyForm;
 use super::sharing_structs::SharingStructs;
 use crate::core::{BindingId, FieldLabel};
-use crate::emit::generic_callees::GenericCallees;
 use crate::emit::item_kind::ItemKind;
 use crate::emit::plan::EmitPlan;
 use crate::emit::unnamed_type::UnnamedType;
@@ -20,11 +19,15 @@ pub(in crate::emit) struct Assemblies<'a> {
 }
 
 impl<'a> Assemblies<'a> {
-    pub(in crate::emit) fn new(program: &'a TypedProgram, callees: &'a GenericCallees<'_>) -> Self {
+    pub(in crate::emit) fn new(
+        program: &'a TypedProgram,
+        plan: &'a EmitPlan<'a>,
+        sharing_structs: &'a SharingStructs,
+    ) -> Self {
         Self {
             program,
-            plan: callees.plan(),
-            sharing_structs: callees.sharing_structs(),
+            plan,
+            sharing_structs,
             holders: DeclaredHolders::new(program.declarations.types(), &program.bindings),
         }
     }

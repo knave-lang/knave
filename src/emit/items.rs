@@ -26,6 +26,7 @@ use super::parameter_showings::ParameterShowings;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::runtime::{EmittedCode, RuntimeModule};
+use super::struct_functions::{Assemblies, SharingStructs, StructFunctions};
 use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
@@ -62,6 +63,7 @@ pub struct ItemEmitter<'a> {
     plan: &'a EmitPlan<'a>,
     types: EmittedTypes<'a>,
     generic_callees: GenericCallees<'a>,
+    sharing_structs: SharingStructs,
     structural_impls: StructuralImpls<'a>,
     module_index: ModuleIndex<'a>,
     pub problems: Vec<Diagnostic>,
@@ -79,6 +81,7 @@ impl<'a> ItemEmitter<'a> {
             plan,
             types,
             generic_callees: GenericCallees::new(program, plan),
+            sharing_structs: SharingStructs::among(program.declarations.types().structs()),
             structural_impls: StructuralImpls::new(program, plan, types),
             module_index: ModuleIndex::new(program),
             problems: Vec::new(),
@@ -1247,9 +1250,12 @@ impl<'a> ItemEmitter<'a> {
             .filter_map(|binding| self.plan.item(*binding))
             .map(|item| item.name.clone());
         let locals = LocalNames::new(reserved);
+        let assemblies = Assemblies::new(self.program, self.plan, &self.sharing_structs);
+        let expected_types = ExpectedTypes::of(self.program, &self.generic_callees, &item.value)
+            .with_struct_functions(StructFunctions::of(assemblies, item));
         ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
             .within(&item.value)
-            .with_expected_types(ExpectedTypes::of(self.program, &self.generic_callees, item))
+            .with_expected_types(expected_types)
     }
 
     fn absorb(&mut self, emitter: ExpressionEmitter) {

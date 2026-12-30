@@ -40,8 +40,7 @@ impl StructFunctions {
 
 #[cfg(test)]
 mod tests {
-    use super::{Assemblies, StructFunctions};
-    use crate::emit::generic_callees::GenericCallees;
+    use super::{Assemblies, SharingStructs, StructFunctions};
     use crate::emit::test_program::TestProgram;
 
     struct StructFunctionsFixture {
@@ -76,8 +75,8 @@ mod tests {
         fn casts_in(&self, function: &str) -> usize {
             let plan = self.program.plan();
             let program = self.program.program();
-            let callees = GenericCallees::new(program, &plan);
-            let assemblies = Assemblies::new(program, &callees);
+            let sharing_structs = SharingStructs::among(program.declarations.types().structs());
+            let assemblies = Assemblies::new(program, &plan, &sharing_structs);
             StructFunctions::of(assemblies, self.program.definition(function))
                 .cast
                 .len()

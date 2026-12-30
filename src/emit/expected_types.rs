@@ -3,11 +3,11 @@ use super::open_instantiation::OpenInstantiation;
 use super::open_instantiations::OpenInstantiations;
 use super::open_literals::OpenLiterals;
 use super::slice_coercions::SliceCoercions;
-use super::struct_functions::{Assemblies, StructFunctions};
+use super::struct_functions::StructFunctions;
 use super::type_context::TypeContext;
 use crate::core::RustTemplate;
 use crate::source::Span;
-use crate::types::{TypedDefinition, TypedExpr, TypedProgram};
+use crate::types::{TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
@@ -21,18 +21,23 @@ impl<'a> ExpectedTypes<'a> {
     pub(super) fn of<'c>(
         program: &'a TypedProgram,
         callees: &GenericCallees<'c>,
-        definition: &'a TypedDefinition,
+        item: &'a TypedExpr,
     ) -> Self
     where
         'c: 'a,
     {
-        let item = &definition.value;
-        let assemblies = Assemblies::new(program, callees);
         Self {
             open_instantiations: OpenInstantiations::of(program, callees, item),
             open_literals: OpenLiterals::of(program, callees, item),
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
-            struct_functions: StructFunctions::of(assemblies, definition),
+            struct_functions: StructFunctions::default(),
+        }
+    }
+
+    pub(super) fn with_struct_functions(self, struct_functions: StructFunctions) -> Self {
+        Self {
+            struct_functions,
+            ..self
         }
     }
 

@@ -1,19 +1,7 @@
-[package]
-name = "knave"
-version.workspace = true
-edition = "2024"
-description = "A Lisp programming language for humans and agents that infers types and ownership and compiles to readable Rust"
-homepage = "https://knave-lang.org"
-keywords = ["programming-language", "lisp", "compiler", "transpiler", "type-inference"]
-categories = ["compilers", "command-line-utilities"]
-license = "MIT"
-repository.workspace = true
-rust-version.workspace = true
-readme = "README.md"
-include = ["/build.rs", "/src/", "/prelude/runtime/", "/docs/reference/", "/skills/", "/README.md", "/LICENSE"]
-
 [workspace]
-members = ["expand", "semantics", "xtask", "xtask/agree", "xtask/counting-compiler"]
+members = ["crates/*"]
+default-members = ["crates/knave"]
+resolver = "3"
 
 [workspace.package]
 version = "0.27.0"
@@ -24,42 +12,12 @@ rust-version = "1.88"
 rustc-hash = "2.1"
 
 [workspace.dependencies.knave-expand]
-path = "expand"
+path = "crates/expand"
 version = "=0.27.0"
 
 [workspace.dependencies.knave-semantics]
-path = "semantics"
+path = "crates/semantics"
 version = "=0.27.0"
-
-[dependencies]
-anstream = "1.0.0"
-anstyle = "1.0.14"
-clap = { version = "4.6", features = ["derive"] }
-ctrlc = "3.5.2"
-knave-expand = { workspace = true }
-knave-semantics = { workspace = true }
-rustc-hash = { workspace = true }
-rustyline = { version = "19.0.0", default-features = false, features = ["buffer-redux", "custom-bindings", "with-file-history"] }
-serde_json = "1"
-similar = "2.7"
-
-[target.'cfg(unix)'.dependencies]
-libc = "0.2.191"
-
-[build-dependencies]
-knave-expand = { workspace = true }
-knave-semantics = { workspace = true }
-
-[dev-dependencies]
-globset = "0.4"
-insta = { version = "1", features = ["glob"] }
-knave-agree = { path = "xtask/agree" }
-
-[package.metadata.docs.rs]
-targets = ["x86_64-unknown-linux-gnu"]
-
-[features]
-counters = []
 
 [profile.dev]
 debug = "line-tables-only"

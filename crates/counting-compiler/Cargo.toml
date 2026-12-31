@@ -6,11 +6,11 @@ publish = false
 
 [[bin]]
 name = "counting-compiler"
-path = "../../src/main.rs"
+path = "../knave/src/main.rs"
 required-features = ["counters"]
 
 [dependencies]
-knave = { path = "../.." }
+knave = { path = "../knave" }
 
 [features]
 counters = []

@@ -5,7 +5,7 @@ pub mod counters;
 pub mod emit;
 pub mod lint;
 #[cfg(test)]
-#[path = "../semantics/src/typed_fixtures/mod.rs"]
+#[path = "../../semantics/src/typed_fixtures/mod.rs"]
 pub mod typed_fixtures;
 
 pub use knave_expand::{

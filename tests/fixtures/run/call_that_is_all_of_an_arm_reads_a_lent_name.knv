@@ -1,0 +1,22 @@
+(defn shown ((name (ref str))) name)
+
+(defn title-in-a-call ((page (option int)))
+  (match page
+    ((some _)
+     ((fn (title) (println title))
+      (shown (match (str "title in a call")
+               (owned (as-str owned))))))
+    (none (println "no page"))))
+
+(defn title-in-nested-calls ((page (option int)))
+  (match page
+    ((some _)
+     ((fn (title) (println title))
+      ((fn (title) title)
+       (match (str "title in nested calls")
+         (owned (as-str owned))))))
+    (none (println "no page"))))
+
+(defn main ()
+  (title-in-a-call (some 1))
+  (title-in-nested-calls (some 1)))

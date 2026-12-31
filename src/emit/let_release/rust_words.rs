@@ -8,14 +8,12 @@ use crate::emit::template::Identifier;
 #[derive(Default)]
 pub struct RustWords<'t> {
     words: FxHashSet<&'t str>,
-    may_spell_any_word: bool,
+    has_unread_text: bool,
 }
 
 impl<'t> RustWords<'t> {
     const WILDCARD: &'static str = "_";
-    const RAW_MARK: &'static str = "r#";
     const SEPARATOR: char = '_';
-    const ESCAPES_WITHIN_A_WORD: [&'static str; 3] = ["\\u", "\\x", "\\\n"];
 
     pub fn read_template(&mut self, template: &'t RustTemplate) {
         if template.origin == TextOrigin::Written {
@@ -24,18 +22,12 @@ impl<'t> RustWords<'t> {
     }
 
     fn read(&mut self, rust: &'t str) {
-        self.may_spell_any_word |= Self::hides_a_spelling(rust);
+        self.has_unread_text |= !WholeText::is_read_in(rust);
         let words = Identifier::all_in(rust).filter(|word| *word != Self::WILDCARD);
         for word in words {
             self.words.insert(word);
             self.words.extend(Self::without_shadowing_number(word));
         }
-    }
-
-    fn hides_a_spelling(rust: &str) -> bool {
-        !rust.is_ascii()
-            || (Self::ESCAPES_WITHIN_A_WORD.iter()).any(|escape| rust.contains(escape))
-            || !WholeText::is_read_in(rust)
     }
 
     fn without_shadowing_number(word: &str) -> Option<&str> {
@@ -46,16 +38,16 @@ impl<'t> RustWords<'t> {
 
     pub fn naming(local: &str) -> String {
         let rust_name = NameMangler::local(local);
-        let word = rust_name.strip_prefix(Self::RAW_MARK);
+        let word = rust_name.strip_prefix(Identifier::RAW_MARK);
         word.unwrap_or(&rust_name).to_string()
     }
 
     pub fn include(&self, word: &str) -> bool {
-        self.may_spell_any_word || self.words.contains(word)
+        self.has_unread_text || self.words.contains(word)
     }
 
     pub fn include_any_of(&self, words: &FxHashSet<String>) -> bool {
-        self.may_spell_any_word || self.words.iter().any(|word| words.contains(*word))
+        self.has_unread_text || self.words.iter().any(|word| words.contains(*word))
     }
 }
 
@@ -97,17 +89,9 @@ mod tests {
     }
 
     #[test]
-    fn a_text_that_can_hide_the_spelling_of_a_word_may_name_each_local() {
-        for rust in [
-            r#"format!("{\u{73}een}")"#,
-            r#"format!("{\x73een}")"#,
-            "format!(\"{se\\\n   en}\")",
-            "**e\u{301}",
-            "**\u{e9}",
-        ] {
-            assert!(WordFixture::may_name(rust, "seen"), "{rust}");
-        }
-        assert!(!WordFixture::may_name(r#"println!("a\n\t")"#, "seen"));
+    fn a_text_that_is_not_read_whole_may_name_each_local() {
+        assert!(WordFixture::may_name("{0}; let extra = 5", "seen"));
+        assert!(!WordFixture::may_name("{0} + 5", "seen"));
     }
 
     #[test]

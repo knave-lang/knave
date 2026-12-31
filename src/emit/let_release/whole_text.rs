@@ -4,9 +4,18 @@ use crate::emit::template::Identifier;
 pub struct WholeText;
 
 impl WholeText {
-    const MARKS_THAT_JOIN_A_WORD: [&'static str; 2] = ["r#", "\\"];
+    const MARKS_THAT_JOIN_A_WORD: [&'static str; 2] = [Identifier::RAW_MARK, "\\"];
+    const ESCAPES_WITHIN_A_WORD: [&'static str; 3] = ["\\u", "\\x", "\\\n"];
 
     pub fn is_read_in(rust: &str) -> bool {
+        Self::spells_each_word(rust) && Self::shows_each_name(rust)
+    }
+
+    fn spells_each_word(rust: &str) -> bool {
+        rust.is_ascii() && !(Self::ESCAPES_WITHIN_A_WORD.iter()).any(|escape| rust.contains(escape))
+    }
+
+    fn shows_each_name(rust: &str) -> bool {
         ParsedTemplate::parse(rust).is_ok_and(|text| {
             Self::lets_no_binding_out(&text)
                 && !TemplateCode::of(&text).may_call_an_unknown_macro()
@@ -62,6 +71,18 @@ mod tests {
             r##"{0}.join(r#"; let extra = 5"#)"##,
             "Vec::<{t}>::with_capacity({0})",
         ]);
+    }
+
+    #[test]
+    fn a_text_that_can_hide_the_spelling_of_a_word_is_not_read_whole() {
+        WholeFixture::assert_unread(&[
+            r#"format!("{{\u{{73}}een}}")"#,
+            r#"format!("{{\x73een}}")"#,
+            "format!(\"{{se\\\n   en}}\")",
+            "**e\u{301}",
+            "**\u{e9}",
+        ]);
+        WholeFixture::assert_read(&[r#"println!("a\n\t")"#]);
     }
 
     #[test]

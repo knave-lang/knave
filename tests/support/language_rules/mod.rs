@@ -1,5 +1,6 @@
 mod code_span;
 mod guide_page;
+mod lint_default_levels;
 mod page_link;
 
 use std::path::{Path, PathBuf};
@@ -9,6 +10,7 @@ use knave::cli::ReferencePages;
 use page_link::PageLink;
 
 pub use guide_page::GuidePage;
+pub use lint_default_levels::LintDefaultLevels;
 
 pub struct LanguageRules {
     index: GuidePage,

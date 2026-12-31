@@ -13,7 +13,7 @@ error[L0201]: cannot find `missing` in this scope
   |
   = note: run `knave doc L0201` for an explanation
 
-warning[L0801]: `unused` is never read
+error[L0801]: `unused` is never read
  --> src/main.knv:2:9
   |
 2 |   (let (unused 1)

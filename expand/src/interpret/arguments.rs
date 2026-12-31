@@ -2,6 +2,7 @@ pub use super::builtin_site::BuiltinSite;
 use super::problems::InterpretProblems;
 use super::work_meter::WorkMeter;
 use super::{CodeList, Value};
+use crate::core::BuiltinSignature;
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, NumberValue, Symbol};
 use crate::source::Span;
@@ -37,14 +38,16 @@ impl<'m> Arguments<'m> {
         &self.values
     }
 
-    pub fn expect_count(&self, expected: usize) -> Result<(), Diagnostic> {
-        if self.values.len() == expected {
+    pub fn expect_count_of(&self, signature: &BuiltinSignature) -> Result<(), Diagnostic> {
+        let given = self.values.len();
+        let accepted = signature.closest_accepted_count(given);
+        if given == accepted {
             Ok(())
         } else {
             Err(InterpretProblems::builtin_argument_count(
                 self.site.function,
-                expected,
-                self.values.len(),
+                accepted,
+                given,
                 self.site.span,
             ))
         }

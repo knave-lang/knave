@@ -22,7 +22,6 @@ impl<'a> SourceOperations<'a> {
     }
 
     pub fn form_location(&self, sources: &dyn SourceQueries) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let location = sources.form_location(&self.arguments.form(0)?);
         Ok(Value::Form(Form::new(
             FormKind::String(location.into()),
@@ -31,7 +30,6 @@ impl<'a> SourceOperations<'a> {
     }
 
     pub fn project_folders(&self, sources: &dyn SourceQueries) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let folders = sources.project_folders(&self.arguments.form(0)?);
         let items = folders
             .into_iter()
@@ -41,7 +39,6 @@ impl<'a> SourceOperations<'a> {
     }
 
     pub fn introducing_macro(&self, sources: &dyn SourceQueries) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let name = sources.introducing_macro(&self.arguments.form(0)?);
         let items = name
             .into_iter()
@@ -51,7 +48,6 @@ impl<'a> SourceOperations<'a> {
     }
 
     pub fn read_form(&self, sources: &dyn SourceQueries) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(3)?;
         let context = self.arguments.symbol(0)?;
         let literal = self.arguments.form(1)?.span();
         let value = self.arguments.string(1)?;
@@ -96,31 +92,26 @@ impl<'a> ModuleOperations<'a> {
     }
 
     pub fn project_modules(&self, modules: &dyn ModuleQueries) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(0)?;
         self.symbols(modules.project_modules())
     }
 
     pub fn program_modules(&self, modules: &dyn ModuleQueries) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(0)?;
         self.symbols(modules.program_modules())
     }
 
     pub fn module_exports(&self, modules: &dyn ModuleQueries) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let path = self.arguments.form(0)?;
         let exports = modules.module_exports(self.arguments.symbol(0)?, path.span())?;
         self.symbols(exports)
     }
 
     pub fn module_definitions(&self, modules: &dyn ModuleQueries) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let path = self.arguments.form(0)?;
         let definitions = modules.module_definitions(self.arguments.symbol(0)?, path.span())?;
         self.symbols(definitions)
     }
 
     pub fn current_module(&self, modules: &dyn ModuleQueries) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(0)?;
         let module = FormKind::Symbol(modules.current_module());
         Ok(Value::Form(Form::new(module, self.call_site)))
     }
@@ -129,7 +120,6 @@ impl<'a> ModuleOperations<'a> {
         &self,
         find: impl FnOnce(&Symbol, Span) -> Result<Symbol, Diagnostic>,
     ) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let path = self.arguments.form(0)?;
         let module = find(self.arguments.symbol(0)?, path.span())?;
         Ok(Value::Form(Form::new(

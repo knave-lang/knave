@@ -3,6 +3,7 @@ use super::{
     LambdaParameters, PassedType, TypeShape,
 };
 use crate::core::{AutoborrowedReceiver, ParsedTemplate};
+use crate::types::borrowed_index::BorrowedIndex;
 use crate::types::clause_choice::ClauseChoice;
 use crate::types::ty::Type;
 use crate::types::typed::{
@@ -54,7 +55,9 @@ impl<'p> EmittedCalls<'p> {
     }
 
     pub(super) fn indexes_in_place(&self, callee: &TypedExpr) -> bool {
-        ClauseChoice::new(self.program).indexes_in_place(callee)
+        self.reads_template(callee, |template| {
+            BorrowedIndex::place(template.text()).is_some()
+        })
     }
 
     pub(super) fn reads_a_member_of(&self, argument: usize, callee: &TypedExpr) -> bool {

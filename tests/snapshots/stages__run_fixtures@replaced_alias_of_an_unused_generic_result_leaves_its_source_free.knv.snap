@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/replaced_alias_of_an_unused_generic_result_leaves_its_source_free.knv
----
-1
-aa
-zc

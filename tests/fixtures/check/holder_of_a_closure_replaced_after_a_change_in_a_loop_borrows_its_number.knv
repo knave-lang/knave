@@ -1,0 +1,12 @@
+(defn same (a) a)
+
+(defn main ()
+  (println (same 1))
+  (local n 1)
+  (local held (same (some (fn () n))))
+  (loop (i 0)
+    (set! n (+ n 1))
+    (when (< i 2)
+      (set! held none)
+      (recur (+ i 1))))
+  (println (none? held) n))

@@ -165,10 +165,6 @@ impl<'w> BodyWalk<'w> {
 
     fn borrowed(&mut self, borrow: WrittenBorrow<'w>, at: PointId) -> Walked {
         let read = PlaceWalk::new(self).walk(borrow.place(), at);
-        let kept = self.rules.kept_reads().borrows();
-        if !kept.written_borrow_keeps_the_loans_of(borrow.place()) {
-            return Walked::at(read.end);
-        }
         let held = Walked::holding(read.end, borrow.holdings(read.held));
         match borrow.lending() {
             Some(lending) => self.lend_after(held, lending),

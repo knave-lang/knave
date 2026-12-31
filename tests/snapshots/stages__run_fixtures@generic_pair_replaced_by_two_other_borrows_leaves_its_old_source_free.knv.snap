@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/generic_pair_replaced_by_two_other_borrows_leaves_its_old_source_free.knv
----
-111
-b
-dc

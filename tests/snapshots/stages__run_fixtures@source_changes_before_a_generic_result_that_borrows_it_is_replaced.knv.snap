@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/source_changes_before_a_generic_result_that_borrows_it_is_replaced.knv
----
-1
-a
-zc

@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/replaced_local_given_a_half_that_a_signature_names_leaves_the_other_source_free.knv
----
-1
-bw

@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use super::borrowed_index::BorrowedIndex;
 use super::literal_primitives::LiteralPrimitives;
 use super::program_definitions::ProgramDefinitions;
 use super::scheme_bindings::SchemeBindings;
@@ -31,12 +30,6 @@ impl<'p> ClauseChoice<'p> {
             }),
             None => Rc::clone(template),
         }
-    }
-
-    pub fn indexes_in_place(&self, callee: &TypedExpr) -> bool {
-        self.read_selected_template(callee, false, |template| {
-            BorrowedIndex::place(template.text()).is_some()
-        })
     }
 
     pub fn read_selected_template<T>(

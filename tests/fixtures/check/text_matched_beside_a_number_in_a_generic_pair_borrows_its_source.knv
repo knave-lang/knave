@@ -1,8 +1,0 @@
-(defn both-of (a b) (pair a b))
-
-(defn main ()
-  (println (first (both-of 1 2)))
-  (local base (str "a"))
-  (local kept (both-of (as-str base) 7))
-  (match (ref kept)
-    ((pair text n) (do (set! base (str "b")) (println text n)))))

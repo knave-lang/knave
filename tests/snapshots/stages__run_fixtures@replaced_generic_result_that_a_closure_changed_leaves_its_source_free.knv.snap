@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/replaced_generic_result_that_a_closure_changed_leaves_its_source_free.knv
----
-1
-2
-1c

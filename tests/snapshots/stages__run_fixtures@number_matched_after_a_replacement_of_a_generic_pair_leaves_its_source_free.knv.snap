@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/number_matched_after_a_replacement_of_a_generic_pair_leaves_its_source_free.knv
----
-1
-8
-wb

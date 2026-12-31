@@ -1,0 +1,12 @@
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first-of 1 2))
+  (local n 1)
+  (local kept
+    (first-of (vec (fn () n)) 1))
+  (local reader (fn () n))
+  (println (len kept) (reader))
+  (set! kept (first-of (vec) 1))
+  (set! n 5)
+  (println (len kept) n))

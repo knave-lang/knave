@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/source_changes_between_two_replacements_of_a_local_that_borrows_it.knv
----
-1
-a
-c

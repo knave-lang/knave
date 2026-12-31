@@ -2,7 +2,6 @@ mod checked_body;
 mod declared_lifetimes;
 mod followed_borrows;
 mod generic_result_ties;
-mod items_of_call_results;
 mod lending_types;
 mod readable_parts;
 mod variable_ties;

@@ -1,13 +1,11 @@
-use super::items_of_call_results::ItemsOfCallResults;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::instantiated_copies::InstantiatedCopies;
 use crate::ownership::kept_borrows::KeptBorrows;
-use crate::types::{DeclaredTypes, Type, TypedArgument, TypedBinder, TypedExpr, TypedProgram};
+use crate::types::{DeclaredTypes, Type, TypedExpr, TypedProgram};
 
 pub struct FollowedBorrows<'p> {
     program: &'p TypedProgram,
     declared: DeclaredTypes<'p>,
-    items: ItemsOfCallResults<'p>,
     copy: InstantiatedCopies<'p>,
 }
 
@@ -16,7 +14,6 @@ impl<'p> FollowedBorrows<'p> {
         Self {
             program,
             declared: DeclaredTypes::new(program.declarations.types()),
-            items: ItemsOfCallResults::new(program),
             copy: InstantiatedCopies::new(program),
         }
     }
@@ -50,14 +47,6 @@ impl KeptBorrows for FollowedBorrows<'_> {
 
     fn copied_capture_keeps_a_borrow_of(&self, local: &Type) -> bool {
         !self.copy.is_copy(local)
-    }
-
-    fn written_borrow_keeps_the_loans_of(&self, lent: &TypedExpr) -> bool {
-        !self.items.include(lent)
-    }
-
-    fn recur_reads(&self, argument: &TypedArgument, name: &TypedBinder) -> bool {
-        !argument.passes_local(name.binding)
     }
 }
 

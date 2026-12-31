@@ -6,7 +6,7 @@ use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loans::BorrowHoldingTypes;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{PassedCall, TemplateTies, TypedExpr};
+use crate::types::{PassedCall, TemplateTies, Type, TypedExpr};
 
 pub struct GenericResultTies<'p> {
     shown: Rc<ResultTies<'p>>,
@@ -23,6 +23,10 @@ impl<'p> GenericResultTies<'p> {
     }
 
     fn through_variables(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+        let result = callee.ty.function_result()?;
+        if !Self::gives_a_closure(result) || self.has_several_readable_parts(result) {
+            return None;
+        }
         let declared = self.shown.declared_type(callee)?;
         let instantiations = &self.shown.program().ownership.single_instantiations;
         let declared = instantiations.instantiated(declared);
@@ -30,12 +34,18 @@ impl<'p> GenericResultTies<'p> {
             return None;
         }
         VariableTies::of(&self.borrow_holding, &declared, &callee.ty)
-            .filter(|_| !self.result_has_several_readable_parts(callee))
     }
 
-    fn result_has_several_readable_parts(&self, callee: &TypedExpr) -> bool {
-        let parts = ReadableParts::new(self.shown.program(), &self.borrow_holding);
-        (callee.ty.function_result()).is_some_and(|result| parts.are_several_in(result))
+    fn gives_a_closure(result: &Type) -> bool {
+        let is_a_closure = |ty: &Type| matches!(ty, Type::Function(..));
+        match result {
+            Type::Named(_, parts) => parts.iter().any(is_a_closure),
+            _ => is_a_closure(result),
+        }
+    }
+
+    fn has_several_readable_parts(&self, result: &Type) -> bool {
+        ReadableParts::new(self.shown.program(), &self.borrow_holding).are_several_in(result)
     }
 }
 

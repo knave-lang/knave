@@ -13,7 +13,7 @@ use super::TypedDefinition;
 use super::access::DeferralAccess;
 use super::body_scope::BodyScope;
 use super::bounds::ImplBounds;
-use super::check_round::{CheckRound, EndedRound, RoundGrowth};
+use super::check_round::{CheckRound, EndedRound, RoundClosing, RoundClosingSources, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
 use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
@@ -35,7 +35,6 @@ use super::fields::StructFieldTraits;
 use super::finalize::Finalizer;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
-use super::fixed_types::FixedTypes;
 use super::generic_registry::GenericRegistry;
 use super::graph::DefinitionGraph;
 use super::group_recording::GroupRecording;
@@ -46,15 +45,12 @@ use super::obligation_discharge::ObligationDischarge;
 use super::obligations::ObligationPass;
 use super::open_collections::UnsettledCollections;
 use super::passing::PassingTables;
-use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
 use super::reports::Reports;
-use super::round_errors::RoundErrors;
 use super::runs::RoundFacts;
 use super::scheme_environment::SchemeEnvironment;
-use super::shared_definitions::SharedDefinitions;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources};
 use super::typed_module_builder::TypedModuleBuilder;
@@ -193,17 +189,27 @@ impl TypeChecker {
         })
     }
 
-    fn program_end_checks(&mut self) -> ProgramEndChecks<'_> {
+    fn round_closing<'c>(
+        &'c mut self,
+        program: &'c crate::expand::Program,
+        graph: &'c DefinitionGraph,
+    ) -> RoundClosing<'c> {
         let generics = self.generics.params();
         let display = TypeDisplay::of_declarations(&self.bindings, generics, &self.declarations);
-        ProgramEndChecks::new(ProgramEndSources {
-            declarations: &self.declarations,
-            bindings: &self.bindings,
-            display,
-            records: &mut self.records,
-            diagnostics: &mut self.reports.diagnostics,
-            label_requests: &mut self.deferred.label_requests,
-        })
+        let sources = RoundClosingSources {
+            schemes: &self.schemes.schemes,
+            unifier: &self.unifier,
+            open_annotations: &mut self.deferred.open_annotations,
+            program_end: ProgramEndSources {
+                declarations: &self.declarations,
+                bindings: &self.bindings,
+                display,
+                records: &mut self.records,
+                diagnostics: &mut self.reports.diagnostics,
+                label_requests: &mut self.deferred.label_requests,
+            },
+        };
+        RoundClosing::new(sources, program, graph.dependencies())
     }
 
     fn projection_parts(&mut self) -> (&mut ProjectionCheck, ProjectionFacts<'_>) {
@@ -289,13 +295,7 @@ impl TypeChecker {
         ObligationDischarge::new(&mut self.session()).discharge_obligations(ObligationPass::Final);
         let mut copies = CopyCheck::new(&mut self).finish(graph);
         self.report_written_projections();
-        let shared = SharedDefinitions::new(&self.schemes.schemes, graph.dependencies());
-        let errors = RoundErrors::of(&self.reports.diagnostics, program, shared)
-            .map(|errors| errors.including(copies.failed()));
-        let open = (self.deferred.open_annotations).end_round(&self.unifier, errors.as_ref());
-        let fixed = FixedTypes::new(&self.unifier, &self.declarations);
-        fixed.rewrite_fixed(&open, &mut definitions, &mut self.records);
-        self.program_end_checks().check(program, &definitions);
+        let open = (self.round_closing(program, graph)).close(copies.failed(), &mut definitions);
         let unsettled = self.session().open_collections().unsettled();
         let typed_modules = (program.modules.iter())
             .map(|module| TypedModuleBuilder::build(module, &mut definitions))

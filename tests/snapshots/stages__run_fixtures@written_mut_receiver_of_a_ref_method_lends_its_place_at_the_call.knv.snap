@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/written_mut_receiver_of_a_ref_method_lends_its_place_at_the_call.knv
+---
+2
+1
+6

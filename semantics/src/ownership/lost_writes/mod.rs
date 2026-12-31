@@ -177,6 +177,19 @@ mod tests {
     }
 
     #[test]
+    fn a_parameter_that_a_match_binds_whole_is_not_copied() {
+        let found = LostWritesFixture::new(
+            "(defn replace! (target next)
+               (match target (whole (println whole)))
+               (set! target next)
+               (keep target))",
+            "(let (size 1 ready true) (replace! size 2) (replace! ready false))",
+        )
+        .copied_parameters();
+        assert!(found.is_empty());
+    }
+
+    #[test]
     fn a_value_without_borrows_replaced_beside_its_parts_is_copied() {
         let found = LostWritesFixture::new(
             "(defn exchange! (both)

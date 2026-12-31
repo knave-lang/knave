@@ -23,26 +23,34 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
 
     fn scope(&mut self, block: &'w TypedBlock, at: PointId) -> BlockScope<'w> {
         (self.walk.builder().exits().arms).discard_leading_values(block);
-        let start = BlockScope::starting(at);
-        block.items.iter().fold(start, |scope, item| match item {
-            TypedBodyItem::Let(binder, value) => {
-                let bound = self.let_value(binder, value, scope.walked.end);
-                let end = self.walk.builder().join(&[bound.walked.end]);
-                let local = BoundLocal::new(binder, value);
-                let held = local.holding(bound.walked.held, self.walk.rules());
-                self.walk.bind(end, binder, &held);
-                let reads = &self.walk.rules().types().destructor_reads;
-                let own = Some(binder).filter(|binder| reads.follow_the_scope_of(binder));
-                self.open(&[binder]);
-                scope
-                    .at(Walked::at(end))
-                    .dropping(own.into_iter().chain(bound.dropped))
-            }
-            TypedBodyItem::Expr(value) => {
-                let walked = self.walk.taken(value, scope.walked.end);
-                scope.at(walked)
-            }
-        })
+        let mut scope = BlockScope::starting(at);
+        for item in &block.items {
+            scope.walked = match item {
+                TypedBodyItem::Let(binder, value) => {
+                    let bound = self.let_value(binder, value, scope.walked.end);
+                    Walked::at(self.bound((binder, value), bound, &mut scope.dropped))
+                }
+                TypedBodyItem::Expr(value) => self.walk.taken(value, scope.walked.end),
+            };
+        }
+        scope
+    }
+
+    fn bound(
+        &mut self,
+        (binder, value): (&'w TypedBinder, &'w TypedExpr),
+        bound: BlockScope<'w>,
+        dropped: &mut Vec<&'w TypedBinder>,
+    ) -> PointId {
+        let end = self.walk.builder().join(&[bound.walked.end]);
+        let held = BoundLocal::new(binder, value).holding(bound.walked.held, self.walk.rules());
+        self.walk.bind(end, binder, &held);
+        if (self.walk.rules().types().destructor_reads).follow_the_scope_of(binder) {
+            (self.walk.builder().exits().drops.open).open(binder.binding);
+            dropped.push(binder);
+        }
+        dropped.extend(bound.dropped);
+        end
     }
 
     fn let_value(

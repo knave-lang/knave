@@ -279,6 +279,9 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn kept_of(&mut self, expr: &'w TypedExpr, walked: Walked) -> Walked {
         let coerced_away = self.rules.kept_reads().layers_coerced_away(expr);
+        if coerced_away == 0 {
+            return walked;
+        }
         let layers = self.rules.values().layers_followed(coerced_away);
         walked.beneath(layers)
     }

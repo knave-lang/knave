@@ -18,9 +18,4 @@ impl<'w> BlockScope<'w> {
     pub fn at(self, walked: Walked) -> Self {
         Self { walked, ..self }
     }
-
-    pub fn dropping(mut self, binders: impl IntoIterator<Item = &'w TypedBinder>) -> Self {
-        self.dropped.extend(binders);
-        self
-    }
 }

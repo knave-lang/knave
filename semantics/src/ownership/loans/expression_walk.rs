@@ -30,20 +30,26 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
 
     fn taken(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.expr(value, at);
-        let is_moved = self.rules().owned_types().move_when_read(&value.ty);
-        if LoanPlace::of(value).is_some() && is_moved {
-            self.moved_after(read, value)
-        } else {
-            read
+        match self.place_moved_out_of(value) {
+            Some(place) => self.moved_out((place, value), read),
+            None => read,
         }
     }
 
     fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
-        let owned = self.rules().owned_types();
-        let read = read.stepped(self.builder());
-        if let Some(place) = LoanPlace::of(value).filter(|_| owned.move_when_read(&value.ty)) {
-            self.builder().lender(read.end).move_out(place, value.span);
+        match self.place_moved_out_of(value) {
+            Some(place) => self.moved_out((place, value), read),
+            None => read.stepped(self.builder()),
         }
+    }
+
+    fn place_moved_out_of(&self, value: &TypedExpr) -> Option<LoanPlace> {
+        LoanPlace::of(value).filter(|_| self.rules().owned_types().move_when_read(&value.ty))
+    }
+
+    fn moved_out(&mut self, (place, value): (LoanPlace, &TypedExpr), read: Walked) -> Walked {
+        let read = read.stepped(self.builder());
+        self.builder().lender(read.end).move_out(place, value.span);
         read
     }
 }

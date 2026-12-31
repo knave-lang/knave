@@ -25,14 +25,21 @@ impl TemplateEnd {
     const RUNTIME: [&'static str; 2] = ["crate", "rt"];
 
     pub fn may_stop(text: &str) -> bool {
-        text.as_bytes()
-            .split(|letter| !letter.is_ascii_alphanumeric() && *letter != b'_')
-            .any(Self::names_a_stop)
+        Self::may_call_a_stopping_macro(text) || Self::may_name_a_stopping_function(text)
     }
 
-    fn names_a_stop(word: &[u8]) -> bool {
-        (Self::STOPPING_MACROS.iter()).any(|name| name.as_bytes() == word)
-            || (Self::STOPPING_FUNCTIONS.iter()).any(|[_, name]| name.as_bytes() == word)
+    fn may_call_a_stopping_macro(text: &str) -> bool {
+        text.match_indices('!').any(|(at, _)| {
+            let before = text[..at].trim_end();
+            (Self::STOPPING_MACROS.iter()).any(|name| before.ends_with(name))
+        })
+    }
+
+    fn may_name_a_stopping_function(text: &str) -> bool {
+        text.match_indices(':').any(|(at, _)| {
+            let after = text[at + 1..].trim_start();
+            (Self::STOPPING_FUNCTIONS.iter()).any(|[_, name]| after.starts_with(name))
+        })
     }
 
     pub fn of(template: &ParsedTemplate) -> Self {
@@ -198,8 +205,10 @@ mod tests {
     }
 
     #[test]
-    fn a_text_may_stop_only_if_a_whole_word_names_a_stop() {
-        assert!(TemplateEnd::may_stop("{0}.unwrap_or_else(|_| panic!())"));
+    fn a_text_may_stop_only_if_it_may_call_a_stop() {
+        for text in ["{0}.or_else(|_| panic !())", "std::process:: exit(1)"] {
+            assert!(TemplateEnd::may_stop(text), "{text}");
+        }
         for text in ["", "{0}.exit_code()", "panicked({0})", "to_exit!({0})"] {
             assert!(!TemplateEnd::may_stop(text), "{text}");
         }

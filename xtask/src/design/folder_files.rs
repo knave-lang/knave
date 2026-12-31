@@ -20,7 +20,7 @@ impl FolderFiles {
         Ok(counts)
     }
 
-    fn folder_of(file: &str) -> String {
+    pub fn folder_of(file: &str) -> String {
         file.rsplit_once('/')
             .map_or(Self::ROOT_FOLDER, |(folder, _)| folder)
             .to_string()

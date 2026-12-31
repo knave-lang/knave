@@ -255,6 +255,14 @@ mod tests {
     }
 
     #[test]
+    fn each_builtin_finds_its_own_signature_row() {
+        for builtin in Builtin::all() {
+            let stated = BuiltinSignature::stated_for(builtin);
+            assert_eq!(*BuiltinSignature::of(builtin), stated);
+        }
+    }
+
+    #[test]
     fn a_fixed_signature_ignores_the_argument_count() {
         assert_eq!(SignatureFixture::argument_counts(Builtin::First), (1, 1));
         assert_eq!(SignatureFixture::argument_counts(Builtin::Nth), (2, 2));

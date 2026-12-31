@@ -56,9 +56,8 @@ impl<'r, 'g> ExpressionRetyping<'r, 'g> {
     }
 
     fn lambda(&self, lambda: &mut TypedLambda) {
-        self.bindings.enter(lambda);
-        self.block(&mut lambda.body);
-        self.bindings.leave();
+        self.bindings
+            .inside(lambda, |lambda| self.block(&mut lambda.body));
         Self::settle_wrapped_type(lambda);
     }
 

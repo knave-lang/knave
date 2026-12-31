@@ -45,7 +45,13 @@ impl<'r, 'g> RetypedBindings<'r, 'g> {
         self.matched.borrow_mut().extend(matched);
     }
 
-    pub fn enter(&self, lambda: &mut TypedLambda) {
+    pub fn inside(&self, lambda: &mut TypedLambda, retype: impl FnOnce(&mut TypedLambda)) {
+        self.enter(lambda);
+        retype(lambda);
+        self.repeated.borrow_mut().pop();
+    }
+
+    fn enter(&self, lambda: &mut TypedLambda) {
         let types = |lambda: &TypedLambda| {
             let types = lambda.params.iter().map(|parameter| parameter.ty.clone());
             types.collect()
@@ -55,10 +61,6 @@ impl<'r, 'g> RetypedBindings<'r, 'g> {
         let settled = types(lambda);
         let repeated = RepeatedParameters { checked, settled };
         self.repeated.borrow_mut().push(repeated);
-    }
-
-    pub fn leave(&self) {
-        self.repeated.borrow_mut().pop();
     }
 
     pub fn repeated(&self) -> RepeatedParameters {

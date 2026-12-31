@@ -35,10 +35,6 @@ impl TextViews {
         Ok(())
     }
 
-    pub(in crate::types) fn template_viewing(&self, lent: &Type) -> Option<&Rc<RustTemplate>> {
-        self.viewing(lent).map(TextViewRow::template)
-    }
-
     pub fn viewing(&self, lent: &Type) -> Option<&TextViewRow> {
         let lent = lent.without_written_lifetimes();
         self.rows.iter().find(|row| row.lent == lent)
@@ -61,7 +57,7 @@ impl TextViews {
 
     pub fn embeds_view(&self, lent: &Type, template: &Rc<RustTemplate>) -> bool {
         template.origin == TextOrigin::Embedded
-            && (self.template_viewing(lent)).is_some_and(|view| Rc::ptr_eq(view, template))
+            && (self.viewing(lent)).is_some_and(|row| Rc::ptr_eq(row.template(), template))
     }
 }
 
@@ -121,11 +117,7 @@ mod tests {
         let mut views = TextViews::default();
         let row = TextViewFixture::row(TextViewFixture::lent_text_with_a_written_lifetime());
         views.add(row).expect("the row views lent text");
-        assert!(
-            views
-                .template_viewing(&TextViewFixture::lent_text())
-                .is_some()
-        );
+        assert!(views.viewing(&TextViewFixture::lent_text()).is_some());
     }
 
     #[test]

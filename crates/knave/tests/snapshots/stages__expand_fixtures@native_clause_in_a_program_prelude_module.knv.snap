@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/native_clause_in_a_program_prelude_module.knv
+input_file: crates/knave/tests/fixtures/expand/native_clause_in_a_program_prelude_module.knv
 ---
 error[L0265]: only the prelude can name the native of a `rust` form
  --> expand/prelude/program-natives.knv:6:5

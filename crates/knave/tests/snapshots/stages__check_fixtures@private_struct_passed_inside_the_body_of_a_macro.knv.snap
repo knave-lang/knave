@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_passed_inside_the_body_of_a_macro.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_passed_inside_the_body_of_a_macro.knv
 ---
 error[L0482]: the field `:name` of `point` is private to `passing_module/hidden_reader`
  --> check/private_struct_passed_inside_the_body_of_a_macro.knv:4:21

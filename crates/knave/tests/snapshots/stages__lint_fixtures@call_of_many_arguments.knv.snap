@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/call_of_many_arguments.knv
+input_file: crates/knave/tests/fixtures/lint/call_of_many_arguments.knv
 ---
 warning[L0815]: this module holds 379 lines
  --> lint/call_of_many_arguments.knv:1:1

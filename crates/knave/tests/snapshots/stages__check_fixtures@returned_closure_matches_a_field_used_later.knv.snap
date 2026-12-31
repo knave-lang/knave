@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_matches_a_field_used_later.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_matches_a_field_used_later.knv
 ---
 error[L0501]: use of moved value `(:car g)`
   --> check/returned_closure_matches_a_field_used_later.knv:17:27

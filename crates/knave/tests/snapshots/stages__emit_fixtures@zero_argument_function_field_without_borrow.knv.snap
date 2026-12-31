@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/zero_argument_function_field_without_borrow.knv
+input_file: crates/knave/tests/fixtures/emit/zero_argument_function_field_without_borrow.knv
 ---
 #[derive(Clone, Copy)]
 struct Counter<'a> {

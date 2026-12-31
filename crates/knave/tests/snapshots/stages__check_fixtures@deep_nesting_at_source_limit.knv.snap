@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/deep_nesting_at_source_limit.knv
+input_file: crates/knave/tests/fixtures/check/deep_nesting_at_source_limit.knv
 ---
 (type deep (fn () bool))
 (type main (fn () unit))

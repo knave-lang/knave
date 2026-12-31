@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_template_no_case.knv
+input_file: crates/knave/tests/fixtures/check/rust_template_no_case.knv
 ---
 error[L0438]: a `rust` template needs one case with a part for each placeholder
  --> check/rust_template_no_case.knv:1:21

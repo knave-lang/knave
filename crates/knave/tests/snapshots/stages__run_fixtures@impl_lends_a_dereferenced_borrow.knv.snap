@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/impl_lends_a_dereferenced_borrow.knv
+input_file: crates/knave/tests/fixtures/run/impl_lends_a_dereferenced_borrow.knv
 ---
 end

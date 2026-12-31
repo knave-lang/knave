@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/branches_give_values_of_a_rust_type_that_holds_no_function.knv
+input_file: crates/knave/tests/fixtures/run/branches_give_values_of_a_rust_type_that_holds_no_function.knv
 ---
 8
 8

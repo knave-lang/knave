@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/read/unknown_escape.knv
+input_file: crates/knave/tests/fixtures/read/unknown_escape.knv
 ---
 error[L0104]: unknown escape in string
  --> read/unknown_escape.knv:1:20

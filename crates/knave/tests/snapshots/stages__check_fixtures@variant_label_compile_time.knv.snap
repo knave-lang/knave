@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/variant_label_compile_time.knv
+input_file: crates/knave/tests/fixtures/check/variant_label_compile_time.knv
 ---
 error[L0316]: enum values only exist at runtime
  --> check/variant_label_compile_time.knv:5:20

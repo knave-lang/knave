@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/helper_result_borrows_its_store_target.knv
+input_file: crates/knave/tests/fixtures/emit/helper_result_borrows_its_store_target.knv
 ---
 fn store_and_first<'a>(names: &'a mut Vec<&'a str>, name: &'a str) -> &'a &'a str {
     names.push(name);

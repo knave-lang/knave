@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/called_fn.knv
+input_file: crates/knave/tests/fixtures/emit/called_fn.knv
 ---
 fn next_of(n: i64) -> i64 {
     let k: i64 = n;

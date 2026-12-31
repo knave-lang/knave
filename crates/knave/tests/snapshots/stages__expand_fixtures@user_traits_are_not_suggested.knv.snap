@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/user_traits_are_not_suggested.knv
+input_file: crates/knave/tests/fixtures/expand/user_traits_are_not_suggested.knv
 ---
 error[L0212]: expected a trait, found `int`
  --> expand/user_traits_are_not_suggested.knv:8:14

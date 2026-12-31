@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/keyword_name_errors.knv
+input_file: crates/knave/tests/fixtures/expand/keyword_name_errors.knv
 ---
 error[L0303]: `keyword-name` expects a keyword as argument 1, found a symbol
   --> expand/keyword_name_errors.knv:5:5

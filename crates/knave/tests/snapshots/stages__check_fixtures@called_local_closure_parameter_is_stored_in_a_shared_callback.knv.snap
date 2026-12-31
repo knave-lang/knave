@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/called_local_closure_parameter_is_stored_in_a_shared_callback.knv
+input_file: crates/knave/tests/fixtures/check/called_local_closure_parameter_is_stored_in_a_shared_callback.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `Fn`
   --> check/called_local_closure_parameter_is_stored_in_a_shared_callback.knv:12:36

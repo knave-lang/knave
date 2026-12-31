@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/statements_before_a_function_end_their_scope_before_the_next_argument.knv
+input_file: crates/knave/tests/fixtures/run/statements_before_a_function_end_their_scope_before_the_next_argument.knv
 ---
 open
 size

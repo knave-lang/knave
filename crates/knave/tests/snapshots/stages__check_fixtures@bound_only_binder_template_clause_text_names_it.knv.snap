@@ -1,8 +1,8 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 assertion_line: 154
 expression: report
-input_file: tests/fixtures/check/bound_only_binder_template_clause_text_names_it.knv
+input_file: crates/knave/tests/fixtures/check/bound_only_binder_template_clause_text_names_it.knv
 ---
 error[L0407]: no parameter and no result holds `u`
  --> check/bound_only_binder_template_clause_text_names_it.knv:1:6

@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/generic_set_of_a_generic_struct.knv
+input_file: crates/knave/tests/fixtures/run/generic_set_of_a_generic_struct.knv
 ---
 11

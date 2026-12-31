@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/destructor_moves_fixed_as_the_help_says.knv
+input_file: crates/knave/tests/fixtures/run/destructor_moves_fixed_as_the_help_says.knv
 ---
 2 3
 2 2

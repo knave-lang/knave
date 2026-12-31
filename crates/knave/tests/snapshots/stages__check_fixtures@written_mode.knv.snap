@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/written_mode.knv
+input_file: crates/knave/tests/fixtures/check/written_mode.knv
 ---
 error[L0506]: `x` is taken as a copy, so this borrow cannot pass
  --> check/written_mode.knv:5:12

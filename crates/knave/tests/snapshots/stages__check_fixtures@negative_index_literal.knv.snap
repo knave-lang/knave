@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/negative_index_literal.knv
+input_file: crates/knave/tests/fixtures/check/negative_index_literal.knv
 ---
 error[L0466]: the value `-1` is negative
   --> check/negative_index_literal.knv:13:29

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_keeps_a_temporary_half_behind_a_generic_struct_field.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_keeps_a_temporary_half_behind_a_generic_struct_field.knv
 ---
 error[L0520]: the result of `greeter` keeps a borrow of a temporary
   --> check/returned_closure_keeps_a_temporary_half_behind_a_generic_struct_field.knv:10:71

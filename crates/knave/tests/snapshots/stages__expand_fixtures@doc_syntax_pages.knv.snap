@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_syntax_pages.knv
+input_file: crates/knave/tests/fixtures/expand/doc_syntax_pages.knv
 ---
 (def thread-page "(->> value form ...)\n\nThreads a value through each form as its last argument.\n\n`(->> 3 (- 10) (* 2))` is `(* 2 (- 10 3))`. A bare name in place of a form\nis called with the value alone.\n\n(->> 3 (- 10) (* 2))\n=> 14\n\n(->> (range 0 3) collect)\n=> (vec 0 1 2)")
 (def the-page "(the type value)\n\nGives a value a written type.\n\nIt binds the value with an annotated `let` and returns it, so a literal is\nchecked against the type and a value that is not `copy` moves. A value of\nanother type is an error, except that a borrowed [string], `(ref name)`,\npasses as a `(ref str)`.\n\nWrite it to choose a width, or to give an empty collection its type.\n\n(the u16 8080)\n=> 8080\n\n(len (the (vec int) (vec)))\n=> 0\n\nIt also keeps a literal at the type it names. A literal with no written\ntype takes its width from its uses, so without `the`, `port` below would be\na [u16]. With it, `port` stays an [int], and the call reports `L0401`,\nexpected `u16`, found `int`.\n\n```\n(type listen (fn (u16) u16))\n\n(defn listen (port) port)\n\n(let (port (the int 8080))\n  (listen port))\n```\n\n(let (word (str \"pear\"))\n  (= (the (ref str) (ref word)) \"pear\"))\n=> true")

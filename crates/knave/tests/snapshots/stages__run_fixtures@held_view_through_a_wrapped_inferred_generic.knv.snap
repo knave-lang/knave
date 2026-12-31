@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/held_view_through_a_wrapped_inferred_generic.knv
+input_file: crates/knave/tests/fixtures/run/held_view_through_a_wrapped_inferred_generic.knv
 ---
 1

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/native_of_other_types.knv
+input_file: crates/knave/tests/fixtures/interpret/native_of_other_types.knv
 ---
 error[L0607]: the interpreter's native `lt` does not take these types
  --> interpret/native_of_other_types.knv:2:12

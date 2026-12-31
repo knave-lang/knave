@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: eval.transcript()
 ---
 exit code: Some(1)

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/loop.knv
+input_file: crates/knave/tests/fixtures/emit/loop.knv
 ---
 fn sum_to(limit: i64) -> i64 {
     let mut i: i64 = 0;

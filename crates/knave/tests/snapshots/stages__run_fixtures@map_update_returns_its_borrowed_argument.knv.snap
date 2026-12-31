@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/map_update_returns_its_borrowed_argument.knv
+input_file: crates/knave/tests/fixtures/run/map_update_returns_its_borrowed_argument.knv
 ---
 filling nobody
 Ada

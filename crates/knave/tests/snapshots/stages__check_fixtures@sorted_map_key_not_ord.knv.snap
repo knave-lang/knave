@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/sorted_map_key_not_ord.knv
+input_file: crates/knave/tests/fixtures/check/sorted_map_key_not_ord.knv
 ---
 error[L0404]: `not-a-key` does not implement `ord`
  --> check/sorted_map_key_not_ord.knv:8:17

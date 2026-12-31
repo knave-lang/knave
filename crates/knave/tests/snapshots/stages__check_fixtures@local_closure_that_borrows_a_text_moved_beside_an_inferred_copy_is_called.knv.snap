@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/local_closure_that_borrows_a_text_moved_beside_an_inferred_copy_is_called.knv
+input_file: crates/knave/tests/fixtures/check/local_closure_that_borrows_a_text_moved_beside_an_inferred_copy_is_called.knv
 ---
 error[L0519]: `text` moves while `current` still borrows it
   --> check/local_closure_that_borrows_a_text_moved_beside_an_inferred_copy_is_called.knv:9:20

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/selfless_method_signature.knv
+input_file: crates/knave/tests/fixtures/check/selfless_method_signature.knv
 ---
 error[L0456]: cannot choose which implementor of `vetting` runs `check`
   --> check/selfless_method_signature.knv:11:13

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_to_a_pair_or_a_vector_keeps_a_written_mut_borrow_while_a_later_part_reads.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_to_a_pair_or_a_vector_keeps_a_written_mut_borrow_while_a_later_part_reads.knv
 ---
 error[L0518]: `a` is borrowed while the call still borrows it as `mut`
  --> check/whole_set_to_a_pair_or_a_vector_keeps_a_written_mut_borrow_while_a_later_part_reads.knv:4:38

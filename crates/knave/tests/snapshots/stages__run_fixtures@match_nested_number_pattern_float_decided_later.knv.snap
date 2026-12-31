@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/match_nested_number_pattern_float_decided_later.knv
+input_file: crates/knave/tests/fixtures/run/match_nested_number_pattern_float_decided_later.knv
 ---
 big
 300.5

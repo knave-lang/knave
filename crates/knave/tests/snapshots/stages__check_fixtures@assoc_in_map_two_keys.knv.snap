@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/assoc_in_map_two_keys.knv
+input_file: crates/knave/tests/fixtures/check/assoc_in_map_two_keys.knv
 ---
 error[L0479]: a map key must be the last step of a path
  --> check/assoc_in_map_two_keys.knv:3:35

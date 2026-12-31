@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/changed_field_of_a_new_struct.knv
+input_file: crates/knave/tests/fixtures/check/changed_field_of_a_new_struct.knv
 ---
 error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
  --> check/changed_field_of_a_new_struct.knv:7:9

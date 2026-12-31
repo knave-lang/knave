@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/type_arguments_of_calls_joined_in_one_value.knv
+input_file: crates/knave/tests/fixtures/run/type_arguments_of_calls_joined_in_one_value.knv
 ---
 80
 80

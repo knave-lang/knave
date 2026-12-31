@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/infer_operand_bound.knv
+input_file: crates/knave/tests/fixtures/check/infer_operand_bound.knv
 ---
 error[L0404]: `(vec int)` does not implement `display`
  --> check/infer_operand_bound.knv:5:26

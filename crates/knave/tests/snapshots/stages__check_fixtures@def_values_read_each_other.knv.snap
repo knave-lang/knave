@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/def_values_read_each_other.knv
+input_file: crates/knave/tests/fixtures/check/def_values_read_each_other.knv
 ---
 error[L0481]: the value of `net-price` needs itself
  --> check/def_values_read_each_other.knv:1:19

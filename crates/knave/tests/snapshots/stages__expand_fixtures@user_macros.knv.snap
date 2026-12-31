@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).expand_report()"
-input_file: tests/fixtures/expand/user_macros.knv
+input_file: crates/knave/tests/fixtures/expand/user_macros.knv
 ---
 (def apply-twice (fn (f x) (f (f x))))
 (def call-it (fn () (apply-twice 3)))

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_parameter_through_local_closure.knv
+input_file: crates/knave/tests/fixtures/emit/function_parameter_through_local_closure.knv
 ---
 fn record_twice(mut record: impl FnMut(i64), year: i64) {
     let mut step = |n: i64| record(n);

@@ -1,5 +1,5 @@
 ---
-source: tests/cli/lint/folder_modules.rs
+source: crates/knave/tests/cli/lint/folder_modules.rs
 expression: lint.assert_exit_code(0).stderr()
 ---
 warning[L0817]: folder `src/` holds 16 modules

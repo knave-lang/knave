@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/generic_projection.knv
+input_file: crates/knave/tests/fixtures/check/generic_projection.knv
 ---
 (type read-value (where ((target from-str)) (fn (str) (result target (parse-error target)))))
 (type read-inferred (where ((a from-str)) (fn (str) (result a (parse-error a)))))

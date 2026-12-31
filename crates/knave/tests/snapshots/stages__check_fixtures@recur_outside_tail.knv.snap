@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/recur_outside_tail.knv
+input_file: crates/knave/tests/fixtures/check/recur_outside_tail.knv
 ---
 error[L0214]: `recur` is not in tail position
  --> check/recur_outside_tail.knv:1:20

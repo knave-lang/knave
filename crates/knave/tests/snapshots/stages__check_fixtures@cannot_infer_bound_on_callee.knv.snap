@@ -1,8 +1,8 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 assertion_line: 140
 expression: report
-input_file: tests/fixtures/check/cannot_infer_bound_on_callee.knv
+input_file: crates/knave/tests/fixtures/check/cannot_infer_bound_on_callee.knv
 ---
 error[L0407]: no parameter and no result holds `c`
  --> check/cannot_infer_bound_on_callee.knv:1:6

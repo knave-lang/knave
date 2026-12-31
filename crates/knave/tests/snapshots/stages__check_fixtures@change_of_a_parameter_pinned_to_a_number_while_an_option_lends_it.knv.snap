@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/change_of_a_parameter_pinned_to_a_number_while_an_option_lends_it.knv
+input_file: crates/knave/tests/fixtures/check/change_of_a_parameter_pinned_to_a_number_while_an_option_lends_it.knv
 ---
 error[L0518]: `x` changes while `before` still borrows it
  --> check/change_of_a_parameter_pinned_to_a_number_while_an_option_lends_it.knv:3:11

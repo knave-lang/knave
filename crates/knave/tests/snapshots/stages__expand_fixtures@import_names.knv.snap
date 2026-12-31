@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).expand_report()"
-input_file: tests/fixtures/expand/import_names.knv
+input_file: crates/knave/tests/fixtures/expand/import_names.knv
 ---
 (type unit-square (fn () square))
 (def unit-square (fn () (make-square 1)))

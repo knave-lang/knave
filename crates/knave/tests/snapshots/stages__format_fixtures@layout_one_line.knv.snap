@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/layout_one_line.knv
+input_file: crates/knave/tests/fixtures/format/layout_one_line.knv
 ---
 (defn sum (values) (fold values 0 add))
 (defn rule-1-start-shift (seed) (+ seed (next-rule-1-start (rule-1-start))))

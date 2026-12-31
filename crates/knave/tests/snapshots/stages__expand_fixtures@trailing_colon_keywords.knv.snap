@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/trailing_colon_keywords.knv
+input_file: crates/knave/tests/fixtures/expand/trailing_colon_keywords.knv
 ---
 error[L0332]: a field name cannot end with `:`
  --> expand/trailing_colon_keywords.knv:3:3

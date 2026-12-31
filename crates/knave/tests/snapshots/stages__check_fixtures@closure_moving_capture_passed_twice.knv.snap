@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/closure_moving_capture_passed_twice.knv
+input_file: crates/knave/tests/fixtures/check/closure_moving_capture_passed_twice.knv
 ---
 error[L0501]: use of moved value `consume`
  --> check/closure_moving_capture_passed_twice.knv:7:19

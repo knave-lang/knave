@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/moving_closure_of_each_branch_called_twice.knv
+input_file: crates/knave/tests/fixtures/check/moving_closure_of_each_branch_called_twice.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
  --> check/moving_closure_of_each_branch_called_twice.knv:6:10

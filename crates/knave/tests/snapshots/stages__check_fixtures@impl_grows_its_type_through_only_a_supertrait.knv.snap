@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_grows_its_type_through_only_a_supertrait.knv
+input_file: crates/knave/tests/fixtures/check/impl_grows_its_type_through_only_a_supertrait.knv
 ---
 error[L0473]: this call needs `named` for infinitely many types
   --> check/impl_grows_its_type_through_only_a_supertrait.knv:22:20

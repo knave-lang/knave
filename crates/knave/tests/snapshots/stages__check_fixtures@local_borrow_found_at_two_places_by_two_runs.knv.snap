@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/local_borrow_found_at_two_places_by_two_runs.knv
+input_file: crates/knave/tests/fixtures/check/local_borrow_found_at_two_places_by_two_runs.knv
 ---
 error[L0510]: cannot return a borrow of a local value
  --> check/local_borrow_found_at_two_places_by_two_runs.knv:8:19

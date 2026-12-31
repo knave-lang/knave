@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_takes_a_local_used_later.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_takes_a_local_used_later.knv
 ---
 error[L0501]: use of moved value `name`
  --> check/returned_closure_takes_a_local_used_later.knv:4:14

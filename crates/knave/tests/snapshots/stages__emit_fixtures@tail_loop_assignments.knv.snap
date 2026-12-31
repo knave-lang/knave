@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/tail_loop_assignments.knv
+input_file: crates/knave/tests/fixtures/emit/tail_loop_assignments.knv
 ---
 fn half(x: i64) -> i64 {
     x / 2

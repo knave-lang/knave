@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/doc_iterator_pages.knv
+input_file: crates/knave/tests/fixtures/expand/doc_iterator_pages.knv
 ---
 (def map-page "(map items function)\n\nReturns an iterator over a function's result for each item.\n\nIt is lazy: the function runs when a later call reads the item. A vector or\na map passes as its [iter]. A keyword such as `:age` reads that field.\n\n(-> (range 0 3)\n    (map (fn (x) (* x 2)))\n    collect)\n=> (vec 0 2 4)\n\n(-> (vec 1 2) (map str) collect)\n=> (vec (str 1) (str 2))")
 (def reduce-page "(reduce items step)\n\nCombines the items into one value with a function of two arguments.\n\n`step` takes the value so far and the next item. The first item starts the\nvalue, and the call returns an [option], `none` for no items.\n\n`(reduce items initial step)` starts from `initial` and returns the value\nitself. A vector or a map passes as its [iter]. Its items are borrows, so\nthe first form takes `(copied items)` for a step such as [+].\n\n(-> (vec 1 2 3) copied (reduce +))\n=> (some 6)\n\n(reduce (vec 1 2 3) 10 +)\n=> 16")

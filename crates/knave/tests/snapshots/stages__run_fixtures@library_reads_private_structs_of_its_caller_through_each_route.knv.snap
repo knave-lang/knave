@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/library_reads_private_structs_of_its_caller_through_each_route.knv
+input_file: crates/knave/tests/fixtures/run/library_reads_private_structs_of_its_caller_through_each_route.knv
 ---
 hi Ada
 hi Rex

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/kept_closure_returns_the_text_that_a_block_reads_out.knv
+input_file: crates/knave/tests/fixtures/run/kept_closure_returns_the_text_that_a_block_reads_out.knv
 ---
 b
 b

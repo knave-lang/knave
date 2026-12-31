@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/interpreted_changes_through_borrowed_fields.knv
+input_file: crates/knave/tests/fixtures/run/interpreted_changes_through_borrowed_fields.knv
 ---
 2changed6b
 15

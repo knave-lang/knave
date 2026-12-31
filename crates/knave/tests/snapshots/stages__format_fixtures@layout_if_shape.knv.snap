@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/layout_if_shape.knv
+input_file: crates/knave/tests/fixtures/format/layout_if_shape.knv
 ---
 (defn classify (n) (if (< n 0) (println "a negative number was given") (println "a number that is zero or more")))
 (defn short (n) (if (< n 0) "negative" "positive"))

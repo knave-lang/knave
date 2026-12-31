@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_trait_getter_named_like_eq.knv
+input_file: crates/knave/tests/fixtures/run/field_trait_getter_named_like_eq.knv
 ---
 true
 false

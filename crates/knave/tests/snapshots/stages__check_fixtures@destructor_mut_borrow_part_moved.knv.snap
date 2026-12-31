@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_mut_borrow_part_moved.knv
+input_file: crates/knave/tests/fixtures/check/destructor_mut_borrow_part_moved.knv
 ---
 warning[L0804]: `make-held` changes an argument, so its name should end with `!`
   --> check/destructor_mut_borrow_part_moved.knv:9:1

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_inherited_refusal_other_cause.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_inherited_refusal_other_cause.knv
 ---
 error[L0427]: the read of `:title` in this `has` bound names a type variable
   --> check/field_bound_inherited_refusal_other_cause.knv:12:13

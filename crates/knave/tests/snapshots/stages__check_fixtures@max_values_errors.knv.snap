@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/max_values_errors.knv
+input_file: crates/knave/tests/fixtures/check/max_values_errors.knv
 ---
 error[L0404]: `(vec int)` does not implement `display`
  --> check/max_values_errors.knv:2:12

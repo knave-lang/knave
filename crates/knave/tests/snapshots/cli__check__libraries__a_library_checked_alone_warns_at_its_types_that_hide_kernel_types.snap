@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: check.assert_exit_code(0).stderr()
 ---
 warning[L0259]: `float` hides the kernel type `float`

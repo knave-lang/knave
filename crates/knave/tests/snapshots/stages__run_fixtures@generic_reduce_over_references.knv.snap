@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).run_report()"
-input_file: tests/fixtures/run/generic_reduce_over_references.knv
+input_file: crates/knave/tests/fixtures/run/generic_reduce_over_references.knv
 ---
 6

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/user_template_runs_a_borrow_in_a_closure.knv
+input_file: crates/knave/tests/fixtures/agree/user_template_runs_a_borrow_in_a_closure.knv
 ---
 Checker: rejected: L0469 in `or-else`
 CheckerWithoutOwnership: rejected: L0469 in `or-else`

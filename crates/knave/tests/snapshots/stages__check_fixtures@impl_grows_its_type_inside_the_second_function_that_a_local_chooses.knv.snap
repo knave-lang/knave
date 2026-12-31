@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_grows_its_type_inside_the_second_function_that_a_local_chooses.knv
+input_file: crates/knave/tests/fixtures/check/impl_grows_its_type_inside_the_second_function_that_a_local_chooses.knv
 ---
 error[L0473]: this call needs `display` for infinitely many types
   --> check/impl_grows_its_type_inside_the_second_function_that_a_local_chooses.knv:11:34

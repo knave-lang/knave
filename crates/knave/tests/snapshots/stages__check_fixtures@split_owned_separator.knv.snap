@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/split_owned_separator.knv
+input_file: crates/knave/tests/fixtures/check/split_owned_separator.knv
 ---
 error[L0404]: `(own str)` does not implement `pattern`
  --> check/split_owned_separator.knv:3:32

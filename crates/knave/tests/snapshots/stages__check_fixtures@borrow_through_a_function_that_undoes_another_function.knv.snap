@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrow_through_a_function_that_undoes_another_function.knv
+input_file: crates/knave/tests/fixtures/check/borrow_through_a_function_that_undoes_another_function.knv
 ---
 error[L0518]: `y` changes while `q` still borrows it
   --> check/borrow_through_a_function_that_undoes_another_function.knv:16:9

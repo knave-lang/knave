@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/missing_annotation_beside_missing_trait.knv
+input_file: crates/knave/tests/fixtures/check/missing_annotation_beside_missing_trait.knv
 ---
 error[L0404]: `pt` does not implement `display`
  --> check/missing_annotation_beside_missing_trait.knv:7:14

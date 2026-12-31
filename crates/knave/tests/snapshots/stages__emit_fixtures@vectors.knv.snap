@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/vectors.knv
+input_file: crates/knave/tests/fixtures/emit/vectors.knv
 ---
 static PRIMES: std::sync::LazyLock<Vec<i64>> =
     std::sync::LazyLock::new(|| vec![2_i64, 3_i64, 5_i64, 7_i64]);

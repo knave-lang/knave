@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_refused_owned_use_as_argument.knv
+input_file: crates/knave/tests/fixtures/check/field_read_refused_owned_use_as_argument.knv
 ---
 error[L0503]: `(:title x)` is a reference to `x`'s text, but `size` owns `s`
   --> check/field_read_refused_owned_use_as_argument.knv:11:28

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/receiver_bound_argument_still_open_keeps_the_reference.knv
+input_file: crates/knave/tests/fixtures/check/receiver_bound_argument_still_open_keeps_the_reference.knv
 ---
 error[L0404]: `(ref int)` does not implement `(partial-eq int)`
  --> check/receiver_bound_argument_still_open_keeps_the_reference.knv:9:28

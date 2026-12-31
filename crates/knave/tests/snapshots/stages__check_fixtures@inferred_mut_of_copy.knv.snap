@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/inferred_mut_of_copy.knv
+input_file: crates/knave/tests/fixtures/check/inferred_mut_of_copy.knv
 ---
 error[L0514]: this argument is a copy, so changing it changes nothing
   --> check/inferred_mut_of_copy.knv:12:10

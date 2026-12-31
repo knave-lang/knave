@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/update_owning_function.knv
+input_file: crates/knave/tests/fixtures/check/update_owning_function.knv
 ---
 error[L0503]: this value is borrowed, but the call needs to own it
  --> check/update_owning_function.knv:7:44

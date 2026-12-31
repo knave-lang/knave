@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/keyword_call_rule.knv
+input_file: crates/knave/tests/fixtures/expand/keyword_call_rule.knv
 ---
 error[L0323]: `sort-users` has no parameter `:name`
  --> expand/keyword_call_rule.knv:9:36

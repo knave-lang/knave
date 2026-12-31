@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/returned_closure_takes_its_kept_value_as_a_parameter.knv
+input_file: crates/knave/tests/fixtures/run/returned_closure_takes_its_kept_value_as_a_parameter.knv
 ---
 hi ana

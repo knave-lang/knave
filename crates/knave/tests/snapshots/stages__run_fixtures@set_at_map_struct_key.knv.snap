@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/set_at_map_struct_key.knv
+input_file: crates/knave/tests/fixtures/run/set_at_map_struct_key.knv
 ---
 1
 (some "grown")

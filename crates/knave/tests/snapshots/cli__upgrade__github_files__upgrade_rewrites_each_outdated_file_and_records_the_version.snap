@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "Sandbox::without_version(&upgrade.assert_exit_code(0).stderr())"
 ---
 rewrote `.github/actions/setup-knave/action.yml`

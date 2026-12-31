@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_lends_an_iterator_over_a_capture.knv
+input_file: crates/knave/tests/fixtures/check/closure_lends_an_iterator_over_a_capture.knv
 ---
 error[L0512]: cannot pass a borrow of a local value to `later-than-limit`
  --> check/closure_lends_an_iterator_over_a_capture.knv:8:37

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_returned_from_a_loop_takes_an_outer_local.knv
+input_file: crates/knave/tests/fixtures/check/closure_returned_from_a_loop_takes_an_outer_local.knv
 ---
 error[L0501]: use of moved value `name`
  --> check/closure_returned_from_a_loop_takes_an_outer_local.knv:4:27

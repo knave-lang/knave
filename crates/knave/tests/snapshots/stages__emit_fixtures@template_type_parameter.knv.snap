@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/emit/template_type_parameter.knv
+input_file: crates/knave/tests/fixtures/emit/template_type_parameter.knv
 ---
 error[L0404]: `(parse-error-for int)` does not implement `show`
   --> emit/template_type_parameter.knv:13:23

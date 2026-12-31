@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/loans/inline_template_wraps_an_iterator_in_an_option.knv
+input_file: crates/knave/tests/fixtures/loans/inline_template_wraps_an_iterator_in_an_option.knv
 ---
 main
   7:32 borrow `v`: no live loan

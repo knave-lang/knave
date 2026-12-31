@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/project/lints_threshold_at_allow.knv
+input_file: crates/knave/tests/fixtures/project/lints_threshold_at_allow.knv
 ---
 error[L0738]: `folder-modules` is off, so nothing reads its threshold
  --> project/lints_threshold_at_allow.knv:1:50

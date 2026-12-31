@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/later_mismatch_beside_a_reused_local_pinned_to_a_number.knv
+input_file: crates/knave/tests/fixtures/check/later_mismatch_beside_a_reused_local_pinned_to_a_number.knv
 ---
 error[L0401]: mismatched types
  --> check/later_mismatch_beside_a_reused_local_pinned_to_a_number.knv:8:22

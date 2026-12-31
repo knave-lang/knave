@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: task.assert_exit_code(0).stderr()
 ---
 warning[L0256]: `tasks/util.knv` hides `src/util.knv`

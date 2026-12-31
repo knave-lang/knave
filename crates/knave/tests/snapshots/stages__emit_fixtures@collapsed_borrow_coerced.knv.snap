@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/collapsed_borrow_coerced.knv
+input_file: crates/knave/tests/fixtures/emit/collapsed_borrow_coerced.knv
 ---
 fn total(value: &i64) -> i64 {
     *value + 1

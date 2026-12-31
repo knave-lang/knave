@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/changed_copy_held_by_a_match_binder.knv
+input_file: crates/knave/tests/fixtures/run/changed_copy_held_by_a_match_binder.knv
 ---
 2
 20

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/written_result_leaves_a_stored_value_unlent.knv
+input_file: crates/knave/tests/fixtures/loans/written_result_leaves_a_stored_value_unlent.knv
 ---
 keep-other!
   9:10 change `names`: no live loan

@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/whole_set_in_a_loop_refills_the_value_it_moved.knv
+input_file: crates/knave/tests/fixtures/run/whole_set_in_a_loop_refills_the_value_it_moved.knv
 ---
 4

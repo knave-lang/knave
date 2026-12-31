@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_copies_rerun_plans_its_own_copies.knv
+input_file: crates/knave/tests/fixtures/run/field_copies_rerun_plans_its_own_copies.knv
 ---
 true
 false

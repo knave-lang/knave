@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/drop_clause_outside_the_prelude.knv
+input_file: crates/knave/tests/fixtures/check/drop_clause_outside_the_prelude.knv
 ---
 error[L0264]: only the prelude can state that a Rust type drops nothing
  --> check/drop_clause_outside_the_prelude.knv:5:3

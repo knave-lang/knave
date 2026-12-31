@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/mapped_half_through_a_generic_function_keeps_both_borrows.knv
+input_file: crates/knave/tests/fixtures/check/mapped_half_through_a_generic_function_keeps_both_borrows.knv
 ---
 error[L0518]: `y` changes while `r` still borrows it
   --> check/mapped_half_through_a_generic_function_keeps_both_borrows.knv:23:9

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_borrow_of_a_temporary_beside_a_warning.knv
+input_file: crates/knave/tests/fixtures/check/returned_borrow_of_a_temporary_beside_a_warning.knv
 ---
 warning[L0259]: `i64` hides the kernel type `int`
  --> check/returned_borrow_of_a_temporary_beside_a_warning.knv:1:10

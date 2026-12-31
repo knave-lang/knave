@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/the_f64_prints_float.knv
+input_file: crates/knave/tests/fixtures/check/the_f64_prints_float.knv
 ---
 error[L0401]: mismatched types
  --> check/the_f64_prints_float.knv:1:33

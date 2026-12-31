@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/match_missing_struct_field.knv
+input_file: crates/knave/tests/fixtures/check/match_missing_struct_field.knv
 ---
 error[L0433]: non-exhaustive `match`
   --> check/match_missing_struct_field.knv:10:3

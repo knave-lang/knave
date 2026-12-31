@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/loop_moves_field_this_pass.knv
+input_file: crates/knave/tests/fixtures/check/loop_moves_field_this_pass.knv
 ---
 error[L0501]: use of moved value `(:tag g)`
   --> check/loop_moves_field_this_pass.knv:22:41

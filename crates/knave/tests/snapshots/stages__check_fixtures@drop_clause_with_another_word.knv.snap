@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/drop_clause_with_another_word.knv
+input_file: crates/knave/tests/fixtures/check/drop_clause_with_another_word.knv
 ---
 error[L0210]: malformed `deftype`
  --> check/drop_clause_with_another_word.knv:5:3

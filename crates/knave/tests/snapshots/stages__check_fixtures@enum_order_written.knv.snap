@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/enum_order_written.knv
+input_file: crates/knave/tests/fixtures/check/enum_order_written.knv
 ---
 error[L0404]: `rank` does not implement `ord`
  --> check/enum_order_written.knv:9:10

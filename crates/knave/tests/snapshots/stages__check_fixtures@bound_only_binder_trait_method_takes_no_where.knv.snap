@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/bound_only_binder_trait_method_takes_no_where.knv
+input_file: crates/knave/tests/fixtures/check/bound_only_binder_trait_method_takes_no_where.knv
 ---
 error[L0210]: malformed `deftrait`
  --> check/bound_only_binder_trait_method_takes_no_where.knv:3:5

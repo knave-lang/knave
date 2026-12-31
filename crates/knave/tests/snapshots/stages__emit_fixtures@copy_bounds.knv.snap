@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/copy_bounds.knv
+input_file: crates/knave/tests/fixtures/emit/copy_bounds.knv
 ---
 fn twice<A: Copy>(value: A, combine: impl FnOnce(A, A) -> A) -> A {
     combine(value, value)

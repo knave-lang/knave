@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_case_push_wrong_vec.knv
+input_file: crates/knave/tests/fixtures/check/field_read_case_push_wrong_vec.knv
 ---
 error[L0401]: mismatched types
   --> check/field_read_case_push_wrong_vec.knv:11:23

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_copies_move_error.knv
+input_file: crates/knave/tests/fixtures/check/field_copies_move_error.knv
 ---
 error[L0501]: use of moved value `items`
   --> check/field_copies_move_error.knv:12:12

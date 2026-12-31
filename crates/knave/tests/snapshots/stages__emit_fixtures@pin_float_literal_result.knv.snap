@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/pin_float_literal_result.knv
+input_file: crates/knave/tests/fixtures/emit/pin_float_literal_result.knv
 ---
 fn ratio() -> f32 {
     0.5

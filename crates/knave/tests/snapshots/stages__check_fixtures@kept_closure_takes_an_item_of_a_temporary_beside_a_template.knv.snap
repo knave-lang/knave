@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/kept_closure_takes_an_item_of_a_temporary_beside_a_template.knv
+input_file: crates/knave/tests/fixtures/check/kept_closure_takes_an_item_of_a_temporary_beside_a_template.knv
 ---
 error[L0520]: the result of `hello` keeps a borrow of a temporary
  --> check/kept_closure_takes_an_item_of_a_temporary_beside_a_template.knv:6:36

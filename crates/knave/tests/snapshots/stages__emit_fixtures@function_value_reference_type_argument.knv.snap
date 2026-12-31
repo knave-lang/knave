@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_value_reference_type_argument.knv
+input_file: crates/knave/tests/fixtures/emit/function_value_reference_type_argument.knv
 ---
 fn is_same_text<A: PartialEq + ?Sized>(left: &A, right: &A) -> bool {
     left == right

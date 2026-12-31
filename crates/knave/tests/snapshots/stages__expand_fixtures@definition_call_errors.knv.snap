@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/definition_call_errors.knv
+input_file: crates/knave/tests/fixtures/expand/definition_call_errors.knv
 ---
 error[L0311]: `definition-call` takes 1 argument but 0 were given
  --> expand/definition_call_errors.knv:4:17

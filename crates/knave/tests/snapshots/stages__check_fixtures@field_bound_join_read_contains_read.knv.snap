@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_join_read_contains_read.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_join_read_contains_read.knv
 ---
 error[L0404]: `(own str)` does not implement `(contains (ref (own str)))`
  --> check/field_bound_join_read_contains_read.knv:8:14

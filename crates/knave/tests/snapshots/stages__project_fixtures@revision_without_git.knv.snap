@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/revision_without_git.knv
+input_file: crates/knave/tests/fixtures/project/revision_without_git.knv
 ---
 error[L0712]: library `keymap` has no source
  --> project/revision_without_git.knv:2:25

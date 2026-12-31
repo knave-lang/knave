@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: build.assert_exit_code(2).stderr()
 ---
 error: project `shelf` has no entry, no library root and no tasks

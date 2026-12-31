@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/type_arguments_of_a_call_an_iterator_place_takes.knv
+input_file: crates/knave/tests/fixtures/emit/type_arguments_of_a_call_an_iterator_place_takes.knv
 ---
 fn run_of<A: crate::rt::Number>() -> impl Iterator<Item = A> {
     vec![A::from_literal(1), A::from_literal(2)].into_iter()

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/lifetime_ref_not_lifetime.knv
+input_file: crates/knave/tests/fixtures/check/lifetime_ref_not_lifetime.knv
 ---
 error[L0228]: malformed `ref` type
  --> check/lifetime_ref_not_lifetime.knv:1:17

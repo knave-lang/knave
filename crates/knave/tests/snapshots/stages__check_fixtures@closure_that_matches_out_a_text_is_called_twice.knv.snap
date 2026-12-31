@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_that_matches_out_a_text_is_called_twice.knv
+input_file: crates/knave/tests/fixtures/check/closure_that_matches_out_a_text_is_called_twice.knv
 ---
 error[L0501]: use of moved value `g`
   --> check/closure_that_matches_out_a_text_is_called_twice.knv:11:13

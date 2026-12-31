@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_iterator_borrows_a_parameter.knv
+input_file: crates/knave/tests/fixtures/check/closure_iterator_borrows_a_parameter.knv
 ---
 error[L0518]: `years` changes while `walk` still borrows it
   --> check/closure_iterator_borrows_a_parameter.knv:16:10

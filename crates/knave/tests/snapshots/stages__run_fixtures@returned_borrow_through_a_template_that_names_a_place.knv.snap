@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/returned_borrow_through_a_template_that_names_a_place.knv
+input_file: crates/knave/tests/fixtures/run/returned_borrow_through_a_template_that_names_a_place.knv
 ---
 ab
 1

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/needless_derive/enum_form.knv
+input_file: crates/knave/tests/fixtures/lint/needless_derive/enum_form.knv
 ---
 warning[L0811]: `ticket` does not need its `derive` form
  --> lint/needless_derive/enum_form.knv:5:1

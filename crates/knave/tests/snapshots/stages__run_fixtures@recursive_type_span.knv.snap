@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/recursive_type_span.knv
+input_file: crates/knave/tests/fixtures/run/recursive_type_span.knv
 ---
 error[E0072]: recursive type `tree` has infinite size
  --> run/recursive_type_span.knv:7:10

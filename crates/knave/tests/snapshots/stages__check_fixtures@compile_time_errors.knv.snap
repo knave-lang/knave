@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/compile_time_errors.knv
+input_file: crates/knave/tests/fixtures/check/compile_time_errors.knv
 ---
 error[L0412]: `first` only exists at compile time
  --> check/compile_time_errors.knv:3:25

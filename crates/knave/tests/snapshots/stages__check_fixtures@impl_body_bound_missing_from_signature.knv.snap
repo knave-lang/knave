@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/impl_body_bound_missing_from_signature.knv
+input_file: crates/knave/tests/fixtures/check/impl_body_bound_missing_from_signature.knv
 ---
 error[L0440]: `a` might not implement `clone`
   --> check/impl_body_bound_missing_from_signature.knv:14:16

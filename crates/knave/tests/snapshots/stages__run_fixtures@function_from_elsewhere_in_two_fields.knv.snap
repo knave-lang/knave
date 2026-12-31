@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/function_from_elsewhere_in_two_fields.knv
+input_file: crates/knave/tests/fixtures/run/function_from_elsewhere_in_two_fields.knv
 ---
 111
 72

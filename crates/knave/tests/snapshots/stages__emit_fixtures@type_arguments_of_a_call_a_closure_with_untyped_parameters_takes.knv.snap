@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/type_arguments_of_a_call_a_closure_with_untyped_parameters_takes.knv
+input_file: crates/knave/tests/fixtures/emit/type_arguments_of_a_call_a_closure_with_untyped_parameters_takes.knv
 ---
 fn port<A: crate::rt::Number>() -> A {
     A::from_literal(80)

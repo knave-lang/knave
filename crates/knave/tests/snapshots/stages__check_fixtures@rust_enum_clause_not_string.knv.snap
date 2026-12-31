@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_enum_clause_not_string.knv
+input_file: crates/knave/tests/fixtures/check/rust_enum_clause_not_string.knv
 ---
 error[L0210]: malformed `defenum`
  --> check/rust_enum_clause_not_string.knv:2:3

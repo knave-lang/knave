@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_parameter_in_iterator_callback.knv
+input_file: crates/knave/tests/fixtures/emit/function_parameter_in_iterator_callback.knv
 ---
 fn record_each(mut record: impl FnMut(i64), years: impl Iterator<Item = i64>) {
     years.for_each(|year: i64| record(year))

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_copies_calls_share_one_read.knv
+input_file: crates/knave/tests/fixtures/run/field_copies_calls_share_one_read.knv
 ---
 (where ((a (has :text (option b))) (b show)) (fn ((ref a)) unit))
 (where ((a (has :top c)) (b display) (c (has :size b))) (fn ((ref a)) b))

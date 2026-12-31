@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/text_moved_into_a_mutable_parameter_is_stored.knv
+input_file: crates/knave/tests/fixtures/text/text_moved_into_a_mutable_parameter_is_stored.knv
 ---
 defn add-name!
   names[0]: owned

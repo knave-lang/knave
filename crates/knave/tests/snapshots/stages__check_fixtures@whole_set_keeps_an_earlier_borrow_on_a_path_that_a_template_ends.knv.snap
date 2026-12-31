@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_keeps_an_earlier_borrow_on_a_path_that_a_template_ends.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_keeps_an_earlier_borrow_on_a_path_that_a_template_ends.knv
 ---
 error[L0518]: `a` changes while the call still borrows it
   --> check/whole_set_keeps_an_earlier_borrow_on_a_path_that_a_template_ends.knv:16:42

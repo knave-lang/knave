@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/derive_rust_enum.knv
+input_file: crates/knave/tests/fixtures/check/derive_rust_enum.knv
 ---
 error[L0435]: `option` is a Rust type, so it has no `derive`
  --> check/derive_rust_enum.knv:6:9

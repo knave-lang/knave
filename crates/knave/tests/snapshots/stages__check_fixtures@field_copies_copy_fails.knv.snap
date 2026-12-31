@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_copies_copy_fails.knv
+input_file: crates/knave/tests/fixtures/check/field_copies_copy_fails.knv
 ---
 error[L0404]: `(fn () int)` does not implement `display`
   --> check/field_copies_copy_fails.knv:10:26

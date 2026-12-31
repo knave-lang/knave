@@ -1,5 +1,5 @@
 ---
-source: tests/cli/doc/hidden_kernel_form.rs
+source: crates/knave/tests/cli/doc/hidden_kernel_form.rs
 expression: doc.assert_exit_code(0).stdout()
 ---
 (new name (field value) ...)

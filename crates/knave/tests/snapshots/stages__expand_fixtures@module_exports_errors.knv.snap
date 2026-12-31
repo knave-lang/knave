@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/module_exports_errors.knv
+input_file: crates/knave/tests/fixtures/expand/module_exports_errors.knv
 ---
 error[L0204]: cannot find module `missing/module`
  --> expand/module_exports_errors.knv:5:36

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/borrowed_temporary_in_short_form.knv
+input_file: crates/knave/tests/fixtures/emit/borrowed_temporary_in_short_form.knv
 ---
 fn first_letter(text: &str) -> &str {
     &text[0..1]

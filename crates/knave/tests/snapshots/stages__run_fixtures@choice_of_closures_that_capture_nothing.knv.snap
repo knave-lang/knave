@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/choice_of_closures_that_capture_nothing.knv
+input_file: crates/knave/tests/fixtures/run/choice_of_closures_that_capture_nothing.knv
 ---
 1

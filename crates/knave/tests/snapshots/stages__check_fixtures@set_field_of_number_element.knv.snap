@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/set_field_of_number_element.knv
+input_file: crates/knave/tests/fixtures/check/set_field_of_number_element.knv
 ---
 error[L0410]: `int` has no fields
  --> check/set_field_of_number_element.knv:5:10

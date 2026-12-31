@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_reaches_a_read_through_an_impl.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_reaches_a_read_through_an_impl.knv
 ---
 error[L0482]: the field `:x` of `point` is private to `private_struct_fields/reader_of_its_own`
   --> check/private_struct_reaches_a_read_through_an_impl.knv:25:12

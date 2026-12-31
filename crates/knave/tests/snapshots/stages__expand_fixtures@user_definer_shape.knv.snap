@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/user_definer_shape.knv
+input_file: crates/knave/tests/fixtures/expand/user_definer_shape.knv
 ---
 error[L0210]: malformed `deftype`
  --> expand/user_definer_shape.knv:7:1

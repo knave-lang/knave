@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/partly_labeled_call.knv
+input_file: crates/knave/tests/fixtures/expand/partly_labeled_call.knv
 ---
 error[L0338]: `->point` takes a label on every argument or on none
   --> expand/partly_labeled_call.knv:12:46

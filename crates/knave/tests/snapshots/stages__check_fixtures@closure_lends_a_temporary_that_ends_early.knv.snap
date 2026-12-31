@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_lends_a_temporary_that_ends_early.knv
+input_file: crates/knave/tests/fixtures/check/closure_lends_a_temporary_that_ends_early.knv
 ---
 error[L0512]: cannot pass a borrow of a temporary value to `f`
   --> check/closure_lends_a_temporary_that_ends_early.knv:29:15

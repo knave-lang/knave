@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_case_string_contains_str.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_case_string_contains_str.knv
 ---
 error[L0401]: mismatched types
   --> check/field_bound_case_string_contains_str.knv:11:46

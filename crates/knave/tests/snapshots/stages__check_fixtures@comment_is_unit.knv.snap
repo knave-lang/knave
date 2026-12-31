@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/comment_is_unit.knv
+input_file: crates/knave/tests/fixtures/check/comment_is_unit.knv
 ---
 error[L0401]: mismatched types
  --> check/comment_is_unit.knv:1:20

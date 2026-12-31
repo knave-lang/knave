@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/map_query_after_a_refused_query.knv
+input_file: crates/knave/tests/fixtures/check/map_query_after_a_refused_query.knv
 ---
 error[L0404]: `(pair int (own str))` does not implement `(borrow (pair u8 int))`
  --> check/map_query_after_a_refused_query.knv:3:17

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/declaration_errors.knv
+input_file: crates/knave/tests/fixtures/check/declaration_errors.knv
 ---
 error[L0413]: `where` must wrap a whole signature
  --> check/declaration_errors.knv:4:18

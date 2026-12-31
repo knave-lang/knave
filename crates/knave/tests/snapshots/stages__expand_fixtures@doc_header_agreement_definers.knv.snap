@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_header_agreement_definers.knv
+input_file: crates/knave/tests/fixtures/expand/doc_header_agreement_definers.knv
 ---
 (enum (labeled-shape a) (circle a) (labeled (struct (text a))))
 (trait area-of (area (fn ((ref self)) float)))

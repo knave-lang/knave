@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/second_half_from_a_local_ignores_the_first.knv
+input_file: crates/knave/tests/fixtures/run/second_half_from_a_local_ignores_the_first.knv
 ---
 bcb

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/kernel_type_from_macros.knv
+input_file: crates/knave/tests/fixtures/expand/kernel_type_from_macros.knv
 ---
 warning[L0259]: `int` hides the kernel type `int`
   --> expand/kernel_type_from_macros.knv:5:26

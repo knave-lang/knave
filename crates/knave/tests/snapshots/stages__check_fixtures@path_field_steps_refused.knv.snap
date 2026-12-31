@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/path_field_steps_refused.knv
+input_file: crates/knave/tests/fixtures/check/path_field_steps_refused.knv
 ---
 error[L0408]: no struct has a field `:width`
   --> check/path_field_steps_refused.knv:10:23

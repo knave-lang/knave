@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/macro_binds_the_reader_it_is_given_before_the_call.knv
+input_file: crates/knave/tests/fixtures/run/macro_binds_the_reader_it_is_given_before_the_call.knv
 ---
 42

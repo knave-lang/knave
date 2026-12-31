@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/user_template_runs_a_borrow_in_a_loop.knv
+input_file: crates/knave/tests/fixtures/agree/user_template_runs_a_borrow_in_a_loop.knv
 ---
 Checker: rejected: L0521 in `main`
 CheckerWithoutOwnership: rejected: E0384 in `main`

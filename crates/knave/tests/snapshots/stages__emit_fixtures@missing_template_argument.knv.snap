@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/emit/missing_template_argument.knv
+input_file: crates/knave/tests/fixtures/emit/missing_template_argument.knv
 ---
 error[L0603]: invalid Rust template: `{1}` has no matching argument
  --> emit/missing_template_argument.knv:4:24

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/mismatch_help_long_sum.knv
+input_file: crates/knave/tests/fixtures/check/mismatch_help_long_sum.knv
 ---
 error[L0401]: mismatched types
   --> check/mismatch_help_long_sum.knv:10:19

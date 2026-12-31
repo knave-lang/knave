@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/closure_that_lends_its_capture_to_a_shared_parameter_stays_shared.knv
+input_file: crates/knave/tests/fixtures/emit/closure_that_lends_its_capture_to_a_shared_parameter_stays_shared.knv
 ---
 fn ignore(action: impl Fn() -> i64) -> i64 {
     1

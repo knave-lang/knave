@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).run_report()"
-input_file: tests/fixtures/run/main_error.knv
+input_file: crates/knave/tests/fixtures/run/main_error.knv
 ---
 stderr:
 No such file or directory (os error 2)

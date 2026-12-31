@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/borrow_through_generic.knv
+input_file: crates/knave/tests/fixtures/emit/borrow_through_generic.knv
 ---
 fn size_of<A: crate::rt::Sequence + ?Sized>(text: &A) -> i64 {
     crate::rt::length(text.len())

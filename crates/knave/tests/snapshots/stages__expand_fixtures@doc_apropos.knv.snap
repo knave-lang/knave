@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_apropos.knv
+input_file: crates/knave/tests/fixtures/expand/doc_apropos.knv
 ---
 (def quokka-count (fn (x) x))
 (def Quokka-Upper (fn (x_2) x_2))

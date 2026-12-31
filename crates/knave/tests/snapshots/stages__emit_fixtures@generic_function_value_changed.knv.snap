@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/generic_function_value_changed.knv
+input_file: crates/knave/tests/fixtures/emit/generic_function_value_changed.knv
 ---
 fn change(items: &mut Vec<i64>) -> i64 {
     items.push(1);

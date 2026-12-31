@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/held_element_then_push.knv
+input_file: crates/knave/tests/fixtures/agree/held_element_then_push.knv
 ---
 Checker: rejected: L0518 in `main`
 CheckerWithoutOwnership: rejected: E0502 in `main`

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_keeps_a_moved_local_beside_a_temporary.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_keeps_a_moved_local_beside_a_temporary.knv
 ---
 error[L0520]: the result of `sizer` keeps a borrow of a local that a value moves into
  --> check/returned_closure_keeps_a_moved_local_beside_a_temporary.knv:4:12

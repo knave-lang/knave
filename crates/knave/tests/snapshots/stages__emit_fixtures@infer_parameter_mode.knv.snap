@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/infer_parameter_mode.knv
+input_file: crates/knave/tests/fixtures/emit/infer_parameter_mode.knv
 ---
 fn total(v: &[i64]) -> i64 {
     println!("{}", "(vec int)");

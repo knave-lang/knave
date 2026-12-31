@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_lends_one_capture_and_moves_another_to_a_local_closure.knv
+input_file: crates/knave/tests/fixtures/check/closure_lends_one_capture_and_moves_another_to_a_local_closure.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
  --> check/closure_lends_one_capture_and_moves_another_to_a_local_closure.knv:9:38

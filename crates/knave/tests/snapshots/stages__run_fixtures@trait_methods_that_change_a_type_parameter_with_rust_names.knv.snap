@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/trait_methods_that_change_a_type_parameter_with_rust_names.knv
+input_file: crates/knave/tests/fixtures/run/trait_methods_that_change_a_type_parameter_with_rust_names.knv
 ---
 101
 301

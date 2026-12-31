@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/kept_closure_takes_a_copy_from_a_map_that_a_let_binds.knv
+input_file: crates/knave/tests/fixtures/run/kept_closure_takes_a_copy_from_a_map_that_a_let_binds.knv
 ---
 hi b

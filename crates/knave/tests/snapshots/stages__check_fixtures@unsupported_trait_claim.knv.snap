@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/unsupported_trait_claim.knv
+input_file: crates/knave/tests/fixtures/check/unsupported_trait_claim.knv
 ---
 warning[L0217]: `point-eq` binds the Rust trait that `eq` already binds
  --> check/unsupported_trait_claim.knv:5:11

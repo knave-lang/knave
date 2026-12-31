@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/held_view_through_a_call.knv
+input_file: crates/knave/tests/fixtures/emit/held_view_through_a_call.knv
 ---
 fn fallback_count<A>(sample: &A, fallback: Option<A>) -> i64 {
     match fallback {

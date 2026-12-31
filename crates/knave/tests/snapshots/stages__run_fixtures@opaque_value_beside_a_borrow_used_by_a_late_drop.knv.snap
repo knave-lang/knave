@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/opaque_value_beside_a_borrow_used_by_a_late_drop.knv
+input_file: crates/knave/tests/fixtures/run/opaque_value_beside_a_borrow_used_by_a_late_drop.knv
 ---
 drop tag
 3

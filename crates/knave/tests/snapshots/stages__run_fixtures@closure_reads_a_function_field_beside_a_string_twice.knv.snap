@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_reads_a_function_field_beside_a_string_twice.knv
+input_file: crates/knave/tests/fixtures/run/closure_reads_a_function_field_beside_a_string_twice.knv
 ---
 4
 north

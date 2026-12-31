@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_clause_names_the_bound_that_refuses.knv
+input_file: crates/knave/tests/fixtures/check/rust_clause_names_the_bound_that_refuses.knv
 ---
 error[L0472]: this clause can never be chosen
   --> check/rust_clause_names_the_bound_that_refuses.knv:36:6

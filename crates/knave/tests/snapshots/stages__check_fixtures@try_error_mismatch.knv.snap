@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/try_error_mismatch.knv
+input_file: crates/knave/tests/fixtures/check/try_error_mismatch.knv
 ---
 error[L0437]: `try` cannot convert this error
  --> check/try_error_mismatch.knv:9:23

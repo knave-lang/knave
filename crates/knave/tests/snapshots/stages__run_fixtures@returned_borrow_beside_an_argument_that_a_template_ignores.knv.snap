@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/returned_borrow_beside_an_argument_that_a_template_ignores.knv
+input_file: crates/knave/tests/fixtures/run/returned_borrow_beside_an_argument_that_a_template_ignores.knv
 ---
 7
 8

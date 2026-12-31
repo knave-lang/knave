@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/kernel_type_located_inside_its_generator_call.knv
+input_file: crates/knave/tests/fixtures/check/kernel_type_located_inside_its_generator_call.knv
 ---
 warning[L0259]: `float` hides the kernel type `float`
   --> check/kernel_type_located_inside_its_generator_call.knv:8:61

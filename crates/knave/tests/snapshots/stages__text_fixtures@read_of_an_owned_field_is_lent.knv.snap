@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/text/read_of_an_owned_field_is_lent.knv
+input_file: crates/knave/tests/fixtures/text/read_of_an_owned_field_is_lent.knv
 ---
 struct user
   name: owned

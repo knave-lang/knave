@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/user_template.knv
+input_file: crates/knave/tests/fixtures/interpret/user_template.knv
 ---
 error[L0607]: the interpreter cannot run a `rust` template that the program writes
  --> interpret/user_template.knv:4:25

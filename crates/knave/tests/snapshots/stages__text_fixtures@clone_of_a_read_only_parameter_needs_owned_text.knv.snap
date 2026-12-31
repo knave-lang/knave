@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/text/clone_of_a_read_only_parameter_needs_owned_text.knv
+input_file: crates/knave/tests/fixtures/text/clone_of_a_read_only_parameter_needs_owned_text.knv
 ---
 defn duplicate
   text: a view, written lent

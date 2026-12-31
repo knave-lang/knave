@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/returned_closure_tails.knv
+input_file: crates/knave/tests/fixtures/emit/returned_closure_tails.knv
 ---
 fn direct_adder(x: i64) -> impl Fn(i64) -> i64 {
     let value: i64 = x;

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).run_report()"
-input_file: tests/fixtures/run/pi.knv
+input_file: crates/knave/tests/fixtures/run/pi.knv
 ---
 3.141592653589793
 3.141592653589793

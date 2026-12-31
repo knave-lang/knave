@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/trait_method_with_a_rust_name_on_an_indexed_struct.knv
+input_file: crates/knave/tests/fixtures/emit/trait_method_with_a_rust_name_on_an_indexed_struct.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Crate {

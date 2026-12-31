@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/untied_implementor_borrows.knv
+input_file: crates/knave/tests/fixtures/check/untied_implementor_borrows.knv
 ---
 error[L0524]: `newer` returns a `car`, which cannot hold the borrow in `other`
   --> check/untied_implementor_borrows.knv:16:13

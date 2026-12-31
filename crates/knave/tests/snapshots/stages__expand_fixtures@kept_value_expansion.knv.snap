@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/kept_value_expansion.knv
+input_file: crates/knave/tests/fixtures/expand/kept_value_expansion.knv
 ---
 error[L0326]: macro expansion did not finish
   --> expand/kept_value_expansion.knv:16:30

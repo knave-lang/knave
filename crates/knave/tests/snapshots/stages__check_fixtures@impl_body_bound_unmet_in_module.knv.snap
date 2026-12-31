@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_body_bound_unmet_in_module.knv
+input_file: crates/knave/tests/fixtures/check/impl_body_bound_unmet_in_module.knv
 ---
 error[L0404]: `io-error` does not implement `clone`
   --> check/impl_body_bound_unmet_in_module.knv:4:16

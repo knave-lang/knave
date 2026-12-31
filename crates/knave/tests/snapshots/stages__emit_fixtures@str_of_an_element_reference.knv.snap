@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/str_of_an_element_reference.knv
+input_file: crates/knave/tests/fixtures/emit/str_of_an_element_reference.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Rogue<'a> {

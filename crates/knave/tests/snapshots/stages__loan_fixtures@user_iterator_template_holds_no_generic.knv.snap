@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/user_iterator_template_holds_no_generic.knv
+input_file: crates/knave/tests/fixtures/loans/user_iterator_template_holds_no_generic.knv
 ---
 main
   6:14 borrow `s`: no live loan

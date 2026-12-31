@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_keeps_a_closure_parameter_beside_a_use_of_a_moved_value.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_keeps_a_closure_parameter_beside_a_use_of_a_moved_value.knv
 ---
 error[L0520]: the result of `shower` keeps a borrow of a closure's own parameter
  --> check/returned_closure_keeps_a_closure_parameter_beside_a_use_of_a_moved_value.knv:5:34

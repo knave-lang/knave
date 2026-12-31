@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_receives_a_local_of_a_cycle.knv
+input_file: crates/knave/tests/fixtures/run/closure_receives_a_local_of_a_cycle.knv
 ---
 own
 lit

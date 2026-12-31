@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/contains_item_of_a_number.knv
+input_file: crates/knave/tests/fixtures/check/contains_item_of_a_number.knv
 ---
 error[L0407]: cannot infer the type of `item`
  --> check/contains_item_of_a_number.knv:2:14

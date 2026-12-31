@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/block_of_a_template_before_an_array_stays_as_written.knv
+input_file: crates/knave/tests/fixtures/run/block_of_a_template_before_an_array_stays_as_written.knv
 ---
 start
 4

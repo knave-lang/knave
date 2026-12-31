@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/pi.knv
+input_file: crates/knave/tests/fixtures/emit/pi.knv
 ---
 fn circle_area(radius: f64) -> f64 {
     std::f64::consts::PI * radius * radius

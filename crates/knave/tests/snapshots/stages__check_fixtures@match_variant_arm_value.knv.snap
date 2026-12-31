@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/match_variant_arm_value.knv
+input_file: crates/knave/tests/fixtures/check/match_variant_arm_value.knv
 ---
 error[L0436]: `point` names a case in this arm, not a value
  --> check/match_variant_arm_value.knv:4:19

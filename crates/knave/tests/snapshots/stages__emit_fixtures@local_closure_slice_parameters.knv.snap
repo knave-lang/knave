@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/local_closure_slice_parameters.knv
+input_file: crates/knave/tests/fixtures/emit/local_closure_slice_parameters.knv
 ---
 fn total_mileage(readings: &[i64]) -> i64 {
     let sum_from = |mut index: i64, mut total: i64, readings_2: &[i64]| loop {

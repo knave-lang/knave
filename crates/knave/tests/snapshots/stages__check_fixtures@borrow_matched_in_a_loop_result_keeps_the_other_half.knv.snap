@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrow_matched_in_a_loop_result_keeps_the_other_half.knv
+input_file: crates/knave/tests/fixtures/check/borrow_matched_in_a_loop_result_keeps_the_other_half.knv
 ---
 error[L0518]: `x` changes while `r` still borrows it
   --> check/borrow_matched_in_a_loop_result_keeps_the_other_half.knv:10:9

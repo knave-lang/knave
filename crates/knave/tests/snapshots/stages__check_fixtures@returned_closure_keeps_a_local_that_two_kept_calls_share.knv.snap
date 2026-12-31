@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_keeps_a_local_that_two_kept_calls_share.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_keeps_a_local_that_two_kept_calls_share.knv
 ---
 error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
  --> check/returned_closure_keeps_a_local_that_two_kept_calls_share.knv:7:26

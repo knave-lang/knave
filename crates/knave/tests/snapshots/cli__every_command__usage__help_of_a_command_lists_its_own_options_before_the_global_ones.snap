@@ -1,5 +1,5 @@
 ---
-source: tests/cli/every_command/usage.rs
+source: crates/knave/tests/cli/every_command/usage.rs
 expression: help.assert_exit_code(0).stdout()
 ---
 Build a program and run it

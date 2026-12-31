@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/emit/rust_type_clauses.knv
+input_file: crates/knave/tests/fixtures/emit/rust_type_clauses.knv
 ---
 error[L0404]: `(error-of int)` does not implement `show`
   --> emit/rust_type_clauses.knv:18:23

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/synthetic_template.knv
+input_file: crates/knave/tests/fixtures/interpret/synthetic_template.knv
 ---
 error[L0607]: the interpreter cannot run this operation on a collection or a text
  --> interpret/synthetic_template.knv:4:24

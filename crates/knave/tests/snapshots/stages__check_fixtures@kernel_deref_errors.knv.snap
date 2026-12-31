@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/kernel_deref_errors.knv
+input_file: crates/knave/tests/fixtures/check/kernel_deref_errors.knv
 ---
 error[L0401]: mismatched types
  --> check/kernel_deref_errors.knv:3:10

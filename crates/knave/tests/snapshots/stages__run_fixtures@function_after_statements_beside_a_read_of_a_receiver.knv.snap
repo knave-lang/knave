@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/function_after_statements_beside_a_read_of_a_receiver.knv
+input_file: crates/knave/tests/fixtures/run/function_after_statements_beside_a_read_of_a_receiver.knv
 ---
 2
 size

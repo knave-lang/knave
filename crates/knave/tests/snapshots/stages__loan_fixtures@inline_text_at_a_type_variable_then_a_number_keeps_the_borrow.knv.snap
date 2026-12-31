@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/loans/inline_text_at_a_type_variable_then_a_number_keeps_the_borrow.knv
+input_file: crates/knave/tests/fixtures/loans/inline_text_at_a_type_variable_then_a_number_keeps_the_borrow.knv
 ---
 main
   5:14 borrow `s`: no live loan

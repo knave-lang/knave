@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closures_read_a_local_a_borrow_in_a_struct_changes.knv
+input_file: crates/knave/tests/fixtures/check/returned_closures_read_a_local_a_borrow_in_a_struct_changes.knv
 ---
 warning[L0804]: `make-holder` changes an argument, so its name should end with `!`
  --> check/returned_closures_read_a_local_a_borrow_in_a_struct_changes.knv:1:1

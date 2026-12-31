@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/match_unreachable_misspelled.knv
+input_file: crates/knave/tests/fixtures/check/match_unreachable_misspelled.knv
 ---
 warning[L0803]: unreachable `match` arm
  --> check/match_unreachable_misspelled.knv:6:25

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/format/layout_use.knv
+input_file: crates/knave/tests/fixtures/format/layout_use.knv
 ---
 (use warehouse/model item entry valued value-cents category dollars widen)
 (use short a b)

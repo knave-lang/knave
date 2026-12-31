@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/viewed_parameter_compared_with_a_lent_field.knv
+input_file: crates/knave/tests/fixtures/emit/viewed_parameter_compared_with_a_lent_field.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Fruit {

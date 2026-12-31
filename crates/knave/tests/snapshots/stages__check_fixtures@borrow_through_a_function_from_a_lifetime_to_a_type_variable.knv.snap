@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrow_through_a_function_from_a_lifetime_to_a_type_variable.knv
+input_file: crates/knave/tests/fixtures/check/borrow_through_a_function_from_a_lifetime_to_a_type_variable.knv
 ---
 error[L0518]: `y` changes while `q` still borrows it
   --> check/borrow_through_a_function_from_a_lifetime_to_a_type_variable.knv:13:9

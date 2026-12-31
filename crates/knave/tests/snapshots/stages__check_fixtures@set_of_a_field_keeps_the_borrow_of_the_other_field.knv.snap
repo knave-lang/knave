@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/set_of_a_field_keeps_the_borrow_of_the_other_field.knv
+input_file: crates/knave/tests/fixtures/check/set_of_a_field_keeps_the_borrow_of_the_other_field.knv
 ---
 error[L0518]: `b` changes while `p` still borrows it
   --> check/set_of_a_field_keeps_the_borrow_of_the_other_field.knv:13:10

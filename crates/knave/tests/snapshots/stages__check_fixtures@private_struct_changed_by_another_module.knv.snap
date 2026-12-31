@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_changed_by_another_module.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_changed_by_another_module.knv
 ---
 error[L0482]: the field `:name` of `user` is private to `private_struct_changed_by_another_module`
  --> check/passing_module/rename.knv:4:10

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/layout_arms_boundary.knv
+input_file: crates/knave/tests/fixtures/format/layout_arms_boundary.knv
 ---
 (defn arm-of-sixty-columns-and-arm-of-sixty-one (value)
   (match value

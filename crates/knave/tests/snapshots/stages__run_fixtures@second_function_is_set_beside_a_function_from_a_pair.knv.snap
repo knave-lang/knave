@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/second_function_is_set_beside_a_function_from_a_pair.knv
+input_file: crates/knave/tests/fixtures/run/second_function_is_set_beside_a_function_from_a_pair.knv
 ---
 7
 81

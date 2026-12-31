@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/reference_in_a_generic_field_keeps_its_owner.knv
+input_file: crates/knave/tests/fixtures/check/reference_in_a_generic_field_keeps_its_owner.knv
 ---
 error[L0518]: `x` changes while `r` still borrows it
   --> check/reference_in_a_generic_field_keeps_its_owner.knv:9:9

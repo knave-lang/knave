@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/macro_step_limit_of_a_float.knv
+input_file: crates/knave/tests/fixtures/expand/macro_step_limit_of_a_float.knv
 ---
 error[L0301]: `with-macro-steps` takes a whole number of steps
  --> expand/macro_step_limit_of_a_float.knv:3:19

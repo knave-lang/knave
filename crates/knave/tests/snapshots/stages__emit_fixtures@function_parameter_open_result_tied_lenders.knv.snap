@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_parameter_open_result_tied_lenders.knv
+input_file: crates/knave/tests/fixtures/emit/function_parameter_open_result_tied_lenders.knv
 ---
 fn length(text: &str) -> i64 {
     crate::rt::length(text.len())

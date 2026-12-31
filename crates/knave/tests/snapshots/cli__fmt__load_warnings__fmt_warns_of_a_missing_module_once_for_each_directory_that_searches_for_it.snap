@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: sandbox.masked(&fmt.assert_exit_code(0).transcript())
 ---
 exit code: Some(0)

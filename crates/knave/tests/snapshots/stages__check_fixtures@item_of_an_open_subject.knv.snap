@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/item_of_an_open_subject.knv
+input_file: crates/knave/tests/fixtures/check/item_of_an_open_subject.knv
 ---
 error[L0404]: `(option a)` does not implement `(shelved b)`
   --> check/item_of_an_open_subject.knv:12:13

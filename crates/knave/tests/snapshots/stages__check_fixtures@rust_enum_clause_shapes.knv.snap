@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_enum_clause_shapes.knv
+input_file: crates/knave/tests/fixtures/check/rust_enum_clause_shapes.knv
 ---
 error[L0210]: malformed `enum`
  --> check/rust_enum_clause_shapes.knv:3:9

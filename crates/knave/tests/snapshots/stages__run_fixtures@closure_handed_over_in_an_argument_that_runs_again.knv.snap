@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_handed_over_in_an_argument_that_runs_again.knv
+input_file: crates/knave/tests/fixtures/run/closure_handed_over_in_an_argument_that_runs_again.knv
 ---
 made
 3

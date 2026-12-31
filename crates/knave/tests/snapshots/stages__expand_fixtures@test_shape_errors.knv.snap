@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/test_shape_errors.knv
+input_file: crates/knave/tests/fixtures/expand/test_shape_errors.knv
 ---
 error[L0376]: this use of `deftest` does not match its shape
  --> expand/test_shape_errors.knv:3:1

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/redundant_bounds_pruned.knv
+input_file: crates/knave/tests/fixtures/emit/redundant_bounds_pruned.knv
 ---
 fn both<A: Ord>(x: A, y: A) -> bool {
     x < y

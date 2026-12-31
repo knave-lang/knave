@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/variant_partly_labeled.knv
+input_file: crates/knave/tests/fixtures/expand/variant_partly_labeled.knv
 ---
 error[L0338]: `shape/labeled` takes a label on every argument or on none
  --> expand/variant_partly_labeled.knv:6:54

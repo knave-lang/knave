@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: add.assert_exit_code(2).stderr()
 ---
 error: `fake-json` is listed with `:path`

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/keyword_pattern_mixed_forms.knv
+input_file: crates/knave/tests/fixtures/check/keyword_pattern_mixed_forms.knv
 ---
 error[L0462]: this pattern of `point` mixes positions and field labels
   --> check/keyword_pattern_mixed_forms.knv:10:22

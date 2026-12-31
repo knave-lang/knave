@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_takes_a_part_that_no_copy_impl_meets.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_takes_a_part_that_no_copy_impl_meets.knv
 ---
 error[L0501]: use of moved value `(:named c)`
   --> check/returned_closure_takes_a_part_that_no_copy_impl_meets.knv:22:28

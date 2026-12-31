@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_clause_unmet_open_bound.knv
+input_file: crates/knave/tests/fixtures/check/rust_clause_unmet_open_bound.knv
 ---
 error[L0472]: this clause can never be chosen
  --> check/rust_clause_unmet_open_bound.knv:6:6

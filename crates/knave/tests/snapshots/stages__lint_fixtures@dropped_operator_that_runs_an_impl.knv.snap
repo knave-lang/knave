@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/dropped_operator_that_runs_an_impl.knv
+input_file: crates/knave/tests/fixtures/lint/dropped_operator_that_runs_an_impl.knv
 ---
 warning[L0217]: `ordered` binds the Rust trait that `partial-ord` already binds
  --> lint/dropped_operator_that_runs_an_impl.knv:7:11

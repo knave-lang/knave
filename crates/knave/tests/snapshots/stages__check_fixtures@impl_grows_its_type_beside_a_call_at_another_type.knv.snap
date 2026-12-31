@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_grows_its_type_beside_a_call_at_another_type.knv
+input_file: crates/knave/tests/fixtures/check/impl_grows_its_type_beside_a_call_at_another_type.knv
 ---
 error[L0473]: this call needs `length` for infinitely many types
   --> check/impl_grows_its_type_beside_a_call_at_another_type.knv:15:3

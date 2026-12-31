@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/different_closures_from_calls_with_different_types.knv
+input_file: crates/knave/tests/fixtures/check/different_closures_from_calls_with_different_types.knv
 ---
 error[L0523]: the branches give functions of different types
   --> check/different_closures_from_calls_with_different_types.knv:14:13

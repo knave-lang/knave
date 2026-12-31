@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/type_arguments_of_a_call_through_an_open_callee.knv
+input_file: crates/knave/tests/fixtures/run/type_arguments_of_a_call_through_an_open_callee.knv
 ---
 80
 -80

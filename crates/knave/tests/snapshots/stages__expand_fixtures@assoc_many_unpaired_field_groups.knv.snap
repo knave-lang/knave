@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/assoc_many_unpaired_field_groups.knv
+input_file: crates/knave/tests/fixtures/expand/assoc_many_unpaired_field_groups.knv
 ---
 error[L0301]: a collection update takes keys and values in pairs
     --> expand/assoc_many_unpaired_field_groups.knv:1003:10

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_copies_generic_label.knv
+input_file: crates/knave/tests/fixtures/run/field_copies_generic_label.knv
 ---
 b 5
 2 6

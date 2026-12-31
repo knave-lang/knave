@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/local_closure_passes_on_in_a_repeated_callback.knv
+input_file: crates/knave/tests/fixtures/run/local_closure_passes_on_in_a_repeated_callback.knv
 ---
 4

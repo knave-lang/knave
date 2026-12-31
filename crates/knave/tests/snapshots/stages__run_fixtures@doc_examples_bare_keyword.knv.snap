@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/doc_examples_bare_keyword.knv
+input_file: crates/knave/tests/fixtures/run/doc_examples_bare_keyword.knv
 ---
 error[L0408]: no struct has a field `:size`
  --> run/doc_examples_bare_keyword.knv:6:3

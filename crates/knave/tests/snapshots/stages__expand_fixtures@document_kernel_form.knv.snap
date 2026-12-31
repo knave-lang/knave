@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/document_kernel_form.knv
+input_file: crates/knave/tests/fixtures/expand/document_kernel_form.knv
 ---
 error[L0351]: this module documents `if` but does not define it
  --> expand/document_kernel_form.knv:3:12

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/written_mut_argument_to_inferred_parameter.knv
+input_file: crates/knave/tests/fixtures/run/written_mut_argument_to_inferred_parameter.knv
 ---
 4
 3

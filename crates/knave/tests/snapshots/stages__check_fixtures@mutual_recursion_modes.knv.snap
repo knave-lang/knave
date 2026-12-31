@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).check_report()"
-input_file: tests/fixtures/check/mutual_recursion_modes.knv
+input_file: crates/knave/tests/fixtures/check/mutual_recursion_modes.knv
 ---
 (type count-down (fn ((ref (slice int)) int) int))
 (type step (fn ((ref (slice int)) int) int))

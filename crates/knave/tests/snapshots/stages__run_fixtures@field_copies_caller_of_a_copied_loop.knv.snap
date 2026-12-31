@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_copies_caller_of_a_copied_loop.knv
+input_file: crates/knave/tests/fixtures/run/field_copies_caller_of_a_copied_loop.knv
 ---
 1
 1

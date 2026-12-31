@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/variant_label_errors.knv
+input_file: crates/knave/tests/fixtures/check/variant_label_errors.knv
 ---
 error[L0408]: `shape/labeled` has no field `:txt`
   --> check/variant_label_errors.knv:15:39

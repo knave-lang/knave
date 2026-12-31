@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/field_copies_unread_parameter.knv
+input_file: crates/knave/tests/fixtures/lint/field_copies_unread_parameter.knv
 ---
 warning[L0806]: parameter `unused` is never read
  --> lint/field_copies_unread_parameter.knv:7:20

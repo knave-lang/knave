@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/trait_method_that_changes_its_receiver_has_a_name_of_its_own.knv
+input_file: crates/knave/tests/fixtures/emit/trait_method_that_changes_its_receiver_has_a_name_of_its_own.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Crate {

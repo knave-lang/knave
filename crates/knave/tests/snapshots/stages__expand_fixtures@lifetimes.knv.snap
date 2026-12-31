@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).expand_report()"
-input_file: tests/fixtures/expand/lifetimes.knv
+input_file: crates/knave/tests/fixtures/expand/lifetimes.knv
 ---
 (def first (fn (a b) a))
 (type first (where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (ref 'a str))))

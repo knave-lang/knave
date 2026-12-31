@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_lookup_malformed.knv
+input_file: crates/knave/tests/fixtures/expand/doc_lookup_malformed.knv
 ---
 error[L0301]: a documentation lookup takes a name, a module or a listing
  --> expand/doc_lookup_malformed.knv:1:26

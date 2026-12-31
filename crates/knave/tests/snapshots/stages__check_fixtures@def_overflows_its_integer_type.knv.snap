@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/def_overflows_its_integer_type.knv
+input_file: crates/knave/tests/fixtures/check/def_overflows_its_integer_type.knv
 ---
 error[L0480]: the value of `past-the-end` overflows `int`
  --> check/def_overflows_its_integer_type.knv:5:19

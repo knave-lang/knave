@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/match_recursive_wildcard_payload.knv
+input_file: crates/knave/tests/fixtures/check/match_recursive_wildcard_payload.knv
 ---
 (derive chain clone partial-eq eq hash show)
 (defenum chain (link (box chain) bool) end)

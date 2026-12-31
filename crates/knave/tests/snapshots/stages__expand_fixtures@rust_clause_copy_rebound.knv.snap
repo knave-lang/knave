@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/rust_clause_copy_rebound.knv
+input_file: crates/knave/tests/fixtures/expand/rust_clause_copy_rebound.knv
 ---
 warning[L0217]: `copy1` binds the Rust trait that `copy` already binds
  --> expand/copy_names/c1.knv:3:11

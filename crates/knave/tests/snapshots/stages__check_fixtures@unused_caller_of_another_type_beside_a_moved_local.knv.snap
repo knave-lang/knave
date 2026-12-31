@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/unused_caller_of_another_type_beside_a_moved_local.knv
+input_file: crates/knave/tests/fixtures/check/unused_caller_of_another_type_beside_a_moved_local.knv
 ---
 error[L0501]: use of moved value `v`
   --> check/unused_caller_of_another_type_beside_a_moved_local.knv:15:27

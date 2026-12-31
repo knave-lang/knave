@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/uses_of_struct_with_unused_parameter.knv
+input_file: crates/knave/tests/fixtures/check/uses_of_struct_with_unused_parameter.knv
 ---
 error[L0416]: no field uses the type parameter `a`
  --> check/uses_of_struct_with_unused_parameter.knv:1:18

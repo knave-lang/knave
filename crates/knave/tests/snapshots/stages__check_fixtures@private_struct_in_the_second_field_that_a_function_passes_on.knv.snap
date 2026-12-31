@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_in_the_second_field_that_a_function_passes_on.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_in_the_second_field_that_a_function_passes_on.knv
 ---
 error[L0482]: the field `:name` of `secret` is private to `passing_module/holders`
  --> check/private_struct_in_the_second_field_that_a_function_passes_on.knv:5:12

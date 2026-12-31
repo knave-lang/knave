@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/trait_argument_closed_waits.knv
+input_file: crates/knave/tests/fixtures/check/trait_argument_closed_waits.knv
 ---
 error[L0404]: `(vec a)` does not implement `(holds int)`
   --> check/trait_argument_closed_waits.knv:12:11

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv
+input_file: crates/knave/tests/fixtures/check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv
 ---
 error[L0518]: `y` changes while `r` still borrows it
   --> check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv:13:9

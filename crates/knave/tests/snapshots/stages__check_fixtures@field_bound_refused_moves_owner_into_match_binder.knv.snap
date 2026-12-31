@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_refused_moves_owner_into_match_binder.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_refused_moves_owner_into_match_binder.knv
 ---
 error[L0427]: this function moves a value that it reads `:title` from through a `has` bound
   --> check/field_bound_refused_moves_owner_into_match_binder.knv:13:10

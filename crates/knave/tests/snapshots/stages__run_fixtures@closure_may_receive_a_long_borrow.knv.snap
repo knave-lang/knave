@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_may_receive_a_long_borrow.knv
+input_file: crates/knave/tests/fixtures/run/closure_may_receive_a_long_borrow.knv
 ---
 error[E0597]: `own` does not live long enough
   --> run/closure_may_receive_a_long_borrow.knv:25:48

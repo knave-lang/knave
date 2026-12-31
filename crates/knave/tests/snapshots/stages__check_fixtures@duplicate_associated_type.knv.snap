@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/duplicate_associated_type.knv
+input_file: crates/knave/tests/fixtures/check/duplicate_associated_type.knv
 ---
 error[L0447]: the associated type `item` is defined more than once
  --> check/duplicate_associated_type.knv:8:3

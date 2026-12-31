@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/wrong_depth_defrule_called_once.knv
+input_file: crates/knave/tests/fixtures/expand/wrong_depth_defrule_called_once.knv
 ---
 error[L0301]: this pattern variable needs `...` after it
  --> expand/wrong_depth_defrule_called_once.knv:1:31

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/try_inferred_error.knv
+input_file: crates/knave/tests/fixtures/check/try_inferred_error.knv
 ---
 error[L0437]: `try` cannot convert this error
  --> check/try_inferred_error.knv:7:7

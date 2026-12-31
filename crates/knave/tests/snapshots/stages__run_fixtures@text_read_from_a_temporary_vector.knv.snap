@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/text_read_from_a_temporary_vector.knv
+input_file: crates/knave/tests/fixtures/run/text_read_from_a_temporary_vector.knv
 ---
 a
 counting

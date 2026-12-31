@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrow_of_a_collection_field_read_through_a_reference.knv
+input_file: crates/knave/tests/fixtures/check/borrow_of_a_collection_field_read_through_a_reference.knv
 ---
 warning[L0804]: `make-rental` changes an argument, so its name should end with `!`
   --> check/borrow_of_a_collection_field_read_through_a_reference.knv:12:1

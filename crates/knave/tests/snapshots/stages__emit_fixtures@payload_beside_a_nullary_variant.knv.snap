@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/payload_beside_a_nullary_variant.knv
+input_file: crates/knave/tests/fixtures/emit/payload_beside_a_nullary_variant.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Tree<A> {

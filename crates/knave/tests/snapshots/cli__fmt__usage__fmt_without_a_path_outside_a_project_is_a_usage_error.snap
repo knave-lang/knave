@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: fmt.assert_exit_code(2).stderr()
 ---
 error: no path given, and no `project.knv` in this directory or a parent

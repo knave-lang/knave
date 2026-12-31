@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_copies_unreached_caller_passes_text_to_a_nested_sum.knv
+input_file: crates/knave/tests/fixtures/check/field_copies_unreached_caller_passes_text_to_a_nested_sum.knv
 ---
 error[L0404]: `(ref (own str))` does not implement `number`
   --> check/field_copies_unreached_caller_passes_text_to_a_nested_sum.knv:19:10

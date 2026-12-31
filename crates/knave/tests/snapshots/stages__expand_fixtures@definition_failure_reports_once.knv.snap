@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/definition_failure_reports_once.knv
+input_file: crates/knave/tests/fixtures/expand/definition_failure_reports_once.knv
 ---
 error[L0301]: this macro is not finished
   --> expand/definition_failure_reports_once.knv:5:12

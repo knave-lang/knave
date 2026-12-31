@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_pair_keeps_one_local_through_two_functions.knv
+input_file: crates/knave/tests/fixtures/check/returned_pair_keeps_one_local_through_two_functions.knv
 ---
 error[L0520]: the result of `sizer` keeps a borrow of a local value
  --> check/returned_pair_keeps_one_local_through_two_functions.knv:8:32

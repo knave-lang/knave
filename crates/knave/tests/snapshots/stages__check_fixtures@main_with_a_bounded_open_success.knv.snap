@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/main_with_a_bounded_open_success.knv
+input_file: crates/knave/tests/fixtures/check/main_with_a_bounded_open_success.knv
 ---
 error[L0407]: type annotations needed
  --> check/main_with_a_bounded_open_success.knv:2:28

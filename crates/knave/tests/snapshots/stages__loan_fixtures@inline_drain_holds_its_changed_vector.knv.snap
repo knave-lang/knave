@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/loans/inline_drain_holds_its_changed_vector.knv
+input_file: crates/knave/tests/fixtures/loans/inline_drain_holds_its_changed_vector.knv
 ---
 main
   7:11 change `v`: no live loan

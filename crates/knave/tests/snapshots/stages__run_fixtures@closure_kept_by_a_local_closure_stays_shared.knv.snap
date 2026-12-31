@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_kept_by_a_local_closure_stays_shared.knv
+input_file: crates/knave/tests/fixtures/run/closure_kept_by_a_local_closure_stays_shared.knv
 ---
 2
 22

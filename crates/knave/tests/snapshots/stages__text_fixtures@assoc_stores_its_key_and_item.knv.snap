@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/assoc_stores_its_key_and_item.knv
+input_file: crates/knave/tests/fixtures/text/assoc_stores_its_key_and_item.knv
 ---
 defn main
   local counts[0]: a view

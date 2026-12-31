@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_threaded_through_a_reader.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_threaded_through_a_reader.knv
 ---
 error[L0482]: the field `:name` of `point` is private to `passing_module/hidden`
  --> check/private_struct_threaded_through_a_reader.knv:5:12

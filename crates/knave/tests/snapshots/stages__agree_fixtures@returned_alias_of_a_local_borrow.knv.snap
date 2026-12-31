@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/returned_alias_of_a_local_borrow.knv
+input_file: crates/knave/tests/fixtures/agree/returned_alias_of_a_local_borrow.knv
 ---
 Checker: rejected: L0510 in `greeting`
 CheckerWithoutOwnership: rejected: E0515 in `greeting`

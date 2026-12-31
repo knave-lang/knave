@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/map_key_ties_the_borrows_inside_it.knv
+input_file: crates/knave/tests/fixtures/run/map_key_ties_the_borrows_inside_it.knv
 ---
 (hash-map (->tag :name "ann") 2)
 (hash-map (->tag :name "ann") 3)

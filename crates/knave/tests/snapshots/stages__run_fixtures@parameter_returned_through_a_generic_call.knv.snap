@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/parameter_returned_through_a_generic_call.knv
+input_file: crates/knave/tests/fixtures/run/parameter_returned_through_a_generic_call.knv
 ---
 (some 1) (pair 1 1)
 2

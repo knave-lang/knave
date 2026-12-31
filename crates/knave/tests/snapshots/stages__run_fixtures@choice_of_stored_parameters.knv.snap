@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/choice_of_stored_parameters.knv
+input_file: crates/knave/tests/fixtures/run/choice_of_stored_parameters.knv
 ---
 1

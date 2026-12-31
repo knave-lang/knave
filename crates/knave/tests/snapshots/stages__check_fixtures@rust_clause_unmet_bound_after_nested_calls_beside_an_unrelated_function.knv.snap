@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_clause_unmet_bound_after_nested_calls_beside_an_unrelated_function.knv
+input_file: crates/knave/tests/fixtures/check/rust_clause_unmet_bound_after_nested_calls_beside_an_unrelated_function.knv
 ---
 error[L0404]: `(ref tick)` does not implement `(twins (pair bool bool))`
   --> check/rust_clause_unmet_bound_after_nested_calls_beside_an_unrelated_function.knv:52:34

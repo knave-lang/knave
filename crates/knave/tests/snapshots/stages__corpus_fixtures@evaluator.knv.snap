@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/corpus/evaluator.knv
+input_file: crates/knave/tests/fixtures/corpus/evaluator.knv
 ---
 script 0: let width = 12; let height = 7; width * height; width % 5 + height / 2
   (width * height) => 84

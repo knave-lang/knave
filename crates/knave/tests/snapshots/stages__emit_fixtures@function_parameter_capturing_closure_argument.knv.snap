@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_parameter_capturing_closure_argument.knv
+input_file: crates/knave/tests/fixtures/emit/function_parameter_capturing_closure_argument.knv
 ---
 fn apply(action: impl FnOnce(i64), year: i64) {
     action(year)

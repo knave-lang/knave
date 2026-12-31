@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/operators_as_values.knv
+input_file: crates/knave/tests/fixtures/emit/operators_as_values.knv
 ---
 fn pick<A, B, C>(compare: impl FnOnce(A, B) -> C, a: A, b: B) -> C {
     compare(a, b)

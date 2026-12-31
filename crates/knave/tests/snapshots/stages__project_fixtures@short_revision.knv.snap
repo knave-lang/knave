@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/short_revision.knv
+input_file: crates/knave/tests/fixtures/project/short_revision.knv
 ---
 error[L0715]: `:rev` must name a full commit
  --> project/short_revision.knv:2:71

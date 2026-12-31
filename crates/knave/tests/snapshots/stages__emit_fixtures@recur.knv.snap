@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/recur.knv
+input_file: crates/knave/tests/fixtures/emit/recur.knv
 ---
 fn count_down(mut n: i64, mut total: i64) -> i64 {
     loop {

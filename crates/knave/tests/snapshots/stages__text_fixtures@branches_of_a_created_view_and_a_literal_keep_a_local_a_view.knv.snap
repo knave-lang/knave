@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/branches_of_a_created_view_and_a_literal_keep_a_local_a_view.knv
+input_file: crates/knave/tests/fixtures/text/branches_of_a_created_view_and_a_literal_keep_a_local_a_view.knv
 ---
 defn main
   local name: a view

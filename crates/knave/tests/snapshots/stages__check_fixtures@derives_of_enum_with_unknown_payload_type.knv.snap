@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/derives_of_enum_with_unknown_payload_type.knv
+input_file: crates/knave/tests/fixtures/check/derives_of_enum_with_unknown_payload_type.knv
 ---
 error[L0415]: `vec` takes 1 type argument but 2 were given
  --> check/derives_of_enum_with_unknown_payload_type.knv:2:8

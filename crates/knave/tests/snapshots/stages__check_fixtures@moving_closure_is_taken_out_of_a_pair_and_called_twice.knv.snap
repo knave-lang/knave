@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/moving_closure_is_taken_out_of_a_pair_and_called_twice.knv
+input_file: crates/knave/tests/fixtures/check/moving_closure_is_taken_out_of_a_pair_and_called_twice.knv
 ---
 error[L0501]: use of moved value `action`
  --> check/moving_closure_is_taken_out_of_a_pair_and_called_twice.knv:8:15

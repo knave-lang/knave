@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/sure_arm_positions.knv
+input_file: crates/knave/tests/fixtures/emit/sure_arm_positions.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Box2 {

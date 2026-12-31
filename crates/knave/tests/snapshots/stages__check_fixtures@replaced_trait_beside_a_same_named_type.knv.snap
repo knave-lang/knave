@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/replaced_trait_beside_a_same_named_type.knv
+input_file: crates/knave/tests/fixtures/check/replaced_trait_beside_a_same_named_type.knv
 ---
 error[L0404]: `(replaced_trait_beside_a_same_named_type/point replaced_trait_beside_a_same_named_type/map/point)` does not implement `show`
   --> check/replaced_trait_beside_a_same_named_type.knv:10:8

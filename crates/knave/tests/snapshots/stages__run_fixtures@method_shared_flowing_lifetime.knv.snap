@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/method_shared_flowing_lifetime.knv
+input_file: crates/knave/tests/fixtures/run/method_shared_flowing_lifetime.knv
 ---
 Nissan
 2024

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_stores_a_borrow_it_cannot_trace.knv
+input_file: crates/knave/tests/fixtures/check/closure_stores_a_borrow_it_cannot_trace.knv
 ---
 error[L0512]: cannot pass a borrow of a local value to `through-an-if`
   --> check/closure_stores_a_borrow_it_cannot_trace.knv:33:27

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/changed_by_closure_through_alias.knv
+input_file: crates/knave/tests/fixtures/check/changed_by_closure_through_alias.knv
 ---
 error[L0517]: a returned closure cannot use `start`, which `counter!` changes
  --> check/changed_by_closure_through_alias.knv:3:18

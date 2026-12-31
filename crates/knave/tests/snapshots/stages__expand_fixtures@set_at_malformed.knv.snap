@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/set_at_malformed.knv
+input_file: crates/knave/tests/fixtures/expand/set_at_malformed.knv
 ---
 error[L0210]: malformed `set-at!`
  --> expand/set_at_malformed.knv:5:3

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_that_moves_a_text_beside_an_inferred_copy_and_a_moved_text.knv
+input_file: crates/knave/tests/fixtures/check/closure_that_moves_a_text_beside_an_inferred_copy_and_a_moved_text.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
   --> check/closure_that_moves_a_text_beside_an_inferred_copy_and_a_moved_text.knv:10:35

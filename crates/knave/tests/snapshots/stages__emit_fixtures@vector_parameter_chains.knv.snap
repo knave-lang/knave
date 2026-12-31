@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/vector_parameter_chains.knv
+input_file: crates/knave/tests/fixtures/emit/vector_parameter_chains.knv
 ---
 fn record_year(years: &mut Vec<i64>, year: i64) {
     years.push(year)

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/get_in_macro.knv
+input_file: crates/knave/tests/fixtures/check/get_in_macro.knv
 ---
 error[L0316]: map operations only exist at runtime
  --> check/get_in_macro.knv:1:24

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/type_parameters_in_where.knv
+input_file: crates/knave/tests/fixtures/check/type_parameters_in_where.knv
 ---
 error[L0219]: `struct` names its type parameters on its name
  --> check/type_parameters_in_where.knv:4:10

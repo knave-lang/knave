@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/move_into_a_macro_made_function.knv
+input_file: crates/knave/tests/fixtures/check/move_into_a_macro_made_function.knv
 ---
 error[L0501]: use of moved value `cars`
  --> check/move_into_a_macro_made_function.knv:6:8

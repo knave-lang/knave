@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/changing_function_name.knv
+input_file: crates/knave/tests/fixtures/emit/changing_function_name.knv
 ---
 fn add_item(items: &mut Vec<i64>, n: i64) {
     items.push(n)

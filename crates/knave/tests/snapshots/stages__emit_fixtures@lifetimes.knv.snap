@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/lifetimes.knv
+input_file: crates/knave/tests/fixtures/emit/lifetimes.knv
 ---
 fn written_longer<'a>(a: &'a str, b: &'a str) -> &'a str {
     if crate::rt::length(a.len()) > crate::rt::length(b.len()) {

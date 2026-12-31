@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_owner_moved_in_chosen_closure_arguments.knv
+input_file: crates/knave/tests/fixtures/check/field_owner_moved_in_chosen_closure_arguments.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
   --> check/field_owner_moved_in_chosen_closure_arguments.knv:15:22

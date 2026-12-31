@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/test_name_is_not_a_binding.knv
+input_file: crates/knave/tests/fixtures/check/test_name_is_not_a_binding.knv
 ---
 error[L0201]: cannot find `twice-named` in this scope
  --> check/test_name_is_not_a_binding.knv:8:21

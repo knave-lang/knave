@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/text/parameter_lent_beside_owned_text_is_lent.knv
+input_file: crates/knave/tests/fixtures/text/parameter_lent_beside_owned_text_is_lent.knv
 ---
 defn tagged
   result: owned

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_before_a_push_keeps_the_borrow_the_push_stores.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_before_a_push_keeps_the_borrow_the_push_stores.knv
 ---
 error[L0518]: `y` changes while `x` still borrows it
  --> check/whole_set_before_a_push_keeps_the_borrow_the_push_stores.knv:7:10

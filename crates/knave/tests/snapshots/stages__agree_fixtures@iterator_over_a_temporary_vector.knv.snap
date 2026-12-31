@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/iterator_over_a_temporary_vector.knv
+input_file: crates/knave/tests/fixtures/agree/iterator_over_a_temporary_vector.knv
 ---
 Checker: accepted
 CheckerWithoutOwnership: rejected: E0716 in `main`

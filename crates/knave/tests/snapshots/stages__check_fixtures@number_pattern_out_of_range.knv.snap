@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/number_pattern_out_of_range.knv
+input_file: crates/knave/tests/fixtures/check/number_pattern_out_of_range.knv
 ---
 error[L0406]: the literal `300` does not fit in `u8`
  --> check/number_pattern_out_of_range.knv:9:6

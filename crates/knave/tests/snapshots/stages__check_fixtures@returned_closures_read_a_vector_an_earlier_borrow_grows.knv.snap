@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closures_read_a_vector_an_earlier_borrow_grows.knv
+input_file: crates/knave/tests/fixtures/check/returned_closures_read_a_vector_an_earlier_borrow_grows.knv
 ---
 error[L0501]: use of moved value `name`
  --> check/returned_closures_read_a_vector_an_earlier_borrow_grows.knv:6:28

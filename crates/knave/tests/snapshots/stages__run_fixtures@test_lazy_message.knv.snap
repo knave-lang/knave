@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/test_lazy_message.knv
+input_file: crates/knave/tests/fixtures/run/test_lazy_message.knv
 ---
 <record>(start 5)
 <record>(test "test_lazy_message/a-passing-assert-skips-its-message" "")

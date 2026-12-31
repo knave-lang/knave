@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/undeclared_trait_method.knv
+input_file: crates/knave/tests/fixtures/check/undeclared_trait_method.knv
 ---
 error[L0241]: `shape` does not declare `perimeter`
   --> check/undeclared_trait_method.knv:12:4

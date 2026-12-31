@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/helper_result_keeps_part_of_its_argument.knv
+input_file: crates/knave/tests/fixtures/loans/helper_result_keeps_part_of_its_argument.knv
 ---
 main
   20:27 borrow `x`: no live loan

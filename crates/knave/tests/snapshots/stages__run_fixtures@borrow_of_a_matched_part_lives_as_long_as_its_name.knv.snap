@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/borrow_of_a_matched_part_lives_as_long_as_its_name.knv
+input_file: crates/knave/tests/fixtures/run/borrow_of_a_matched_part_lives_as_long_as_its_name.knv
 ---
 t
 t

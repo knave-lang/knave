@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/item_put_in_a_field_after_an_index_keeps_its_borrow.knv
+input_file: crates/knave/tests/fixtures/check/item_put_in_a_field_after_an_index_keeps_its_borrow.knv
 ---
 error[L0518]: `x` changes while `r` still borrows it
   --> check/item_put_in_a_field_after_an_index_keeps_its_borrow.knv:13:9

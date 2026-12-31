@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/push_target_named_like_the_pushed_item.knv
+input_file: crates/knave/tests/fixtures/check/push_target_named_like_the_pushed_item.knv
 ---
 error[L0401]: mismatched types
  --> check/push_target_named_like_the_pushed_item.knv:9:15

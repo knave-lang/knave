@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_unbound_read.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_unbound_read.knv
 ---
 error[L0410]: no `has` bound on `a` names `:age`
   --> check/field_bound_unbound_read.knv:14:27

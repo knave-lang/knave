@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/project/empty_sections.knv
+input_file: crates/knave/tests/fixtures/project/empty_sections.knv
 ---
 Project {
     name: "web2-app",

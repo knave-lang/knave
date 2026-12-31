@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/trait_call.knv
+input_file: crates/knave/tests/fixtures/interpret/trait_call.knv
 ---
 error[L0607]: the interpreter cannot run a call of a trait's method
   --> interpret/trait_call.knv:11:13

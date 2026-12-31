@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/kept_closure_takes_text_of_a_replaced_local_that_a_loop_binds.knv
+input_file: crates/knave/tests/fixtures/run/kept_closure_takes_text_of_a_replaced_local_that_a_loop_binds.knv
 ---
 start
 hib

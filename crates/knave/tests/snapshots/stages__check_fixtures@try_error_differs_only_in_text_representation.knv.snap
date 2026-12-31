@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/try_error_differs_only_in_text_representation.knv
+input_file: crates/knave/tests/fixtures/check/try_error_differs_only_in_text_representation.knv
 ---
 error[L0437]: `try` cannot convert this error
  --> check/try_error_differs_only_in_text_representation.knv:9:23

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/viewed_result_beside_a_call_from_the_same_macro.knv
+input_file: crates/knave/tests/fixtures/run/viewed_result_beside_a_call_from_the_same_macro.knv
 ---
 true
 b

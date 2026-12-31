@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/interpreted_type_parameter_that_stands_for_a_borrow_moves.knv
+input_file: crates/knave/tests/fixtures/run/interpreted_type_parameter_that_stands_for_a_borrow_moves.knv
 ---
 6
 6

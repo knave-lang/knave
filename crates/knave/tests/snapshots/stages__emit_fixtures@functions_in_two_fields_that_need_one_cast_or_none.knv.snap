@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/functions_in_two_fields_that_need_one_cast_or_none.knv
+input_file: crates/knave/tests/fixtures/emit/functions_in_two_fields_that_need_one_cast_or_none.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Duo<A> {

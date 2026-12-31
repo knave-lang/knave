@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_copies_error_in_open_reader.knv
+input_file: crates/knave/tests/fixtures/check/field_copies_error_in_open_reader.knv
 ---
 error[L0404]: `(ref str)` does not implement `number`
   --> check/field_copies_error_in_open_reader.knv:11:15

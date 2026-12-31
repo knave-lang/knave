@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/selfless_method_associated.knv
+input_file: crates/knave/tests/fixtures/check/selfless_method_associated.knv
 ---
 error[L0456]: cannot choose which implementor of `garage` runs `score`
   --> check/selfless_method_associated.knv:12:25

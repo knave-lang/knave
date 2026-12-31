@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/compile_time_cycle.knv
+input_file: crates/knave/tests/fixtures/expand/compile_time_cycle.knv
 ---
 error[L0307]: `ping` depends on itself at compile time
  --> expand/compile_time_cycle.knv:3:11

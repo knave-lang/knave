@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/library_without_source.knv
+input_file: crates/knave/tests/fixtures/project/library_without_source.knv
 ---
 error[L0712]: library `hints` has no source
  --> project/library_without_source.knv:1:33

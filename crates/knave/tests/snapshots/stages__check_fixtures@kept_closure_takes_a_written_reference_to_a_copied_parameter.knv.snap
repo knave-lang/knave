@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/kept_closure_takes_a_written_reference_to_a_copied_parameter.knv
+input_file: crates/knave/tests/fixtures/check/kept_closure_takes_a_written_reference_to_a_copied_parameter.knv
 ---
 error[L0506]: `a` is taken as a copy, so this borrow cannot pass
  --> check/kept_closure_takes_a_written_reference_to_a_copied_parameter.knv:5:21

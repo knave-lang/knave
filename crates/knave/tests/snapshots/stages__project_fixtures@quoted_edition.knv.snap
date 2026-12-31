@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/quoted_edition.knv
+input_file: crates/knave/tests/fixtures/project/quoted_edition.knv
 ---
 error[L0706]: `:edition` takes a whole number
  --> project/quoted_edition.knv:1:30

@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: build.assert_exit_code(1).stderr()
 ---
 error[E0425]: cannot find function `missing` in crate `answer`

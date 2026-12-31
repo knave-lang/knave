@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/moving_closure_lent_inside_a_repeated_closure_is_reported_once.knv
+input_file: crates/knave/tests/fixtures/check/moving_closure_lent_inside_a_repeated_closure_is_reported_once.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
  --> check/moving_closure_lent_inside_a_repeated_closure_is_reported_once.knv:9:31

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/cannot_infer_two_bound_variables.knv
+input_file: crates/knave/tests/fixtures/check/cannot_infer_two_bound_variables.knv
 ---
 error[L0407]: no parameter and no result holds `b` or `c`
  --> check/cannot_infer_two_bound_variables.knv:5:6

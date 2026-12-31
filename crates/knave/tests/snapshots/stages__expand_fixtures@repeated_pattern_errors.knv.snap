@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/repeated_pattern_errors.knv
+input_file: crates/knave/tests/fixtures/expand/repeated_pattern_errors.knv
 ---
 error[L0301]: this pattern variable needs `...` after it
  --> expand/repeated_pattern_errors.knv:1:31

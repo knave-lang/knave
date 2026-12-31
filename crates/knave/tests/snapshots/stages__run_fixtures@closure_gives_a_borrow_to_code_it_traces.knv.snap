@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_gives_a_borrow_to_code_it_traces.knv
+input_file: crates/knave/tests/fixtures/run/closure_gives_a_borrow_to_code_it_traces.knv
 ---
 z
 z

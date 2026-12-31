@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_field_named_by_the_first_of_two_structs.knv
+input_file: crates/knave/tests/fixtures/check/private_field_named_by_the_first_of_two_structs.knv
 ---
 error[L0482]: the field `:x` of `pixel` is private to `private_struct_fields/point`
  --> check/private_field_named_by_the_first_of_two_structs.knv:6:12

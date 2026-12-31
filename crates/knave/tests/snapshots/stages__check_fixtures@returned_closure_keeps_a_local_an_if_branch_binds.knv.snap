@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_keeps_a_local_an_if_branch_binds.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_keeps_a_local_an_if_branch_binds.knv
 ---
 error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
  --> check/returned_closure_keeps_a_local_an_if_branch_binds.knv:5:24

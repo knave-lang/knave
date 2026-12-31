@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/missing_name.knv
+input_file: crates/knave/tests/fixtures/project/missing_name.knv
 ---
 error[L0703]: the project has no name
  --> project/missing_name.knv:1:2

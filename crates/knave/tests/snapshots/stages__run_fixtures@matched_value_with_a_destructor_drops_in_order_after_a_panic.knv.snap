@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/matched_value_with_a_destructor_drops_in_order_after_a_panic.knv
+input_file: crates/knave/tests/fixtures/run/matched_value_with_a_destructor_drops_in_order_after_a_panic.knv
 ---
 first
 drop second

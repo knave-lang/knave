@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/module_docstring_not_string.knv
+input_file: crates/knave/tests/fixtures/expand/module_docstring_not_string.knv
 ---
 error[L0301]: a docstring is a string
  --> expand/module_docstring_not_string.knv:1:9

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/trailing_dash_name.knv
+input_file: crates/knave/tests/fixtures/project/trailing_dash_name.knv
 ---
 error[L0718]: `my-app-` is not a project name
  --> project/trailing_dash_name.knv:1:13

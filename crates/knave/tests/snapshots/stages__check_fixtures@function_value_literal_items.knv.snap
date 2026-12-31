@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/function_value_literal_items.knv
+input_file: crates/knave/tests/fixtures/check/function_value_literal_items.knv
 ---
 (type small-byte? (fn (u8) bool))
 (type small-reading? (fn (u16) bool))

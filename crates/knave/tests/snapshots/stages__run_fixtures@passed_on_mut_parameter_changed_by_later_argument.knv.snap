@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/passed_on_mut_parameter_changed_by_later_argument.knv
+input_file: crates/knave/tests/fixtures/run/passed_on_mut_parameter_changed_by_later_argument.knv
 ---
 7

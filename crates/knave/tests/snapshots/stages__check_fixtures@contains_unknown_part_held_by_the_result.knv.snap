@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/contains_unknown_part_held_by_the_result.knv
+input_file: crates/knave/tests/fixtures/check/contains_unknown_part_held_by_the_result.knv
 ---
 error[L0404]: `int` does not implement `(contains (ref a))`
  --> check/contains_unknown_part_held_by_the_result.knv:3:25

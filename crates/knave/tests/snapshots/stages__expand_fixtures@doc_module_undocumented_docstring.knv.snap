@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_module_undocumented_docstring.knv
+input_file: crates/knave/tests/fixtures/expand/doc_module_undocumented_docstring.knv
 ---
 error[L0327]: `undocumented/shapes` has no docstring
  --> expand/doc_module_undocumented_docstring.knv:4:22

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/unquoted_compiler_version.knv
+input_file: crates/knave/tests/fixtures/project/unquoted_compiler_version.knv
 ---
 error[L0706]: `:knave` takes a string
  --> project/unquoted_compiler_version.knv:1:28

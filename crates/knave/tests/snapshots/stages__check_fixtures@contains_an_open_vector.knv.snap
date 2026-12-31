@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/contains_an_open_vector.knv
+input_file: crates/knave/tests/fixtures/check/contains_an_open_vector.knv
 ---
 error[L0404]: `str` does not implement `contains`
  --> check/contains_an_open_vector.knv:3:23

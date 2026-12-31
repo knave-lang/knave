@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/associated_type_of_a_later_trait.knv
+input_file: crates/knave/tests/fixtures/emit/associated_type_of_a_later_trait.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Shelf {

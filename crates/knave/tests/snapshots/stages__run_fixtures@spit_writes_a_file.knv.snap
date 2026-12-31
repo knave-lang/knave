@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/spit_writes_a_file.knv
+input_file: crates/knave/tests/fixtures/run/spit_writes_a_file.knv
 ---
 (ok (do))
 (ok (do))

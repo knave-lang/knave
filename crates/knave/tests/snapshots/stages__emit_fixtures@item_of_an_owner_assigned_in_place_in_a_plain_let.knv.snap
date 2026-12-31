@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/item_of_an_owner_assigned_in_place_in_a_plain_let.knv
+input_file: crates/knave/tests/fixtures/emit/item_of_an_owner_assigned_in_place_in_a_plain_let.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Page {

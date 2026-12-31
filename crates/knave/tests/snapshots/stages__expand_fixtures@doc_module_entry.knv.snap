@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_module_entry.knv
+input_file: crates/knave/tests/fixtures/expand/doc_module_entry.knv
 ---
 (export main)
 (def page "(module doc_module_entry)\n\nLooks itself up.")

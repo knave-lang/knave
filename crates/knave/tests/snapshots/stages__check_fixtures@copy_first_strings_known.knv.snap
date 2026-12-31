@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/copy_first_strings_known.knv
+input_file: crates/knave/tests/fixtures/check/copy_first_strings_known.knv
 ---
 error[L0503]: this value is a reference to text, but this use needs owned text
  --> check/copy_first_strings_known.knv:2:22

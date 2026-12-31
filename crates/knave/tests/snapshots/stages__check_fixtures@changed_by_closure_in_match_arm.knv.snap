@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/changed_by_closure_in_match_arm.knv
+input_file: crates/knave/tests/fixtures/check/changed_by_closure_in_match_arm.knv
 ---
 error[L0523]: the arms give functions of different types
  --> check/changed_by_closure_in_match_arm.knv:3:3

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/short_pattern_on_rejected_enum.knv
+input_file: crates/knave/tests/fixtures/check/short_pattern_on_rejected_enum.knv
 ---
 error[L0443]: no payload uses the type parameter `a`
  --> check/short_pattern_on_rejected_enum.knv:1:18

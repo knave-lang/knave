@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/viewed_parameter_through_a_branch.knv
+input_file: crates/knave/tests/fixtures/run/viewed_parameter_through_a_branch.knv
 ---
 false
 false

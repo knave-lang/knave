@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/map_update_function.knv
+input_file: crates/knave/tests/fixtures/emit/map_update_function.knv
 ---
 fn double(n: i64) -> i64 {
     n * 2

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/passed_on_mut_parameter_changed_by_later_argument.knv
+input_file: crates/knave/tests/fixtures/emit/passed_on_mut_parameter_changed_by_later_argument.knv
 ---
 fn bump(values: &mut Vec<i64>) -> i64 {
     values.push(1);

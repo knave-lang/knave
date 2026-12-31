@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/type_named_only_by_an_implementor_row.knv
+input_file: crates/knave/tests/fixtures/lint/type_named_only_by_an_implementor_row.knv
 ---
 

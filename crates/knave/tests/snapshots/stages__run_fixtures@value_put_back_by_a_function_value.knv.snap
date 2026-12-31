@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/value_put_back_by_a_function_value.knv
+input_file: crates/knave/tests/fixtures/run/value_put_back_by_a_function_value.knv
 ---
 "short"
 (pair "left" "right")

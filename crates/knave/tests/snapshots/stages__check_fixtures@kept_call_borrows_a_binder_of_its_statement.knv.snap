@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/kept_call_borrows_a_binder_of_its_statement.knv
+input_file: crates/knave/tests/fixtures/check/kept_call_borrows_a_binder_of_its_statement.knv
 ---
 error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
  --> check/kept_call_borrows_a_binder_of_its_statement.knv:9:31

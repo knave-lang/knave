@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/document_imported_name.knv
+input_file: crates/knave/tests/fixtures/expand/document_imported_name.knv
 ---
 error[L0351]: this module documents `helper` but does not define it
  --> expand/document_imported_name.knv:4:12

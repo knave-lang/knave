@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/nested_function_field_blocked_derive.knv
+input_file: crates/knave/tests/fixtures/check/nested_function_field_blocked_derive.knv
 ---
 error[L0423]: `locker` cannot derive `debug`
  --> check/nested_function_field_blocked_derive.knv:9:16

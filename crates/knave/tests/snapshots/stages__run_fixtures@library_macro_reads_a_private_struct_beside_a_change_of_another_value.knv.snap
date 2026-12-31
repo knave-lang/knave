@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/library_macro_reads_a_private_struct_beside_a_change_of_another_value.knv
+input_file: crates/knave/tests/fixtures/run/library_macro_reads_a_private_struct_beside_a_change_of_another_value.knv
 ---
 1
 5

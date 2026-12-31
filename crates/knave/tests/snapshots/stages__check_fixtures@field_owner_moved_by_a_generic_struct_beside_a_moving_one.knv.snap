@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_owner_moved_by_a_generic_struct_beside_a_moving_one.knv
+input_file: crates/knave/tests/fixtures/check/field_owner_moved_by_a_generic_struct_beside_a_moving_one.knv
 ---
 error[L0501]: use of moved value `b`
   --> check/field_owner_moved_by_a_generic_struct_beside_a_moving_one.knv:10:12

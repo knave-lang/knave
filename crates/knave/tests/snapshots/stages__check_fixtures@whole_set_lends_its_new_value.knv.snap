@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_lends_its_new_value.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_lends_its_new_value.knv
 ---
 error[L0518]: `y` changes while `x` still borrows it
  --> check/whole_set_lends_its_new_value.knv:6:10

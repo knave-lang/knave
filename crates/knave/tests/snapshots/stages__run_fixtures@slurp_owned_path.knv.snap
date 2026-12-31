@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/slurp_owned_path.knv
+input_file: crates/knave/tests/fixtures/run/slurp_owned_path.knv
 ---
 input_output/data.txt: 3 lines

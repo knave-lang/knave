@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/trait_row_contradicts_a_repeated_parameter.knv
+input_file: crates/knave/tests/fixtures/check/trait_row_contradicts_a_repeated_parameter.knv
 ---
 error[L0404]: `(ref tick)` does not implement `(single (pair int int))`
   --> check/trait_row_contradicts_a_repeated_parameter.knv:21:28

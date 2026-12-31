@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrowed_template_division_in_parentheses_by_zero.knv
+input_file: crates/knave/tests/fixtures/check/borrowed_template_division_in_parentheses_by_zero.knv
 ---
 error[L0510]: cannot return a borrow of a temporary value
  --> check/borrowed_template_division_in_parentheses_by_zero.knv:4:16

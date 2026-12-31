@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/trait_method_that_takes_borrowing_arguments.knv
+input_file: crates/knave/tests/fixtures/emit/trait_method_that_takes_borrowing_arguments.knv
 ---
 fn pushed(xs: &mut Vec<i64>, x: i64) -> &mut Vec<i64> {
     xs.push(x);

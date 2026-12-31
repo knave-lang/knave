@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/expansion_nests_far_too_deep.knv
+input_file: crates/knave/tests/fixtures/expand/expansion_nests_far_too_deep.knv
 ---
 error[L0325]: this expression nests too deeply
   --> expand/expansion_nests_far_too_deep.knv:12:24

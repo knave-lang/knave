@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/mixed_variant_payload.knv
+input_file: crates/knave/tests/fixtures/check/mixed_variant_payload.knv
 ---
 error[L0230]: a case's payload is either types or one `struct` body
  --> check/mixed_variant_payload.knv:4:3

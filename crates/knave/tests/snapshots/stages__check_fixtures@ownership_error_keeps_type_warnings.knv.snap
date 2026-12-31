@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/ownership_error_keeps_type_warnings.knv
+input_file: crates/knave/tests/fixtures/check/ownership_error_keeps_type_warnings.knv
 ---
 warning[L0803]: unreachable `match` arm
  --> check/ownership_error_keeps_type_warnings.knv:9:6

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/field_read_no_struct.knv
+input_file: crates/knave/tests/fixtures/check/field_read_no_struct.knv
 ---
 error[L0408]: no struct has a field `:size`
  --> check/field_read_no_struct.knv:5:20

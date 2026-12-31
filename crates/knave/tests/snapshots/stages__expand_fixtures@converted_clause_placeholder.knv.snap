@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/converted_clause_placeholder.knv
+input_file: crates/knave/tests/fixtures/expand/converted_clause_placeholder.knv
 ---
 error[L0218]: this Rust template has a malformed placeholder
  --> expand/converted_clause_placeholder.knv:5:10

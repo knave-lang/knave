@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/rustc_borrow_error.knv
+input_file: crates/knave/tests/fixtures/run/rustc_borrow_error.knv
 ---
 error[E0515]: cannot return value referencing local data `someone.name`
   --> run/rustc_borrow_error.knv:11:3

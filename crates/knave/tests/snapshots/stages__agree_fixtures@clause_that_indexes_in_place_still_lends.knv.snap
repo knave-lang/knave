@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/clause_that_indexes_in_place_still_lends.knv
+input_file: crates/knave/tests/fixtures/agree/clause_that_indexes_in_place_still_lends.knv
 ---
 Checker: rejected: L0518 in `main`
 CheckerWithoutOwnership: rejected: E0502 in `main`

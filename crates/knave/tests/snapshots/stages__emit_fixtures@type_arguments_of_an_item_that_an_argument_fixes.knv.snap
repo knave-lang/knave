@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/type_arguments_of_an_item_that_an_argument_fixes.knv
+input_file: crates/knave/tests/fixtures/emit/type_arguments_of_an_item_that_an_argument_fixes.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Stack<A> {

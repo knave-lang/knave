@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/wide_number.knv
+input_file: crates/knave/tests/fixtures/interpret/wide_number.knv
 ---
 error[L0607]: the interpreter cannot run a number of this type
  --> interpret/wide_number.knv:2:22

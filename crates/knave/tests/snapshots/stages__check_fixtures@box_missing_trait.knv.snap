@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/box_missing_trait.knv
+input_file: crates/knave/tests/fixtures/check/box_missing_trait.knv
 ---
 error[L0404]: `circle` does not implement `shape`
   --> check/box_missing_trait.knv:13:9

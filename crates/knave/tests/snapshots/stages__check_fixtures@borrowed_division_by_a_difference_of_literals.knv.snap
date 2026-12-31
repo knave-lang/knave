@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrowed_division_by_a_difference_of_literals.knv
+input_file: crates/knave/tests/fixtures/check/borrowed_division_by_a_difference_of_literals.knv
 ---
 error[L0510]: cannot return a borrow of a temporary value
  --> check/borrowed_division_by_a_difference_of_literals.knv:1:16

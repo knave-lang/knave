@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/trait_argument_settles_literals_only.knv
+input_file: crates/knave/tests/fixtures/check/trait_argument_settles_literals_only.knv
 ---
 error[L0407]: no parameter and no result holds `c`
  --> check/trait_argument_settles_literals_only.knv:5:6

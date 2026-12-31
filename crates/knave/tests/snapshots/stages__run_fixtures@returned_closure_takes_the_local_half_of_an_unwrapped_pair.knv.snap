@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/returned_closure_takes_the_local_half_of_an_unwrapped_pair.knv
+input_file: crates/knave/tests/fixtures/run/returned_closure_takes_the_local_half_of_an_unwrapped_pair.knv
 ---
 hi a

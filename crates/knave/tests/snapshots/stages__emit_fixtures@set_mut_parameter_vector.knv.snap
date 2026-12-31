@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/set_mut_parameter_vector.knv
+input_file: crates/knave/tests/fixtures/emit/set_mut_parameter_vector.knv
 ---
 fn replace(items: &mut Vec<i64>) {
     *items = vec![4_i64, 5_i64]

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/unnamed_part_module_path.knv
+input_file: crates/knave/tests/fixtures/expand/unnamed_part_module_path.knv
 ---
 error[L0260]: module path `./unnamed_part/shapes` has a part that is not a name
  --> expand/unnamed_part_module_path.knv:1:6

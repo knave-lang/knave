@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/name_a_macro_appends_to_a_use_it_locates_at_the_written_one.knv
+input_file: crates/knave/tests/fixtures/lint/name_a_macro_appends_to_a_use_it_locates_at_the_written_one.knv
 ---
 warning[L0808]: `shout` is imported but never used
  --> lint/name_a_macro_appends_to_a_use_it_locates_at_the_written_one.knv:6:24

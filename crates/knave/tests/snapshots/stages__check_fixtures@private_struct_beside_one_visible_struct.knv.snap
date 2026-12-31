@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_beside_one_visible_struct.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_beside_one_visible_struct.knv
 ---
 error[L0482]: the field `:x` of `point` is private to `private_struct_fields/point`
   --> check/private_struct_beside_one_visible_struct.knv:10:12

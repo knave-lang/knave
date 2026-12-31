@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/guard_inside_a_trait_call_argument_drops_before_the_next_argument.knv
+input_file: crates/knave/tests/fixtures/run/guard_inside_a_trait_call_argument_drops_before_the_next_argument.knv
 ---
 do
 grablocal do

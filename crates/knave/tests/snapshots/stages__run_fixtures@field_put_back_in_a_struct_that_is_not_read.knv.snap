@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_put_back_in_a_struct_that_is_not_read.knv
+input_file: crates/knave/tests/fixtures/run/field_put_back_in_a_struct_that_is_not_read.knv
 ---
 

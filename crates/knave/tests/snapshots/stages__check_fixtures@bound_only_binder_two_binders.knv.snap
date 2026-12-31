@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/bound_only_binder_two_binders.knv
+input_file: crates/knave/tests/fixtures/check/bound_only_binder_two_binders.knv
 ---
 error[L0407]: no parameter and no result holds `b` or `c`
  --> check/bound_only_binder_two_binders.knv:1:6

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/inferred_mut_parameter_passed_to_ref_and_mut.knv
+input_file: crates/knave/tests/fixtures/check/inferred_mut_parameter_passed_to_ref_and_mut.knv
 ---
 error[L0518]: `items` changes while the call still borrows it
  --> check/inferred_mut_parameter_passed_to_ref_and_mut.knv:6:16

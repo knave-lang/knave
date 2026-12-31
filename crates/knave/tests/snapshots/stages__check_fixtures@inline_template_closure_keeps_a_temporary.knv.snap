@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/inline_template_closure_keeps_a_temporary.knv
+input_file: crates/knave/tests/fixtures/check/inline_template_closure_keeps_a_temporary.knv
 ---
 error[L0521]: the result of this template borrows a temporary that does not live long enough
   --> check/inline_template_closure_keeps_a_temporary.knv:16:6

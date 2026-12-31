@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/versioned_library.knv
+input_file: crates/knave/tests/fixtures/project/versioned_library.knv
 ---
 error[L0711]: library `hints` cannot take a version
  --> project/versioned_library.knv:2:31

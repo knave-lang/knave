@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/loop_a_macro_copies.knv
+input_file: crates/knave/tests/fixtures/lint/loop_a_macro_copies.knv
 ---
 warning[L0819]: this `loop` never calls `recur`
  --> lint/loop_a_macro_copies.knv:5:19

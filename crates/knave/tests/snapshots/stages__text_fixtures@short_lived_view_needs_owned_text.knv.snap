@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/short_lived_view_needs_owned_text.knv
+input_file: crates/knave/tests/fixtures/text/short_lived_view_needs_owned_text.knv
 ---
 struct user
   name: owned, written a view

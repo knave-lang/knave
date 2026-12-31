@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_clause_copied_operand.knv
+input_file: crates/knave/tests/fixtures/check/rust_clause_copied_operand.knv
 ---
 (type ->point (fn (int) point))
 (type same? (where ((a partial-eq)) (fn (a a) bool)))

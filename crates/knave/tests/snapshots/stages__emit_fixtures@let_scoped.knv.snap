@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/let_scoped.knv
+input_file: crates/knave/tests/fixtures/emit/let_scoped.knv
 ---
 fn total() -> i64 {
     let x: i64 = 5;

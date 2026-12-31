@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/trait_claim_through_with_and_where.knv
+input_file: crates/knave/tests/fixtures/check/trait_claim_through_with_and_where.knv
 ---
 error[L0421]: `point` does not derive `point-sum`
  --> check/trait_claim_through_with_and_where.knv:7:9

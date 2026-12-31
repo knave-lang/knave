@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/warn_at_macro_call.knv
+input_file: crates/knave/tests/fixtures/expand/warn_at_macro_call.knv
 ---
 warning[L0802]: the van is parked on a link
  --> expand/warn_at_macro_call/parking.knv:8:14

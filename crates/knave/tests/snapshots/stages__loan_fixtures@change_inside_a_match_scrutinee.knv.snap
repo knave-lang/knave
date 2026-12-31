@@ -1,8 +1,8 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 assertion_line: 107
 expression: reports.report(path)
-input_file: tests/fixtures/loans/change_inside_a_match_scrutinee.knv
+input_file: crates/knave/tests/fixtures/loans/change_inside_a_match_scrutinee.knv
 ---
 main
   3:16 borrow `v`: no live loan

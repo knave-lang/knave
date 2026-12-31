@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/recur_writes_through_copy_parameter.knv
+input_file: crates/knave/tests/fixtures/emit/recur_writes_through_copy_parameter.knv
 ---
 fn climb(height: &mut i64) -> i64 {
     loop {

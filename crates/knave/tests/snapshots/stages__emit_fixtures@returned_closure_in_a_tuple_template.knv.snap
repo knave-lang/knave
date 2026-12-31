@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/returned_closure_in_a_tuple_template.knv
+input_file: crates/knave/tests/fixtures/emit/returned_closure_in_a_tuple_template.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Duo<A> {

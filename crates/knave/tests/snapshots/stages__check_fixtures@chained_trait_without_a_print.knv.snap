@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/chained_trait_without_a_print.knv
+input_file: crates/knave/tests/fixtures/check/chained_trait_without_a_print.knv
 ---
 error[L0404]: `label` does not implement `display`
   --> check/chained_trait_without_a_print.knv:26:23

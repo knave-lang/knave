@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/sort_with_literal_comparator.knv
+input_file: crates/knave/tests/fixtures/emit/sort_with_literal_comparator.knv
 ---
 fn ordered(seed: i64) {
     let mut numbers: Vec<i64> = vec![3_i64, 1_i64, 2_i64];

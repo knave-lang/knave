@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/use_a_written_do_holds_a_written_use_and_a_passed_through_one.knv
+input_file: crates/knave/tests/fixtures/lint/use_a_written_do_holds_a_written_use_and_a_passed_through_one.knv
 ---
 warning[L0808]: nothing this `use` brings in is used
  --> lint/use_a_written_do_holds_a_written_use_and_a_passed_through_one.knv:4:3

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/kept_closure_takes_the_text_behind_a_dropped_reference.knv
+input_file: crates/knave/tests/fixtures/run/kept_closure_takes_the_text_behind_a_dropped_reference.knv
 ---
 hi b
 hi b

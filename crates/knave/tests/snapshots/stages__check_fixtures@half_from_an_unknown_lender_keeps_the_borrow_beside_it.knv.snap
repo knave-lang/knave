@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/half_from_an_unknown_lender_keeps_the_borrow_beside_it.knv
+input_file: crates/knave/tests/fixtures/check/half_from_an_unknown_lender_keeps_the_borrow_beside_it.knv
 ---
 error[L0518]: `x` changes while `kept` still borrows it
   --> check/half_from_an_unknown_lender_keeps_the_borrow_beside_it.knv:17:10

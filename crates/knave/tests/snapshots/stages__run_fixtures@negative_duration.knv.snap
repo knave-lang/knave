@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/negative_duration.knv
+input_file: crates/knave/tests/fixtures/run/negative_duration.knv
 ---
 stderr:
 thread 'main' panicked at run/negative_duration.knv:4:12:

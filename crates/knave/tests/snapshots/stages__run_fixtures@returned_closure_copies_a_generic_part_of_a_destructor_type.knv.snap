@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/returned_closure_copies_a_generic_part_of_a_destructor_type.knv
+input_file: crates/knave/tests/fixtures/run/returned_closure_copies_a_generic_part_of_a_destructor_type.knv
 ---
 3
 drop cell

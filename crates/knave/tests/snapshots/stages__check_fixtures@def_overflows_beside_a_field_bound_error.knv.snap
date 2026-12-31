@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/def_overflows_beside_a_field_bound_error.knv
+input_file: crates/knave/tests/fixtures/check/def_overflows_beside_a_field_bound_error.knv
 ---
 error[L0427]: the structs that reach this `has` bound read `:title` as different types
   --> check/def_overflows_beside_a_field_bound_error.knv:11:22

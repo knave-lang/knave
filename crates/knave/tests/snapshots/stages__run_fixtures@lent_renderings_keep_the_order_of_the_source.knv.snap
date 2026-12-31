@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/lent_renderings_keep_the_order_of_the_source.knv
+input_file: crates/knave/tests/fixtures/run/lent_renderings_keep_the_order_of_the_source.knv
 ---
 made1
 made2

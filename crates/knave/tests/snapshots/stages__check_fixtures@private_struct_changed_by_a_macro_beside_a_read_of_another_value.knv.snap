@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_changed_by_a_macro_beside_a_read_of_another_value.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_changed_by_a_macro_beside_a_read_of_another_value.knv
 ---
 error[L0482]: the field `:age` of `pine` is private to `private_struct_changed_by_a_macro_beside_a_read_of_another_value`
   --> check/passing_module/log_then_set.knv:19:5

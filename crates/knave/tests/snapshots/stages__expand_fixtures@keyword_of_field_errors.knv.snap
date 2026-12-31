@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/keyword_of_field_errors.knv
+input_file: crates/knave/tests/fixtures/expand/keyword_of_field_errors.knv
 ---
 error[L0303]: `field-keyword` expects a field name as argument 1, found a keyword
   --> expand/keyword_of_field_errors.knv:5:5

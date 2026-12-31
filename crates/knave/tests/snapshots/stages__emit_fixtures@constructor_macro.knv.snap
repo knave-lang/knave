@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/constructor_macro.knv
+input_file: crates/knave/tests/fixtures/emit/constructor_macro.knv
 ---
 fn describe_early() -> u16 {
     make_car("Toyota", "Corolla", 2018, false).year

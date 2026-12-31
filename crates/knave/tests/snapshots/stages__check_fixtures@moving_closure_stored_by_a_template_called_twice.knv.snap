@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/moving_closure_stored_by_a_template_called_twice.knv
+input_file: crates/knave/tests/fixtures/check/moving_closure_stored_by_a_template_called_twice.knv
 ---
 error[L0501]: use of moved value `label`
  --> check/moving_closure_stored_by_a_template_called_twice.knv:5:47

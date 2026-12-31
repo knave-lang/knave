@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).expand_report()"
-input_file: tests/fixtures/expand/generic_structs.knv
+input_file: crates/knave/tests/fixtures/expand/generic_structs.knv
 ---
 (struct (pair a b) (first a) (second b))
 (struct (crate item) (content item) (count int))

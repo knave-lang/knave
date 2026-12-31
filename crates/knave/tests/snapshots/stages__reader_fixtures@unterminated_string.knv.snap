@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/read/unterminated_string.knv
+input_file: crates/knave/tests/fixtures/read/unterminated_string.knv
 ---
 error[L0103]: this string is never closed
  --> read/unterminated_string.knv:1:12

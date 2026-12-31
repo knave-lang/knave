@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/changed_by_closure_inside_returned_value.knv
+input_file: crates/knave/tests/fixtures/check/changed_by_closure_inside_returned_value.knv
 ---
 error[L0517]: a returned closure cannot use `start`, which `counters!` changes
  --> check/changed_by_closure_inside_returned_value.knv:2:21

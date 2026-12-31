@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/ambiguous_name.knv
+input_file: crates/knave/tests/fixtures/expand/ambiguous_name.knv
 ---
 error[L0202]: `shared` is ambiguous
   --> expand/ambiguous_name.knv:24:1

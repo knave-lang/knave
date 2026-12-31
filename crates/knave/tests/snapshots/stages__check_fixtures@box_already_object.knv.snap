@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).check_report()"
-input_file: tests/fixtures/check/box_already_object.knv
+input_file: crates/knave/tests/fixtures/check/box_already_object.knv
 ---
 (derive circle clone copy partial-eq show)
 (type identity (fn ((box shape)) (box shape)))

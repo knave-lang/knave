@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/main_returns_string.knv
+input_file: crates/knave/tests/fixtures/check/main_returns_string.knv
 ---
 error[L0455]: `main` returns a value of type `str`
  --> check/main_returns_string.knv:1:15

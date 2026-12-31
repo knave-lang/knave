@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/arrays_of_cases_meet_other_arrays.knv
+input_file: crates/knave/tests/fixtures/run/arrays_of_cases_meet_other_arrays.knv
 ---
 2
 2

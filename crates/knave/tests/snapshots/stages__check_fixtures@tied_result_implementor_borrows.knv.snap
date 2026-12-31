@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/tied_result_implementor_borrows.knv
+input_file: crates/knave/tests/fixtures/check/tied_result_implementor_borrows.knv
 ---
 error[L0524]: `echo` returns a borrow that cannot come from `c`
   --> check/tied_result_implementor_borrows.knv:37:10

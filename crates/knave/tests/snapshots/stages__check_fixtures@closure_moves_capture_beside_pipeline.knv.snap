@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/closure_moves_capture_beside_pipeline.knv
+input_file: crates/knave/tests/fixtures/check/closure_moves_capture_beside_pipeline.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
   --> check/closure_moves_capture_beside_pipeline.knv:10:25

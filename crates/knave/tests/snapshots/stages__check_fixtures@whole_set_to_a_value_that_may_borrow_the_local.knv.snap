@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_to_a_value_that_may_borrow_the_local.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_to_a_value_that_may_borrow_the_local.knv
 ---
 error[L0518]: `held` changes while the call still borrows it
   --> check/whole_set_to_a_value_that_may_borrow_the_local.knv:13:9

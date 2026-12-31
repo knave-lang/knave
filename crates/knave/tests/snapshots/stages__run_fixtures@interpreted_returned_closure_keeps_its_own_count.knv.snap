@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/interpreted_returned_closure_keeps_its_own_count.knv
+input_file: crates/knave/tests/fixtures/run/interpreted_returned_closure_keeps_its_own_count.knv
 ---
 6
 7

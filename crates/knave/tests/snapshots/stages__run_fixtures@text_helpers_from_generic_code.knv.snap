@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/text_helpers_from_generic_code.knv
+input_file: crates/knave/tests/fixtures/run/text_helpers_from_generic_code.knv
 ---
 true
 true

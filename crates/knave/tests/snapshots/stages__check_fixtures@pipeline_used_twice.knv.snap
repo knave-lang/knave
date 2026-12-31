@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/pipeline_used_twice.knv
+input_file: crates/knave/tests/fixtures/check/pipeline_used_twice.knv
 ---
 error[L0501]: use of moved value `names`
   --> check/pipeline_used_twice.knv:10:13

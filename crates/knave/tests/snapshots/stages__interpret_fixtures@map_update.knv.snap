@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/map_update.knv
+input_file: crates/knave/tests/fixtures/interpret/map_update.knv
 ---
 error[L0607]: the interpreter cannot run an update of a map
  --> interpret/map_update.knv:8:3

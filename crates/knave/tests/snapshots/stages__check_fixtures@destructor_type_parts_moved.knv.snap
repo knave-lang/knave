@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_type_parts_moved.knv
+input_file: crates/knave/tests/fixtures/check/destructor_type_parts_moved.knv
 ---
 error[L0522]: cannot move `text` out of `slot`, which has a destructor
   --> check/destructor_type_parts_moved.knv:22:12

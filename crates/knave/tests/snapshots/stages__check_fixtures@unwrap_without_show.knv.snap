@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/unwrap_without_show.knv
+input_file: crates/knave/tests/fixtures/check/unwrap_without_show.knv
 ---
 error[L0404]: `failure` does not implement `show`
  --> check/unwrap_without_show.knv:7:23

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/qualified_links.knv
+input_file: crates/knave/tests/fixtures/check/qualified_links.knv
 ---
 warning[L0802]: `size` names no term that this page can link to
   --> check/qualified_links/plan.knv:7:34

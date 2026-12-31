@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/match_wrong_pattern_count.knv
+input_file: crates/knave/tests/fixtures/check/match_wrong_pattern_count.knv
 ---
 error[L0432]: `circle` takes 1 part in a pattern but 2 were given
  --> check/match_wrong_pattern_count.knv:7:6

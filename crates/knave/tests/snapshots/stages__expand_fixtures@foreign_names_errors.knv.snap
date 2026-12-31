@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/foreign_names_errors.knv
+input_file: crates/knave/tests/fixtures/expand/foreign_names_errors.knv
 ---
 error[L0301]: malformed `foreign-names`
  --> expand/foreign_names_errors.knv:5:16

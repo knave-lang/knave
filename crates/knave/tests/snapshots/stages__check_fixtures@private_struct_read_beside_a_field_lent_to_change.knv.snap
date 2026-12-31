@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_read_beside_a_field_lent_to_change.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_read_beside_a_field_lent_to_change.knv
 ---
 error[L0482]: the field `:age` of `pine` is private to `private_struct_read_beside_a_field_lent_to_change`
   --> check/passing_module/grow.knv:34:18

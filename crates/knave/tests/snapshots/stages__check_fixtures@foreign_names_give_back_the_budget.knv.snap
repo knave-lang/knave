@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/foreign_names_give_back_the_budget.knv
+input_file: crates/knave/tests/fixtures/check/foreign_names_give_back_the_budget.knv
 ---
 error[L0201]: cannot find `fsum` in this scope
   --> check/foreign_names_give_back_the_budget.knv:14:20

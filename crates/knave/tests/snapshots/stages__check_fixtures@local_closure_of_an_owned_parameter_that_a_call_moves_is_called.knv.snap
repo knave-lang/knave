@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/local_closure_of_an_owned_parameter_that_a_call_moves_is_called.knv
+input_file: crates/knave/tests/fixtures/check/local_closure_of_an_owned_parameter_that_a_call_moves_is_called.knv
 ---
 error[L0519]: `name` moves while `current` still borrows it
  --> check/local_closure_of_an_owned_parameter_that_a_call_moves_is_called.knv:5:18

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/project/lints_threshold_malformed.knv
+input_file: crates/knave/tests/fixtures/project/lints_threshold_malformed.knv
 ---
 error[L0733]: the threshold of `folder-modules` is not a whole number in range
  --> project/lints_threshold_malformed.knv:1:49

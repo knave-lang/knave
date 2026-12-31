@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: repl.stderr()
 ---
 warning[L0259]: `u8` hides the kernel type `u8`

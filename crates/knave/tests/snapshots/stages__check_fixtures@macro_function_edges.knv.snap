@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/macro_function_edges.knv
+input_file: crates/knave/tests/fixtures/check/macro_function_edges.knv
 ---
 error[L0304]: `swapped` is a macro, not a value
   --> check/macro_function_edges.knv:34:10

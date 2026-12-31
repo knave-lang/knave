@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/expression_errors.knv
+input_file: crates/knave/tests/fixtures/expand/expression_errors.knv
 ---
 error[L0229]: `macro` must be the value of a module-level `def`
  --> expand/expression_errors.knv:6:10

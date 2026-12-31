@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/trailing_colon_field_uses.knv
+input_file: crates/knave/tests/fixtures/check/trailing_colon_field_uses.knv
 ---
 error[L0408]: `user` has no field `:email:`
  --> check/trailing_colon_field_uses.knv:5:35

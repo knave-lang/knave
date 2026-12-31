@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_argument_returns_a_copy_of_an_inner_borrow.knv
+input_file: crates/knave/tests/fixtures/run/closure_argument_returns_a_copy_of_an_inner_borrow.knv
 ---
 4
 4

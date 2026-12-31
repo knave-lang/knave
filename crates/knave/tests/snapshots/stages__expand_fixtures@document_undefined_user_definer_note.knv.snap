@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/document_undefined_user_definer_note.knv
+input_file: crates/knave/tests/fixtures/expand/document_undefined_user_definer_note.knv
 ---
 error[L0351]: this module documents `quokka-missing` but does not define it
  --> expand/document_undefined_user_definer_note.knv:8:12

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/failing_definition_beside_a_returned_temporary.knv
+input_file: crates/knave/tests/fixtures/check/failing_definition_beside_a_returned_temporary.knv
 ---
 error[L0480]: the value of `past-the-end` overflows `i8`
  --> check/failing_definition_beside_a_returned_temporary.knv:5:19

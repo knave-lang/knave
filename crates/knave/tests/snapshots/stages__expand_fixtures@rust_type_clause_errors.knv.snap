@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/rust_type_clause_errors.knv
+input_file: crates/knave/tests/fixtures/expand/rust_type_clause_errors.knv
 ---
 error[L0223]: a `rust-type` with clauses takes one type parameter
  --> expand/rust_type_clause_errors.knv:3:12

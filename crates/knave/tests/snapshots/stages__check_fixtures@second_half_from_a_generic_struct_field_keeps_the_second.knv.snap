@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/second_half_from_a_generic_struct_field_keeps_the_second.knv
+input_file: crates/knave/tests/fixtures/check/second_half_from_a_generic_struct_field_keeps_the_second.knv
 ---
 error[L0518]: `y` changes while `r` still borrows it
   --> check/second_half_from_a_generic_struct_field_keeps_the_second.knv:18:9

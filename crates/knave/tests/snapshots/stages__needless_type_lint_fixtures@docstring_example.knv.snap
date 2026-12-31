@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/needless_type/docstring_example.knv
+input_file: crates/knave/tests/fixtures/lint/needless_type/docstring_example.knv
 ---
 warning[L0809]: `thrice` does not need its `type` declaration
   --> lint/needless_type/docstring_example.knv:13:1

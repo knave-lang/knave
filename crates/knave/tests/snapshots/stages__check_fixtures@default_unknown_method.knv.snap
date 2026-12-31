@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/default_unknown_method.knv
+input_file: crates/knave/tests/fixtures/check/default_unknown_method.knv
 ---
 error[L0201]: cannot find `perimeter` in this scope
  --> check/default_unknown_method.knv:5:6

@@ -1,8 +1,8 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 assertion_line: 140
 expression: report
-input_file: tests/fixtures/check/bound_only_binder_beside_an_unfixed_chooser.knv
+input_file: crates/knave/tests/fixtures/check/bound_only_binder_beside_an_unfixed_chooser.knv
 ---
 error[L0246]: a `rust` with clauses chooses by its first type parameter, which no call fixes
  --> check/bound_only_binder_beside_an_unfixed_chooser.knv:3:13

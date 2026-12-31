@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/item_inside_the_part_of_two_implementations.knv
+input_file: crates/knave/tests/fixtures/check/item_inside_the_part_of_two_implementations.knv
 ---
 error[L0407]: cannot infer the type of `x`
   --> check/item_inside_the_part_of_two_implementations.knv:12:13

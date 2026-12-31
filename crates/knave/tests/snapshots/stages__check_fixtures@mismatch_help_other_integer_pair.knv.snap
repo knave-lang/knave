@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/mismatch_help_other_integer_pair.knv
+input_file: crates/knave/tests/fixtures/check/mismatch_help_other_integer_pair.knv
 ---
 error[L0401]: mismatched types
  --> check/mismatch_help_other_integer_pair.knv:7:21

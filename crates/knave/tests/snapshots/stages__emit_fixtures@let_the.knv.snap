@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/let_the.knv
+input_file: crates/knave/tests/fixtures/emit/let_the.knv
 ---
 fn main() {
     crate::rt::restore_default_sigpipe();

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/rust_type_yielded_parameter.knv
+input_file: crates/knave/tests/fixtures/expand/rust_type_yielded_parameter.knv
 ---
 (rust-type (lines (item yielded)) "impl Iterator<Item = {0}>")
 (rust-type (tagged tag (item_2 yielded)) "impl Tagged<{0}, Item = {1}>")

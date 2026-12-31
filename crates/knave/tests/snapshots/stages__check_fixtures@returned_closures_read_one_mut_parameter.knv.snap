@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closures_read_one_mut_parameter.knv
+input_file: crates/knave/tests/fixtures/check/returned_closures_read_one_mut_parameter.knv
 ---
 error[L0517]: a returned closure cannot use `v`, which `build!` changes
  --> check/returned_closures_read_one_mut_parameter.knv:2:26

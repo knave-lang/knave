@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_example_unbalanced_result.knv
+input_file: crates/knave/tests/fixtures/expand/doc_example_unbalanced_result.knv
 ---
 error[L0354]: the result of this example does not read as one form
  --> expand/doc_example_unbalanced_result.knv:6:3

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/import_errors.knv
+input_file: crates/knave/tests/fixtures/expand/import_errors.knv
 ---
 error[L0205]: module `geometry/shapes` does not export `checked`
  --> expand/import_errors.knv:1:22

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/doc_option_result_pages.knv
+input_file: crates/knave/tests/fixtures/expand/doc_option_result_pages.knv
 ---
 (def some-page "(some value)\n\nWraps a value in an [option].\n\nAs a value, it is a function of one argument, as in `(map (iter v) some)`. In\na [match], `(some x)` is the pattern that binds the value.\n\n(match (some 3)\n  ((some value) (+ value 1))\n  (none 0))\n=> 4\n\n(-> (range 1 3) (map some) collect)\n=> (vec (some 1) (some 2))")
 (def none-page "none\n\nHolds an [option] with no value.\n\nIn a [match], `none` is the pattern for it.\n\n(unwrap-or none 7)\n=> 7\n\n(match (the (option int) none)\n  ((some value) value)\n  (none 0))\n=> 0")

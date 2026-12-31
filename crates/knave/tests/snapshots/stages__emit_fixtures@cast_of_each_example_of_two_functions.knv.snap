@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/cast_of_each_example_of_two_functions.knv
+input_file: crates/knave/tests/fixtures/emit/cast_of_each_example_of_two_functions.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Duo<A> {

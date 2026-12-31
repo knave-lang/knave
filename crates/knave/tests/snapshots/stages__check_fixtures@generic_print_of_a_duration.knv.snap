@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/generic_print_of_a_duration.knv
+input_file: crates/knave/tests/fixtures/check/generic_print_of_a_duration.knv
 ---
 error[L0404]: `duration` does not implement `display`
  --> check/generic_print_of_a_duration.knv:5:9

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/lints_unknown_lint.knv
+input_file: crates/knave/tests/fixtures/project/lints_unknown_lint.knv
 ---
 error[L0729]: unknown lint `unused-bindings`
  --> project/lints_unknown_lint.knv:1:29

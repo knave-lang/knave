@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/map_literal_query_of_a_float_key.knv
+input_file: crates/knave/tests/fixtures/check/map_literal_query_of_a_float_key.knv
 ---
 error[L0404]: `float` does not implement `hash`
  --> check/map_literal_query_of_a_float_key.knv:2:8

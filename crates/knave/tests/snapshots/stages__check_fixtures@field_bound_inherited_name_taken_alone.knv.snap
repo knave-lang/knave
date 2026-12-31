@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_inherited_name_taken_alone.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_inherited_name_taken_alone.knv
 ---
 error[L0427]: the Rust trait `HasClone`, its method `clone` or the module `field_traits` for `:clone` would take a name the program already uses
   --> check/field_bound_inherited_name_taken_alone.knv:14:1

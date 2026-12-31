@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/ownership_error_in_an_unreached_function.knv
+input_file: crates/knave/tests/fixtures/agree/ownership_error_in_an_unreached_function.knv
 ---
 Checker: rejected: L0501 in `unused`
 CheckerWithoutOwnership: accepted

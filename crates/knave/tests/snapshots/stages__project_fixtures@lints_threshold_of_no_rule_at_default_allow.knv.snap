@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/project/lints_threshold_of_no_rule_at_default_allow.knv
+input_file: crates/knave/tests/fixtures/project/lints_threshold_of_no_rule_at_default_allow.knv
 ---
 error[L0738]: `needless-type` takes no threshold
  --> project/lints_threshold_of_no_rule_at_default_allow.knv:1:43

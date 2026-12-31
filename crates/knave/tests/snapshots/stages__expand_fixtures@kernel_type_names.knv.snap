@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/kernel_type_names.knv
+input_file: crates/knave/tests/fixtures/expand/kernel_type_names.knv
 ---
 warning[L0259]: `float` hides the kernel type `float`
  --> expand/kernel_type_names.knv:1:30

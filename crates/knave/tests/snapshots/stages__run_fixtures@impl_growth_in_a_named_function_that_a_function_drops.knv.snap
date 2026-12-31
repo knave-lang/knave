@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/impl_growth_in_a_named_function_that_a_function_drops.knv
+input_file: crates/knave/tests/fixtures/run/impl_growth_in_a_named_function_that_a_function_drops.knv
 ---
 0

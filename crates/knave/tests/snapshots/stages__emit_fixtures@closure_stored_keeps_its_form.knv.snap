@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/closure_stored_keeps_its_form.knv
+input_file: crates/knave/tests/fixtures/emit/closure_stored_keeps_its_form.knv
 ---
 fn only_stored() {
     let in_a_vec = |s: &'static str| s;

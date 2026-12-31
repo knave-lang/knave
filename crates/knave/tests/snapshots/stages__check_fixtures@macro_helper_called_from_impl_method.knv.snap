@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/macro_helper_called_from_impl_method.knv
+input_file: crates/knave/tests/fixtures/check/macro_helper_called_from_impl_method.knv
 ---
 error[L0412]: `map-list` only exists at compile time
   --> check/macro_helper_called_from_impl_method.knv:12:8

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/iterator_in_function_type.knv
+input_file: crates/knave/tests/fixtures/check/iterator_in_function_type.knv
 ---
 error[L0458]: Rust cannot name the type `(iterator (ref int))` here
  --> check/iterator_in_function_type.knv:2:12

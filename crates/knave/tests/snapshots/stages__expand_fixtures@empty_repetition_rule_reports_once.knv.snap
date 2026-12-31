@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/empty_repetition_rule_reports_once.knv
+input_file: crates/knave/tests/fixtures/expand/empty_repetition_rule_reports_once.knv
 ---
 error[L0301]: nothing before this `...` repeats
  --> expand/empty_repetition_rule_reports_once.knv:1:31

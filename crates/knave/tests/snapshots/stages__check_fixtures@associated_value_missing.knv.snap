@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/associated_value_missing.knv
+input_file: crates/knave/tests/fixtures/check/associated_value_missing.knv
 ---
 error[L0450]: this entry of `addable` does not give `output`
  --> check/associated_value_missing.knv:5:3

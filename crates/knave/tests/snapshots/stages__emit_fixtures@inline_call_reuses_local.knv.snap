@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/inline_call_reuses_local.knv
+input_file: crates/knave/tests/fixtures/emit/inline_call_reuses_local.knv
 ---
 fn tried_count() -> Result<i64, String> {
     let n: i64 = 0;

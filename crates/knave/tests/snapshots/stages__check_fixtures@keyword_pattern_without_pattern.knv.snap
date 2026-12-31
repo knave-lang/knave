@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/keyword_pattern_without_pattern.knv
+input_file: crates/knave/tests/fixtures/check/keyword_pattern_without_pattern.knv
 ---
 error[L0463]: `:x` has no pattern after it
   --> check/keyword_pattern_without_pattern.knv:10:20

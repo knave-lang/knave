@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/set_at_query_adds_nothing_to_its_keys.knv
+input_file: crates/knave/tests/fixtures/text/set_at_query_adds_nothing_to_its_keys.knv
 ---
 defn credit!
   balances[0]: owned

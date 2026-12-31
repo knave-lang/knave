@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/import_internal_prelude_helper.knv
+input_file: crates/knave/tests/fixtures/check/import_internal_prelude_helper.knv
 ---
 error[L0205]: module `prelude/macros` does not export `note-docstring`
  --> check/import_internal_prelude_helper.knv:1:21

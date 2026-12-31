@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/path_index_into_a_struct.knv
+input_file: crates/knave/tests/fixtures/check/path_index_into_a_struct.knv
 ---
 error[L0401]: the path indexes into a value that is no collection
  --> check/path_index_into_a_struct.knv:7:25

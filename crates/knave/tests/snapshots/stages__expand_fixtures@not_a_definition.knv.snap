@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/not_a_definition.knv
+input_file: crates/knave/tests/fixtures/expand/not_a_definition.knv
 ---
 error[L0207]: expected a definition at module level
  --> expand/not_a_definition.knv:1:1

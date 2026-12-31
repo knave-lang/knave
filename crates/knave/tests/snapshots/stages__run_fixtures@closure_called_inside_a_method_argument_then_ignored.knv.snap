@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_called_inside_a_method_argument_then_ignored.knv
+input_file: crates/knave/tests/fixtures/run/closure_called_inside_a_method_argument_then_ignored.knv
 ---
 4
 1

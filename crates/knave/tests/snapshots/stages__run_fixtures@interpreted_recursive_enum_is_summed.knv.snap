@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/interpreted_recursive_enum_is_summed.knv
+input_file: crates/knave/tests/fixtures/run/interpreted_recursive_enum_is_summed.knv
 ---
 6

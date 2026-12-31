@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/move_while_a_receiver_named_twice_borrows_a_field.knv
+input_file: crates/knave/tests/fixtures/check/move_while_a_receiver_named_twice_borrows_a_field.knv
 ---
 error[L0519]: `t` moves while `c` still borrows it
   --> check/move_while_a_receiver_named_twice_borrows_a_field.knv:11:16

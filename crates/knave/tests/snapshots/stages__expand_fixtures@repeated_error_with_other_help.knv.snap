@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/repeated_error_with_other_help.knv
+input_file: crates/knave/tests/fixtures/expand/repeated_error_with_other_help.knv
 ---
 error[L0201]: cannot find `missing-name` in this scope
  --> expand/repeated_error_with_other_help.knv:7:33

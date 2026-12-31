@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/do_unit_value.knv
+input_file: crates/knave/tests/fixtures/emit/do_unit_value.knv
 ---
 fn check() -> Result<(), String> {
     Ok(())

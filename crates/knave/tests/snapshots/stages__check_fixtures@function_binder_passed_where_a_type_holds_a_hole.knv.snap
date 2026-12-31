@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/function_binder_passed_where_a_type_holds_a_hole.knv
+input_file: crates/knave/tests/fixtures/check/function_binder_passed_where_a_type_holds_a_hole.knv
 ---
 error[L0401]: mismatched types
   --> check/function_binder_passed_where_a_type_holds_a_hole.knv:20:36

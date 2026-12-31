@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_argument_reads_a_map_by_text.knv
+input_file: crates/knave/tests/fixtures/check/closure_argument_reads_a_map_by_text.knv
 ---
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
  --> check/closure_argument_reads_a_map_by_text.knv:8:20

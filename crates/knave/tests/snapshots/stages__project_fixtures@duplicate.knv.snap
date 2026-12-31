@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/duplicate.knv
+input_file: crates/knave/tests/fixtures/project/duplicate.knv
 ---
 error[L0709]: `:entry` is given more than once
  --> project/duplicate.knv:3:13

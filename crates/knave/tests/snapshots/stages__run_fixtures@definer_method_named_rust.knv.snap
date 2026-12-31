@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/definer_method_named_rust.knv
+input_file: crates/knave/tests/fixtures/run/definer_method_named_rust.knv
 ---
 crab

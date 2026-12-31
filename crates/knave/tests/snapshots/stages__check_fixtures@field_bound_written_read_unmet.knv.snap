@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_written_read_unmet.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_written_read_unmet.knv
 ---
 error[L0404]: `cat` reads `:age` as `int`, but the `has` bound reads it as `(ref int)`
   --> check/field_bound_written_read_unmet.knv:14:20

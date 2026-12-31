@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/empty_block_statement.knv
+input_file: crates/knave/tests/fixtures/emit/empty_block_statement.knv
 ---
 fn countdown(mut n: i64) -> i64 {
     loop {

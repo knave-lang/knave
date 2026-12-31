@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/generic_set_to_a_struct_of_a_value_used_again.knv
+input_file: crates/knave/tests/fixtures/run/generic_set_to_a_struct_of_a_value_used_again.knv
 ---
 2
 (->tin :item 2)

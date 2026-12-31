@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/read/number_too_large.knv
+input_file: crates/knave/tests/fixtures/read/number_too_large.knv
 ---
 error[L0107]: the number `999999999999999999999999999999999999999999` is too large
  --> read/number_too_large.knv:1:11

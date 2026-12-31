@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/rust_trait_method_not_function.knv
+input_file: crates/knave/tests/fixtures/expand/rust_trait_method_not_function.knv
 ---
 error[L0210]: malformed `deftrait`
  --> expand/rust_trait_method_not_function.knv:3:16

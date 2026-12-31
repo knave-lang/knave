@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/macro_field_read_passed_to_a_template_local.knv
+input_file: crates/knave/tests/fixtures/check/macro_field_read_passed_to_a_template_local.knv
 ---
 error[L0503]: this value is borrowed, but the call needs to own it
   --> check/macro_field_read_passed_to_a_template_local.knv:24:37

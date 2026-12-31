@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/item_read_behind_a_generic_struct_field_leaves_the_other_borrow_free.knv
+input_file: crates/knave/tests/fixtures/run/item_read_behind_a_generic_struct_field_leaves_the_other_borrow_free.knv
 ---
 bcb

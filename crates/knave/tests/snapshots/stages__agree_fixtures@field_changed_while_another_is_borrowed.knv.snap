@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/field_changed_while_another_is_borrowed.knv
+input_file: crates/knave/tests/fixtures/agree/field_changed_while_another_is_borrowed.knv
 ---
 Checker: accepted
 CheckerWithoutOwnership: accepted

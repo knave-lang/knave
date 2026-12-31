@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/second_impl_called.knv
+input_file: crates/knave/tests/fixtures/check/second_impl_called.knv
 ---
 error[L0459]: `(wrap a)` already implements `labelled`
  --> check/second_impl_called.knv:8:16

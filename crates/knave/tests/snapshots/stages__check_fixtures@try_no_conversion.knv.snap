@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/try_no_conversion.knv
+input_file: crates/knave/tests/fixtures/check/try_no_conversion.knv
 ---
 error[L0437]: `try` cannot convert this error
  --> check/try_no_conversion.knv:8:7

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/set_at_whole_place_in_macro_code.knv
+input_file: crates/knave/tests/fixtures/check/set_at_whole_place_in_macro_code.knv
 ---
 error[L0306]: `set-at!` belongs to the program, so macro code cannot run it
  --> check/set_at_whole_place_in_macro_code.knv:3:26

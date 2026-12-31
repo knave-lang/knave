@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_inferred_int_call_not_pinned.knv
+input_file: crates/knave/tests/fixtures/check/field_read_inferred_int_call_not_pinned.knv
 ---
 error[L0410]: `int` has no fields
   --> check/field_read_inferred_int_call_not_pinned.knv:11:13

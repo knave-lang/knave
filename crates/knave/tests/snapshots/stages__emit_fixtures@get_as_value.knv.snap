@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/get_as_value.knv
+input_file: crates/knave/tests/fixtures/emit/get_as_value.knv
 ---
 fn second_of<'a>(
     reader: impl FnOnce(&'a [i64], i64) -> Option<&'a i64>,

@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_lends_a_returned_closure.knv
+input_file: crates/knave/tests/fixtures/run/closure_lends_a_returned_closure.knv
 ---
 Leaf

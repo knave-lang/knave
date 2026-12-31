@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/changed_field_returned_in_a_new_value_at_two_types.knv
+input_file: crates/knave/tests/fixtures/run/changed_field_returned_in_a_new_value_at_two_types.knv
 ---
 (some 1) (vec 1) (pair 1 1)
 (->duo :left 1 :right 2)

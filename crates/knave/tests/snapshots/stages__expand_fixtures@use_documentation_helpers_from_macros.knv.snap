@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/use_documentation_helpers_from_macros.knv
+input_file: crates/knave/tests/fixtures/expand/use_documentation_helpers_from_macros.knv
 ---
 error[L0205]: module `prelude/macros` does not export `documented-terms-key`
  --> expand/use_documentation_helpers_from_macros.knv:1:21

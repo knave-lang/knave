@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/holder_of_a_closure_without_captures_leaves_another_holder.knv
+input_file: crates/knave/tests/fixtures/run/holder_of_a_closure_without_captures_leaves_another_holder.knv
 ---
 71
 71

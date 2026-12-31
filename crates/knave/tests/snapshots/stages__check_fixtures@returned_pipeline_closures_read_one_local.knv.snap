@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_pipeline_closures_read_one_local.knv
+input_file: crates/knave/tests/fixtures/check/returned_pipeline_closures_read_one_local.knv
 ---
 error[L0501]: use of moved value `start`
  --> check/returned_pipeline_closures_read_one_local.knv:5:40

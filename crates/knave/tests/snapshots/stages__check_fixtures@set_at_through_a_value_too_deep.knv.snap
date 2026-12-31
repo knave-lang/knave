@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/set_at_through_a_value_too_deep.knv
+input_file: crates/knave/tests/fixtures/check/set_at_through_a_value_too_deep.knv
 ---
 error[L0401]: the path indexes into a value that is no collection
  --> check/set_at_through_a_value_too_deep.knv:6:24

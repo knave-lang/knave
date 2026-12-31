@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/range_over_generic_integer.knv
+input_file: crates/knave/tests/fixtures/emit/range_over_generic_integer.knv
 ---
 fn count_to<N: crate::rt::Integer>(n: N) -> i64
 where

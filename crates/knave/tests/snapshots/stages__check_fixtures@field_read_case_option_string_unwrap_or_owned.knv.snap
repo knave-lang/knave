@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_case_option_string_unwrap_or_owned.knv
+input_file: crates/knave/tests/fixtures/check/field_read_case_option_string_unwrap_or_owned.knv
 ---
 error[L0503]: this value is borrowed, but the call needs to own it
  --> check/field_read_case_option_string_unwrap_or_owned.knv:7:29

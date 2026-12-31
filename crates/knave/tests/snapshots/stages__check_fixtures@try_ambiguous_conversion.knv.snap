@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/try_ambiguous_conversion.knv
+input_file: crates/knave/tests/fixtures/check/try_ambiguous_conversion.knv
 ---
 error[L0437]: `try` cannot choose an error case
   --> check/try_ambiguous_conversion.knv:13:23

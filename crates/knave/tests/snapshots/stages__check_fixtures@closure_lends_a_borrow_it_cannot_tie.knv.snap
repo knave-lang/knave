@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_lends_a_borrow_it_cannot_tie.knv
+input_file: crates/knave/tests/fixtures/check/closure_lends_a_borrow_it_cannot_tie.knv
 ---
 error[L0512]: cannot pass a borrow of a local value to `note`
  --> check/closure_lends_a_borrow_it_cannot_tie.knv:9:18

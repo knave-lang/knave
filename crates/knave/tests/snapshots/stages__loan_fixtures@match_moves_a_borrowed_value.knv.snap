@@ -1,8 +1,8 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 assertion_line: 107
 expression: reports.report(path)
-input_file: tests/fixtures/loans/match_moves_a_borrowed_value.knv
+input_file: crates/knave/tests/fixtures/loans/match_moves_a_borrowed_value.knv
 ---
 main
   3:17 borrow `o`: no live loan

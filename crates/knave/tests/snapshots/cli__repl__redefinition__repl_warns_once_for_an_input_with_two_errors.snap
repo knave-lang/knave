@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "RedefinitionSession::transcript(\"repl_two_errors_in_one_input\",\nPROMPT_TWO_ERRORS_IN_ONE_INPUT)"
 ---
 exit code: Some(0)

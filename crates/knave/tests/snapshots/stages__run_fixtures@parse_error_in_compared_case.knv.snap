@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/parse_error_in_compared_case.knv
+input_file: crates/knave/tests/fixtures/run/parse_error_in_compared_case.knv
 ---
 <record>(start 7)
 <record>(test "parse_error_in_compared_case/unreadable-quantity-holds-the-parse-error" "")

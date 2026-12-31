@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/second_includes_clause.knv
+input_file: crates/knave/tests/fixtures/expand/second_includes_clause.knv
 ---
 error[L0210]: malformed `deftrait`
  --> expand/second_includes_clause.knv:8:3

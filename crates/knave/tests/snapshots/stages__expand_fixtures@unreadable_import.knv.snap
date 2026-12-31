@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/unreadable_import.knv
+input_file: crates/knave/tests/fixtures/expand/unreadable_import.knv
 ---
 error[L0205]: module `unreadable/unclosed` does not export `shape`
  --> expand/unreadable_import.knv:1:26

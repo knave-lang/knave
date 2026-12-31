@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/print_without_form.knv
+input_file: crates/knave/tests/fixtures/check/print_without_form.knv
 ---
 error[L0404]: `(iterator (ref int))` does not implement `show`
  --> check/print_without_form.knv:5:8

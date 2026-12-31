@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/copies_added_by_a_helper_that_matches_on_its_vector.knv
+input_file: crates/knave/tests/fixtures/run/copies_added_by_a_helper_that_matches_on_its_vector.knv
 ---
 2
 4

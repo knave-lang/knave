@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/two_functions_in_two_fields_of_a_receiver.knv
+input_file: crates/knave/tests/fixtures/run/two_functions_in_two_fields_of_a_receiver.knv
 ---
 1
 true

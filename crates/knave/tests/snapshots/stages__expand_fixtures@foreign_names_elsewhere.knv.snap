@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/foreign_names_elsewhere.knv
+input_file: crates/knave/tests/fixtures/expand/foreign_names_elsewhere.knv
 ---
 error[L0301]: `foreign-names` names a definition of another module
  --> expand/foreign_names_elsewhere.knv:3:16

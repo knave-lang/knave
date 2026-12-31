@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/misshapen_task.knv
+input_file: crates/knave/tests/fixtures/expand/misshapen_task.knv
 ---
 error[L0376]: this use of `deftask` does not match its shape
  --> expand/misshapen_task.knv:1:1

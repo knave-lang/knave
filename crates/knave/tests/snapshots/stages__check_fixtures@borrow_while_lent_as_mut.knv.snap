@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrow_while_lent_as_mut.knv
+input_file: crates/knave/tests/fixtures/check/borrow_while_lent_as_mut.knv
 ---
 error[L0518]: `items` is borrowed while `m` still borrows it as `mut`
   --> check/borrow_while_lent_as_mut.knv:9:16

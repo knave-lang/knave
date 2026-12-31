@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_grows_the_text_payload_of_an_enum.knv
+input_file: crates/knave/tests/fixtures/check/impl_grows_the_text_payload_of_an_enum.knv
 ---
 error[L0473]: this call needs `again` for infinitely many types
   --> check/impl_grows_the_text_payload_of_an_enum.knv:12:26

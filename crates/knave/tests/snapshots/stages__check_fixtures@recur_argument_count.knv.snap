@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/recur_argument_count.knv
+input_file: crates/knave/tests/fixtures/check/recur_argument_count.knv
 ---
 error[L0215]: `recur` passes 0 arguments, but its function takes 1
  --> check/recur_argument_count.knv:1:31

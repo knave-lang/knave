@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrowed_template_quotient_divided_by_minus_one.knv
+input_file: crates/knave/tests/fixtures/check/borrowed_template_quotient_divided_by_minus_one.knv
 ---
 error[L0510]: cannot return a borrow of a temporary value
  --> check/borrowed_template_quotient_divided_by_minus_one.knv:5:3

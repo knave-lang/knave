@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/template_result_from_a_vector_of_references.knv
+input_file: crates/knave/tests/fixtures/check/template_result_from_a_vector_of_references.knv
 ---
 error[L0469]: this template's result borrows, and its parameters hold more than one reference
  --> check/template_result_from_a_vector_of_references.knv:7:10

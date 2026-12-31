@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_inferred_call_lacks_field.knv
+input_file: crates/knave/tests/fixtures/check/field_read_inferred_call_lacks_field.knv
 ---
 error[L0408]: `point` has no field `:age`
   --> check/field_read_inferred_call_lacks_field.knv:14:20

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/map_literal_query_of_another_shape.knv
+input_file: crates/knave/tests/fixtures/check/map_literal_query_of_another_shape.knv
 ---
 error[L0404]: `(vec u8)` does not implement `(borrow (option int))`
  --> check/map_literal_query_of_another_shape.knv:3:21

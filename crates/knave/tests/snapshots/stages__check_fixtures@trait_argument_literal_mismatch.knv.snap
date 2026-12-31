@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/trait_argument_literal_mismatch.knv
+input_file: crates/knave/tests/fixtures/check/trait_argument_literal_mismatch.knv
 ---
 error[L0404]: `(vec int)` does not implement `(holds float)`
   --> check/trait_argument_literal_mismatch.knv:11:11

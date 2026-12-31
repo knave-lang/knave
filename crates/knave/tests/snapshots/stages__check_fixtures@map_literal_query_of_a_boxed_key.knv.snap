@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/map_literal_query_of_a_boxed_key.knv
+input_file: crates/knave/tests/fixtures/check/map_literal_query_of_a_boxed_key.knv
 ---
 error[L0404]: `(box (pair u8 (own str)))` does not implement `(borrow (pair u8 int))`
  --> check/map_literal_query_of_a_boxed_key.knv:7:21

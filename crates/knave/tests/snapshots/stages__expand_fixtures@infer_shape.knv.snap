@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/infer_shape.knv
+input_file: crates/knave/tests/fixtures/expand/infer_shape.knv
 ---
 error[L0210]: malformed `infer`
  --> expand/infer_shape.knv:1:21

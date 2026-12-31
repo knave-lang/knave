@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/nesting_depth.knv
+input_file: crates/knave/tests/fixtures/lint/nesting_depth.knv
 ---
 warning[L0813]: `if` sits inside 3 other decision forms
   --> lint/nesting_depth.knv:11:22

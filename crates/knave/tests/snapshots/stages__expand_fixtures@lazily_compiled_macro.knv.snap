@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/lazily_compiled_macro.knv
+input_file: crates/knave/tests/fixtures/expand/lazily_compiled_macro.knv
 ---
 error[L0326]: macro expansion did not finish
   --> expand/lazily_compiled_macro.knv:27:29

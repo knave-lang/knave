@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/moving_parameter_in_a_pair_is_called_twice_in_place.knv
+input_file: crates/knave/tests/fixtures/check/moving_parameter_in_a_pair_is_called_twice_in_place.knv
 ---
 error[L0501]: use of moved value `(first held)`
  --> check/moving_parameter_in_a_pair_is_called_twice_in_place.knv:4:13

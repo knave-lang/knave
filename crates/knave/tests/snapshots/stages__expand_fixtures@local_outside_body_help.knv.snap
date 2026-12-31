@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/local_outside_body_help.knv
+input_file: crates/knave/tests/fixtures/expand/local_outside_body_help.knv
 ---
 error[L0227]: `local` can only appear directly in a body
  --> expand/local_outside_body_help.knv:2:12

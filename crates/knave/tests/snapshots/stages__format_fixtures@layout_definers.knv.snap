@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/layout_definers.knv
+input_file: crates/knave/tests/fixtures/format/layout_definers.knv
 ---
 (defenum color red green)
 (defenum shape "A shape." (circle f64) (labeled :text string :size f64) dot)

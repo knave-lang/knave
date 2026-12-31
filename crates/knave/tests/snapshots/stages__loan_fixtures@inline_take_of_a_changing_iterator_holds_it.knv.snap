@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/loans/inline_take_of_a_changing_iterator_holds_it.knv
+input_file: crates/knave/tests/fixtures/loans/inline_take_of_a_changing_iterator_holds_it.knv
 ---
 main
   3:19 borrow `v`: no live loan

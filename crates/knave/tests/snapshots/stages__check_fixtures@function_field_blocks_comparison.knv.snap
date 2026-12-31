@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/function_field_blocks_comparison.knv
+input_file: crates/knave/tests/fixtures/check/function_field_blocks_comparison.knv
 ---
 error[L0404]: `handler` does not implement `partial-eq`
  --> check/function_field_blocks_comparison.knv:6:6

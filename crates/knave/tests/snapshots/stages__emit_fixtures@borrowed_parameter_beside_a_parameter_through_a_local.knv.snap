@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/borrowed_parameter_beside_a_parameter_through_a_local.knv
+input_file: crates/knave/tests/fixtures/emit/borrowed_parameter_beside_a_parameter_through_a_local.knv
 ---
 fn is_same<A: Eq>(x: &A, y: A) -> bool {
     *x == y

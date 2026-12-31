@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/header_shape_prelude_docstring_forms.knv
+input_file: crates/knave/tests/fixtures/expand/header_shape_prelude_docstring_forms.knv
 ---
 (def syntax-docstring-forms (quote (defn deftask deftest)))
 (def struct-docstring-forms (quote (defstruct)))

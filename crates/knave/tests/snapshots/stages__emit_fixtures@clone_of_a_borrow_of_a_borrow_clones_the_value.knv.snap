@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/clone_of_a_borrow_of_a_borrow_clones_the_value.knv
+input_file: crates/knave/tests/fixtures/emit/clone_of_a_borrow_of_a_borrow_clones_the_value.knv
 ---
 fn main() {
     crate::rt::restore_default_sigpipe();

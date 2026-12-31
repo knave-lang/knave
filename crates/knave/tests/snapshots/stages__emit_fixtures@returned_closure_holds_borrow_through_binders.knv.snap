@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/returned_closure_holds_borrow_through_binders.knv
+input_file: crates/knave/tests/fixtures/emit/returned_closure_holds_borrow_through_binders.knv
 ---
 fn looped(items: &mut Vec<i64>) -> impl FnOnce() -> i64 {
     items.push(1);

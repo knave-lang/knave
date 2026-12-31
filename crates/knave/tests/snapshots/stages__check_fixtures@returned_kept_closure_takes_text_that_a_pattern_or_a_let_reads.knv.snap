@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_kept_closure_takes_text_that_a_pattern_or_a_let_reads.knv
+input_file: crates/knave/tests/fixtures/check/returned_kept_closure_takes_text_that_a_pattern_or_a_let_reads.knv
 ---
 error[L0520]: the result of `hello` keeps a borrow of a temporary
  --> check/returned_kept_closure_takes_text_that_a_pattern_or_a_let_reads.knv:5:58

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/cannot_infer_bound_beside_an_open_callee.knv
+input_file: crates/knave/tests/fixtures/check/cannot_infer_bound_beside_an_open_callee.knv
 ---
 error[L0404]: `int` does not implement `named`
   --> check/cannot_infer_bound_beside_an_open_callee.knv:11:20

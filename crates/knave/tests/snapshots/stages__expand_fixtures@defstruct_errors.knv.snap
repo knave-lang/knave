@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/defstruct_errors.knv
+input_file: crates/knave/tests/fixtures/expand/defstruct_errors.knv
 ---
 error[L0373]: this field has no type
  --> expand/defstruct_errors.knv:3:3

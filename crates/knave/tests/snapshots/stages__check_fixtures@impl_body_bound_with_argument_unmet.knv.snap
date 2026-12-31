@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_body_bound_with_argument_unmet.knv
+input_file: crates/knave/tests/fixtures/check/impl_body_bound_with_argument_unmet.knv
 ---
 error[L0404]: `io-error` does not implement `partial-eq`
  --> check/impl_body_bound_with_argument_unmet.knv:9:14

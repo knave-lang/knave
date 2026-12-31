@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/closures_decide_their_parameters_and_results.knv
+input_file: crates/knave/tests/fixtures/text/closures_decide_their_parameters_and_results.knv
 ---
 struct user
   name: owned

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/constructor_that_builds_its_own_function_keeps_its_types.knv
+input_file: crates/knave/tests/fixtures/emit/constructor_that_builds_its_own_function_keeps_its_types.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Labeled<A, B> {

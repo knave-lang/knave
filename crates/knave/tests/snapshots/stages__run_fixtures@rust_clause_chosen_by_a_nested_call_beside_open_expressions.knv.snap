@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/rust_clause_chosen_by_a_nested_call_beside_open_expressions.knv
+input_file: crates/knave/tests/fixtures/run/rust_clause_chosen_by_a_nested_call_beside_open_expressions.knv
 ---
 1008
 3

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/changed_field_of_a_call_result.knv
+input_file: crates/knave/tests/fixtures/check/changed_field_of_a_call_result.knv
 ---
 error[L0404]: `(own str)` does not implement `copy`
   --> check/changed_field_of_a_call_result.knv:15:34

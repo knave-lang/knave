@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/map_at_update_arity.knv
+input_file: crates/knave/tests/fixtures/check/map_at_update_arity.knv
 ---
 error[L0402]: this function takes 3 arguments but 2 were given
  --> check/map_at_update_arity.knv:4:3

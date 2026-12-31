@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/inferred_box.knv
+input_file: crates/knave/tests/fixtures/check/inferred_box.knv
 ---
 (derive holder clone copy partial-eq eq hash show)
 (derive tree clone partial-eq eq hash show)

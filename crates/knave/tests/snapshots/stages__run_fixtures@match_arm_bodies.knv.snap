@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/match_arm_bodies.knv
+input_file: crates/knave/tests/fixtures/run/match_arm_bodies.knv
 ---
 a
 2

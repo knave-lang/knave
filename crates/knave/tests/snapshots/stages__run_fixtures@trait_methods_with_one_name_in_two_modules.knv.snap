@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/trait_methods_with_one_name_in_two_modules.knv
+input_file: crates/knave/tests/fixtures/run/trait_methods_with_one_name_in_two_modules.knv
 ---
 3
 30

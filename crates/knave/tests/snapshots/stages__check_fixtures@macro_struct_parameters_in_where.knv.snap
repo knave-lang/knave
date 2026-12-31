@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/macro_struct_parameters_in_where.knv
+input_file: crates/knave/tests/fixtures/check/macro_struct_parameters_in_where.knv
 ---
 error[L0219]: `old-pair` names its type parameters on its name
  --> check/macro_struct_parameters_in_where.knv:6:1

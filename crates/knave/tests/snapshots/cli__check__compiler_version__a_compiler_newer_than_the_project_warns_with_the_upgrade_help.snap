@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "Sandbox::without_version(&check.assert_exit_code(0).stderr())"
 ---
 warning[L0737]: the project records Knave 0.0.1, and this is Knave <version>

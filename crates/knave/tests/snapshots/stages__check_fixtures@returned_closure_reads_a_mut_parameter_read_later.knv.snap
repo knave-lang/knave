@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_reads_a_mut_parameter_read_later.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_reads_a_mut_parameter_read_later.knv
 ---
 error[L0517]: a returned closure cannot use `years`, which `sizing!` changes
  --> check/returned_closure_reads_a_mut_parameter_read_later.knv:2:26

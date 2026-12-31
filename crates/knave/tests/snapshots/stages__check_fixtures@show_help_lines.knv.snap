@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/show_help_lines.knv
+input_file: crates/knave/tests/fixtures/check/show_help_lines.knv
 ---
 error[L0404]: `ticket` does not implement `show`
   --> check/show_help_lines.knv:24:8

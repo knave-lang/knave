@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/pair_part_pushed_in_an_iter_closure.knv
+input_file: crates/knave/tests/fixtures/check/pair_part_pushed_in_an_iter_closure.knv
 ---
 error[L0401]: mismatched types
  --> check/pair_part_pushed_in_an_iter_closure.knv:4:22

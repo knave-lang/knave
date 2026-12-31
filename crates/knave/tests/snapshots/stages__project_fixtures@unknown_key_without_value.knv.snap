@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/unknown_key_without_value.knv
+input_file: crates/knave/tests/fixtures/project/unknown_key_without_value.knv
 ---
 error[L0704]: unknown key `:entyr`
  --> project/unknown_key_without_value.knv:1:15

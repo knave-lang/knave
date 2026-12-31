@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/unequal_repetitions_second_longer.knv
+input_file: crates/knave/tests/fixtures/expand/unequal_repetitions_second_longer.knv
 ---
 error[L0330]: `a` has length 2 but `b` has length 3
  --> expand/unequal_repetitions_second_longer.knv:5:19

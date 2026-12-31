@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/lent_pair_part_moved_into_a_call.knv
+input_file: crates/knave/tests/fixtures/check/lent_pair_part_moved_into_a_call.knv
 ---
 error[L0519]: `p.1` moves while `r` still borrows it
  --> check/lent_pair_part_moved_into_a_call.knv:7:18

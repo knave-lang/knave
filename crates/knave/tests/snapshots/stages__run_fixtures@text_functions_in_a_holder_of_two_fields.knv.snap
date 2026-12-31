@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/text_functions_in_a_holder_of_two_fields.knv
+input_file: crates/knave/tests/fixtures/run/text_functions_in_a_holder_of_two_fields.knv
 ---
 yesno1
 yesno2

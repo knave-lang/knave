@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: task
 ---
 error[L0362]: the error type of task `failing` cannot be inferred

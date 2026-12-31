@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_named_like_a_rust_type_path.knv
+input_file: crates/knave/tests/fixtures/emit/function_named_like_a_rust_type_path.knv
 ---
 fn std(text: &str) -> std::rc::Rc<str> {
     std::rc::Rc::from(text)

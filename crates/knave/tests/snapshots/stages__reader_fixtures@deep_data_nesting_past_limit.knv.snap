@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/read/deep_data_nesting_past_limit.knv
+input_file: crates/knave/tests/fixtures/read/deep_data_nesting_past_limit.knv
 ---
 error[L0108]: this list nests too deeply
  --> read/deep_data_nesting_past_limit.knv:2:5112

@@ -1,5 +1,5 @@
 ---
-source: tests/cli/repl/session.rs
+source: crates/knave/tests/cli/repl/session.rs
 expression: repl.transcript()
 ---
 exit code: Some(0)

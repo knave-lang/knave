@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_inherited_open_read_of_differing_bound.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_inherited_open_read_of_differing_bound.knv
 ---
 error[L0427]: the structs that reach this `has` bound read `:age` as different types
   --> check/field_bound_inherited_open_read_of_differing_bound.knv:11:19

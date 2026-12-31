@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/constructor_call_rule.knv
+input_file: crates/knave/tests/fixtures/check/constructor_call_rule.knv
 ---
 error[L0409]: missing field `year` in `car`
  --> check/constructor_call_rule.knv:9:18

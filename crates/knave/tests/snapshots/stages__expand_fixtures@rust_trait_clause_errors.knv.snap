@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/rust_trait_clause_errors.knv
+input_file: crates/knave/tests/fixtures/expand/rust_trait_clause_errors.knv
 ---
 error[L0247]: a `rust` clause must pass its arguments as its template does
  --> expand/rust_trait_clause_errors.knv:4:10

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/assoc_grouped_field.knv
+input_file: crates/knave/tests/fixtures/check/assoc_grouped_field.knv
 ---
 error[L0301]: a collection update takes keys and values in pairs
   --> check/assoc_grouped_field.knv:13:15

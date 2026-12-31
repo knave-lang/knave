@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_to_a_vector_keeps_the_borrow_of_an_earlier_element.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_to_a_vector_keeps_the_borrow_of_an_earlier_element.knv
 ---
 error[L0518]: `a` changes while the call still borrows it
  --> check/whole_set_to_a_vector_keeps_the_borrow_of_an_earlier_element.knv:7:25

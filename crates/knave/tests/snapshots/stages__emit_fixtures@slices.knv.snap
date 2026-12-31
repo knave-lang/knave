@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/slices.knv
+input_file: crates/knave/tests/fixtures/emit/slices.knv
 ---
 fn total<A: crate::rt::Number>(numbers: &[A]) -> A {
     crate::prelude::iterator::sum(numbers.iter().copied())

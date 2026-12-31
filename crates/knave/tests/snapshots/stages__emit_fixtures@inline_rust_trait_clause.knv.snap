@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/emit/inline_rust_trait_clause.knv
+input_file: crates/knave/tests/fixtures/emit/inline_rust_trait_clause.knv
 ---
 error[L0603]: invalid Rust template: a template with clauses needs a `def`, whose calls give the type that chooses a clause
  --> emit/inline_rust_trait_clause.knv:2:13

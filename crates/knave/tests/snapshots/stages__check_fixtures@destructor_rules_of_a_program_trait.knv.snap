@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_rules_of_a_program_trait.knv
+input_file: crates/knave/tests/fixtures/check/destructor_rules_of_a_program_trait.knv
 ---
 warning[L0217]: `releaser` binds the Rust trait that `destructor` already binds
  --> check/destructor_rules_of_a_program_trait.knv:1:11

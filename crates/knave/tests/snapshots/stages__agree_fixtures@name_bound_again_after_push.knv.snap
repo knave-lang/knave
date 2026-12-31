@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/name_bound_again_after_push.knv
+input_file: crates/knave/tests/fixtures/agree/name_bound_again_after_push.knv
 ---
 Checker: accepted
 CheckerWithoutOwnership: accepted

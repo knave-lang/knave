@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_clause_uncopied_operand.knv
+input_file: crates/knave/tests/fixtures/check/rust_clause_uncopied_operand.knv
 ---
 error[L0247]: a `rust` clause must pass its arguments as its template does
  --> check/rust_clause_uncopied_operand.knv:9:6

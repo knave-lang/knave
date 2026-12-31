@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/function_binder_dereferenced_where_another_type_is_wanted.knv
+input_file: crates/knave/tests/fixtures/check/function_binder_dereferenced_where_another_type_is_wanted.knv
 ---
 error[L0401]: mismatched types
   --> check/function_binder_dereferenced_where_another_type_is_wanted.knv:12:24

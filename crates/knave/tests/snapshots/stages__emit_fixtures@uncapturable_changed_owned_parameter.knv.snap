@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/emit/uncapturable_changed_owned_parameter.knv
+input_file: crates/knave/tests/fixtures/emit/uncapturable_changed_owned_parameter.knv
 ---
 error[L0606]: the result cannot leave out the borrow of `s`
  --> emit/uncapturable_changed_owned_parameter.knv:1:14

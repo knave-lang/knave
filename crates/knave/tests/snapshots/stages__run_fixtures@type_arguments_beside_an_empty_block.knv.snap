@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/type_arguments_beside_an_empty_block.knv
+input_file: crates/knave/tests/fixtures/run/type_arguments_beside_an_empty_block.knv
 ---
 1
 1

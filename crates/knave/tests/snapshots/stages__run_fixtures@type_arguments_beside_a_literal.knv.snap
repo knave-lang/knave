@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/type_arguments_beside_a_literal.knv
+input_file: crates/knave/tests/fixtures/run/type_arguments_beside_a_literal.knv
 ---
 -160
 2.5

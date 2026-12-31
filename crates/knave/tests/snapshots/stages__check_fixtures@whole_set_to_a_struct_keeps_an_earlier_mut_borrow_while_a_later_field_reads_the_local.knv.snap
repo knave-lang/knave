@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_to_a_struct_keeps_an_earlier_mut_borrow_while_a_later_field_reads_the_local.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_to_a_struct_keeps_an_earlier_mut_borrow_while_a_later_field_reads_the_local.knv
 ---
 warning[L0804]: `make-two` changes an argument, so its name should end with `!`
  --> check/whole_set_to_a_struct_keeps_an_earlier_mut_borrow_while_a_later_field_reads_the_local.knv:1:1

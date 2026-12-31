@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/emit/changing_name_collision.knv
+input_file: crates/knave/tests/fixtures/emit/changing_name_collision.knv
 ---
 error[L0602]: `reset!` and `reset` both become `reset` in Rust
  --> emit/changing_name_collision.knv:1:7

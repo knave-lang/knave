@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/matched_closure_that_opens_a_boxed_part_is_called_twice.knv
+input_file: crates/knave/tests/fixtures/check/matched_closure_that_opens_a_boxed_part_is_called_twice.knv
 ---
 error[L0501]: use of moved value `known`
  --> check/matched_closure_that_opens_a_boxed_part_is_called_twice.knv:9:40

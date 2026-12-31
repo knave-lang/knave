@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/copy_out_through_borrows.knv
+input_file: crates/knave/tests/fixtures/emit/copy_out_through_borrows.knv
 ---
 fn is_recent(y: i64) -> bool {
     y > 2020

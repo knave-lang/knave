@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/element_behind_nested_generic_structs.knv
+input_file: crates/knave/tests/fixtures/run/element_behind_nested_generic_structs.knv
 ---
 Leaf

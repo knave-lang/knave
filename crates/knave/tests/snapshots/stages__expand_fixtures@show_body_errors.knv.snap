@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/show_body_errors.knv
+input_file: crates/knave/tests/fixtures/expand/show_body_errors.knv
 ---
 error[L0301]: a `show` body is one construction form or a symbol
  --> expand/show_body_errors.knv:4:17

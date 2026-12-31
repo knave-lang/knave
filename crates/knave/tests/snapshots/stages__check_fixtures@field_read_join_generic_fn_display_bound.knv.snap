@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_join_generic_fn_display_bound.knv
+input_file: crates/knave/tests/fixtures/check/field_read_join_generic_fn_display_bound.knv
 ---
 error[L0404]: `toy` does not implement `display`
   --> check/field_read_join_generic_fn_display_bound.knv:12:21

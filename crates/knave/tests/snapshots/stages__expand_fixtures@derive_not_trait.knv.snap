@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/derive_not_trait.knv
+input_file: crates/knave/tests/fixtures/expand/derive_not_trait.knv
 ---
 error[L0238]: `string` is not a trait
  --> expand/derive_not_trait.knv:4:16

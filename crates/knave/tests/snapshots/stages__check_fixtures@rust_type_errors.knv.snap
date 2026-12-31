@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_type_errors.knv
+input_file: crates/knave/tests/fixtures/check/rust_type_errors.knv
 ---
 error[L0417]: the type parameter `item` cannot require traits here
  --> check/rust_type_errors.knv:5:22

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_read_inferred_written_caller_help_pasted.knv
+input_file: crates/knave/tests/fixtures/run/field_read_inferred_written_caller_help_pasted.knv
 ---
 1
 2

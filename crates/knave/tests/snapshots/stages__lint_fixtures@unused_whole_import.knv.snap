@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/unused_whole_import.knv
+input_file: crates/knave/tests/fixtures/lint/unused_whole_import.knv
 ---
 warning[L0808]: nothing this `use` brings in is used
  --> lint/unused_whole_import.knv:1:1

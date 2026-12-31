@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/whole_set_after_a_call_took_the_value_with_a_destructor.knv
+input_file: crates/knave/tests/fixtures/run/whole_set_after_a_call_took_the_value_with_a_destructor.knv
 ---
 1
 dropped

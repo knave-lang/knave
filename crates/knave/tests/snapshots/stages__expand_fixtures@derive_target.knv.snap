@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/derive_target.knv
+input_file: crates/knave/tests/fixtures/expand/derive_target.knv
 ---
 error[L0237]: `string` cannot have a `derive` here
  --> expand/derive_target.knv:1:9

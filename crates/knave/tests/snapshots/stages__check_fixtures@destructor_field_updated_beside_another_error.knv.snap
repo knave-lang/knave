@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_field_updated_beside_another_error.knv
+input_file: crates/knave/tests/fixtures/check/destructor_field_updated_beside_another_error.knv
 ---
 error[L0522]: cannot move `:tag` out of `holder`, which has a destructor
   --> check/destructor_field_updated_beside_another_error.knv:24:10

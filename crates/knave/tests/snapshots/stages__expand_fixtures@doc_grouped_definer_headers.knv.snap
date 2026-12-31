@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_grouped_definer_headers.knv
+input_file: crates/knave/tests/fixtures/expand/doc_grouped_definer_headers.knv
 ---
 (def left (fn (x) x))
 (def right (fn (y z) y))

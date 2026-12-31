@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/convert_without_target.knv
+input_file: crates/knave/tests/fixtures/check/convert_without_target.knv
 ---
 error[L0407]: type annotations needed
  --> check/convert_without_target.knv:2:11

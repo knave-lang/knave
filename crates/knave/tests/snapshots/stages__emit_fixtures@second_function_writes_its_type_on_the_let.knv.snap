@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/second_function_writes_its_type_on_the_let.knv
+input_file: crates/knave/tests/fixtures/emit/second_function_writes_its_type_on_the_let.knv
 ---
 fn seven() -> i64 {
     7

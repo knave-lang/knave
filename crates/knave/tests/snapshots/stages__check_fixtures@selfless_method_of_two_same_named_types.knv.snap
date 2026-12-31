@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/selfless_method_of_two_same_named_types.knv
+input_file: crates/knave/tests/fixtures/check/selfless_method_of_two_same_named_types.knv
 ---
 error[L0456]: cannot choose which implementor of `picked` runs `pick?`
  --> check/selfless_method_of_two_same_named_types.knv:8:25

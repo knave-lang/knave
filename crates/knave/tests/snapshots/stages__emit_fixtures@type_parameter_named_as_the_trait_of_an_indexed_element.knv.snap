@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/type_parameter_named_as_the_trait_of_an_indexed_element.knv
+input_file: crates/knave/tests/fixtures/emit/type_parameter_named_as_the_trait_of_an_indexed_element.knv
 ---
 fn hidden_size<Item>(names: &[String], _item: &Item) -> i64 {
     self::Item::size(&names[0])

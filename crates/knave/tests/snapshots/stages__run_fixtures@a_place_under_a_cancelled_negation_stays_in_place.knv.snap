@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/a_place_under_a_cancelled_negation_stays_in_place.knv
+input_file: crates/knave/tests/fixtures/run/a_place_under_a_cancelled_negation_stays_in_place.knv
 ---
 (vec true true true true false true true true true)
 false1

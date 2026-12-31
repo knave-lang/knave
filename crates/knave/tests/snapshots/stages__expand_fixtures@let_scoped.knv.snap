@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/let_scoped.knv
+input_file: crates/knave/tests/fixtures/expand/let_scoped.knv
 ---
 (def total (fn () (do (local x 5) (local y (add x 2)) (add y x))))
 (def nothing-bound (fn () (do 1)))

@@ -1,8 +1,8 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 assertion_line: 102
 expression: reports.report(path)
-input_file: tests/fixtures/loans/borrow_bound_inside_a_loop.knv
+input_file: crates/knave/tests/fixtures/loans/borrow_bound_inside_a_loop.knv
 ---
 main
   6:22 borrow `w`: no live loan

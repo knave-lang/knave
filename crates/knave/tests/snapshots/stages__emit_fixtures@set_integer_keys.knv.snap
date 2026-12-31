@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/set_integer_keys.knv
+input_file: crates/knave/tests/fixtures/emit/set_integer_keys.knv
 ---
 fn set_next(years: &mut [i64], i: i64, year: i64) {
     years[crate::rt::index(i + 1)] = year

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/choice_of_structs_with_a_function_in_two_fields.knv
+input_file: crates/knave/tests/fixtures/check/choice_of_structs_with_a_function_in_two_fields.knv
 ---
 error[L0523]: the branches give functions of different types
   --> check/choice_of_structs_with_a_function_in_two_fields.knv:12:12

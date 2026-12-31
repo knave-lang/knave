@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/function_value_after_an_unrelated_failure.knv
+input_file: crates/knave/tests/fixtures/check/function_value_after_an_unrelated_failure.knv
 ---
 error[L0401]: mismatched types
  --> check/function_value_after_an_unrelated_failure.knv:1:22

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).expand_report()"
-input_file: tests/fixtures/expand/traits.knv
+input_file: crates/knave/tests/fixtures/expand/traits.knv
 ---
 (struct circle (radius float))
 (trait shape (area (fn ((ref self)) float)) (scale! (fn ((mut self) float) unit)))

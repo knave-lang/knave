@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/two_functions_in_two_fields_that_change_or_recur.knv
+input_file: crates/knave/tests/fixtures/run/two_functions_in_two_fields_that_change_or_recur.knv
 ---
 2
 87

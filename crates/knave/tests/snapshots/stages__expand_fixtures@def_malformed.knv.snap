@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/def_malformed.knv
+input_file: crates/knave/tests/fixtures/expand/def_malformed.knv
 ---
 error[L0210]: malformed `def`
  --> expand/def_malformed.knv:1:1

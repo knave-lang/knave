@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_refused_vec_used_as_str.knv
+input_file: crates/knave/tests/fixtures/check/field_read_refused_vec_used_as_str.knv
 ---
 error[L0401]: mismatched types
  --> check/field_read_refused_vec_used_as_str.knv:7:29

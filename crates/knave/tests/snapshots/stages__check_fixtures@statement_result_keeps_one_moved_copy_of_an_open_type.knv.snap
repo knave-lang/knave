@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/statement_result_keeps_one_moved_copy_of_an_open_type.knv
+input_file: crates/knave/tests/fixtures/check/statement_result_keeps_one_moved_copy_of_an_open_type.knv
 ---
 error[L0520]: the result of `sizer` keeps a borrow of a local of the block that returns it
  --> check/statement_result_keeps_one_moved_copy_of_an_open_type.knv:4:25

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/second_trait_binding.knv
+input_file: crates/knave/tests/fixtures/check/second_trait_binding.knv
 ---
 warning[L0217]: `partial-eq` binds the same Rust trait again
  --> check/second_trait_binding.knv:5:11

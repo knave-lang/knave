@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/change_while_an_element_is_borrowed.knv
+input_file: crates/knave/tests/fixtures/check/change_while_an_element_is_borrowed.knv
 ---
 error[L0518]: `v` changes while `first` still borrows it
  --> check/change_while_an_element_is_borrowed.knv:4:10

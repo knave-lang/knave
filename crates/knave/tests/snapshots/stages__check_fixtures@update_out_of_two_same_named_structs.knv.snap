@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/update_out_of_two_same_named_structs.knv
+input_file: crates/knave/tests/fixtures/check/update_out_of_two_same_named_structs.knv
 ---
 error[L0522]: cannot move `:start` out of `update_out_of_two_same_named_structs/map/point` and `:title` out of `update_out_of_two_same_named_structs/point`, which have destructors
   --> check/update_out_of_two_same_named_structs.knv:11:27

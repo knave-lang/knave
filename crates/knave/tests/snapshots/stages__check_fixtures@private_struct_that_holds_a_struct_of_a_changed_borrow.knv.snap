@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_that_holds_a_struct_of_a_changed_borrow.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_that_holds_a_struct_of_a_changed_borrow.knv
 ---
 error[L0482]: the field `:inner` of `pine` is private to `private_struct_that_holds_a_struct_of_a_changed_borrow`
   --> check/passing_module/set_spot.knv:13:25

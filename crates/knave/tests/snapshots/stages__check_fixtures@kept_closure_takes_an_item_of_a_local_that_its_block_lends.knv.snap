@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/kept_closure_takes_an_item_of_a_local_that_its_block_lends.knv
+input_file: crates/knave/tests/fixtures/check/kept_closure_takes_an_item_of_a_local_that_its_block_lends.knv
 ---
 error[L0520]: the result of `hello` keeps a borrow of a local of its argument
  --> check/kept_closure_takes_an_item_of_a_local_that_its_block_lends.knv:6:34

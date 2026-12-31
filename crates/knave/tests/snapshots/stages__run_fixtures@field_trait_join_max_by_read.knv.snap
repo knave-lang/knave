@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_trait_join_max_by_read.knv
+input_file: crates/knave/tests/fixtures/run/field_trait_join_max_by_read.knv
 ---
 5

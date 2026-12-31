@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/format_placeholder_past_the_arguments.knv
+input_file: crates/knave/tests/fixtures/emit/format_placeholder_past_the_arguments.knv
 ---
 error[L0603]: invalid Rust template: `{format 1}` has no matching argument
  --> emit/format_placeholder_past_the_arguments.knv:6:15

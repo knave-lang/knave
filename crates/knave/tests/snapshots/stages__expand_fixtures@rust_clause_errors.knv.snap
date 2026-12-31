@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/rust_clause_errors.knv
+input_file: crates/knave/tests/fixtures/expand/rust_clause_errors.knv
 ---
 error[L0246]: a `rust` with clauses takes a type parameter
  --> expand/rust_clause_errors.knv:3:5

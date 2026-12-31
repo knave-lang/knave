@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/structural_clause.knv
+input_file: crates/knave/tests/fixtures/expand/structural_clause.knv
 ---
 (rust-type octal-out "std::fmt::Formatter<'_>")
 (rust-type octal-result "std::fmt::Result")

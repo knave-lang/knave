@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: listing.assert_exit_code(0).stdout()
 ---
 lint

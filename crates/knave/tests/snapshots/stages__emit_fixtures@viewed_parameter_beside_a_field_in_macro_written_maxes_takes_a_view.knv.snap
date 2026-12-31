@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/viewed_parameter_beside_a_field_in_macro_written_maxes_takes_a_view.knv
+input_file: crates/knave/tests/fixtures/emit/viewed_parameter_beside_a_field_in_macro_written_maxes_takes_a_view.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Page {

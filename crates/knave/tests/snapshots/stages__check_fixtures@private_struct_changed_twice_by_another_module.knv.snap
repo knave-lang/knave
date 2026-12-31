@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_changed_twice_by_another_module.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_changed_twice_by_another_module.knv
 ---
 error[L0482]: the field `:age` of `pine` is private to `private_struct_changed_twice_by_another_module`
   --> check/passing_module/grow.knv:20:10

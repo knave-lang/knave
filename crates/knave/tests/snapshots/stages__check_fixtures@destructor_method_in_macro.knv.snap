@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_method_in_macro.knv
+input_file: crates/knave/tests/fixtures/check/destructor_method_in_macro.knv
 ---
 error[L0306]: `drop` belongs to the program, so macro code cannot run it
   --> check/destructor_method_in_macro.knv:1:31

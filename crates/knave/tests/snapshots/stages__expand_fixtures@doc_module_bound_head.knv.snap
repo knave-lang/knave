@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_module_bound_head.knv
+input_file: crates/knave/tests/fixtures/expand/doc_module_bound_head.knv
 ---
 (def module 1)
 (def grid-header "(module modules/grid)")

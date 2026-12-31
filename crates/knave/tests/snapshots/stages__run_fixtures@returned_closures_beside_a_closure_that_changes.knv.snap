@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/returned_closures_beside_a_closure_that_changes.knv
+input_file: crates/knave/tests/fixtures/run/returned_closures_beside_a_closure_that_changes.knv
 ---
 11
 1

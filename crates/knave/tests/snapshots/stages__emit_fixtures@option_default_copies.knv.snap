@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/option_default_copies.knv
+input_file: crates/knave/tests/fixtures/emit/option_default_copies.knv
 ---
 fn second_or(xs: &[i64], d: i64) -> i64 {
     xs.get(1).copied().unwrap_or(d)

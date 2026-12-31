@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/ownership_error_of_a_known_type_hides_a_later_mismatch.knv
+input_file: crates/knave/tests/fixtures/check/ownership_error_of_a_known_type_hides_a_later_mismatch.knv
 ---
 error[L0501]: use of moved value `name`
  --> check/ownership_error_of_a_known_type_hides_a_later_mismatch.knv:6:15

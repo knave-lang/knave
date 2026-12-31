@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: test.stderr()
 ---
 warning[L0256]: `shadowing-tests/greeting.knv` hides `src/greeting.knv`

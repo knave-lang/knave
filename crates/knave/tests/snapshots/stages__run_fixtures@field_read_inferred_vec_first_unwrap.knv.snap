@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_read_inferred_vec_first_unwrap.knv
+input_file: crates/knave/tests/fixtures/run/field_read_inferred_vec_first_unwrap.knv
 ---
 4
 0

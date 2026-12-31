@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_iterator_meets_another_once.knv
+input_file: crates/knave/tests/fixtures/check/closure_iterator_meets_another_once.knv
 ---
 error[L0512]: cannot pass a borrow of a local value to `for-a-match`
   --> check/closure_iterator_meets_another_once.knv:20:37

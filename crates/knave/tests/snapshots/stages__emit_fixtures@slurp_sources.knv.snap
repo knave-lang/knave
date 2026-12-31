@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/slurp_sources.knv
+input_file: crates/knave/tests/fixtures/emit/slurp_sources.knv
 ---
 fn read_source<S: crate::rt::Source + ?Sized>(source: &S) -> Result<String, std::io::Error> {
     crate::rt::Source::slurp(source)

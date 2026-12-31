@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/call_that_runs_a_later_argument_first_returns_the_borrow_it_holds.knv
+input_file: crates/knave/tests/fixtures/check/call_that_runs_a_later_argument_first_returns_the_borrow_it_holds.knv
 ---
 error[L0518]: `b` changes while `kept` still borrows it
   --> check/call_that_runs_a_later_argument_first_returns_the_borrow_it_holds.knv:13:10

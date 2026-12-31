@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/closure_item_through_generic_call.knv
+input_file: crates/knave/tests/fixtures/run/closure_item_through_generic_call.knv
 ---
 (some 6)

@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/half_copied_out_of_the_result_of_a_function_called_in_place_leaves_the_other_borrow_free.knv
+input_file: crates/knave/tests/fixtures/run/half_copied_out_of_the_result_of_a_function_called_in_place_leaves_the_other_borrow_free.knv
 ---
 bcb

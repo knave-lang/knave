@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_owner_passed_to_an_aliased_closure.knv
+input_file: crates/knave/tests/fixtures/run/field_owner_passed_to_an_aliased_closure.knv
 ---
 5
 5

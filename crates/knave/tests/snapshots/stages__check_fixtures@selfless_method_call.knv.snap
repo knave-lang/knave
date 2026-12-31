@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/selfless_method_call.knv
+input_file: crates/knave/tests/fixtures/check/selfless_method_call.knv
 ---
 error[L0456]: cannot choose which implementor of `parking` runs `park`
   --> check/selfless_method_call.knv:15:25

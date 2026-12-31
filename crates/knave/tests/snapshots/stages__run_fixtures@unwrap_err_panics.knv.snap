@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/unwrap_err_panics.knv
+input_file: crates/knave/tests/fixtures/run/unwrap_err_panics.knv
 ---
 stderr:
 thread 'main' panicked at run/unwrap_err_panics.knv:2:12:

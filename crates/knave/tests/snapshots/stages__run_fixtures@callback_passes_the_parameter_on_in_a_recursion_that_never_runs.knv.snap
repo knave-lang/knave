@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/callback_passes_the_parameter_on_in_a_recursion_that_never_runs.knv
+input_file: crates/knave/tests/fixtures/run/callback_passes_the_parameter_on_in_a_recursion_that_never_runs.knv
 ---
 1

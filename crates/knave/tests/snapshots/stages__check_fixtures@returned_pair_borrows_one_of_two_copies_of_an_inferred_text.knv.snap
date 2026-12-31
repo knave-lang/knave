@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_pair_borrows_one_of_two_copies_of_an_inferred_text.knv
+input_file: crates/knave/tests/fixtures/check/returned_pair_borrows_one_of_two_copies_of_an_inferred_text.knv
 ---
 error[L0520]: the result of `sizer` keeps a borrow of a closure's own parameter
  --> check/returned_pair_borrows_one_of_two_copies_of_an_inferred_text.knv:9:28

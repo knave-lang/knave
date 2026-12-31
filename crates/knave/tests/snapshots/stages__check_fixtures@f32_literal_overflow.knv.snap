@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/f32_literal_overflow.knv
+input_file: crates/knave/tests/fixtures/check/f32_literal_overflow.knv
 ---
 error[L0406]: the literal `1e39` does not fit in `f32`
  --> check/f32_literal_overflow.knv:1:33

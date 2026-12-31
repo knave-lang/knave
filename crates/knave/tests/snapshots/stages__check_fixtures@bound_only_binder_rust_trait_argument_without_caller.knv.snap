@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/bound_only_binder_rust_trait_argument_without_caller.knv
+input_file: crates/knave/tests/fixtures/check/bound_only_binder_rust_trait_argument_without_caller.knv
 ---
 error[L0407]: no parameter and no result holds `b`
  --> check/bound_only_binder_rust_trait_argument_without_caller.knv:9:7

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/blocked_derive_beside_a_same_named_payload_type.knv
+input_file: crates/knave/tests/fixtures/check/blocked_derive_beside_a_same_named_payload_type.knv
 ---
 error[L0404]: `blocked_derive_beside_a_same_named_payload_type/point` does not implement `eq`
   --> check/blocked_derive_beside_a_same_named_payload_type.knv:12:10

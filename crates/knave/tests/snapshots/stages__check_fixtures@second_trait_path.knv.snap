@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/second_trait_path.knv
+input_file: crates/knave/tests/fixtures/check/second_trait_path.knv
 ---
 warning[L0217]: `shows` binds the Rust trait that `display` already binds
  --> check/second_trait_path.knv:1:11

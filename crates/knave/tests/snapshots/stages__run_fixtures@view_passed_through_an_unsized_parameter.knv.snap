@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/view_passed_through_an_unsized_parameter.knv
+input_file: crates/knave/tests/fixtures/run/view_passed_through_an_unsized_parameter.knv
 ---
 0
 1

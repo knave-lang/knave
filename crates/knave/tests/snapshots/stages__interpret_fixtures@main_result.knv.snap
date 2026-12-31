@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/main_result.knv
+input_file: crates/knave/tests/fixtures/interpret/main_result.knv
 ---
 error[L0607]: the interpreter cannot run a `main` that returns a `result`
  --> interpret/main_result.knv:3:1

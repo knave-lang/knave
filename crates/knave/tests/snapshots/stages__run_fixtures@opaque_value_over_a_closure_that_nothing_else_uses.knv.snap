@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/opaque_value_over_a_closure_that_nothing_else_uses.knv
+input_file: crates/knave/tests/fixtures/run/opaque_value_over_a_closure_that_nothing_else_uses.knv
 ---
 3

@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: test.assert_exit_code(2).stderr()
 ---
 error: unexpected argument `pads` after the path

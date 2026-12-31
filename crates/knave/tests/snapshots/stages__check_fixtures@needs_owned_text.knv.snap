@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/needs_owned_text.knv
+input_file: crates/knave/tests/fixtures/check/needs_owned_text.knv
 ---
 error[L0503]: `(:name u)` is a reference to `u`'s text, but `swap-in` owns `text`
   --> check/needs_owned_text.knv:20:14

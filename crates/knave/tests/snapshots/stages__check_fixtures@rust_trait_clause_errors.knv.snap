@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_trait_clause_errors.knv
+input_file: crates/knave/tests/fixtures/check/rust_trait_clause_errors.knv
 ---
 error[L0464]: this clause can never be chosen
  --> check/rust_trait_clause_errors.knv:5:6

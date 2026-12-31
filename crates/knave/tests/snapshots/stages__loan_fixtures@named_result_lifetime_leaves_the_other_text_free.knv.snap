@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/loans/named_result_lifetime_leaves_the_other_text_free.knv
+input_file: crates/knave/tests/fixtures/loans/named_result_lifetime_leaves_the_other_text_free.knv
 ---
 main
   9:14 borrow `a`: no live loan

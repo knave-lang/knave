@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/format/shape_from_missing_module.knv
+input_file: crates/knave/tests/fixtures/format/shape_from_missing_module.knv
 ---
 (use shapes/absent dotimes)
 (use shapes/absent repeat)

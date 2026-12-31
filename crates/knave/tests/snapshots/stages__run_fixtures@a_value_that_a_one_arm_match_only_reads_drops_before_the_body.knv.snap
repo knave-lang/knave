@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/a_value_that_a_one_arm_match_only_reads_drops_before_the_body.knv
+input_file: crates/knave/tests/fixtures/run/a_value_that_a_one_arm_match_only_reads_drops_before_the_body.knv
 ---
 block
 opened1

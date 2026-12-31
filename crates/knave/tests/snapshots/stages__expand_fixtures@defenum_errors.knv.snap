@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/defenum_errors.knv
+input_file: crates/knave/tests/fixtures/expand/defenum_errors.knv
 ---
 error[L0346]: a case is a name or a list that starts with a name
  --> expand/defenum_errors.knv:3:26

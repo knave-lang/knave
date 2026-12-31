@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_keeps_the_borrow_a_local_with_a_destructor_holds.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_keeps_the_borrow_a_local_with_a_destructor_holds.knv
 ---
 error[L0518]: `b` changes while `y` still borrows it
   --> check/whole_set_keeps_the_borrow_a_local_with_a_destructor_holds.knv:13:10

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/local_use_after_move.knv
+input_file: crates/knave/tests/fixtures/check/local_use_after_move.knv
 ---
 error[L0501]: use of moved value `greeting`
  --> check/local_use_after_move.knv:5:12

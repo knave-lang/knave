@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/parameter_in_its_own_option.knv
+input_file: crates/knave/tests/fixtures/check/parameter_in_its_own_option.knv
 ---
 error[L0411]: this value's type would contain itself
  --> check/parameter_in_its_own_option.knv:1:27

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/whole_set_ends_a_borrow_two_locals_shared.knv
+input_file: crates/knave/tests/fixtures/run/whole_set_ends_a_borrow_two_locals_shared.knv
 ---
 1
 12

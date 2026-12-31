@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/pattern_binder_of_a_generic_payload_that_holds_a_closure.knv
+input_file: crates/knave/tests/fixtures/emit/pattern_binder_of_a_generic_payload_that_holds_a_closure.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Holder<F> {

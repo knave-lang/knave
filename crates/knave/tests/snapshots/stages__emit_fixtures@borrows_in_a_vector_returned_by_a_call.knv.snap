@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/borrows_in_a_vector_returned_by_a_call.knv
+input_file: crates/knave/tests/fixtures/emit/borrows_in_a_vector_returned_by_a_call.knv
 ---
 fn lent(years: &[i64]) -> Vec<&i64> {
     years.iter().collect::<Vec<_>>()

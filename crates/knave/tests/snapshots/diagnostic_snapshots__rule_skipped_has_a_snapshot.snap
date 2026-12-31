@@ -1,5 +1,5 @@
 ---
-source: tests/diagnostic_snapshots.rs
+source: crates/knave/tests/diagnostic_snapshots.rs
 expression: fixture.render(diagnostic)
 ---
 warning[L0805]: `unused-binding` was not checked in `origin`

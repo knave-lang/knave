@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_body_bound_unmet_through_a_generic_function_in_an_impl_cycle.knv
+input_file: crates/knave/tests/fixtures/check/impl_body_bound_unmet_through_a_generic_function_in_an_impl_cycle.knv
 ---
 error[L0404]: `tag` does not implement `partial-eq`
   --> check/impl_body_bound_unmet_through_a_generic_function_in_an_impl_cycle.knv:38:17

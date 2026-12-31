@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/type_head_edges.knv
+input_file: crates/knave/tests/fixtures/check/type_head_edges.knv
 ---
 error[L0210]: malformed `struct`
  --> check/type_head_edges.knv:3:9

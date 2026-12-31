@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/generic_implementor.knv
+input_file: crates/knave/tests/fixtures/check/generic_implementor.knv
 ---
 error[L0242]: an `impl` cannot name only a type variable
  --> check/generic_implementor.knv:4:16

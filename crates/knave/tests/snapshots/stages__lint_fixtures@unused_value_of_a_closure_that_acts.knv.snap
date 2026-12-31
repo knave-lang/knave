@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/unused_value_of_a_closure_that_acts.knv
+input_file: crates/knave/tests/fixtures/lint/unused_value_of_a_closure_that_acts.knv
 ---
 warning[L0818]: this value is never used
  --> lint/unused_value_of_a_closure_that_acts.knv:2:3

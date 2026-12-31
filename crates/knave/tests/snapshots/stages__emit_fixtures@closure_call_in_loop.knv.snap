@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/closure_call_in_loop.knv
+input_file: crates/knave/tests/fixtures/emit/closure_call_in_loop.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Queue<A> {

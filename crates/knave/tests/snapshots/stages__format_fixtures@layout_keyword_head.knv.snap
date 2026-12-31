@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/format/layout_keyword_head.knv
+input_file: crates/knave/tests/fixtures/format/layout_keyword_head.knv
 ---
 (workflow :input (:item item :summary build/done :attempts (all fix/done) :feedback incoming))
 (defcommand add :options (:repo string :default "." :about "The directory of the repository to read"))

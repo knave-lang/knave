@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/helper_result_borrow_returned.knv
+input_file: crates/knave/tests/fixtures/check/helper_result_borrow_returned.knv
 ---
 error[L0510]: cannot return a borrow of a local value
  --> check/helper_result_borrow_returned.knv:8:13

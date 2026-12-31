@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_case_map_collect_doubled.knv
+input_file: crates/knave/tests/fixtures/check/field_read_case_map_collect_doubled.knv
 ---
 error[L0404]: `(vec int)` does not implement `display`
   --> check/field_read_case_map_collect_doubled.knv:11:12

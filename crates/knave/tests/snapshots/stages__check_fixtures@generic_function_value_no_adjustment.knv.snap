@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/generic_function_value_no_adjustment.knv
+input_file: crates/knave/tests/fixtures/check/generic_function_value_no_adjustment.knv
 ---
 error[L0507]: mismatched function type
  --> check/generic_function_value_no_adjustment.knv:9:25

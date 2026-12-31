@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/cases_of_failed_enum.knv
+input_file: crates/knave/tests/fixtures/check/cases_of_failed_enum.knv
 ---
 error[L0346]: a case is a name or a list that starts with a name
  --> check/cases_of_failed_enum.knv:3:3

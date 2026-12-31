@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/map_query_through_a_written_rust_type.knv
+input_file: crates/knave/tests/fixtures/check/map_query_through_a_written_rust_type.knv
 ---
 error[L0404]: `int` does not implement `(borrow (shared int))`
   --> check/map_query_through_a_written_rust_type.knv:10:19

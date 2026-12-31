@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/copy_parameters_beside_items.knv
+input_file: crates/knave/tests/fixtures/run/copy_parameters_beside_items.knv
 ---
 2
 true

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/def_as_value.knv
+input_file: crates/knave/tests/fixtures/expand/def_as_value.knv
 ---
 error[L0211]: `def` is a form, not a value
  --> expand/def_as_value.knv:2:12

@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "RedefinitionSession::transcript(\"repl_module_typo\", &input)"
 ---
 exit code: Some(0)

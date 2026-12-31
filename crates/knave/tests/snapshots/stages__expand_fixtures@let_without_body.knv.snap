@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/let_without_body.knv
+input_file: crates/knave/tests/fixtures/expand/let_without_body.knv
 ---
 error[L0335]: `let` has no body
  --> expand/let_without_body.knv:2:3

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/update_errors.knv
+input_file: crates/knave/tests/fixtures/expand/update_errors.knv
 ---
 error[L0353]: this field update has no function
  --> expand/update_errors.knv:6:17

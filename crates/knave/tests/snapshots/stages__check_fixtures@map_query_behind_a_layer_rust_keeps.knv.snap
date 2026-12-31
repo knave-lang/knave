@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/map_query_behind_a_layer_rust_keeps.knv
+input_file: crates/knave/tests/fixtures/check/map_query_behind_a_layer_rust_keeps.knv
 ---
 error[L0404]: `(box int)` does not implement `(borrow (ref (box int)))`
   --> check/map_query_behind_a_layer_rust_keeps.knv:15:44

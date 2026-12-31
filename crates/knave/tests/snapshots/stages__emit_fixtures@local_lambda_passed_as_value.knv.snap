@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/local_lambda_passed_as_value.knv
+input_file: crates/knave/tests/fixtures/emit/local_lambda_passed_as_value.knv
 ---
 fn apply_to_year(apply: impl FnOnce(fn(i64) -> i64) -> i64) -> i64 {
     apply(|n: i64| n + 1)

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_case_closure_open_part_wrong.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_case_closure_open_part_wrong.knv
 ---
 error[L0404]: `int` does not implement `sequence`
   --> check/field_bound_case_closure_open_part_wrong.knv:11:47

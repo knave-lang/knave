@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/selected-impl/method_that_a_definition_names.knv
+input_file: crates/knave/tests/fixtures/selected-impl/method_that_a_definition_names.knv
 ---
 9:11 weight: impl weighed int

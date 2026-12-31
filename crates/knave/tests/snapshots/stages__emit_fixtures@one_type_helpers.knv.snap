@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/one_type_helpers.knv
+input_file: crates/knave/tests/fixtures/emit/one_type_helpers.knv
 ---
 fn is_alive(grid: &[Vec<bool>], x: i64, y: i64) -> bool {
     *grid

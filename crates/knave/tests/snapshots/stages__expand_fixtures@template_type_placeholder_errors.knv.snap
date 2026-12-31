@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/template_type_placeholder_errors.knv
+input_file: crates/knave/tests/fixtures/expand/template_type_placeholder_errors.knv
 ---
 error[L0221]: `{missing}` names no type parameter
  --> expand/template_type_placeholder_errors.knv:2:9

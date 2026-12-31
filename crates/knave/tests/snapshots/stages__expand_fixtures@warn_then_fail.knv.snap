@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/warn_then_fail.knv
+input_file: crates/knave/tests/fixtures/expand/warn_then_fail.knv
 ---
 error[L0301]: the van cannot move
   --> expand/warn_then_fail.knv:10:18

@@ -1,5 +1,5 @@
 ---
-source: tests/cli/task/definitions.rs
+source: crates/knave/tests/cli/task/definitions.rs
 expression: program
 ---
 fn main() {

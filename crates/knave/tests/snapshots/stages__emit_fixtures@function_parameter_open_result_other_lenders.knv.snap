@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_parameter_open_result_other_lenders.knv
+input_file: crates/knave/tests/fixtures/emit/function_parameter_open_result_other_lenders.knv
 ---
 struct Editor<'a> {
     names: &'a mut Vec<&'a str>,

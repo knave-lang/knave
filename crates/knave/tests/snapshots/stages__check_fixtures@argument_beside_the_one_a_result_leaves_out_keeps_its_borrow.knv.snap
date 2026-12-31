@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/argument_beside_the_one_a_result_leaves_out_keeps_its_borrow.knv
+input_file: crates/knave/tests/fixtures/check/argument_beside_the_one_a_result_leaves_out_keeps_its_borrow.knv
 ---
 error[L0518]: `y` changes while `r` still borrows it
   --> check/argument_beside_the_one_a_result_leaves_out_keeps_its_borrow.knv:28:9

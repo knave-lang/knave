@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/direct_recursive_enum_parameter.knv
+input_file: crates/knave/tests/fixtures/check/direct_recursive_enum_parameter.knv
 ---
 error[L0439]: type parameter `a` is only used recursively
  --> check/direct_recursive_enum_parameter.knv:1:17

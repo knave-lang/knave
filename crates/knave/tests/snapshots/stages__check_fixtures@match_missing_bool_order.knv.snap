@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/match_missing_bool_order.knv
+input_file: crates/knave/tests/fixtures/check/match_missing_bool_order.knv
 ---
 error[L0433]: non-exhaustive `match`
  --> check/match_missing_bool_order.knv:6:3

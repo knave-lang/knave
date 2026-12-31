@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/owned_text_in_a_macro_made_function.knv
+input_file: crates/knave/tests/fixtures/check/owned_text_in_a_macro_made_function.knv
 ---
 error[L0503]: `(:name ana)` is a reference to `ana`'s text, but this use needs owned text
   --> check/owned_text_in_a_macro_made_function.knv:24:29

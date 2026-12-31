@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/closure_kind_mismatch_fnmut.knv
+input_file: crates/knave/tests/fixtures/check/closure_kind_mismatch_fnmut.knv
 ---
 error[L0509]: this closure is `FnMut`, but the parameter accepts `Fn`
  --> check/closure_kind_mismatch_fnmut.knv:7:23

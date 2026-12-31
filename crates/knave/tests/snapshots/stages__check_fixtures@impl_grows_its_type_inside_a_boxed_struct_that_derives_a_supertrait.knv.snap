@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_grows_its_type_inside_a_boxed_struct_that_derives_a_supertrait.knv
+input_file: crates/knave/tests/fixtures/check/impl_grows_its_type_inside_a_boxed_struct_that_derives_a_supertrait.knv
 ---
 error[L0473]: this call needs `show` for infinitely many types
   --> check/impl_grows_its_type_inside_a_boxed_struct_that_derives_a_supertrait.knv:11:25

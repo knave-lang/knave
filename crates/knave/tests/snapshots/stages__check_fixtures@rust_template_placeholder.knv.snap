@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_template_placeholder.knv
+input_file: crates/knave/tests/fixtures/check/rust_template_placeholder.knv
 ---
 error[L0225]: `{1}` names no type parameter
  --> check/rust_template_placeholder.knv:2:9

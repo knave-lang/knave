@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/constructors_as_values.knv
+input_file: crates/knave/tests/fixtures/run/constructors_as_values.knv
 ---
 (some 2)
 (some 2)

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/results_beside_created_text_that_ends.knv
+input_file: crates/knave/tests/fixtures/run/results_beside_created_text_that_ends.knv
 ---
 z
 lit

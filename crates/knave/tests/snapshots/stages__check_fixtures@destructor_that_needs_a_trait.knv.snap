@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_that_needs_a_trait.knv
+input_file: crates/knave/tests/fixtures/check/destructor_that_needs_a_trait.knv
 ---
 error[L0477]: `destructor` of `labeled` cannot need `printable` of `item`
   --> check/destructor_that_needs_a_trait.knv:8:18

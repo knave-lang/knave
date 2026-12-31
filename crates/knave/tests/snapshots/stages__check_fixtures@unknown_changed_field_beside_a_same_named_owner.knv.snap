@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/unknown_changed_field_beside_a_same_named_owner.knv
+input_file: crates/knave/tests/fixtures/check/unknown_changed_field_beside_a_same_named_owner.knv
 ---
 error[L0408]: `unknown_changed_field_beside_a_same_named_owner/pd/point` has no field `:lat`
   --> check/unknown_changed_field_beside_a_same_named_owner.knv:10:10

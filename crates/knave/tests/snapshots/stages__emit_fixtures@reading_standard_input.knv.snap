@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/reading_standard_input.knv
+input_file: crates/knave/tests/fixtures/emit/reading_standard_input.knv
 ---
 fn load(path: &str) -> Result<String, std::io::Error> {
     std::fs::read_to_string(path)

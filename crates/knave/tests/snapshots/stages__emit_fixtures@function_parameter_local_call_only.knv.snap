@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_parameter_local_call_only.knv
+input_file: crates/knave/tests/fixtures/emit/function_parameter_local_call_only.knv
 ---
 fn apply(mut pick: impl FnMut(&str) -> &str) -> &'static str {
     let owned = "Leaf".to_string();

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/map_float_query_of_integer_keys.knv
+input_file: crates/knave/tests/fixtures/check/map_float_query_of_integer_keys.knv
 ---
 error[L0404]: `int` does not implement `(borrow float)`
  --> check/map_float_query_of_integer_keys.knv:5:21

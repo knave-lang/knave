@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/helper_result_leaves_its_store_target_unlent.knv
+input_file: crates/knave/tests/fixtures/loans/helper_result_leaves_its_store_target_unlent.knv
 ---
 store-and-name!
   2:10 change `names`: no live loan

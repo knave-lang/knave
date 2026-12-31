@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/self_call_with_borrow.knv
+input_file: crates/knave/tests/fixtures/emit/self_call_with_borrow.knv
 ---
 fn strip(mut text: &str, mut n: i64) -> &str {
     loop {

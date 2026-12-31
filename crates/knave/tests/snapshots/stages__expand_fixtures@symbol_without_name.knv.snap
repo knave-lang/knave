@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/symbol_without_name.knv
+input_file: crates/knave/tests/fixtures/expand/symbol_without_name.knv
 ---
 error[L0311]: `symbol` takes 1 argument but 0 were given
  --> expand/symbol_without_name.knv:3:16

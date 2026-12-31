@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/copy_first.knv
+input_file: crates/knave/tests/fixtures/emit/copy_first.knv
 ---
 fn copy_first(years: &mut [i64]) {
     years[1] = years[0]

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/let_binding_list_errors.knv
+input_file: crates/knave/tests/fixtures/expand/let_binding_list_errors.knv
 ---
 error[L0336]: `let` takes a list of bindings
  --> expand/let_binding_list_errors.knv:1:18

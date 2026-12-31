@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).check_report()"
-input_file: tests/fixtures/check/trait_receiver_kinds.knv
+input_file: crates/knave/tests/fixtures/check/trait_receiver_kinds.knv
 ---
 (derive point clone partial-eq eq hash show)
 (type main (fn () unit))

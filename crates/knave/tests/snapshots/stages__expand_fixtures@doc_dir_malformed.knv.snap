@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_dir_malformed.knv
+input_file: crates/knave/tests/fixtures/expand/doc_dir_malformed.knv
 ---
 error[L0301]: `dir` takes one module name, or nothing
  --> expand/doc_dir_malformed.knv:1:17

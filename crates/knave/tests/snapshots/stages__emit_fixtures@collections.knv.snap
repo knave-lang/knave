@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/collections.knv
+input_file: crates/knave/tests/fixtures/emit/collections.knv
 ---
 fn is_even(n: i64) -> bool {
     n % 2 == 0

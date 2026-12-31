@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/loop_moves_a_value_that_nothing_sets_again.knv
+input_file: crates/knave/tests/fixtures/check/loop_moves_a_value_that_nothing_sets_again.knv
 ---
 error[L0501]: use of moved value `items`
   --> check/loop_moves_a_value_that_nothing_sets_again.knv:15:18

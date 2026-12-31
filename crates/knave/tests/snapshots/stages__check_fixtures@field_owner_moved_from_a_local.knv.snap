@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_owner_moved_from_a_local.knv
+input_file: crates/knave/tests/fixtures/check/field_owner_moved_from_a_local.knv
 ---
 error[L0501]: use of moved value `c`
   --> check/field_owner_moved_from_a_local.knv:15:25

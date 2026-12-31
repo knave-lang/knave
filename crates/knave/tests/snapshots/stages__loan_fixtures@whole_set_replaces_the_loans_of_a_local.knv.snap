@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/whole_set_replaces_the_loans_of_a_local.knv
+input_file: crates/knave/tests/fixtures/loans/whole_set_replaces_the_loans_of_a_local.knv
 ---
 main
   4:25 borrow `a`: no live loan

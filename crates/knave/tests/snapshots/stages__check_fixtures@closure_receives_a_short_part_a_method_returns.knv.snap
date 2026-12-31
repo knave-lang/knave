@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_receives_a_short_part_a_method_returns.knv
+input_file: crates/knave/tests/fixtures/check/closure_receives_a_short_part_a_method_returns.knv
 ---
 error[L0510]: cannot return a borrow of a local value
   --> check/closure_receives_a_short_part_a_method_returns.knv:17:19

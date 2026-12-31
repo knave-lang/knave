@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/impl_copies_a_value_with_a_function_passed_by_name.knv
+input_file: crates/knave/tests/fixtures/run/impl_copies_a_value_with_a_function_passed_by_name.knv
 ---
 end
 end

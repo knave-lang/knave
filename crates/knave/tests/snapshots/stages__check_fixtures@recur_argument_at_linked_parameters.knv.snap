@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/recur_argument_at_linked_parameters.knv
+input_file: crates/knave/tests/fixtures/check/recur_argument_at_linked_parameters.knv
 ---
 error[L0401]: mismatched types
  --> check/recur_argument_at_linked_parameters.knv:2:26

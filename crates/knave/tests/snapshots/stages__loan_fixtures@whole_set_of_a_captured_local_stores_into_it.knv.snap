@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/whole_set_of_a_captured_local_stores_into_it.knv
+input_file: crates/knave/tests/fixtures/loans/whole_set_of_a_captured_local_stores_into_it.knv
 ---
 main
   6:13 change `x`: no live loan

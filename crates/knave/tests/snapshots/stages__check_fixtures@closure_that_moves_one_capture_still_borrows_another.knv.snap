@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_that_moves_one_capture_still_borrows_another.knv
+input_file: crates/knave/tests/fixtures/check/closure_that_moves_one_capture_still_borrows_another.knv
 ---
 error[L0518]: `n` changes while `take` still borrows it
  --> check/closure_that_moves_one_capture_still_borrows_another.knv:6:9

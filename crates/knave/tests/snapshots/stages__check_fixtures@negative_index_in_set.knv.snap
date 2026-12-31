@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/negative_index_in_set.knv
+input_file: crates/knave/tests/fixtures/check/negative_index_in_set.knv
 ---
 error[L0466]: the value `-1` is negative
  --> check/negative_index_in_set.knv:3:17

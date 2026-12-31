@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/item_of_an_owner_assigned_in_place_starts_a_statement_of_a_template.knv
+input_file: crates/knave/tests/fixtures/run/item_of_an_owner_assigned_in_place_starts_a_statement_of_a_template.knv
 ---
 31
 3!2

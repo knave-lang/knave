@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/functions_in_a_branch_inside_another_struct.knv
+input_file: crates/knave/tests/fixtures/emit/functions_in_a_branch_inside_another_struct.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Duo<A> {

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/distinct_leading_lines_of_a_symbol.knv
+input_file: crates/knave/tests/fixtures/expand/distinct_leading_lines_of_a_symbol.knv
 ---
 error[L0303]: `distinct-leading-lines` expects a list of strings as argument 1, found a symbol
  --> expand/distinct_leading_lines_of_a_symbol.knv:4:47

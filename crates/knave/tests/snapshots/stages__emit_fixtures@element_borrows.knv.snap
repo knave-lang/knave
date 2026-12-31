@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/element_borrows.knv
+input_file: crates/knave/tests/fixtures/emit/element_borrows.knv
 ---
 fn flip(flag: bool) -> bool {
     !flag

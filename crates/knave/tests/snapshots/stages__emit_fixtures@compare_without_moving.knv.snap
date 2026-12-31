@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/compare_without_moving.knv
+input_file: crates/knave/tests/fixtures/emit/compare_without_moving.knv
 ---
 fn bigger<A: PartialOrd>(a: A, b: A) -> A {
     if a > b { a } else { b }

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/bound_only_binder_field_bound_fixes_its_type.knv
+input_file: crates/knave/tests/fixtures/check/bound_only_binder_field_bound_fixes_its_type.knv
 ---
 error[L0427]: the read of `:name` in this `has` bound names a type variable
   --> check/bound_only_binder_field_bound_fixes_its_type.knv:11:1

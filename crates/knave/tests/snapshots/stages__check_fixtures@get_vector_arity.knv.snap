@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/get_vector_arity.knv
+input_file: crates/knave/tests/fixtures/check/get_vector_arity.knv
 ---
 error[L0376]: this use of `get` does not match its shape
  --> check/get_vector_arity.knv:3:3

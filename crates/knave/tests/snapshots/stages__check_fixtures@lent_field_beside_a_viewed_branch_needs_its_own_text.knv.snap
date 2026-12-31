@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/lent_field_beside_a_viewed_branch_needs_its_own_text.knv
+input_file: crates/knave/tests/fixtures/check/lent_field_beside_a_viewed_branch_needs_its_own_text.knv
 ---
 error[L0503]: `(:file p)` is a reference to `p`'s text, but `same?` owns `y`
   --> check/lent_field_beside_a_viewed_branch_needs_its_own_text.knv:11:10

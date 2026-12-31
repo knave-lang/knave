@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/loop_reads_its_first_values_before_its_body.knv
+input_file: crates/knave/tests/fixtures/run/loop_reads_its_first_values_before_its_body.knv
 ---
 3
 3

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/one_arm_match_keeps_a_temporary_that_its_names_borrow.knv
+input_file: crates/knave/tests/fixtures/run/one_arm_match_keeps_a_temporary_that_its_names_borrow.knv
 ---
 x
 hi a

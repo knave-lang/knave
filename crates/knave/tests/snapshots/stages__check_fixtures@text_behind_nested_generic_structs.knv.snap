@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/text_behind_nested_generic_structs.knv
+input_file: crates/knave/tests/fixtures/check/text_behind_nested_generic_structs.knv
 ---
 error[L0510]: cannot return a borrow of a local value
  --> check/text_behind_nested_generic_structs.knv:9:28

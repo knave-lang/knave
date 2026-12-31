@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_passed_inside_another_struct.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_passed_inside_another_struct.knv
 ---
 error[L0482]: the field `:name` of `person` is private to `passing_module/hidden_owner`
   --> check/private_struct_passed_inside_another_struct.knv:12:12

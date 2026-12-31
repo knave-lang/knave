@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/returned_closure_keeps_a_place_a_branch_passes_directly.knv
+input_file: crates/knave/tests/fixtures/run/returned_closure_keeps_a_place_a_branch_passes_directly.knv
 ---
 2

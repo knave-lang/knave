@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/value_position_macro.knv
+input_file: crates/knave/tests/fixtures/expand/value_position_macro.knv
 ---
 error[L0304]: `unless` is a macro, not a value
   --> expand/value_position_macro.knv:15:15

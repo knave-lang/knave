@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/match_two_texts_in_a_pair.knv
+input_file: crates/knave/tests/fixtures/emit/match_two_texts_in_a_pair.knv
 ---
 fn route(from: String, to: String) -> i64 {
     match (from, to) {

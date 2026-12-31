@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/compile_time_errors.knv
+input_file: crates/knave/tests/fixtures/expand/compile_time_errors.knv
 ---
 error[L0303]: `first` expects a list as argument 1, found an integer
   --> expand/compile_time_errors.knv:5:17

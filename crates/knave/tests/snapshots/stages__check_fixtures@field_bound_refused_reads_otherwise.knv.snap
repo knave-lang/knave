@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_refused_reads_otherwise.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_refused_reads_otherwise.knv
 ---
 error[L0427]: another `has` bound reads `:n` as a different type
   --> check/field_bound_refused_reads_otherwise.knv:17:26

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/literal_default_uses_default_last.knv
+input_file: crates/knave/tests/fixtures/check/literal_default_uses_default_last.knv
 ---
 error[L0401]: mismatched types
  --> check/literal_default_uses_default_last.knv:4:19

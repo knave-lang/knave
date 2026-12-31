@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/second_function_reaches_an_empty_place.knv
+input_file: crates/knave/tests/fixtures/run/second_function_reaches_an_empty_place.knv
 ---
 2
 true

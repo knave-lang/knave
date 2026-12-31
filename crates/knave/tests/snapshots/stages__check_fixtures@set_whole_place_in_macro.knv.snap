@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/set_whole_place_in_macro.knv
+input_file: crates/knave/tests/fixtures/check/set_whole_place_in_macro.knv
 ---
 error[L0306]: `set!` belongs to the program, so macro code cannot run it
   --> check/set_whole_place_in_macro.knv:1:27

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/expand_call_reads_a_list_too_large.knv
+input_file: crates/knave/tests/fixtures/expand/expand_call_reads_a_list_too_large.knv
 ---
 error[L0326]: macro code used a list too large to read as code
   --> expand/expand_call_reads_a_list_too_large.knv:10:3

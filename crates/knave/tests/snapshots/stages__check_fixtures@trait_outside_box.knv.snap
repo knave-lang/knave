@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/trait_outside_box.knv
+input_file: crates/knave/tests/fixtures/check/trait_outside_box.knv
 ---
 error[L0449]: a trait is a type only inside `(box ...)`
  --> check/trait_outside_box.knv:4:17

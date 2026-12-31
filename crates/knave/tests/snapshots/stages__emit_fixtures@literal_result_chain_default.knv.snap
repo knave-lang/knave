@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/literal_result_chain_default.knv
+input_file: crates/knave/tests/fixtures/emit/literal_result_chain_default.knv
 ---
 fn answer() -> i64 {
     42

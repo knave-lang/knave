@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/impl_repeated_type_variable.knv
+input_file: crates/knave/tests/fixtures/expand/impl_repeated_type_variable.knv
 ---
 (enum (either a b) (left a) (right b))
 (trait sized (size (fn ((ref self)) int)))

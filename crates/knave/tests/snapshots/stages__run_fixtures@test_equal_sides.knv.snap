@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/test_equal_sides.knv
+input_file: crates/knave/tests/fixtures/run/test_equal_sides.knv
 ---
 <record>(start 18)
 <record>(test "test_equal_sides/length-beside-a-literal" "")

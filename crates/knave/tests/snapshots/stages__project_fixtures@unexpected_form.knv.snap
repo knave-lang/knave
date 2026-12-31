@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/unexpected_form.knv
+input_file: crates/knave/tests/fixtures/project/unexpected_form.knv
 ---
 error[L0708]: expected a key or a section
  --> project/unexpected_form.knv:1:21

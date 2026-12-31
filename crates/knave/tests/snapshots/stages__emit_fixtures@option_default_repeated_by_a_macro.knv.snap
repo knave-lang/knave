@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/option_default_repeated_by_a_macro.knv
+input_file: crates/knave/tests/fixtures/emit/option_default_repeated_by_a_macro.knv
 ---
 fn plus(a: i64, b: i64) -> i64 {
     a + b

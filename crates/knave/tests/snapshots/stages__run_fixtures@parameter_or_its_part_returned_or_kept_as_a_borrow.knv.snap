@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/parameter_or_its_part_returned_or_kept_as_a_borrow.knv
+input_file: crates/knave/tests/fixtures/run/parameter_or_its_part_returned_or_kept_as_a_borrow.knv
 ---
 (vec (->jar :name "jam" :label "a") (->jar :name "tea" :label "b") (->jar :name "jam" :label "a")) (->jar :name "jam" :label "a") (->jar :name "tea" :label "b") (->jar :name "tea" :label "b")
 "jam" "a" "left" 3

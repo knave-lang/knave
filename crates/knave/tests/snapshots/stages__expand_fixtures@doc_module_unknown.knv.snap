@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_module_unknown.knv
+input_file: crates/knave/tests/fixtures/expand/doc_module_unknown.knv
 ---
 error[L0204]: cannot find module `nowhere`
  --> expand/doc_module_unknown.knv:1:29

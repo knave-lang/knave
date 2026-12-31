@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/push_to_a_nested_vector_while_its_element_is_borrowed.knv
+input_file: crates/knave/tests/fixtures/check/push_to_a_nested_vector_while_its_element_is_borrowed.knv
 ---
 error[L0518]: `o.a.xs` changes while `r` still borrows it
   --> check/push_to_a_nested_vector_while_its_element_is_borrowed.knv:12:10

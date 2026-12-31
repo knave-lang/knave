@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/missing_supertrait.knv
+input_file: crates/knave/tests/fixtures/check/missing_supertrait.knv
 ---
 error[L0446]: `circle` does not implement `display`, a supertrait of `shape`
  --> check/missing_supertrait.knv:8:13

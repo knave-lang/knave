@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_parameter_mutual_recursion.knv
+input_file: crates/knave/tests/fixtures/emit/function_parameter_mutual_recursion.knv
 ---
 fn ping(mut f: impl FnMut(i64), n: i64) -> i64 {
     f(n);

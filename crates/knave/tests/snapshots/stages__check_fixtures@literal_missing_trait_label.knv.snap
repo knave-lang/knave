@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/literal_missing_trait_label.knv
+input_file: crates/knave/tests/fixtures/check/literal_missing_trait_label.knv
 ---
 error[L0404]: `int` does not implement `named`
   --> check/literal_missing_trait_label.knv:10:25

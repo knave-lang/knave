@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/mut_borrow_moved_from_another_local_meets_itself_on_the_next_pass.knv
+input_file: crates/knave/tests/fixtures/check/mut_borrow_moved_from_another_local_meets_itself_on_the_next_pass.knv
 ---
 error[L0518]: `a` changes while `k` still borrows it
  --> check/mut_borrow_moved_from_another_local_meets_itself_on_the_next_pass.knv:7:26

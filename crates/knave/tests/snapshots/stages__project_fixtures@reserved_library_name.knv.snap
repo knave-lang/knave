@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/reserved_library_name.knv
+input_file: crates/knave/tests/fixtures/project/reserved_library_name.knv
 ---
 error[L0720]: `code` cannot name a library
  --> project/reserved_library_name.knv:2:25

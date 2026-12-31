@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/mutable_borrow_of_a_function_in_an_empty_vector.knv
+input_file: crates/knave/tests/fixtures/run/mutable_borrow_of_a_function_in_an_empty_vector.knv
 ---
 15

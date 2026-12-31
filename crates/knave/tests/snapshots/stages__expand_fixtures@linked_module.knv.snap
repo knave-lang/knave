@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/linked_module.knv
+input_file: crates/knave/tests/fixtures/expand/linked_module.knv
 ---
 error[L0261]: module path `linked_module/alias/box` loads the file of module `linked_module/shapes/box`
  --> expand/linked_module.knv:2:6

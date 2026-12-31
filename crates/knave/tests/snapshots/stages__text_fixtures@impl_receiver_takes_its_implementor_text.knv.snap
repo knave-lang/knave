@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/impl_receiver_takes_its_implementor_text.knv
+input_file: crates/knave/tests/fixtures/text/impl_receiver_takes_its_implementor_text.knv
 ---
 struct tag
   text: owned, written a view

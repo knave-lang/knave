@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doctest_wrong_shape.knv
+input_file: crates/knave/tests/fixtures/expand/doctest_wrong_shape.knv
 ---
 error[L0376]: this use of `doctest` does not match its shape
  --> expand/doctest_wrong_shape.knv:3:1

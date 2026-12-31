@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/text_view_with_a_written_lifetime.knv
+input_file: crates/knave/tests/fixtures/check/text_view_with_a_written_lifetime.knv
 ---
 error[L0201]: cannot find lifetime `'static` in this scope
  --> check/text_view_with_a_written_lifetime.knv:1:17

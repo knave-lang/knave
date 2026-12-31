@@ -1,8 +1,8 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 assertion_line: 107
 expression: reports.report(path)
-input_file: tests/fixtures/loans/match_binds_a_moved_and_a_copied_value.knv
+input_file: crates/knave/tests/fixtures/loans/match_binds_a_moved_and_a_copied_value.knv
 ---
 main
   7:17 borrow `e`: no live loan

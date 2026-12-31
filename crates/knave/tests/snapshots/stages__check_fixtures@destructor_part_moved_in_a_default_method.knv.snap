@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_part_moved_in_a_default_method.knv
+input_file: crates/knave/tests/fixtures/check/destructor_part_moved_in_a_default_method.knv
 ---
 error[L0522]: cannot move `x` out of `cell`, which has a destructor
   --> check/destructor_part_moved_in_a_default_method.knv:11:13

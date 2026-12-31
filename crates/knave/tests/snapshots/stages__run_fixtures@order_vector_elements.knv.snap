@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/order_vector_elements.knv
+input_file: crates/knave/tests/fixtures/run/order_vector_elements.knv
 ---
 9
 3

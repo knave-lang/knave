@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_part_moved_out_of_a_recursive_partner.knv
+input_file: crates/knave/tests/fixtures/check/destructor_part_moved_out_of_a_recursive_partner.knv
 ---
 error[L0522]: cannot move `name` out of `branch`, which has a destructor
   --> check/destructor_part_moved_out_of_a_recursive_partner.knv:25:20

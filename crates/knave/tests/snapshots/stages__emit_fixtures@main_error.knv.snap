@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/main_error.knv
+input_file: crates/knave/tests/fixtures/emit/main_error.knv
 ---
 fn main_body() -> Result<i64, std::io::Error> {
     let text = std::fs::read_to_string("missing.txt")?;

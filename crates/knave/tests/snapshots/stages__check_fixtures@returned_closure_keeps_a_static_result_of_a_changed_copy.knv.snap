@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_keeps_a_static_result_of_a_changed_copy.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_keeps_a_static_result_of_a_changed_copy.knv
 ---
 error[L0514]: this argument is a copy, so changing it changes nothing
   --> check/returned_closure_keeps_a_static_result_of_a_changed_copy.knv:10:28

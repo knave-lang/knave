@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: new.assert_exit_code(1).stderr()
 ---
 error[L0718]: `x :entry "../outside/escaped"` is not a project name

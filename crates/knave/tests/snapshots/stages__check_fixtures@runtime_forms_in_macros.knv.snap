@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/runtime_forms_in_macros.knv
+input_file: crates/knave/tests/fixtures/check/runtime_forms_in_macros.knv
 ---
 error[L0316]: structs only exist at runtime
   --> check/runtime_forms_in_macros.knv:10:17

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/stored_borrow_through_mut_elements.knv
+input_file: crates/knave/tests/fixtures/run/stored_borrow_through_mut_elements.knv
 ---
 (vec "bob")
 1

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/require_module_errors.knv
+input_file: crates/knave/tests/fixtures/expand/require_module_errors.knv
 ---
 error[L0205]: module `code` does not export `pinned-at`
  --> expand/require_module_errors.knv:1:31

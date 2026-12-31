@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/count_collection.knv
+input_file: crates/knave/tests/fixtures/emit/count_collection.knv
 ---
 fn count_years(years: &[i64]) -> i64 {
     crate::rt::length(years.len())

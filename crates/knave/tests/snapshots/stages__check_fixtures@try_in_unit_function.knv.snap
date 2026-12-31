@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/try_in_unit_function.knv
+input_file: crates/knave/tests/fixtures/check/try_in_unit_function.knv
 ---
 error[L0428]: `try` cannot return from this function
  --> check/try_in_unit_function.knv:3:16

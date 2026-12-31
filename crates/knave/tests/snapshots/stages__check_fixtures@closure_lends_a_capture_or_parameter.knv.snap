@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_lends_a_capture_or_parameter.knv
+input_file: crates/knave/tests/fixtures/check/closure_lends_a_capture_or_parameter.knv
 ---
 error[L0512]: cannot pass a borrow of a local value to `through-let`
   --> check/closure_lends_a_capture_or_parameter.knv:55:25

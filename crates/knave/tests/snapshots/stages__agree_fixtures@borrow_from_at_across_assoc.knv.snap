@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/borrow_from_at_across_assoc.knv
+input_file: crates/knave/tests/fixtures/agree/borrow_from_at_across_assoc.knv
 ---
 Checker: rejected: L0519 in `main`
 CheckerWithoutOwnership: rejected: E0505 in `main`

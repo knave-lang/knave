@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/cases_beside_nameless_enum.knv
+input_file: crates/knave/tests/fixtures/check/cases_beside_nameless_enum.knv
 ---
 error[L0210]: malformed `after-a-nameless-enum`
  --> check/cases_beside_nameless_enum.knv:8:1

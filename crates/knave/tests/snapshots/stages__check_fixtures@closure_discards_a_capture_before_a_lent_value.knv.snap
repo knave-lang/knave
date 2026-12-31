@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_discards_a_capture_before_a_lent_value.knv
+input_file: crates/knave/tests/fixtures/check/closure_discards_a_capture_before_a_lent_value.knv
 ---
 error[L0501]: use of moved value `count`
  --> check/closure_discards_a_capture_before_a_lent_value.knv:5:24

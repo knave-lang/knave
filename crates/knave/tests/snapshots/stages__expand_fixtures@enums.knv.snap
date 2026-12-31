@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/enums.knv
+input_file: crates/knave/tests/fixtures/expand/enums.knv
 ---
 (enum (pair-of a) (both a a) neither)
 (enum shape (circle float) (rect float float) (labeled (struct (text string) (size float))) point)

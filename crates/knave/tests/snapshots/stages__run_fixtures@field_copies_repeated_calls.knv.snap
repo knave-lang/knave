@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_copies_repeated_calls.knv
+input_file: crates/knave/tests/fixtures/run/field_copies_repeated_calls.knv
 ---
 (where ((a (has :age b)) (b display)) (fn ((ref a)) b))
 1

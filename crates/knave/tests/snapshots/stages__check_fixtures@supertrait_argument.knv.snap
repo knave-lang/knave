@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/supertrait_argument.knv
+input_file: crates/knave/tests/fixtures/check/supertrait_argument.knv
 ---
 error[L0210]: malformed `deftrait`
  --> check/supertrait_argument.knv:1:18

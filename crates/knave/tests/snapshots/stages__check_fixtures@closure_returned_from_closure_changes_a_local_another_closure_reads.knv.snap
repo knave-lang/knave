@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_returned_from_closure_changes_a_local_another_closure_reads.knv
+input_file: crates/knave/tests/fixtures/check/closure_returned_from_closure_changes_a_local_another_closure_reads.knv
 ---
 error[L0518]: `count` changes while `show` still borrows it
  --> check/closure_returned_from_closure_changes_a_local_another_closure_reads.knv:7:22

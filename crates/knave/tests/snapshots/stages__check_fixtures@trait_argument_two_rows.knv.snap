@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/trait_argument_two_rows.knv
+input_file: crates/knave/tests/fixtures/check/trait_argument_two_rows.knv
 ---
 (type holds? (where ((whole (holds part)) part) (fn ((ref whole) part) bool)))
 (type has-three? (fn ((vec int)) bool))

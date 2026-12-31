@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).check_report()"
-input_file: tests/fixtures/check/enums.knv
+input_file: crates/knave/tests/fixtures/check/enums.knv
 ---
 (derive shape clone partial-eq show)
 (derive marker clone copy partial-eq eq hash show)

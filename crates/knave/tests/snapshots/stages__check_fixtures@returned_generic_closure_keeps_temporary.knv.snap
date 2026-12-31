@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_generic_closure_keeps_temporary.knv
+input_file: crates/knave/tests/fixtures/check/returned_generic_closure_keeps_temporary.knv
 ---
 error[L0520]: the result of `adder` keeps a borrow of a temporary
   --> check/returned_generic_closure_keeps_temporary.knv:35:19

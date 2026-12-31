@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/recursive_and_plain_enum_parameter.knv
+input_file: crates/knave/tests/fixtures/check/recursive_and_plain_enum_parameter.knv
 ---
 (derive container clone partial-eq eq hash show)
 (defenum (container a) (value a) (next (box (container a))) empty)

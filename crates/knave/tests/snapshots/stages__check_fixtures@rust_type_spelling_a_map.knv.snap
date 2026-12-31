@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_type_spelling_a_map.knv
+input_file: crates/knave/tests/fixtures/check/rust_type_spelling_a_map.knv
 ---
 error[L0401]: mismatched types
  --> check/rust_type_spelling_a_map.knv:8:8

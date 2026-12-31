@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/variant_label_positions.knv
+input_file: crates/knave/tests/fixtures/expand/variant_label_positions.knv
 ---
 error[L0214]: `recur` is not in tail position
  --> expand/variant_label_positions.knv:4:24

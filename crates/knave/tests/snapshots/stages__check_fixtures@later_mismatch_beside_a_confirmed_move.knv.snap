@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/later_mismatch_beside_a_confirmed_move.knv
+input_file: crates/knave/tests/fixtures/check/later_mismatch_beside_a_confirmed_move.knv
 ---
 error[L0501]: use of moved value `y`
  --> check/later_mismatch_beside_a_confirmed_move.knv:2:28

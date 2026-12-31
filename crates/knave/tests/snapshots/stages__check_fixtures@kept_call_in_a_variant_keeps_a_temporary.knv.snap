@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/kept_call_in_a_variant_keeps_a_temporary.knv
+input_file: crates/knave/tests/fixtures/check/kept_call_in_a_variant_keeps_a_temporary.knv
 ---
 error[L0520]: the result of `sizer` keeps a borrow of a temporary
  --> check/kept_call_in_a_variant_keeps_a_temporary.knv:4:27

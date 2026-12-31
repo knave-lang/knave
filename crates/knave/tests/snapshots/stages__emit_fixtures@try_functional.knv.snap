@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/try_functional.knv
+input_file: crates/knave/tests/fixtures/emit/try_functional.knv
 ---
 fn add_text_let(text: &str) -> Result<i64, std::num::ParseIntError> {
     let value: i64 = text.parse::<i64>()?;

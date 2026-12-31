@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/negative_duration.knv
+input_file: crates/knave/tests/fixtures/expand/negative_duration.knv
 ---
 error[L0365]: a duration cannot be negative
  --> expand/negative_duration.knv:1:30

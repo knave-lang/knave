@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closures_of_one_type_keep_their_kinds_in_one_value.knv
+input_file: crates/knave/tests/fixtures/run/closures_of_one_type_keep_their_kinds_in_one_value.knv
 ---
 q
 q

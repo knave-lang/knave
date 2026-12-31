@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/generic_add.knv
+input_file: crates/knave/tests/fixtures/emit/generic_add.knv
 ---
 fn add_one<A: std::ops::Add<i64>>(value: A) -> <A as std::ops::Add<i64>>::Output {
     value + 1

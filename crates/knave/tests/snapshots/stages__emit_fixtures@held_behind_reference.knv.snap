@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/held_behind_reference.knv
+input_file: crates/knave/tests/fixtures/emit/held_behind_reference.knv
 ---
 fn sample_of<A>(sample: &A, items: &[A]) -> i64 {
     crate::rt::length(items.len())

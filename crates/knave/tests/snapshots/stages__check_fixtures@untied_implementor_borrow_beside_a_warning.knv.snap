@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/untied_implementor_borrow_beside_a_warning.knv
+input_file: crates/knave/tests/fixtures/check/untied_implementor_borrow_beside_a_warning.knv
 ---
 error[L0524]: `model-of` returns a borrow that cannot come from `c`
   --> check/untied_implementor_borrow_beside_a_warning.knv:12:14

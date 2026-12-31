@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/type_arguments_in_a_place_that_states_no_type.knv
+input_file: crates/knave/tests/fixtures/run/type_arguments_in_a_place_that_states_no_type.knv
 ---
 80.5
 80.5

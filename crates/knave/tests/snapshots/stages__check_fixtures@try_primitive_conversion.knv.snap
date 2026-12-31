@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).check_report()"
-input_file: tests/fixtures/check/try_primitive_conversion.knv
+input_file: crates/knave/tests/fixtures/check/try_primitive_conversion.knv
 ---
 (derive message-error clone partial-eq eq hash show)
 (type source (fn () (result int str)))

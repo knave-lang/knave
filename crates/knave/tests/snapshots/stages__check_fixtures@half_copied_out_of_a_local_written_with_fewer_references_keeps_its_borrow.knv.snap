@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/half_copied_out_of_a_local_written_with_fewer_references_keeps_its_borrow.knv
+input_file: crates/knave/tests/fixtures/check/half_copied_out_of_a_local_written_with_fewer_references_keeps_its_borrow.knv
 ---
 error[L0518]: `y` changes while `r` still borrows it
   --> check/half_copied_out_of_a_local_written_with_fewer_references_keeps_its_borrow.knv:13:9

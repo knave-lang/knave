@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/layout_call_alignment.knv
+input_file: crates/knave/tests/fixtures/format/layout_call_alignment.knv
 ---
 (defn report (totals)
   (println (str "distance: " (distance (->point 0 0) (->point 3 4))))

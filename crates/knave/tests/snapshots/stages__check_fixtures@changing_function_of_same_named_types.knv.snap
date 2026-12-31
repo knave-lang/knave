@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/changing_function_of_same_named_types.knv
+input_file: crates/knave/tests/fixtures/check/changing_function_of_same_named_types.knv
 ---
 error[L0515]: `climb!` changes its argument, but this call passes it a copy
   --> check/changing_function_of_same_named_types.knv:13:14

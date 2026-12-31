@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_user_definer_note.knv
+input_file: crates/knave/tests/fixtures/expand/doc_user_definer_note.knv
 ---
 (def quokka-count (fn (x) x))
 (def page "(defn quokka-count (x))\n\nCounts the zzpen.")

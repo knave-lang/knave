@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_copies_unreached_caller_passes_borrows_in_a_vec.knv
+input_file: crates/knave/tests/fixtures/run/field_copies_unreached_caller_passes_borrows_in_a_vec.knv
 ---
 ana
 4

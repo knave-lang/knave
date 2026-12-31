@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/tail_loop_else_if.knv
+input_file: crates/knave/tests/fixtures/emit/tail_loop_else_if.knv
 ---
 fn collatz_steps(mut n: i64, mut steps: i64) -> i64 {
     loop {

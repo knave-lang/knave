@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/hash_map_keyed_by_a_borrowed_struct.knv
+input_file: crates/knave/tests/fixtures/check/hash_map_keyed_by_a_borrowed_struct.knv
 ---
 (derive point clone partial-eq eq hash show)
 (type ->point (fn (str int int) point))

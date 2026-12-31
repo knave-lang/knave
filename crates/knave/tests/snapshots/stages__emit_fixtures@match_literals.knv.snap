@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/match_literals.knv
+input_file: crates/knave/tests/fixtures/emit/match_literals.knv
 ---
 fn describe_number(n: i64) -> &'static str {
     match n {

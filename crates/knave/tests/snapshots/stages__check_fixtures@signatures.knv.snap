@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).check_report()"
-input_file: tests/fixtures/check/signatures.knv
+input_file: crates/knave/tests/fixtures/check/signatures.knv
 ---
 (type add (fn (int int) int))
 (type pick (where (a) (fn (bool a a) a)))

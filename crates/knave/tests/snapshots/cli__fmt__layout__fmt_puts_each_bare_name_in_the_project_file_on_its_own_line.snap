@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: fmt.assert_silent_success().stdout()
 ---
 (defproject demo

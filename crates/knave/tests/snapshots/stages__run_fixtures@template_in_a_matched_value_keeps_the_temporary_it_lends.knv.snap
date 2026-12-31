@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/template_in_a_matched_value_keeps_the_temporary_it_lends.knv
+input_file: crates/knave/tests/fixtures/run/template_in_a_matched_value_keeps_the_temporary_it_lends.knv
 ---
 3
 a

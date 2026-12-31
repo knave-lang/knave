@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_documented_wrapped_definer_with_shape.knv
+input_file: crates/knave/tests/fixtures/expand/doc_documented_wrapped_definer_with_shape.knv
 ---
 (def twice (fn (x) (mul 2 x)))
 (def twice-page "(my-defn twice (x))\n\nDoubles.")

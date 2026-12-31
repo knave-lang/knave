@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/duplicate_test.knv
+input_file: crates/knave/tests/fixtures/expand/duplicate_test.knv
 ---
 error[L0333]: test `pads` is defined more than once
   --> expand/duplicate_test.knv:11:10

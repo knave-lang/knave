@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/trait_arguments.knv
+input_file: crates/knave/tests/fixtures/check/trait_arguments.knv
 ---
 warning[L0217]: `comparable` binds the Rust trait that `partial-eq` already binds
  --> check/trait_arguments.knv:1:11

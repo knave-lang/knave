@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/negative_count_printed.knv
+input_file: crates/knave/tests/fixtures/run/negative_count_printed.knv
 ---
 stderr:
 thread 'main' panicked at run/negative_count_printed.knv:1:20:

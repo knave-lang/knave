@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "RedefinitionSession::transcript(\"repl_broken_macro_called\",\nPROMPT_BROKEN_MACRO_CALLED)"
 ---
 exit code: Some(0)

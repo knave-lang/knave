@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/git_option_like.knv
+input_file: crates/knave/tests/fixtures/project/git_option_like.knv
 ---
 error[L0727]: `:git` cannot start with `-`
  --> project/git_option_like.knv:3:31

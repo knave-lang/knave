@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/pair_part_of_a_mut_pair_passed_to_an_owner.knv
+input_file: crates/knave/tests/fixtures/check/pair_part_of_a_mut_pair_passed_to_an_owner.knv
 ---
 error[L0503]: `(first p)` is a reference to `p`'s text, but `takes` owns `s`
  --> check/pair_part_of_a_mut_pair_passed_to_an_owner.knv:4:10

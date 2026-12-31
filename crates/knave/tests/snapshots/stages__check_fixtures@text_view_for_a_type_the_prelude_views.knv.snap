@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/text_view_for_a_type_the_prelude_views.knv
+input_file: crates/knave/tests/fixtures/check/text_view_for_a_type_the_prelude_views.knv
 ---
 error[L0470]: a `text-view` already views this lent type
     --> check/text_view_for_a_type_the_prelude_views.knv:1:1

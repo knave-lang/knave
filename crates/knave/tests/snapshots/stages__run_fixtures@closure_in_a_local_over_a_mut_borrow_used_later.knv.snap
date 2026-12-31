@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_in_a_local_over_a_mut_borrow_used_later.knv
+input_file: crates/knave/tests/fixtures/run/closure_in_a_local_over_a_mut_borrow_used_later.knv
 ---
 2
 2

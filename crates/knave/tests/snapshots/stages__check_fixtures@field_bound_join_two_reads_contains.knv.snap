@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_join_two_reads_contains.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_join_two_reads_contains.knv
 ---
 error[L0404]: `(vec (own str))` does not implement `(contains (ref (own str)))`
   --> check/field_bound_join_two_reads_contains.knv:14:14

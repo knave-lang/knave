@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/associated_value_malformed.knv
+input_file: crates/knave/tests/fixtures/expand/associated_value_malformed.knv
 ---
 error[L0228]: malformed associated value
  --> expand/associated_value_malformed.knv:4:28

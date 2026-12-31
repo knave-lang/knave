@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/unsized_vector_generic.knv
+input_file: crates/knave/tests/fixtures/emit/unsized_vector_generic.knv
 ---
 fn measure<A: crate::rt::Sequence>(value: &A) -> i64 {
     crate::rt::length(value.len())

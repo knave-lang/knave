@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/viewed_parameter_passed_beside_an_owned_local.knv
+input_file: crates/knave/tests/fixtures/run/viewed_parameter_passed_beside_an_owned_local.knv
 ---
 false

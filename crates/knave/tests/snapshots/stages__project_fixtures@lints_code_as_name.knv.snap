@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/lints_code_as_name.knv
+input_file: crates/knave/tests/fixtures/project/lints_code_as_name.knv
 ---
 error[L0729]: unknown lint `L0801`
  --> project/lints_code_as_name.knv:1:29

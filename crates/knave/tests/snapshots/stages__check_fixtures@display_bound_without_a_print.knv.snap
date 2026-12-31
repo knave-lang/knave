@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/display_bound_without_a_print.knv
+input_file: crates/knave/tests/fixtures/check/display_bound_without_a_print.knv
 ---
 error[L0404]: `duration` does not implement `display`
  --> check/display_bound_without_a_print.knv:7:19

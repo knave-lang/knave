@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_of_a_copy_type.knv
+input_file: crates/knave/tests/fixtures/check/destructor_of_a_copy_type.knv
 ---
 error[L0478]: `ticket` cannot be `copy`, because it has a destructor
   --> check/destructor_of_a_copy_type.knv:14:1

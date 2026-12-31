@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/try_conversion_settles_an_open_error.knv
+input_file: crates/knave/tests/fixtures/check/try_conversion_settles_an_open_error.knv
 ---
 (derive app-error clone partial-eq eq hash show)
 (type consumer (fn () (result int app-error)))

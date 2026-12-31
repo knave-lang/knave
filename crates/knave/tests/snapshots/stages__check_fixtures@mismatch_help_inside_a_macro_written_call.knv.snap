@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/mismatch_help_inside_a_macro_written_call.knv
+input_file: crates/knave/tests/fixtures/check/mismatch_help_inside_a_macro_written_call.knv
 ---
 error[L0401]: mismatched types
   --> check/mismatch_help_inside_a_macro_written_call.knv:13:12

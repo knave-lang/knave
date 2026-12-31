@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_passes_a_borrow_to_unknown_rust.knv
+input_file: crates/knave/tests/fixtures/run/closure_passes_a_borrow_to_unknown_rust.knv
 ---
 z
 kept

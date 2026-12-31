@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/shared_let_leaves_its_other_place_to_rust.knv
+input_file: crates/knave/tests/fixtures/emit/shared_let_leaves_its_other_place_to_rust.knv
 ---
 fn seven() -> i64 {
     7

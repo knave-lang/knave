@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/match_struct_pattern_count.knv
+input_file: crates/knave/tests/fixtures/check/match_struct_pattern_count.knv
 ---
 error[L0432]: `parsed` takes 2 parts in a pattern but 1 was given
   --> check/match_struct_pattern_count.knv:10:13

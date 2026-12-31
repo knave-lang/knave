@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/panic_in_compared_quotient.knv
+input_file: crates/knave/tests/fixtures/run/panic_in_compared_quotient.knv
 ---
 stderr:
 thread 'main' panicked at run/panic_in_compared_quotient.knv:2:6:

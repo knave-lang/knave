@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/def_holds_a_function_that_reads_it.knv
+input_file: crates/knave/tests/fixtures/run/def_holds_a_function_that_reads_it.knv
 ---
 1
 1

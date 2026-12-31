@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/aliased_change_of_copy.knv
+input_file: crates/knave/tests/fixtures/check/aliased_change_of_copy.knv
 ---
 error[L0516]: this call changes `count` through two arguments at once
   --> check/aliased_change_of_copy.knv:16:16

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_field_of_one_of_two_same_named_structs.knv
+input_file: crates/knave/tests/fixtures/check/private_field_of_one_of_two_same_named_structs.knv
 ---
 error[L0482]: the field `:x` of `point` is private to `private_field_of_one_of_two_same_named_structs/own/p`
  --> check/private_field_of_one_of_two_same_named_structs.knv:6:13

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_value_returned_through_a_defn_is_wrapped.knv
+input_file: crates/knave/tests/fixtures/emit/function_value_returned_through_a_defn_is_wrapped.knv
 ---
 fn is_plum(name: &str) -> bool {
     name == "plum"

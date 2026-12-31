@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/unknown_section.knv
+input_file: crates/knave/tests/fixtures/project/unknown_section.knv
 ---
 error[L0707]: unknown section `dependecies`
  --> project/unknown_section.knv:1:22

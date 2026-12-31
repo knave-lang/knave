@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/enum_variant_name.knv
+input_file: crates/knave/tests/fixtures/check/enum_variant_name.knv
 ---
 error[L0235]: expected a name
  --> check/enum_variant_name.knv:3:12

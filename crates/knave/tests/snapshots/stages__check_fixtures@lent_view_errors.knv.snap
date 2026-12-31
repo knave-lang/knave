@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/lent_view_errors.knv
+input_file: crates/knave/tests/fixtures/check/lent_view_errors.knv
 ---
 error[L0483]: this `lent` rendering can never be used
  --> check/lent_view_errors.knv:7:11

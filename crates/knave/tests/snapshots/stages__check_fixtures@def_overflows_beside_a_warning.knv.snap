@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/def_overflows_beside_a_warning.knv
+input_file: crates/knave/tests/fixtures/check/def_overflows_beside_a_warning.knv
 ---
 error[L0480]: the value of `bad` overflows `int`
  --> check/def_overflows_beside_a_warning.knv:1:10

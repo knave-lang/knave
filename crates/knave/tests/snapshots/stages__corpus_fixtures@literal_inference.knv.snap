@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/corpus/literal_inference.knv
+input_file: crates/knave/tests/fixtures/corpus/literal_inference.knv
 ---
 byte chain: 21
 byte pins: 2 0 1 20 0 10 2 0 1 20 0 10 2 0 1

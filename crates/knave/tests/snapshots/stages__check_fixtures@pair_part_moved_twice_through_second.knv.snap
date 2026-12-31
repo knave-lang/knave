@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/pair_part_moved_twice_through_second.knv
+input_file: crates/knave/tests/fixtures/check/pair_part_moved_twice_through_second.knv
 ---
 error[L0501]: use of moved value `(second names)`
  --> check/pair_part_moved_twice_through_second.knv:4:19

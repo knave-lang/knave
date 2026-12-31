@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/dropped_value_that_runs_a_destructor.knv
+input_file: crates/knave/tests/fixtures/lint/dropped_value_that_runs_a_destructor.knv
 ---
 warning[L0818]: this value is never used
   --> lint/dropped_value_that_runs_a_destructor.knv:25:5

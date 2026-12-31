@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/try_not_result_or_option.knv
+input_file: crates/knave/tests/fixtures/check/try_not_result_or_option.knv
 ---
 error[L0429]: `try` needs a result or an option
  --> check/try_not_result_or_option.knv:3:16

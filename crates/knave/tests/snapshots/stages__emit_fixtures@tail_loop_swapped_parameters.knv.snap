@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/tail_loop_swapped_parameters.knv
+input_file: crates/knave/tests/fixtures/emit/tail_loop_swapped_parameters.knv
 ---
 fn fill<'a>(mut spare: &'a mut Vec<i64>, mut years: &'a mut Vec<i64>, label: &str, mut count: i64) {
     loop {

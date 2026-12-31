@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/option_of_a_closure_returned_as_is_borrows_its_captures.knv
+input_file: crates/knave/tests/fixtures/check/option_of_a_closure_returned_as_is_borrows_its_captures.knv
 ---
 error[L0518]: `base` changes while `held` still borrows it
  --> check/option_of_a_closure_returned_as_is_borrows_its_captures.knv:7:9

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_keeps_a_temporary_default.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_keeps_a_temporary_default.knv
 ---
 error[L0520]: the result of `greeter` keeps a borrow of a temporary
  --> check/returned_closure_keeps_a_temporary_default.knv:7:36

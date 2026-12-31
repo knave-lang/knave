@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/foreign_names_from_rust.knv
+input_file: crates/knave/tests/fixtures/check/foreign_names_from_rust.knv
 ---
 error[L0201]: cannot find `into-iter` in this scope
  --> check/foreign_names_from_rust.knv:2:12

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/value_read_by_an_inferred_field_reader_keeps_its_borrow.knv
+input_file: crates/knave/tests/fixtures/check/value_read_by_an_inferred_field_reader_keeps_its_borrow.knv
 ---
 error[L0518]: `y` changes while `r` still borrows it
   --> check/value_read_by_an_inferred_field_reader_keeps_its_borrow.knv:21:9

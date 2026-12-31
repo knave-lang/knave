@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/empty_variant.knv
+input_file: crates/knave/tests/fixtures/check/empty_variant.knv
 ---
 error[L0210]: malformed `enum`
  --> check/empty_variant.knv:3:11

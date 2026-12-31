@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/loop_binder_through_let.knv
+input_file: crates/knave/tests/fixtures/lint/loop_binder_through_let.knv
 ---
 warning[L0801]: `spare` is never read
  --> lint/loop_binder_through_let.knv:3:10

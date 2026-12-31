@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/change_before_a_whole_set_borrows_the_changed_local.knv
+input_file: crates/knave/tests/fixtures/run/change_before_a_whole_set_borrows_the_changed_local.knv
 ---
 1
 1

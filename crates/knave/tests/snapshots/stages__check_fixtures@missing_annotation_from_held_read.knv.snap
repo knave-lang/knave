@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/missing_annotation_from_held_read.knv
+input_file: crates/knave/tests/fixtures/check/missing_annotation_from_held_read.knv
 ---
 error[L0440]: `a` might not implement `(has :items (vec _))`
   --> check/missing_annotation_from_held_read.knv:14:27

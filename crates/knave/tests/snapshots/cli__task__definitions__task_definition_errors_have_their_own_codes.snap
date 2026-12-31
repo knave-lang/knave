@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "reports.join(\"---\\n\")"
 ---
 error[L0360]: a task cannot have a flag named `--help`

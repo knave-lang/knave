@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).run_report()"
-input_file: tests/fixtures/run/written_derive.knv
+input_file: crates/knave/tests/fixtures/run/written_derive.knv
 ---
 (->ticket :id 1 :seat 4)
 (->ticket :id 1 :seat 4)

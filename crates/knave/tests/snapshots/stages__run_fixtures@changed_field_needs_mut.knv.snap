@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).run_report()"
-input_file: tests/fixtures/run/changed_field_needs_mut.knv
+input_file: crates/knave/tests/fixtures/run/changed_field_needs_mut.knv
 ---
 1

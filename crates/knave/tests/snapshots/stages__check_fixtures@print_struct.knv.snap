@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/print_struct.knv
+input_file: crates/knave/tests/fixtures/check/print_struct.knv
 ---
 error[L0404]: `point` does not implement `display`
  --> check/print_struct.knv:5:24

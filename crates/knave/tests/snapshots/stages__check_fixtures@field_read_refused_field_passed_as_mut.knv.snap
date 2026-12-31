@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_refused_field_passed_as_mut.knv
+input_file: crates/knave/tests/fixtures/check/field_read_refused_field_passed_as_mut.knv
 ---
 error[L0407]: type annotations needed
   --> check/field_read_refused_field_passed_as_mut.knv:12:15

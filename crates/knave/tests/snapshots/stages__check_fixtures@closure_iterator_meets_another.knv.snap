@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_iterator_meets_another.knv
+input_file: crates/knave/tests/fixtures/check/closure_iterator_meets_another.knv
 ---
 error[L0512]: cannot pass a borrow of a parameter to `letters`
   --> check/closure_iterator_meets_another.knv:10:30

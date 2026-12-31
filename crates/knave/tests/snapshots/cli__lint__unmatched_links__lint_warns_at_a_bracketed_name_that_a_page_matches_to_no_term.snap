@@ -1,5 +1,5 @@
 ---
-source: tests/cli/lint/unmatched_links.rs
+source: crates/knave/tests/cli/lint/unmatched_links.rs
 expression: lint.assert_exit_code(1).stderr()
 ---
 error[L0802]: `zzqx` names no term that this page can link to

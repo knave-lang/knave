@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/generic_literal_errors.knv
+input_file: crates/knave/tests/fixtures/check/generic_literal_errors.knv
 ---
 error[L0414]: `1` cannot have type `a`
  --> check/generic_literal_errors.knv:3:16

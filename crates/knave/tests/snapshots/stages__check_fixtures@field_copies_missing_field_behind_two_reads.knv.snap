@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_copies_missing_field_behind_two_reads.knv
+input_file: crates/knave/tests/fixtures/check/field_copies_missing_field_behind_two_reads.knv
 ---
 error[L0408]: `owl` has no field `:v`
   --> check/field_copies_missing_field_behind_two_reads.knv:22:6

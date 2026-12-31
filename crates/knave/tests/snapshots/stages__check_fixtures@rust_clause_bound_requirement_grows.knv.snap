@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/rust_clause_bound_requirement_grows.knv
+input_file: crates/knave/tests/fixtures/check/rust_clause_bound_requirement_grows.knv
 ---
 (type nested? (where ((a (nested (vec int)))) (fn (a (vec int)) bool)))
 (type main (fn () unit))

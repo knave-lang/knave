@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/open_type_a_nested_call_settles_late.knv
+input_file: crates/knave/tests/fixtures/run/open_type_a_nested_call_settles_late.knv
 ---
 8

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/contains_on_a_box.knv
+input_file: crates/knave/tests/fixtures/check/contains_on_a_box.knv
 ---
 error[L0404]: `(box (vec int))` does not implement `(contains int)`
  --> check/contains_on_a_box.knv:2:23

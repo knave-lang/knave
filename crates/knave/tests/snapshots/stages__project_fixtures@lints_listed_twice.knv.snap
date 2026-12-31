@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/lints_listed_twice.knv
+input_file: crates/knave/tests/fixtures/project/lints_listed_twice.knv
 ---
 error[L0731]: lint `unused-binding` is listed twice
  --> project/lints_listed_twice.knv:2:44

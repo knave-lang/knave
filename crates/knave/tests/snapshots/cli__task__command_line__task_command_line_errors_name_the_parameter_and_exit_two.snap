@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "errors.join(\"---\\n\")"
 ---
 error: task `greet` takes 1 positional argument, and got 0

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/failed_body_definer_annotated_name.knv
+input_file: crates/knave/tests/fixtures/expand/failed_body_definer_annotated_name.knv
 ---
 error[L0328]: a docstring goes after the parameter list
  --> expand/failed_body_definer_annotated_name.knv:2:21

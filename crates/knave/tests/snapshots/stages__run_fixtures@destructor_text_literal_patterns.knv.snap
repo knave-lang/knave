@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/destructor_text_literal_patterns.knv
+input_file: crates/knave/tests/fixtures/run/destructor_text_literal_patterns.knv
 ---
 x
 slot

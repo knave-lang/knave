@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/helper_result_borrow_changed.knv
+input_file: crates/knave/tests/fixtures/check/helper_result_borrow_changed.knv
 ---
 error[L0518]: `v` changes while `r` still borrows it
  --> check/helper_result_borrow_changed.knv:6:10

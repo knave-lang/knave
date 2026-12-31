@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/macro_program_only.knv
+input_file: crates/knave/tests/fixtures/expand/macro_program_only.knv
 ---
 error[L0306]: `build-code` belongs to the program, so macro code cannot run it
   --> expand/macro_program_only.knv:10:17

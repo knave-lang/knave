@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/borrow_of_a_matched_value_keeps_the_temporaries_it_holds.knv
+input_file: crates/knave/tests/fixtures/run/borrow_of_a_matched_value_keeps_the_temporaries_it_holds.knv
 ---
 2
 l

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).check_report()"
-input_file: tests/fixtures/check/function_field_with_reference.knv
+input_file: crates/knave/tests/fixtures/check/function_field_with_reference.knv
 ---
 (derive handler clone copy)
 (type main (fn () unit))

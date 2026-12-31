@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/needless_type/generic_inference_agrees.knv
+input_file: crates/knave/tests/fixtures/lint/needless_type/generic_inference_agrees.knv
 ---
 warning[L0809]: `identity` does not need its `type` declaration
  --> lint/needless_type/generic_inference_agrees.knv:1:1

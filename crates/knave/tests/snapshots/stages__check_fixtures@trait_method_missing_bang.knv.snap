@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/trait_method_missing_bang.knv
+input_file: crates/knave/tests/fixtures/check/trait_method_missing_bang.knv
 ---
 warning[L0804]: `put` changes an argument, so its name should end with `!`
  --> check/trait_method_missing_bang.knv:4:4

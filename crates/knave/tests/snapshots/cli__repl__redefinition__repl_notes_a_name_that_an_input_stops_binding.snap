@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "RedefinitionSession::transcript(\"repl_stops_binding\", PROMPT_STOPS_BINDING)"
 ---
 exit code: Some(0)

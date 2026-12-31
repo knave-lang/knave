@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/unknown_edition.knv
+input_file: crates/knave/tests/fixtures/project/unknown_edition.knv
 ---
 error[L0717]: edition 2025 does not exist
  --> project/unknown_edition.knv:1:30

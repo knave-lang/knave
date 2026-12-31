@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/parse_error_traits.knv
+input_file: crates/knave/tests/fixtures/check/parse_error_traits.knv
 ---
 

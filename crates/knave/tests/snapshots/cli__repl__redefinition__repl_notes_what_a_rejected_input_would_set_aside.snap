@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "RedefinitionSession::transcript(\"repl_would_set_aside\",\nPROMPT_WOULD_SET_ASIDE)"
 ---
 exit code: Some(0)

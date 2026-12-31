@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/structural_clause_on_a_receiver_of_another_type.knv
+input_file: crates/knave/tests/fixtures/expand/structural_clause_on_a_receiver_of_another_type.knv
 ---
 error[L0248]: a `structural` clause needs one method that takes `(ref self)`
  --> expand/structural_clause_on_a_receiver_of_another_type.knv:9:3

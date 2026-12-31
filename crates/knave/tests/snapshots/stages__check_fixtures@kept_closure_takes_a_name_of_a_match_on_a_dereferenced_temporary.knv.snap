@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/kept_closure_takes_a_name_of_a_match_on_a_dereferenced_temporary.knv
+input_file: crates/knave/tests/fixtures/check/kept_closure_takes_a_name_of_a_match_on_a_dereferenced_temporary.knv
 ---
 error[L0520]: the result of `keep` keeps a borrow of a temporary
  --> check/kept_closure_takes_a_name_of_a_match_on_a_dereferenced_temporary.knv:5:47

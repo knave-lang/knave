@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/branches_give_calls_that_lend_and_borrow.knv
+input_file: crates/knave/tests/fixtures/run/branches_give_calls_that_lend_and_borrow.knv
 ---
 2
 2

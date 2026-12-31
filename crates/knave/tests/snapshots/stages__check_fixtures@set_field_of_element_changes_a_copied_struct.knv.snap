@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/set_field_of_element_changes_a_copied_struct.knv
+input_file: crates/knave/tests/fixtures/check/set_field_of_element_changes_a_copied_struct.knv
 ---
 error[L0501]: use of moved value `q`
  --> check/set_field_of_element_changes_a_copied_struct.knv:8:10

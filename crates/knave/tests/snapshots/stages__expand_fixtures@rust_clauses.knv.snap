@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/rust_clauses.knv
+input_file: crates/knave/tests/fixtures/expand/rust_clauses.knv
 ---
 (def measure (rust "crate::rt::Sequence::len({0})" (where ((s sequence)) (fn ((ref s)) usize)) (str "str::len({0})")))
 (def main (fn () ((rust "println!(\"{format 0}\", {&0})" (where ((part-type-0 printable)) (fn ((ref part-type-0)) unit))) (measure "Leaf"))))

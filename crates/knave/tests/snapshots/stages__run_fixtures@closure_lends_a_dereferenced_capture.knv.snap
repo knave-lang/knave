@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_lends_a_dereferenced_capture.knv
+input_file: crates/knave/tests/fixtures/run/closure_lends_a_dereferenced_capture.knv
 ---
 1999
 1999

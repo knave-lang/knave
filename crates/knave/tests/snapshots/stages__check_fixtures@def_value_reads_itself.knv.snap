@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/def_value_reads_itself.knv
+input_file: crates/knave/tests/fixtures/check/def_value_reads_itself.knv
 ---
 error[L0481]: the value of `total` needs itself
  --> check/def_value_reads_itself.knv:1:15

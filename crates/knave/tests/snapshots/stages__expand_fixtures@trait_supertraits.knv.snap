@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).expand_report()"
-input_file: tests/fixtures/expand/trait_supertraits.knv
+input_file: crates/knave/tests/fixtures/expand/trait_supertraits.knv
 ---
 (trait (shape display) (area (fn ((ref self)) float)))
 (trait (plain clone) (value (fn ((ref self_2)) int)))

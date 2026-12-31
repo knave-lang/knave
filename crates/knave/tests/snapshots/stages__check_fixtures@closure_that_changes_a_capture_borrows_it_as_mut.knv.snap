@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_that_changes_a_capture_borrows_it_as_mut.knv
+input_file: crates/knave/tests/fixtures/check/closure_that_changes_a_capture_borrows_it_as_mut.knv
 ---
 error[L0518]: `count` is borrowed while `bump` still borrows it as `mut`
  --> check/closure_that_changes_a_capture_borrows_it_as_mut.knv:6:12

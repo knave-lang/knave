@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "Sandbox::without_git_messages(&stderr)"
 ---
 warning: cannot load the project around `src/main.knv` with its libraries, so `fmt` reads shapes only beside each file and in its parent directories

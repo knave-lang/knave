@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/prelude_operation.knv
+input_file: crates/knave/tests/fixtures/interpret/prelude_operation.knv
 ---
 error[L0607]: the interpreter has no native `mul`
  --> interpret/prelude_operation.knv:3:12

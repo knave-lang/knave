@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_lends_a_mutable_borrow_from_a_block.knv
+input_file: crates/knave/tests/fixtures/run/closure_lends_a_mutable_borrow_from_a_block.knv
 ---
 3

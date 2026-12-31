@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/iterator_stored_beside_warnings.knv
+input_file: crates/knave/tests/fixtures/check/iterator_stored_beside_warnings.knv
 ---
 error[L0458]: Rust cannot name the type `(iterator int)` here
  --> check/iterator_stored_beside_warnings.knv:2:10

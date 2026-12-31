@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_takes_what_rust_never_copies.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_takes_what_rust_never_copies.knv
 ---
 error[L0501]: use of moved value `v`
   --> check/returned_closure_takes_what_rust_never_copies.knv:17:21

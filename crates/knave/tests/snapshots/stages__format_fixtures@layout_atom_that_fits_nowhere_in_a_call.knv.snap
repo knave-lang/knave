@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/layout_atom_that_fits_nowhere_in_a_call.knv
+input_file: crates/knave/tests/fixtures/format/layout_atom_that_fits_nowhere_in_a_call.knv
 ---
 (def show-body
   (fn (body out)

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closures_test_a_matched_value.knv
+input_file: crates/knave/tests/fixtures/check/returned_closures_test_a_matched_value.knv
 ---
 error[L0501]: use of moved value `c`
   --> check/returned_closures_test_a_matched_value.knv:18:21

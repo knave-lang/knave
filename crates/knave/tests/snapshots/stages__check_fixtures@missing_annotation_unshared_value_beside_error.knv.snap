@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/missing_annotation_unshared_value_beside_error.knv
+input_file: crates/knave/tests/fixtures/check/missing_annotation_unshared_value_beside_error.knv
 ---
 error[L0407]: type annotations needed
  --> check/missing_annotation_unshared_value_beside_error.knv:1:12

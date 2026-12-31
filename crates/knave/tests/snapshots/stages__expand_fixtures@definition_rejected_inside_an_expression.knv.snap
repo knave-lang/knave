@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/definition_rejected_inside_an_expression.knv
+input_file: crates/knave/tests/fixtures/expand/definition_rejected_inside_an_expression.knv
 ---
 error[L0208]: `defn` can only appear at module level
  --> expand/definition_rejected_inside_an_expression.knv:4:12

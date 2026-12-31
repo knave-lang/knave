@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/split_on_any_pattern.knv
+input_file: crates/knave/tests/fixtures/emit/split_on_any_pattern.knv
 ---
 fn part_count<P: crate::rt::Separator>(text: &str, separator: P) -> i64 {
     crate::rt::count(crate::rt::Separator::split(separator, text))

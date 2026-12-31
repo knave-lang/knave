@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/as_str_of_a_parameter_keeps_it_lent.knv
+input_file: crates/knave/tests/fixtures/text/as_str_of_a_parameter_keeps_it_lent.knv
 ---
 defn shout
   name: lent

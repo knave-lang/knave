@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_gives_a_borrow_to_code_it_cannot_trace.knv
+input_file: crates/knave/tests/fixtures/check/closure_gives_a_borrow_to_code_it_cannot_trace.knv
 ---
 warning[L0804]: `make-bag` changes an argument, so its name should end with `!`
   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:62:1

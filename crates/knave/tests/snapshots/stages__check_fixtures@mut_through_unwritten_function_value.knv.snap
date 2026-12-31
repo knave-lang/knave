@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/mut_through_unwritten_function_value.knv
+input_file: crates/knave/tests/fixtures/check/mut_through_unwritten_function_value.knv
 ---
 error[L0501]: use of moved value `items`
  --> check/mut_through_unwritten_function_value.knv:5:6

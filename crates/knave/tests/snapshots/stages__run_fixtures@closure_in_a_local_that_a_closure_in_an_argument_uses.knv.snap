@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_in_a_local_that_a_closure_in_an_argument_uses.knv
+input_file: crates/knave/tests/fixtures/run/closure_in_a_local_that_a_closure_in_an_argument_uses.knv
 ---
 3
 3

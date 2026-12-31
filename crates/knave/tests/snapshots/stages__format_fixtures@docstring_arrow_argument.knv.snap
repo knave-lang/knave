@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/docstring_arrow_argument.knv
+input_file: crates/knave/tests/fixtures/format/docstring_arrow_argument.knv
 ---
 (defn arrows (x)
   "Takes an arrow as an argument.

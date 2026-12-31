@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/written_view_parameter_passes_no_static_text_on.knv
+input_file: crates/knave/tests/fixtures/text/written_view_parameter_passes_no_static_text_on.knv
 ---
 struct item
   name: owned, written a view

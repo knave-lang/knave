@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: sandbox.masked(&stderr)
 ---
 error[L0367]: no task named `chek` to export

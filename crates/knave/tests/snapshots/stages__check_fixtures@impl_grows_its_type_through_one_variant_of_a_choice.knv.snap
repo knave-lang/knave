@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_grows_its_type_through_one_variant_of_a_choice.knv
+input_file: crates/knave/tests/fixtures/check/impl_grows_its_type_through_one_variant_of_a_choice.knv
 ---
 error[L0473]: this call needs `again` for infinitely many types
   --> check/impl_grows_its_type_through_one_variant_of_a_choice.knv:24:26

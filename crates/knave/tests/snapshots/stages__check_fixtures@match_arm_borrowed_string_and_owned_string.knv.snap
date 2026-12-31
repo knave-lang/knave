@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/match_arm_borrowed_string_and_owned_string.knv
+input_file: crates/knave/tests/fixtures/check/match_arm_borrowed_string_and_owned_string.knv
 ---
 error[L0401]: mismatched types
  --> check/match_arm_borrowed_string_and_owned_string.knv:6:17

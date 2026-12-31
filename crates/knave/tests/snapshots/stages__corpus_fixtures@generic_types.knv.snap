@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/corpus/generic_types.knv
+input_file: crates/knave/tests/fixtures/corpus/generic_types.knv
 ---
 parcel-1 opener opens with parcel-1 #9
 parcel-1 crate: 4 items, 8 kg, 2 fragile, heaviest parcel-1 #3

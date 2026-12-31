@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/long_text_in_a_method_chain.knv
+input_file: crates/knave/tests/fixtures/emit/long_text_in_a_method_chain.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Chain {

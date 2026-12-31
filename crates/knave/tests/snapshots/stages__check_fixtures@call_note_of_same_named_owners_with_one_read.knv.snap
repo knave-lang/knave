@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/call_note_of_same_named_owners_with_one_read.knv
+input_file: crates/knave/tests/fixtures/check/call_note_of_same_named_owners_with_one_read.knv
 ---
 error[L0401]: mismatched types
   --> check/call_note_of_same_named_owners_with_one_read.knv:12:11

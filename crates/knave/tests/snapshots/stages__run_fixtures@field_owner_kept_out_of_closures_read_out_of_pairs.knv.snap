@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_owner_kept_out_of_closures_read_out_of_pairs.knv
+input_file: crates/knave/tests/fixtures/run/field_owner_kept_out_of_closures_read_out_of_pairs.knv
 ---
 5
 k

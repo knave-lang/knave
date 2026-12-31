@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/generic_struct_errors.knv
+input_file: crates/knave/tests/fixtures/check/generic_struct_errors.knv
 ---
 error[L0415]: `pair` takes 2 type arguments but 1 was given
  --> check/generic_struct_errors.knv:5:20

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/loop_sequential.knv
+input_file: crates/knave/tests/fixtures/emit/loop_sequential.knv
 ---
 fn countdown_sum(limit: i64) -> i64 {
     let top: i64 = limit * 2;

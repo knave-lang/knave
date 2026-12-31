@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: new.assert_exit_code(0).stderr()
 ---
 warning: git could not start: Permission denied (os error 13), so the project has no git repository

@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/half_borrowed_behind_a_called_fn_leaves_the_other_half_free.knv
+input_file: crates/knave/tests/fixtures/run/half_borrowed_behind_a_called_fn_leaves_the_other_half_free.knv
 ---
 bc

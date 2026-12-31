@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/test_definitions.knv
+input_file: crates/knave/tests/fixtures/emit/test_definitions.knv
 ---
 fn pad(text: &str) -> String {
     format!(" {}", text)

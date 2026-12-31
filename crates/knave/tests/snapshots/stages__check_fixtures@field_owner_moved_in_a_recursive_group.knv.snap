@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_owner_moved_in_a_recursive_group.knv
+input_file: crates/knave/tests/fixtures/check/field_owner_moved_in_a_recursive_group.knv
 ---
 error[L0501]: use of moved value `x`
   --> check/field_owner_moved_in_a_recursive_group.knv:15:14

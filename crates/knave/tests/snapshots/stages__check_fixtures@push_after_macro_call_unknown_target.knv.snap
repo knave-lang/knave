@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/push_after_macro_call_unknown_target.knv
+input_file: crates/knave/tests/fixtures/check/push_after_macro_call_unknown_target.knv
 ---
 error[L0401]: mismatched types
   --> check/push_after_macro_call_unknown_target.knv:10:13

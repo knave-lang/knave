@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/template_results_lend_the_arguments_their_lifetimes_name.knv
+input_file: crates/knave/tests/fixtures/check/template_results_lend_the_arguments_their_lifetimes_name.knv
 ---
 error[L0518]: `names` changes while `r` still borrows it
   --> check/template_results_lend_the_arguments_their_lifetimes_name.knv:16:10

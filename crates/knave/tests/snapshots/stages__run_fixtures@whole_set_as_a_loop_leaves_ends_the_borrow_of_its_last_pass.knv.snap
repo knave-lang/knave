@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/whole_set_as_a_loop_leaves_ends_the_borrow_of_its_last_pass.knv
+input_file: crates/knave/tests/fixtures/run/whole_set_as_a_loop_leaves_ends_the_borrow_of_its_last_pass.knv
 ---
 1
 1

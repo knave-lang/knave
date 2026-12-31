@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/pin_literal_result_chain.knv
+input_file: crates/knave/tests/fixtures/emit/pin_literal_result_chain.knv
 ---
 fn port() -> u16 {
     8080

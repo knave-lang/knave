@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/pair_part_assoc_in_a_closure_called_twice.knv
+input_file: crates/knave/tests/fixtures/check/pair_part_assoc_in_a_closure_called_twice.knv
 ---
 error[L0501]: use of moved value `f`
  --> check/pair_part_assoc_in_a_closure_called_twice.knv:5:11

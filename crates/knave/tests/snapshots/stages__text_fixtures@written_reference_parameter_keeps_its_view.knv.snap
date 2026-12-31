@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/written_reference_parameter_keeps_its_view.knv
+input_file: crates/knave/tests/fixtures/text/written_reference_parameter_keeps_its_view.knv
 ---
 defn swap-in!
   m: a view

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/prn_without_value.knv
+input_file: crates/knave/tests/fixtures/expand/prn_without_value.knv
 ---
 error[L0352]: `prn` needs a value to print
  --> expand/prn_without_value.knv:1:15

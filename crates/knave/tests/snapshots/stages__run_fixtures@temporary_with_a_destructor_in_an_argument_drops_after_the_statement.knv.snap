@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/temporary_with_a_destructor_in_an_argument_drops_after_the_statement.knv
+input_file: crates/knave/tests/fixtures/run/temporary_with_a_destructor_in_an_argument_drops_after_the_statement.knv
 ---
 length
 size

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/constructor_store_is_reported_at_the_storing_call.knv
+input_file: crates/knave/tests/fixtures/text/constructor_store_is_reported_at_the_storing_call.knv
 ---
 struct car
   make: owned, written a view

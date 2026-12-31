@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/number_helper_arity.knv
+input_file: crates/knave/tests/fixtures/check/number_helper_arity.knv
 ---
 error[L0376]: no rule of `inc` matches this form
  --> check/number_helper_arity.knv:2:12

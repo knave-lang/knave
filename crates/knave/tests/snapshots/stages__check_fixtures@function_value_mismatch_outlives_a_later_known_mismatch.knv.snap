@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/function_value_mismatch_outlives_a_later_known_mismatch.knv
+input_file: crates/knave/tests/fixtures/check/function_value_mismatch_outlives_a_later_known_mismatch.knv
 ---
 error[L0507]: mismatched function type
   --> check/function_value_mismatch_outlives_a_later_known_mismatch.knv:13:25

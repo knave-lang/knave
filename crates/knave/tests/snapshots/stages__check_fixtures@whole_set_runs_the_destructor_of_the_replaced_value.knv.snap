@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_runs_the_destructor_of_the_replaced_value.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_runs_the_destructor_of_the_replaced_value.knv
 ---
 error[L0518]: `a` changes while `kept` still borrows it
   --> check/whole_set_runs_the_destructor_of_the_replaced_value.knv:11:9

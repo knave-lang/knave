@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/type_arguments_of_a_list_that_a_closure_reaches.knv
+input_file: crates/knave/tests/fixtures/emit/type_arguments_of_a_list_that_a_closure_reaches.knv
 ---
 fn empty<A>() -> Vec<A> {
     Vec::new()

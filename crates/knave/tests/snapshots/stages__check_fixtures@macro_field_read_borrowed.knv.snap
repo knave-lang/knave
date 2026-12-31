@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/macro_field_read_borrowed.knv
+input_file: crates/knave/tests/fixtures/check/macro_field_read_borrowed.knv
 ---
 error[L0503]: this value is a reference to text, but `take-name` owns `name`
   --> check/macro_field_read_borrowed.knv:16:8

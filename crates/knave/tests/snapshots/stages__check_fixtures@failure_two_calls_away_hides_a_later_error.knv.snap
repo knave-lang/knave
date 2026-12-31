@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/failure_two_calls_away_hides_a_later_error.knv
+input_file: crates/knave/tests/fixtures/check/failure_two_calls_away_hides_a_later_error.knv
 ---
 error[L0401]: mismatched types
   --> check/failure_two_calls_away_hides_a_later_error.knv:10:22

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_copies_every_form.knv
+input_file: crates/knave/tests/fixtures/run/field_copies_every_form.knv
 ---
 1 2 982 2 98
 point 1circle 4 2labeled 7 2

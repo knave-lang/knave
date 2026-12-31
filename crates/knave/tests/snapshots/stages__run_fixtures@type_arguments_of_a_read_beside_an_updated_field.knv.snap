@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/type_arguments_of_a_read_beside_an_updated_field.knv
+input_file: crates/knave/tests/fixtures/run/type_arguments_of_a_read_beside_an_updated_field.knv
 ---
 -2
 -0.5

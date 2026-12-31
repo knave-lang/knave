@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/nested_let_closures.knv
+input_file: crates/knave/tests/fixtures/emit/nested_let_closures.knv
 ---
 fn main() {
     crate::rt::restore_default_sigpipe();

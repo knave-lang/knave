@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/borrowed_template_result_in_statement.knv
+input_file: crates/knave/tests/fixtures/emit/borrowed_template_result_in_statement.knv
 ---
 fn announced(text: &str) -> String {
     println!("{}", text);

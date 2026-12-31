@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/changing_function_value.knv
+input_file: crates/knave/tests/fixtures/check/changing_function_value.knv
 ---
 error[L0515]: `bump!` changes its argument, but this call passes it a copy
   --> check/changing_function_value.knv:12:15

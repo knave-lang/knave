@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/field_copies_type_argument_names.knv
+input_file: crates/knave/tests/fixtures/emit/field_copies_type_argument_names.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Crate<'a, T> {

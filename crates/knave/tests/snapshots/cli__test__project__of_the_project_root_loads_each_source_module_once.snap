@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: test.assert_silent_success().stdout()
 ---
 running 2 tests

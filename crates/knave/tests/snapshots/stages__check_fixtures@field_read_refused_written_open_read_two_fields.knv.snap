@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_refused_written_open_read_two_fields.knv
+input_file: crates/knave/tests/fixtures/check/field_read_refused_written_open_read_two_fields.knv
 ---
 error[L0427]: the structs that reach this `has` bound read `:n` as different types
   --> check/field_read_refused_written_open_read_two_fields.knv:16:16

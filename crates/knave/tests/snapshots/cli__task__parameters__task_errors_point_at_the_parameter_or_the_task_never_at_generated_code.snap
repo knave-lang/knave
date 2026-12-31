@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "reports.join(\"---\\n\")"
 ---
 error[L0404]: `(vec int)` does not implement `from-str`

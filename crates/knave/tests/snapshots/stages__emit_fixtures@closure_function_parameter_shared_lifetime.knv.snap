@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/closure_function_parameter_shared_lifetime.knv
+input_file: crates/knave/tests/fixtures/emit/closure_function_parameter_shared_lifetime.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Car<'a> {

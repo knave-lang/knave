@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_module_unloaded.knv
+input_file: crates/knave/tests/fixtures/expand/doc_module_unloaded.knv
 ---
 error[L0204]: cannot find module `modules/grid`
  --> expand/doc_module_unloaded.knv:1:29

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/project/lints_two_thresholds.knv
+input_file: crates/knave/tests/fixtures/project/lints_two_thresholds.knv
 ---
 error[L0709]: a lint entry gives two thresholds
  --> project/lints_two_thresholds.knv:1:52

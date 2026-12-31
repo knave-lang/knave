@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_returned_from_a_loop_copies_a_local_changed_later.knv
+input_file: crates/knave/tests/fixtures/check/closure_returned_from_a_loop_copies_a_local_changed_later.knv
 ---
 error[L0518]: `bonus` changes while `g` still borrows it
  --> check/closure_returned_from_a_loop_copies_a_local_changed_later.knv:8:9

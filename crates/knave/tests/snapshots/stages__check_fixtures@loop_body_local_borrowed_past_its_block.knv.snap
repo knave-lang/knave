@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/loop_body_local_borrowed_past_its_block.knv
+input_file: crates/knave/tests/fixtures/check/loop_body_local_borrowed_past_its_block.knv
 ---
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
   --> check/loop_body_local_borrowed_past_its_block.knv:10:11

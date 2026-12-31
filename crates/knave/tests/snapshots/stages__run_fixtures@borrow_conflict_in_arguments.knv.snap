@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).run_report()"
-input_file: tests/fixtures/run/borrow_conflict_in_arguments.knv
+input_file: crates/knave/tests/fixtures/run/borrow_conflict_in_arguments.knv
 ---
 2

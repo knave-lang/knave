@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/structural_trait_errors.knv
+input_file: crates/knave/tests/fixtures/check/structural_trait_errors.knv
 ---
 error[L0423]: `named` cannot derive `octal`
   --> check/structural_trait_errors.knv:32:15

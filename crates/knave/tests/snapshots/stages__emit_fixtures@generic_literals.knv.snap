@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/generic_literals.knv
+input_file: crates/knave/tests/fixtures/emit/generic_literals.knv
 ---
 fn increment<N: crate::rt::Number>(x: N) -> N {
     x + N::from_literal(1)

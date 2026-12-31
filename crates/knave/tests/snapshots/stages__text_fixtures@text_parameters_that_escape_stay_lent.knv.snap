@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/text/text_parameters_that_escape_stay_lent.knv
+input_file: crates/knave/tests/fixtures/text/text_parameters_that_escape_stay_lent.knv
 ---
 struct host
   name: owned

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/trait_method_in_macro.knv
+input_file: crates/knave/tests/fixtures/check/trait_method_in_macro.knv
 ---
 error[L0306]: `size-of` belongs to the program, so macro code cannot run it
  --> check/trait_method_in_macro.knv:6:28

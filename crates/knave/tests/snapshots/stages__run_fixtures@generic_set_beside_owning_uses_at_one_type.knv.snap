@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/generic_set_beside_owning_uses_at_one_type.knv
+input_file: crates/knave/tests/fixtures/run/generic_set_beside_owning_uses_at_one_type.knv
 ---
 pass-after
 (pair 2 2)

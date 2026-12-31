@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/closure_untied_parameter.knv
+input_file: crates/knave/tests/fixtures/emit/closure_untied_parameter.knv
 ---
 static FALLBACK_YEARS: std::sync::LazyLock<Vec<i64>> = std::sync::LazyLock::new(|| vec![1999_i64]);
 

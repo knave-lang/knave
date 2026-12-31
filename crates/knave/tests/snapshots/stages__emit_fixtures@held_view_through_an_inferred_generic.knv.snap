@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/held_view_through_an_inferred_generic.knv
+input_file: crates/knave/tests/fixtures/emit/held_view_through_an_inferred_generic.knv
 ---
 fn count_twice<A>(sample: &A) -> i64 {
     count_any(sample)

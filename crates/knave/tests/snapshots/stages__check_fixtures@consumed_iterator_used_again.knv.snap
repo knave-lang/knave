@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/consumed_iterator_used_again.knv
+input_file: crates/knave/tests/fixtures/check/consumed_iterator_used_again.knv
 ---
 error[L0501]: use of moved value `values`
  --> check/consumed_iterator_used_again.knv:3:9

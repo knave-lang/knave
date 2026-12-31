@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/loans/line_seq_holds_no_loan_of_standard_input.knv
+input_file: crates/knave/tests/fixtures/loans/line_seq_holds_no_loan_of_standard_input.knv
 ---
 main
   3:26 borrow `input`: no live loan

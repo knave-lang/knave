@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/impl_growth_that_main_does_not_reach.knv
+input_file: crates/knave/tests/fixtures/run/impl_growth_that_main_does_not_reach.knv
 ---
 1

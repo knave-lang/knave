@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/aliased_change_of_vector.knv
+input_file: crates/knave/tests/fixtures/check/aliased_change_of_vector.knv
 ---
 error[L0516]: this call changes `scores` through two arguments at once
  --> check/aliased_change_of_vector.knv:7:22

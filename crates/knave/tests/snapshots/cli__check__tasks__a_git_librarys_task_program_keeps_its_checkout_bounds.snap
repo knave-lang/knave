@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "sandbox.masked(&stderr).replace(&commit, \"<commit>\")"
 ---
 error[L0254]: module `secret` resolves outside its library's checkout

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/broken_macro.knv
+input_file: crates/knave/tests/fixtures/expand/broken_macro.knv
 ---
 error[L0210]: malformed `macro`
  --> expand/broken_macro.knv:1:29

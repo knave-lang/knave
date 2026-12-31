@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/try_result.knv
+input_file: crates/knave/tests/fixtures/emit/try_result.knv
 ---
 fn parse_add(left: &str, right: &str) -> Result<i64, std::num::ParseIntError> {
     let left_number: i64 = left.parse::<i64>()?;

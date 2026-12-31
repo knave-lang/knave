@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/compare_borrow_at_owned_position.knv
+input_file: crates/knave/tests/fixtures/check/compare_borrow_at_owned_position.knv
 ---
 error[L0503]: `r` is a reference to text, but this use needs owned text
  --> check/compare_borrow_at_owned_position.knv:9:37

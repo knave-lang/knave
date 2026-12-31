@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_result_borrows_every_closure_argument.knv
+input_file: crates/knave/tests/fixtures/check/closure_result_borrows_every_closure_argument.knv
 ---
 error[L0518]: `base` changes while `g` still borrows it
  --> check/closure_result_borrows_every_closure_argument.knv:8:9

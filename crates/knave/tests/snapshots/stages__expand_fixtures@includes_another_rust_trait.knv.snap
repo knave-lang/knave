@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/includes_another_rust_trait.knv
+input_file: crates/knave/tests/fixtures/expand/includes_another_rust_trait.knv
 ---
 error[L0366]: the `includes` clause of `printed` names `shown`, which does not bind `std::fmt::Display`
  --> expand/includes_another_rust_trait.knv:7:13

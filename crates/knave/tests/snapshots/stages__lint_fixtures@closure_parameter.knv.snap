@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/closure_parameter.knv
+input_file: crates/knave/tests/fixtures/lint/closure_parameter.knv
 ---
 warning[L0806]: parameter `number` is never read
  --> lint/closure_parameter.knv:2:37

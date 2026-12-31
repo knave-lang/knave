@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/constant_through_a_clause.knv
+input_file: crates/knave/tests/fixtures/emit/constant_through_a_clause.knv
 ---
 const EIGHT: i64 = 4_i64 * 2;
 

@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: task.assert_exit_code(1).stderr()
 ---
 error[L0257]: this file's module path `kernel` belongs to the compiler

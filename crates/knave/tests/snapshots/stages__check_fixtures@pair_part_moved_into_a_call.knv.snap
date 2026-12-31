@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/pair_part_moved_into_a_call.knv
+input_file: crates/knave/tests/fixtures/check/pair_part_moved_into_a_call.knv
 ---
 error[L0501]: use of moved value `(first p)`
  --> check/pair_part_moved_into_a_call.knv:6:21

@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: test.assert_exit_code(1).stdout()
 ---
 running 2 tests

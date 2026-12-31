@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_copies_first_item_or.knv
+input_file: crates/knave/tests/fixtures/run/field_copies_first_item_or.knv
 ---
 t2

@@ -1,8 +1,8 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 assertion_line: 107
 expression: reports.report(path)
-input_file: tests/fixtures/loans/changing_borrow_of_a_field_is_one_loan.knv
+input_file: crates/knave/tests/fixtures/loans/changing_borrow_of_a_field_is_one_loan.knv
 ---
 main
   7:17 change `c.make`: no live loan

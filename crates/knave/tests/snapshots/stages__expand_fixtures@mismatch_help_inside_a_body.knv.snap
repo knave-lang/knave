@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/mismatch_help_inside_a_body.knv
+input_file: crates/knave/tests/fixtures/expand/mismatch_help_inside_a_body.knv
 ---
 error[L0208]: `mismatch-help` can only appear at module level
  --> expand/mismatch_help_inside_a_body.knv:2:3

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/pin_literal_from_call.knv
+input_file: crates/knave/tests/fixtures/emit/pin_literal_from_call.knv
 ---
 fn count_up(limit: i64) -> i64 {
     (0..limit).fold(0, |total: i64, _: i64| total + 1)

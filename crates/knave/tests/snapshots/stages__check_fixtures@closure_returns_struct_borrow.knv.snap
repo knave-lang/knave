@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/closure_returns_struct_borrow.knv
+input_file: crates/knave/tests/fixtures/check/closure_returns_struct_borrow.knv
 ---
 error[L0510]: cannot return a borrow of a local value
  --> check/closure_returns_struct_borrow.knv:9:20

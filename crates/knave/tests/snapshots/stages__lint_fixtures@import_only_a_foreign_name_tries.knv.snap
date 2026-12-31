@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/import_only_a_foreign_name_tries.knv
+input_file: crates/knave/tests/fixtures/lint/import_only_a_foreign_name_tries.knv
 ---
 warning[L0808]: nothing this `use` brings in is used
  --> lint/import_only_a_foreign_name_tries.knv:1:1

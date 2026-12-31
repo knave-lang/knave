@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/constructor_keeps_the_function_type_of_shared_holders.knv
+input_file: crates/knave/tests/fixtures/emit/constructor_keeps_the_function_type_of_shared_holders.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Options<A> {

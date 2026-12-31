@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/unknown_field_of_an_element.knv
+input_file: crates/knave/tests/fixtures/check/unknown_field_of_an_element.knv
 ---
 error[L0408]: `car` has no field `:yeer`
  --> check/unknown_field_of_an_element.knv:7:12

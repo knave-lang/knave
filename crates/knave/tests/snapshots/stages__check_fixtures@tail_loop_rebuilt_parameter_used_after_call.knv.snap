@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/tail_loop_rebuilt_parameter_used_after_call.knv
+input_file: crates/knave/tests/fixtures/check/tail_loop_rebuilt_parameter_used_after_call.knv
 ---
 error[L0501]: use of moved value `start`
   --> check/tail_loop_rebuilt_parameter_used_after_call.knv:15:20

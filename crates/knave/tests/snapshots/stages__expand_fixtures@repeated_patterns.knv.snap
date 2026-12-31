@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/repeated_patterns.knv
+input_file: crates/knave/tests/fixtures/expand/repeated_patterns.knv
 ---
 (def grid (fn () ((rust "vec![{0}, {1}, {2}]" (where (item) (fn (item item item) (vec item))) (lent (ref (slice item)) "&[{0}, {1}, {2}]")) ((rust "vec![{0}, {1}]" (where (item_2) (fn (item_2 item_2) (vec item_2))) (lent (ref (slice item_2)) "&[{0}, {1}]")) 1 2) (rust "Vec::new()" (where (item_3) (vec item_3)) (lent (ref (slice item_3)) "&[]")) ((rust "vec![{0}]" (where (item_4) (fn (item_4) (vec item_4))) (lent (ref (slice item_4)) "&[{0}]")) 3))))
 (def zipped (fn () ((rust "vec![{0}, {1}]" (where (item_5) (fn (item_5 item_5) (vec item_5))) (lent (ref (slice item_5)) "&[{0}, {1}]")) (pair 1 2) (pair 3 4))))

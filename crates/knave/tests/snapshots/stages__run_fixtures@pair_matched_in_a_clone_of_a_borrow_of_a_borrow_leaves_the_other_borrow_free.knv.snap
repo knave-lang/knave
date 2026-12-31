@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/pair_matched_in_a_clone_of_a_borrow_of_a_borrow_leaves_the_other_borrow_free.knv
+input_file: crates/knave/tests/fixtures/run/pair_matched_in_a_clone_of_a_borrow_of_a_borrow_leaves_the_other_borrow_free.knv
 ---
 bcb

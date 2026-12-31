@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/struct_returned_and_read_after_its_field_changes.knv
+input_file: crates/knave/tests/fixtures/run/struct_returned_and_read_after_its_field_changes.knv
 ---
 (->tin :item 2)
 (->tin :item 2)

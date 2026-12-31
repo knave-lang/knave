@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_text_pages.knv
+input_file: crates/knave/tests/fixtures/expand/doc_text_pages.knv
 ---
 (def print-page "(defmacro print (parts ...))\n\nPrints its parts to standard output, with no newline of its own.\n\nA string literal part is literal text, a `(pr-str x)` part prints with\n[show], a `duration` part prints with Rust's `Debug`, as `250ms`, and any\nother part prints with [display].\n\n(print \"total: \" 3)\n=> total: 3 ...")
 (def display-page "(defmacro display (type param parts ...))\n\nImplements the `display` trait for a struct or an enum of the program.\n\n`param` is a one-name list that binds the value, and `parts` are what\n[print] takes. One [match] or [if] part prints each arm by its own parts.\n`display` is also the trait, Rust's `Display`, that a `print` part needs.\n\n```\n(defstruct point\n  :x int\n  :y int)\n\n(display point (p)\n  \"(\"\n  (:x p)\n  \", \"\n  (:y p)\n  \")\")\n\n(str (->point :x 1 :y 2))\n=> \"(1, 2)\"\n```\n\n(infer (fn (x) (str x)))\n=> \"(where ((a display)) (fn (a) str))\"")

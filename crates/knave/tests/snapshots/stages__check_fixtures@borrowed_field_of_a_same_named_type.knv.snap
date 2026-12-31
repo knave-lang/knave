@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrowed_field_of_a_same_named_type.knv
+input_file: crates/knave/tests/fixtures/check/borrowed_field_of_a_same_named_type.knv
 ---
 error[L0510]: cannot return a borrow of a local value
  --> check/borrowed_field_of_a_same_named_type.knv:8:16

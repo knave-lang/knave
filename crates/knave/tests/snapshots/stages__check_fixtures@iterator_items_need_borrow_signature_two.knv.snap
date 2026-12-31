@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/iterator_items_need_borrow_signature_two.knv
+input_file: crates/knave/tests/fixtures/check/iterator_items_need_borrow_signature_two.knv
 ---
 error[L0401]: mismatched types
   --> check/iterator_items_need_borrow_signature_two.knv:15:25

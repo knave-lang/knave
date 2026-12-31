@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/bound_only_binder_keeps_the_held_signature.knv
+input_file: crates/knave/tests/fixtures/check/bound_only_binder_keeps_the_held_signature.knv
 ---
 error[L0407]: no parameter and no result holds `t`
   --> check/bound_only_binder_keeps_the_held_signature.knv:14:7

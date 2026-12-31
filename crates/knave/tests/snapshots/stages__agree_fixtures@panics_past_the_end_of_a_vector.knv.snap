@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/panics_past_the_end_of_a_vector.knv
+input_file: crates/knave/tests/fixtures/agree/panics_past_the_end_of_a_vector.knv
 ---
 Checker: accepted
 CheckerWithoutOwnership: accepted

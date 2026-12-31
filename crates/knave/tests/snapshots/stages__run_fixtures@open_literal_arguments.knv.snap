@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/open_literal_arguments.knv
+input_file: crates/knave/tests/fixtures/run/open_literal_arguments.knv
 ---
 3000000000 3000000000
 (pair 2.5 2.5)

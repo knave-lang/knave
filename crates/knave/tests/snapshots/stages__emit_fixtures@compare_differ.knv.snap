@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/compare_differ.knv
+input_file: crates/knave/tests/fixtures/emit/compare_differ.knv
 ---
 fn is_differ<A: PartialEq<B>, B>(a: A, b: B) -> bool {
     a != b

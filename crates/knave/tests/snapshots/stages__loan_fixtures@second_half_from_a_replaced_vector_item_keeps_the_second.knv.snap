@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/second_half_from_a_replaced_vector_item_keeps_the_second.knv
+input_file: crates/knave/tests/fixtures/loans/second_half_from_a_replaced_vector_item_keeps_the_second.knv
 ---
 main
   14:12 move `ps`: no live loan

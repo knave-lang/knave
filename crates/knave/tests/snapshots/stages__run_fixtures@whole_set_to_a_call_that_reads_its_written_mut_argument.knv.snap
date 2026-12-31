@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/whole_set_to_a_call_that_reads_its_written_mut_argument.knv
+input_file: crates/knave/tests/fixtures/run/whole_set_to_a_call_that_reads_its_written_mut_argument.knv
 ---
 a read2
 a nested call4

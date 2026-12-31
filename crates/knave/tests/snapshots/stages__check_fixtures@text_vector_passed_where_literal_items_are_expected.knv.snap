@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/text_vector_passed_where_literal_items_are_expected.knv
+input_file: crates/knave/tests/fixtures/check/text_vector_passed_where_literal_items_are_expected.knv
 ---
 error[L0401]: mismatched types
  --> check/text_vector_passed_where_literal_items_are_expected.knv:3:18

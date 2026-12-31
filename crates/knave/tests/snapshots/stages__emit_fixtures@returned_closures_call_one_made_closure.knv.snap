@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/returned_closures_call_one_made_closure.knv
+input_file: crates/knave/tests/fixtures/emit/returned_closures_call_one_made_closure.knv
 ---
 fn make(x: &str) -> impl Fn() -> i64 + use<> {
     let name = x.to_string();

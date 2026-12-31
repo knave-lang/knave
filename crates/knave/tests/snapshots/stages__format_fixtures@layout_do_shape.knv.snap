@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/layout_do_shape.knv
+input_file: crates/knave/tests/fixtures/format/layout_do_shape.knv
 ---
 (defn report (n) (when (> n 0) (do (println "the first line of the report") (println "the second line of it"))))
 (do (println "a top-level do that is long enough to break") (println "onto several lines"))

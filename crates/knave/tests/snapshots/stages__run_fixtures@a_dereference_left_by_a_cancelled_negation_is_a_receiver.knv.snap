@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/a_dereference_left_by_a_cancelled_negation_is_a_receiver.knv
+input_file: crates/knave/tests/fixtures/run/a_dereference_left_by_a_cancelled_negation_is_a_receiver.knv
 ---
 true41
 true

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_case_written_has_wrong_read.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_case_written_has_wrong_read.knv
 ---
 error[L0404]: `animal` reads `:n` as `bool`, but the `has` bound reads it as `int`
   --> check/field_bound_case_written_has_wrong_read.knv:15:19

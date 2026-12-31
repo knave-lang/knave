@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_undocumented_defmacro.knv
+input_file: crates/knave/tests/fixtures/expand/doc_undocumented_defmacro.knv
 ---
 (def unless-page "(defmacro unless (test body ...))\n\nNo documentation.")

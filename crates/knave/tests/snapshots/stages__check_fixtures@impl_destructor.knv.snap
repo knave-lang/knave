@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_destructor.knv
+input_file: crates/knave/tests/fixtures/check/impl_destructor.knv
 ---
 (derive session clone partial-eq eq hash show)
 (type ->session (fn (str) session))

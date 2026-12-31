@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/document_unbound_name.knv
+input_file: crates/knave/tests/fixtures/expand/document_unbound_name.knv
 ---
 error[L0351]: this module documents `missing` but does not define it
  --> expand/document_unbound_name.knv:3:11

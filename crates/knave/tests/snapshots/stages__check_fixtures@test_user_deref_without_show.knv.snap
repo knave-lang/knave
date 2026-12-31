@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/test_user_deref_without_show.knv
+input_file: crates/knave/tests/fixtures/check/test_user_deref_without_show.knv
 ---
 error[L0404]: `operation` does not implement `partial-eq`
   --> check/test_user_deref_without_show.knv:11:3

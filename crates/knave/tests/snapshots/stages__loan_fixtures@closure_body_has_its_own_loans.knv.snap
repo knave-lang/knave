@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/closure_body_has_its_own_loans.knv
+input_file: crates/knave/tests/fixtures/loans/closure_body_has_its_own_loans.knv
 ---
 main
   5:24 change `years`: no live loan

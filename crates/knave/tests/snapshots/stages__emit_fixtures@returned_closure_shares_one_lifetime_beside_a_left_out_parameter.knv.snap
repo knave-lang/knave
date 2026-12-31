@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/returned_closure_shares_one_lifetime_beside_a_left_out_parameter.knv
+input_file: crates/knave/tests/fixtures/emit/returned_closure_shares_one_lifetime_beside_a_left_out_parameter.knv
 ---
 fn sizer(xs: &[i64]) -> impl Fn() -> i64 {
     move || crate::rt::length(xs.len())

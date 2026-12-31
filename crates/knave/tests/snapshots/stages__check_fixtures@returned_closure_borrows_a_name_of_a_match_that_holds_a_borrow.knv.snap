@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_borrows_a_name_of_a_match_that_holds_a_borrow.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_borrows_a_name_of_a_match_that_holds_a_borrow.knv
 ---
 error[L0520]: the result of `show` keeps a borrow of a local of the block that returns it
   --> check/returned_closure_borrows_a_name_of_a_match_that_holds_a_borrow.knv:10:42

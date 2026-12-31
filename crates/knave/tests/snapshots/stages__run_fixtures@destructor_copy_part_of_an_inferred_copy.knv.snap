@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/destructor_copy_part_of_an_inferred_copy.knv
+input_file: crates/knave/tests/fixtures/run/destructor_copy_part_of_an_inferred_copy.knv
 ---
 1 2
 cell

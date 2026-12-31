@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/matched_closure_that_reads_out_a_moving_closure_is_called_twice.knv
+input_file: crates/knave/tests/fixtures/check/matched_closure_that_reads_out_a_moving_closure_is_called_twice.knv
 ---
 error[L0501]: use of moved value `count`
  --> check/matched_closure_that_reads_out_a_moving_closure_is_called_twice.knv:7:40

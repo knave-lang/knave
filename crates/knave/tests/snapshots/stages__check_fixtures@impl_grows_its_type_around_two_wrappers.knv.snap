@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_grows_its_type_around_two_wrappers.knv
+input_file: crates/knave/tests/fixtures/check/impl_grows_its_type_around_two_wrappers.knv
 ---
 error[L0473]: this call needs `show-it` for infinitely many types
   --> check/impl_grows_its_type_around_two_wrappers.knv:13:3

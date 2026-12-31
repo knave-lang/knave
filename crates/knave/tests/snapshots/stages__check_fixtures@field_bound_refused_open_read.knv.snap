@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_bound_refused_open_read.knv
+input_file: crates/knave/tests/fixtures/check/field_bound_refused_open_read.knv
 ---
 error[L0427]: the read of `:name` in this `has` bound names a type variable
   --> check/field_bound_refused_open_read.knv:11:27

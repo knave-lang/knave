@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/closure_that_takes_parts_of_its_own_values_is_called_twice.knv
+input_file: crates/knave/tests/fixtures/run/closure_that_takes_parts_of_its_own_values_is_called_twice.knv
 ---
 2
 6

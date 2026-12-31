@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/text_functions_in_two_fields_name_the_static_lifetime.knv
+input_file: crates/knave/tests/fixtures/emit/text_functions_in_two_fields_name_the_static_lifetime.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Duo<A> {

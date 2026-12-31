@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/macro_if_mismatch.knv
+input_file: crates/knave/tests/fixtures/check/macro_if_mismatch.knv
 ---
 error[L0401]: mismatched types
  --> check/macro_if_mismatch.knv:5:11

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/parsed_group_of_borrowed_strings.knv
+input_file: crates/knave/tests/fixtures/check/parsed_group_of_borrowed_strings.knv
 ---
 error[L0503]: `x` is a reference to text, but `first-parsed` owns `x`
  --> check/parsed_group_of_borrowed_strings.knv:7:17

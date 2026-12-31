@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/misplaced_definition.knv
+input_file: crates/knave/tests/fixtures/check/misplaced_definition.knv
 ---
 error[L0208]: `defn` can only appear at module level
  --> check/misplaced_definition.knv:4:3

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/elided_template_results_name_no_lender.knv
+input_file: crates/knave/tests/fixtures/check/elided_template_results_name_no_lender.knv
 ---
 error[L0469]: this template's result borrows, and its parameters hold more than one reference
  --> check/elided_template_results_name_no_lender.knv:3:31

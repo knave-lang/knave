@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/opaque_value_from_a_call_whose_parameter_holds_a_mut_borrow.knv
+input_file: crates/knave/tests/fixtures/run/opaque_value_from_a_call_whose_parameter_holds_a_mut_borrow.knv
 ---
 1
 2

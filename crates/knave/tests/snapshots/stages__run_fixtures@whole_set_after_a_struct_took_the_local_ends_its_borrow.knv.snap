@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/whole_set_after_a_struct_took_the_local_ends_its_borrow.knv
+input_file: crates/knave/tests/fixtures/run/whole_set_after_a_struct_took_the_local_ends_its_borrow.knv
 ---
 1
 1ab

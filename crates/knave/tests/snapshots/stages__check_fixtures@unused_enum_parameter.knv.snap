@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/unused_enum_parameter.knv
+input_file: crates/knave/tests/fixtures/check/unused_enum_parameter.knv
 ---
 error[L0443]: no payload uses the type parameter `b`
  --> check/unused_enum_parameter.knv:1:21

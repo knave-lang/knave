@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/document_duplicate_of_import.knv
+input_file: crates/knave/tests/fixtures/expand/document_duplicate_of_import.knv
 ---
 error[L0203]: `helper` is defined more than once
  --> expand/document_duplicate_of_import.knv:4:6

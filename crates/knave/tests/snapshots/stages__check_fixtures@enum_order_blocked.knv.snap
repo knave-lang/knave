@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/enum_order_blocked.knv
+input_file: crates/knave/tests/fixtures/check/enum_order_blocked.knv
 ---
 error[L0404]: `value` does not implement `ord`
  --> check/enum_order_blocked.knv:5:10

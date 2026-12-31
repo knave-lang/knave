@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/results.knv
+input_file: crates/knave/tests/fixtures/emit/results.knv
 ---
 fn checked_half(n: i64) -> Result<i64, &'static str> {
     if n % 2 == 0 { Ok(n / 2) } else { Err("odd") }

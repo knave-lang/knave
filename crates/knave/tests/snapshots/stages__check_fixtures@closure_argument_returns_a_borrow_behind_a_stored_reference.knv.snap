@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_argument_returns_a_borrow_behind_a_stored_reference.knv
+input_file: crates/knave/tests/fixtures/check/closure_argument_returns_a_borrow_behind_a_stored_reference.knv
 ---
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
   --> check/closure_argument_returns_a_borrow_behind_a_stored_reference.knv:18:20

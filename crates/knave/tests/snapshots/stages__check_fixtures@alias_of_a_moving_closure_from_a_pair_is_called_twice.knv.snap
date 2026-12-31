@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/alias_of_a_moving_closure_from_a_pair_is_called_twice.knv
+input_file: crates/knave/tests/fixtures/check/alias_of_a_moving_closure_from_a_pair_is_called_twice.knv
 ---
 error[L0501]: use of moved value `again`
  --> check/alias_of_a_moving_closure_from_a_pair_is_called_twice.knv:9:15

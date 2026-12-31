@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_copies_refusal_names_no_unreached_struct.knv
+input_file: crates/knave/tests/fixtures/check/field_copies_refusal_names_no_unreached_struct.knv
 ---
 error[L0401]: mismatched types
   --> check/field_copies_refusal_names_no_unreached_struct.knv:10:34

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_to_a_pair_keeps_the_borrow_of_its_first_half.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_to_a_pair_keeps_the_borrow_of_its_first_half.knv
 ---
 error[L0518]: `a` changes while the call still borrows it
  --> check/whole_set_to_a_pair_keeps_the_borrow_of_its_first_half.knv:6:47

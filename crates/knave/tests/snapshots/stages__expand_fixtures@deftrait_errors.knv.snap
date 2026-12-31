@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/deftrait_errors.knv
+input_file: crates/knave/tests/fixtures/expand/deftrait_errors.knv
 ---
 error[L0342]: a `deftrait` method is a name and a type, as `(area (fn ((ref self)) float))`
  --> expand/deftrait_errors.knv:2:3

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_that_lends_meets_another.knv
+input_file: crates/knave/tests/fixtures/check/closure_that_lends_meets_another.knv
 ---
 error[L0512]: cannot pass a borrow of a local value to `pick`
   --> check/closure_that_lends_meets_another.knv:14:18

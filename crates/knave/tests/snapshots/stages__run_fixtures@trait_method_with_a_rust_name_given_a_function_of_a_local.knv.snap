@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/trait_method_with_a_rust_name_given_a_function_of_a_local.knv
+input_file: crates/knave/tests/fixtures/run/trait_method_with_a_rust_name_given_a_function_of_a_local.knv
 ---
 open1
 shorten5

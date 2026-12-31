@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/comments_trailing.knv
+input_file: crates/knave/tests/fixtures/format/comments_trailing.knv
 ---
 (def limit 10)   ; the most items
 (def threshold 25)     ; the reorder point

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/impl_lends_an_element_through_a_let.knv
+input_file: crates/knave/tests/fixtures/run/impl_lends_an_element_through_a_let.knv
 ---
 end
 end

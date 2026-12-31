@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/kept_closure_takes_a_half_copied_out_in_a_block.knv
+input_file: crates/knave/tests/fixtures/run/kept_closure_takes_a_half_copied_out_in_a_block.knv
 ---
 hi leaf
 hi leaf

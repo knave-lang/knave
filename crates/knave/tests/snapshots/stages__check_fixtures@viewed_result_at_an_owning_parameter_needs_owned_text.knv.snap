@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/viewed_result_at_an_owning_parameter_needs_owned_text.knv
+input_file: crates/knave/tests/fixtures/check/viewed_result_at_an_owning_parameter_needs_owned_text.knv
 ---
 error[L0503]: this value is a reference to text, but `same?` owns `y`
   --> check/viewed_result_at_an_owning_parameter_needs_owned_text.knv:14:12

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/kernel_mut_place.knv
+input_file: crates/knave/tests/fixtures/check/kernel_mut_place.knv
 ---
 error[L0419]: this argument is a copy, so changing it changes nothing
  --> check/kernel_mut_place.knv:3:24

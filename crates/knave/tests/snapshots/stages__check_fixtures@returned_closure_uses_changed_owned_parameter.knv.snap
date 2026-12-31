@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/returned_closure_uses_changed_owned_parameter.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_uses_changed_owned_parameter.knv
 ---
 error[L0517]: a returned closure cannot use `name`, which `greeter!` changes
  --> check/returned_closure_uses_changed_owned_parameter.knv:3:15

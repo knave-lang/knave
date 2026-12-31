@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/replaced_field_lends_its_new_value_beside_the_kept_one.knv
+input_file: crates/knave/tests/fixtures/check/replaced_field_lends_its_new_value_beside_the_kept_one.knv
 ---
 error[L0518]: `y` changes while `r` still borrows it
   --> check/replaced_field_lends_its_new_value_beside_the_kept_one.knv:15:9

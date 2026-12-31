@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_on_one_branch_keeps_the_borrow_of_the_other.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_on_one_branch_keeps_the_borrow_of_the_other.knv
 ---
 error[L0518]: `y` changes while `x` still borrows it
  --> check/whole_set_on_one_branch_keeps_the_borrow_of_the_other.knv:7:10

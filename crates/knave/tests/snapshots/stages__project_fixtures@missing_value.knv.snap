@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/missing_value.knv
+input_file: crates/knave/tests/fixtures/project/missing_value.knv
 ---
 error[L0705]: `:version` has no value
  --> project/missing_value.knv:1:21

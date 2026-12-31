@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_read_given_to_a_template_beside_a_lost_borrow_stays_free.knv
+input_file: crates/knave/tests/fixtures/run/field_read_given_to_a_template_beside_a_lost_borrow_stays_free.knv
 ---
 bdb

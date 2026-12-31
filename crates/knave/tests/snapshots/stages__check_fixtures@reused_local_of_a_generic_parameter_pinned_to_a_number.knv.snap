@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/reused_local_of_a_generic_parameter_pinned_to_a_number.knv
+input_file: crates/knave/tests/fixtures/check/reused_local_of_a_generic_parameter_pinned_to_a_number.knv
 ---
 (type dup (fn (u16) (vec u16)))
 (type main (fn () unit))

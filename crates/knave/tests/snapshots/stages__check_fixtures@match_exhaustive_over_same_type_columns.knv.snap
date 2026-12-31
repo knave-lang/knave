@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/match_exhaustive_over_same_type_columns.knv
+input_file: crates/knave/tests/fixtures/check/match_exhaustive_over_same_type_columns.knv
 ---
 (derive twin clone copy partial-eq eq hash show)
 (derive side clone copy partial-eq eq hash show)

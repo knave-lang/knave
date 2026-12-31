@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/mapped_half_from_a_captured_local_keeps_its_own_borrow.knv
+input_file: crates/knave/tests/fixtures/check/mapped_half_from_a_captured_local_keeps_its_own_borrow.knv
 ---
 error[L0518]: `z` changes while `r` still borrows it
   --> check/mapped_half_from_a_captured_local_keeps_its_own_borrow.knv:19:9

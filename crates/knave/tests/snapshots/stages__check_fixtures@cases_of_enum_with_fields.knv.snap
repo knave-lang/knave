@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/cases_of_enum_with_fields.knv
+input_file: crates/knave/tests/fixtures/check/cases_of_enum_with_fields.knv
 ---
 error[L0377]: `cases` cannot list `token`, because its case `held` carries fields
   --> check/cases_of_enum_with_fields.knv:50:1

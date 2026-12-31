@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/old_value_put_back_beside_a_result.knv
+input_file: crates/knave/tests/fixtures/emit/old_value_put_back_beside_a_result.knv
 ---
 fn show_as<'a>(place: &mut Option<&str>, label: Option<&'a str>) -> Option<&'a str> {
     {

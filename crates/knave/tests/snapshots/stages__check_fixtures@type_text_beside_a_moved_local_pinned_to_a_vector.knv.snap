@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/type_text_beside_a_moved_local_pinned_to_a_vector.knv
+input_file: crates/knave/tests/fixtures/check/type_text_beside_a_moved_local_pinned_to_a_vector.knv
 ---
 error[L0501]: use of moved value `y`
  --> check/type_text_beside_a_moved_local_pinned_to_a_vector.knv:5:33

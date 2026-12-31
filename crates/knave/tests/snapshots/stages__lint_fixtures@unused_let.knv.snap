@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/unused_let.knv
+input_file: crates/knave/tests/fixtures/lint/unused_let.knv
 ---
 warning[L0801]: `unused` is never read
  --> lint/unused_let.knv:2:9

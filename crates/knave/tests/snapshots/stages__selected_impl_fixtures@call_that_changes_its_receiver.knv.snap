@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/selected-impl/call_that_changes_its_receiver.knv
+input_file: crates/knave/tests/fixtures/selected-impl/call_that_changes_its_receiver.knv
 ---
 5:6 scale!: chosen by the type parameter self
 17:21 scale!: chosen by the type parameter a

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/returned_closures_leave_the_rest_of_a_destructor_type.knv
+input_file: crates/knave/tests/fixtures/run/returned_closures_leave_the_rest_of_a_destructor_type.knv
 ---
 Leaf2019
 dropLeaf

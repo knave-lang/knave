@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/header_shape_markers.knv
+input_file: crates/knave/tests/fixtures/expand/header_shape_markers.knv
 ---
 error[L0331]: unexpected form after a header shape
  --> expand/header_shape_markers.knv:8:41

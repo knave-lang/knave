@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/vec_that_a_defn_reads_gets_no_function_type.knv
+input_file: crates/knave/tests/fixtures/emit/vec_that_a_defn_reads_gets_no_function_type.knv
 ---
 fn seven() -> i64 {
     7

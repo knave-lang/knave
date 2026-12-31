@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/blocked_written_derive.knv
+input_file: crates/knave/tests/fixtures/check/blocked_written_derive.knv
 ---
 error[L0423]: `point` cannot derive `eq`
  --> check/blocked_written_derive.knv:5:15

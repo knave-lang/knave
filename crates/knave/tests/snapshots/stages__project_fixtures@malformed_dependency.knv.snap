@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/malformed_dependency.knv
+input_file: crates/knave/tests/fixtures/project/malformed_dependency.knv
 ---
 error[L0710]: expected a dependency
  --> project/malformed_dependency.knv:1:35

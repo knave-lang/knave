@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_header_agreement_defstruct.knv
+input_file: crates/knave/tests/fixtures/expand/doc_header_agreement_defstruct.knv
 ---
 (struct (noted a) (width a) (height a))
 (def make-noted (fn (width height) (new noted (width width) (height height))))

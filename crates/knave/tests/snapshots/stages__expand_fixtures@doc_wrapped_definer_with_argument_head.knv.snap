@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_wrapped_definer_with_argument_head.knv
+input_file: crates/knave/tests/fixtures/expand/doc_wrapped_definer_with_argument_head.knv
 ---
 (def twice (fn (x) (mul 2 x)))
 (def half (fn (x_2) (div x_2 2)))

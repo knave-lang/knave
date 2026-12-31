@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/quote_only_let.knv
+input_file: crates/knave/tests/fixtures/lint/quote_only_let.knv
 ---
 warning[L0801]: `total` is never read
  --> lint/quote_only_let.knv:4:9

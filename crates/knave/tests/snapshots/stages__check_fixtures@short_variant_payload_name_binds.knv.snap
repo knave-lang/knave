@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/short_variant_payload_name_binds.knv
+input_file: crates/knave/tests/fixtures/check/short_variant_payload_name_binds.knv
 ---
 (derive shape clone copy partial-eq show)
 (type rename (fn (int) int))

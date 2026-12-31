@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/pattern_binder_of_a_changed_function_payload.knv
+input_file: crates/knave/tests/fixtures/emit/pattern_binder_of_a_changed_function_payload.knv
 ---
 #[derive(Clone)]
 enum Step {

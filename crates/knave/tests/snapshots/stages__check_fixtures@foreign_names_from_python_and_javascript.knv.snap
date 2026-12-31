@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/foreign_names_from_python_and_javascript.knv
+input_file: crates/knave/tests/fixtures/check/foreign_names_from_python_and_javascript.knv
 ---
 error[L0201]: cannot find `None` in this scope
  --> check/foreign_names_from_python_and_javascript.knv:2:12

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/convert_function_value_overflow.knv
+input_file: crates/knave/tests/fixtures/run/convert_function_value_overflow.knv
 ---
 stderr:
 thread 'main' panicked at run/convert_function_value_overflow.knv:3:46:

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_captures_a_holder_changed_later.knv
+input_file: crates/knave/tests/fixtures/check/closure_captures_a_holder_changed_later.knv
 ---
 error[L0501]: use of moved value `show`
   --> check/closure_captures_a_holder_changed_later.knv:23:49

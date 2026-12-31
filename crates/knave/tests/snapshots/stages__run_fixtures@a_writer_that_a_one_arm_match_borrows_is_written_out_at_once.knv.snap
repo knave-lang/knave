@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/a_writer_that_a_one_arm_match_borrows_is_written_out_at_once.knv
+input_file: crates/knave/tests/fixtures/run/a_writer_that_a_one_arm_match_borrows_is_written_out_at_once.knv
 ---
 dropped
 match1

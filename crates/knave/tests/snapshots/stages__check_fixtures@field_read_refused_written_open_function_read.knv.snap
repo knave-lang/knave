@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_refused_written_open_function_read.knv
+input_file: crates/knave/tests/fixtures/check/field_read_refused_written_open_function_read.knv
 ---
 error[L0427]: a `has` bound cannot read the function field `:name`
   --> check/field_read_refused_written_open_function_read.knv:12:12

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/try_option.knv
+input_file: crates/knave/tests/fixtures/emit/try_option.knv
 ---
 fn first_even_double(numbers: Vec<i64>) -> Option<i64> {
     let found: i64 = numbers.iter().copied().find(|n: &i64| *n % 2 == 0)?;

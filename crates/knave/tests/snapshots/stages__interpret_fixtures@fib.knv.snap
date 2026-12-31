@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/fib.knv
+input_file: crates/knave/tests/fixtures/interpret/fib.knv
 ---
 fib 27 = 196418

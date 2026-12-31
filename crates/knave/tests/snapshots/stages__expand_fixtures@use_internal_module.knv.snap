@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/use_internal_module.knv
+input_file: crates/knave/tests/fixtures/expand/use_internal_module.knv
 ---
 error[L0255]: `prelude/internal/macros` is internal to the prelude
  --> expand/use_internal_module.knv:1:6

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/two_live_closures_change_one_vector.knv
+input_file: crates/knave/tests/fixtures/agree/two_live_closures_change_one_vector.knv
 ---
 Checker: rejected: L0518 in `main`
 CheckerWithoutOwnership: rejected: E0499 in `main`

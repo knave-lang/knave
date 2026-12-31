@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/try_after_inner_function.knv
+input_file: crates/knave/tests/fixtures/check/try_after_inner_function.knv
 ---
 (type first-even-twice (fn ((vec int)) (option int)))
 (type main (fn () unit))

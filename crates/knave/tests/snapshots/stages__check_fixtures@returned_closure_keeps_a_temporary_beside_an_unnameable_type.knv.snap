@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_keeps_a_temporary_beside_an_unnameable_type.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_keeps_a_temporary_beside_an_unnameable_type.knv
 ---
 error[L0458]: Rust cannot name the type `(iterator int)` here
  --> check/returned_closure_keeps_a_temporary_beside_an_unnameable_type.knv:2:10

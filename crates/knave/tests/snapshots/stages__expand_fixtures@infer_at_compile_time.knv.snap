@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/infer_at_compile_time.knv
+input_file: crates/knave/tests/fixtures/expand/infer_at_compile_time.knv
 ---
 error[L0316]: `infer` forms only exist at runtime
  --> expand/infer_at_compile_time.knv:1:20

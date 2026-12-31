@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/open_item_of_two_same_named_types.knv
+input_file: crates/knave/tests/fixtures/check/open_item_of_two_same_named_types.knv
 ---
 error[L0421]: `point` does not derive `shelved`
  --> check/open_item_of_two_same_named_types.knv:7:1

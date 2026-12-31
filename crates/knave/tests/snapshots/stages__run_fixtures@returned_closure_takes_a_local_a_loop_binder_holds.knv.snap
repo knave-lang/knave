@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/returned_closure_takes_a_local_a_loop_binder_holds.knv
+input_file: crates/knave/tests/fixtures/run/returned_closure_takes_a_local_a_loop_binder_holds.knv
 ---
 zz

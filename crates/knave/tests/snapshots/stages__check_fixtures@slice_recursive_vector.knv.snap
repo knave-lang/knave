@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).check_report()"
-input_file: tests/fixtures/check/slice_recursive_vector.knv
+input_file: crates/knave/tests/fixtures/check/slice_recursive_vector.knv
 ---
 (type sum-vec (fn ((ref (vec int))) int))
 (type walk (fn ((ref (vec int))) int))

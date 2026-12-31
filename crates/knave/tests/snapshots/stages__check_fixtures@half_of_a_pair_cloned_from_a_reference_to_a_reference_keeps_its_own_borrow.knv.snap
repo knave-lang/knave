@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/half_of_a_pair_cloned_from_a_reference_to_a_reference_keeps_its_own_borrow.knv
+input_file: crates/knave/tests/fixtures/check/half_of_a_pair_cloned_from_a_reference_to_a_reference_keeps_its_own_borrow.knv
 ---
 error[L0518]: `y` changes while `r` still borrows it
  --> check/half_of_a_pair_cloned_from_a_reference_to_a_reference_keeps_its_own_borrow.knv:8:9

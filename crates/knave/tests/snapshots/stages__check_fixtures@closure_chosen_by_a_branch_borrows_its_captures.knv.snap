@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_chosen_by_a_branch_borrows_its_captures.knv
+input_file: crates/knave/tests/fixtures/check/closure_chosen_by_a_branch_borrows_its_captures.knv
 ---
 error[L0523]: the branches give functions of different types
  --> check/closure_chosen_by_a_branch_borrows_its_captures.knv:5:5

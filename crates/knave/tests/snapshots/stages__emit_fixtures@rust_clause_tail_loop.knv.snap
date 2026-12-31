@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/rust_clause_tail_loop.knv
+input_file: crates/knave/tests/fixtures/emit/rust_clause_tail_loop.knv
 ---
 fn drain(mut total: i64) -> i64 {
     loop {

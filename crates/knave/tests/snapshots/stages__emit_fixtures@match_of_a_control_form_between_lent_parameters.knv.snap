@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/match_of_a_control_form_between_lent_parameters.knv
+input_file: crates/knave/tests/fixtures/emit/match_of_a_control_form_between_lent_parameters.knv
 ---
 fn show<A: crate::rt::Show>(value: &A) {
     println!("{}", crate::rt::Shown(value))

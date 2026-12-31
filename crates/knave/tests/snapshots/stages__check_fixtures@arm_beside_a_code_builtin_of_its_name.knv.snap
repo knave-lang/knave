@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/arm_beside_a_code_builtin_of_its_name.knv
+input_file: crates/knave/tests/fixtures/check/arm_beside_a_code_builtin_of_its_name.knv
 ---
 error[L0401]: mismatched types
  --> check/arm_beside_a_code_builtin_of_its_name.knv:8:22

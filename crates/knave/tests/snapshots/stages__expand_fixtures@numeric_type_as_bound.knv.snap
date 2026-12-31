@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/numeric_type_as_bound.knv
+input_file: crates/knave/tests/fixtures/expand/numeric_type_as_bound.knv
 ---
 error[L0212]: expected a trait, found `float`
  --> expand/numeric_type_as_bound.knv:2:14

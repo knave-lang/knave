@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/update_open_base_takes_the_struct_with_every_field.knv
+input_file: crates/knave/tests/fixtures/run/update_open_base_takes_the_struct_with_every_field.knv
 ---
 1 2
 3

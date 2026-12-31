@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/unsized_implementor.knv
+input_file: crates/knave/tests/fixtures/check/unsized_implementor.knv
 ---
 error[L0444]: `str` has no size, so `take` cannot take `self` by value
  --> check/unsized_implementor.knv:4:16

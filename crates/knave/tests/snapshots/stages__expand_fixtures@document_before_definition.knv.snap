@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/document_before_definition.knv
+input_file: crates/knave/tests/fixtures/expand/document_before_definition.knv
 ---
 (def later (fn () 1))
 (def page "(later)\n\nWritten before its definition.")

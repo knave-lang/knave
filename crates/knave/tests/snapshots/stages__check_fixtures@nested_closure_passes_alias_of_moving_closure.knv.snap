@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/nested_closure_passes_alias_of_moving_closure.knv
+input_file: crates/knave/tests/fixtures/check/nested_closure_passes_alias_of_moving_closure.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
   --> check/nested_closure_passes_alias_of_moving_closure.knv:13:14

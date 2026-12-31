@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/loans/copied_out_element_lets_the_vector_change.knv
+input_file: crates/knave/tests/fixtures/loans/copied_out_element_lets_the_vector_change.knv
 ---
 main
   3:29 borrow `s`: no live loan

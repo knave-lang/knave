@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrowed_division_by_a_computed_zero_def.knv
+input_file: crates/knave/tests/fixtures/check/borrowed_division_by_a_computed_zero_def.knv
 ---
 error[L0480]: the value of `past-the-end` overflows `int`
  --> check/borrowed_division_by_a_computed_zero_def.knv:7:19

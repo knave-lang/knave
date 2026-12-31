@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/if_without_else.knv
+input_file: crates/knave/tests/fixtures/expand/if_without_else.knv
 ---
 error[L0210]: malformed `if`
  --> expand/if_without_else.knv:1:13

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/closure_receives_a_repeated_part.knv
+input_file: crates/knave/tests/fixtures/emit/closure_receives_a_repeated_part.knv
 ---
 fn firsts<A: Copy, B>(p: (A, B)) -> (A, A) {
     (p.0, p.0)

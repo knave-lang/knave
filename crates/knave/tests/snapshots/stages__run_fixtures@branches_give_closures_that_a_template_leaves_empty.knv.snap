@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/branches_give_closures_that_a_template_leaves_empty.knv
+input_file: crates/knave/tests/fixtures/run/branches_give_closures_that_a_template_leaves_empty.knv
 ---
 7
 6

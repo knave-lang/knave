@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/type_arguments_of_result_only_parameters.knv
+input_file: crates/knave/tests/fixtures/run/type_arguments_of_result_only_parameters.knv
 ---
 81.5
 81.5

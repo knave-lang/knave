@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_map_field_updated.knv
+input_file: crates/knave/tests/fixtures/check/destructor_map_field_updated.knv
 ---
 error[L0522]: cannot move `:counts` out of `bag`, which has a destructor
   --> check/destructor_map_field_updated.knv:27:26

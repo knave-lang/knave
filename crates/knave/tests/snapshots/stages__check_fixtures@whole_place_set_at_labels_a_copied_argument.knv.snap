@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_place_set_at_labels_a_copied_argument.knv
+input_file: crates/knave/tests/fixtures/check/whole_place_set_at_labels_a_copied_argument.knv
 ---
 error[L0514]: this argument is a copy, so changing it changes nothing
  --> check/whole_place_set_at_labels_a_copied_argument.knv:8:10

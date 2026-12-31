@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/slice_behind_mut_generic.knv
+input_file: crates/knave/tests/fixtures/emit/slice_behind_mut_generic.knv
 ---
 fn g(v: &mut [i64]) {
     println!("{}", std::mem::size_of_val(v));

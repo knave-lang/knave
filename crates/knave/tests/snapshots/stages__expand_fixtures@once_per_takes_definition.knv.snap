@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/once_per_takes_definition.knv
+input_file: crates/knave/tests/fixtures/expand/once_per_takes_definition.knv
 ---
 error[L0321]: a failure description takes `:part value` pairs
  --> expand/once_per_takes_definition.knv:6:23

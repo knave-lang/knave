@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/mut_reference_into_generic.knv
+input_file: crates/knave/tests/fixtures/check/mut_reference_into_generic.knv
 ---
 error[L0501]: use of moved value `stack`
   --> check/mut_reference_into_generic.knv:10:10

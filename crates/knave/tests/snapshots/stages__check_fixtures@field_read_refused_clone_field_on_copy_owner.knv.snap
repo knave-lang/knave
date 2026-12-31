@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_refused_clone_field_on_copy_owner.knv
+input_file: crates/knave/tests/fixtures/check/field_read_refused_clone_field_on_copy_owner.knv
 ---
 error[L0407]: type annotations needed
  --> check/field_read_refused_clone_field_on_copy_owner.knv:9:7

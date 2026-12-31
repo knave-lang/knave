@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/lent_text_outside_a_lent_place.knv
+input_file: crates/knave/tests/fixtures/emit/lent_text_outside_a_lent_place.knv
 ---
 fn label(number: i64) -> String {
     format!("leaf {}", number)

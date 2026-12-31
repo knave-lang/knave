@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/moving_closure_passed_on_to_a_template_that_borrows_it.knv
+input_file: crates/knave/tests/fixtures/check/moving_closure_passed_on_to_a_template_that_borrows_it.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `Fn`
   --> check/moving_closure_passed_on_to_a_template_that_borrows_it.knv:15:39

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/field_passed_to_inferred_mut_parameter.knv
+input_file: crates/knave/tests/fixtures/emit/field_passed_to_inferred_mut_parameter.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Bag {

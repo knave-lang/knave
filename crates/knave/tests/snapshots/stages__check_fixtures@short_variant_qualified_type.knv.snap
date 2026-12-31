@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/short_variant_qualified_type.knv
+input_file: crates/knave/tests/fixtures/check/short_variant_qualified_type.knv
 ---
 (derive geo/circle clone copy partial-eq show)
 (derive shape clone copy partial-eq show)

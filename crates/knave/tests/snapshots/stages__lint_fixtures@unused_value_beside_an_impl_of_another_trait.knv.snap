@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/unused_value_beside_an_impl_of_another_trait.knv
+input_file: crates/knave/tests/fixtures/lint/unused_value_beside_an_impl_of_another_trait.knv
 ---
 warning[L0818]: this value is never used
   --> lint/unused_value_beside_an_impl_of_another_trait.knv:15:3

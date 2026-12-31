@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/closure_form_by_the_input_of_a_callback.knv
+input_file: crates/knave/tests/fixtures/emit/closure_form_by_the_input_of_a_callback.knv
 ---
 fn keep(text: &str, step: impl FnOnce(&str) -> i64) -> &str {
     println!("{}", step(text));

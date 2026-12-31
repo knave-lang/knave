@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/borrowed_temporary_in_one_arm_match.knv
+input_file: crates/knave/tests/fixtures/emit/borrowed_temporary_in_one_arm_match.knv
 ---
 fn matched(s: &str) {
     let owner = "zz".to_string();

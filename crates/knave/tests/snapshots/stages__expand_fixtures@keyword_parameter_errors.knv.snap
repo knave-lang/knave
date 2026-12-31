@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/keyword_parameter_errors.knv
+input_file: crates/knave/tests/fixtures/expand/keyword_parameter_errors.knv
 ---
 error[L0370]: `x` is declared twice
  --> expand/keyword_parameter_errors.knv:3:21

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/short_variant_import.knv
+input_file: crates/knave/tests/fixtures/emit/short_variant_import.knv
 ---
 fn brightness(shade: crate::short_variant_import::palette::Color) -> i64 {
     match shade {

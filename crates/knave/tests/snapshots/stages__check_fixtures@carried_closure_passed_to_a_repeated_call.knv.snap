@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/carried_closure_passed_to_a_repeated_call.knv
+input_file: crates/knave/tests/fixtures/check/carried_closure_passed_to_a_repeated_call.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
  --> check/carried_closure_passed_to_a_repeated_call.knv:9:34

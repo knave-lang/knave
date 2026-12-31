@@ -1,8 +1,8 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 assertion_line: 107
 expression: reports.report(path)
-input_file: tests/fixtures/loans/two_arguments_borrow_one_vector.knv
+input_file: crates/knave/tests/fixtures/loans/two_arguments_borrow_one_vector.knv
 ---
 grow!
   1:36 borrow `ys`: no live loan

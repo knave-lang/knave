@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_case_vec_int_returned.knv
+input_file: crates/knave/tests/fixtures/check/field_read_case_vec_int_returned.knv
 ---
 (derive user clone partial-eq eq hash show)
 (derive animal clone partial-eq eq hash show)

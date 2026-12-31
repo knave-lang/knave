@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/native_of_another_template.knv
+input_file: crates/knave/tests/fixtures/interpret/native_of_another_template.knv
 ---
 error[L0607]: the interpreter's native `string-literal` does not match this Rust template
   --> interpret/native_of_another_template.knv:11:25

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/try_enum_with_type_parameters.knv
+input_file: crates/knave/tests/fixtures/check/try_enum_with_type_parameters.knv
 ---
 error[L0429]: `try` needs a result or an option
   --> check/try_enum_with_type_parameters.knv:10:16

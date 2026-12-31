@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/warn_descriptions.knv
+input_file: crates/knave/tests/fixtures/expand/warn_descriptions.knv
 ---
 error[L0321]: a `warn` description needs a `:code` part
   --> expand/warn_descriptions.knv:7:14

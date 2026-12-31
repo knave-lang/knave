@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/struct_constructor_many_partly_labeled_arguments.knv
+input_file: crates/knave/tests/fixtures/expand/struct_constructor_many_partly_labeled_arguments.knv
 ---
 error[L0338]: `->wide` takes a label on every argument or on none
     --> expand/struct_constructor_many_partly_labeled_arguments.knv:2005:11

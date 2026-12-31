@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/changing_closure_in_an_updated_struct_is_called.knv
+input_file: crates/knave/tests/fixtures/run/changing_closure_in_an_updated_struct_is_called.knv
 ---
 1
 2

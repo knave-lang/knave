@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/panic_in_negated_sum.knv
+input_file: crates/knave/tests/fixtures/run/panic_in_negated_sum.knv
 ---
 stderr:
 thread 'main' panicked at run/panic_in_negated_sum.knv:3:17:

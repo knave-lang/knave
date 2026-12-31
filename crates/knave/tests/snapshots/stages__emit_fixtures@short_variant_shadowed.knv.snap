@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/short_variant_shadowed.knv
+input_file: crates/knave/tests/fixtures/emit/short_variant_shadowed.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Result2 {

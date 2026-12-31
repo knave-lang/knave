@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/local_lambda_the_bound.knv
+input_file: crates/knave/tests/fixtures/run/local_lambda_the_bound.knv
 ---
 Nissan Leaf2024

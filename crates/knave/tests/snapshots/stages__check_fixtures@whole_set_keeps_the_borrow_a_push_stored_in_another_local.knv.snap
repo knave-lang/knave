@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_keeps_the_borrow_a_push_stored_in_another_local.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_keeps_the_borrow_a_push_stored_in_another_local.knv
 ---
 error[L0518]: `a` changes while `x` still borrows it
  --> check/whole_set_keeps_the_borrow_a_push_stored_in_another_local.knv:8:10

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/map_query_leaves_an_open_key_undecided.knv
+input_file: crates/knave/tests/fixtures/check/map_query_leaves_an_open_key_undecided.knv
 ---
 error[L0407]: type annotations needed
  --> check/map_query_leaves_an_open_key_undecided.knv:2:39

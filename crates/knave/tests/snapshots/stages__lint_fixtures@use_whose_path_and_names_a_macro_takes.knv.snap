@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/use_whose_path_and_names_a_macro_takes.knv
+input_file: crates/knave/tests/fixtures/lint/use_whose_path_and_names_a_macro_takes.knv
 ---
 

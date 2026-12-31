@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/unversioned_crate.knv
+input_file: crates/knave/tests/fixtures/project/unversioned_crate.knv
 ---
 error[L0716]: crate `serde` has no version
  --> project/unversioned_crate.knv:2:28

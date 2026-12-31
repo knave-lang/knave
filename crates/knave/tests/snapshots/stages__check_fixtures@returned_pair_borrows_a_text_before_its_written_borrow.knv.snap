@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_pair_borrows_a_text_before_its_written_borrow.knv
+input_file: crates/knave/tests/fixtures/check/returned_pair_borrows_a_text_before_its_written_borrow.knv
 ---
 error[L0510]: cannot return a borrow of a local value
   --> check/returned_pair_borrows_a_text_before_its_written_borrow.knv:11:18

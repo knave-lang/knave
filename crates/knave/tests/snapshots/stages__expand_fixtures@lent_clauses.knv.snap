@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/lent_clauses.knv
+input_file: crates/knave/tests/fixtures/expand/lent_clauses.knv
 ---
 (def pair-of (rust "vec![{0}, {1}]" (where (a) (fn (a a) (vec a))) (lent (ref (slice a)) "&[{0}, {1}]") (int "Vec::from([{0}, {1}])")))
 (def pair-after-a-clause (rust "vec![{0}, {1}]" (where (a_2) (fn (a_2 a_2) (vec a_2))) (lent (ref (slice a_2)) "&[{0}, {1}]") (int "Vec::from([{0}, {1}])")))

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_to_a_struct_keeps_an_earlier_borrow_at_the_only_point_of_a_later_field.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_to_a_struct_keeps_an_earlier_borrow_at_the_only_point_of_a_later_field.knv
 ---
 error[L0518]: `a` changes while the call still borrows it
   --> check/whole_set_to_a_struct_keeps_an_earlier_borrow_at_the_only_point_of_a_later_field.knv:11:33

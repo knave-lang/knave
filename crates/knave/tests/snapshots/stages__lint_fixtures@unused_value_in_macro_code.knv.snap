@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/unused_value_in_macro_code.knv
+input_file: crates/knave/tests/fixtures/lint/unused_value_in_macro_code.knv
 ---
 warning[L0806]: parameter `form` is never read
  --> lint/unused_value_in_macro_code.knv:5:8

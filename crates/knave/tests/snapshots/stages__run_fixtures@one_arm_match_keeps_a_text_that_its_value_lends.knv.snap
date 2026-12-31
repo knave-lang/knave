@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/one_arm_match_keeps_a_text_that_its_value_lends.knv
+input_file: crates/knave/tests/fixtures/run/one_arm_match_keeps_a_text_that_its_value_lends.knv
 ---
 nm!2
 inner

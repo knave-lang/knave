@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/set_in_a_closure_does_not_refill_a_moved_capture.knv
+input_file: crates/knave/tests/fixtures/check/set_in_a_closure_does_not_refill_a_moved_capture.knv
 ---
 error[L0501]: use of moved value `kinds`
  --> check/set_in_a_closure_does_not_refill_a_moved_capture.knv:7:18

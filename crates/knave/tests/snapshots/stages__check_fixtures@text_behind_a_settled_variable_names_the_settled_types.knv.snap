@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/text_behind_a_settled_variable_names_the_settled_types.knv
+input_file: crates/knave/tests/fixtures/check/text_behind_a_settled_variable_names_the_settled_types.knv
 ---
 error[L0401]: mismatched types
   --> check/text_behind_a_settled_variable_names_the_settled_types.knv:15:9

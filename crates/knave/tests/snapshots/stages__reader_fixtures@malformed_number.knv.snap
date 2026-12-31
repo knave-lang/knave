@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/read/malformed_number.knv
+input_file: crates/knave/tests/fixtures/read/malformed_number.knv
 ---
 error[L0105]: `1+` is not a valid number
  --> read/malformed_number.knv:1:15

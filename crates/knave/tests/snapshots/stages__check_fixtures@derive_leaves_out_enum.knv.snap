@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/derive_leaves_out_enum.knv
+input_file: crates/knave/tests/fixtures/check/derive_leaves_out_enum.knv
 ---
 error[L0404]: `value` does not implement `show`
  --> check/derive_leaves_out_enum.knv:6:8

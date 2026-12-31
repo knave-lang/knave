@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/layout_arms_cond.knv
+input_file: crates/knave/tests/fixtures/format/layout_arms_cond.knv
 ---
 (defn describe (hits)
   (cond ((< (abs hits) (limit)) (println (str "few: " (show hits))))

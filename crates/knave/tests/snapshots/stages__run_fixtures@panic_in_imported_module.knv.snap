@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/panic_in_imported_module.knv
+input_file: crates/knave/tests/fixtures/run/panic_in_imported_module.knv
 ---
 stderr:
 thread 'main' panicked at run/panic_in_imported_module/remainders.knv:3:28:

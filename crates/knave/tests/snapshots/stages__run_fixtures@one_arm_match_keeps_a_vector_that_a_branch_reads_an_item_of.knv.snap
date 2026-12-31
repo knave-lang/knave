@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/one_arm_match_keeps_a_vector_that_a_branch_reads_an_item_of.knv
+input_file: crates/knave/tests/fixtures/run/one_arm_match_keeps_a_vector_that_a_branch_reads_an_item_of.knv
 ---
 block
 page 31

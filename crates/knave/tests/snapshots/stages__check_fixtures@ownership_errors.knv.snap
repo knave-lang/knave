@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/ownership_errors.knv
+input_file: crates/knave/tests/fixtures/check/ownership_errors.knv
 ---
 error[L0501]: use of moved value `name`
  --> check/ownership_errors.knv:9:10

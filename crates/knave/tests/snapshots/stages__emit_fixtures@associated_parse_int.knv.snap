@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/associated_parse_int.knv
+input_file: crates/knave/tests/fixtures/emit/associated_parse_int.knv
 ---
 fn read_count(text: &str) -> Result<i64, std::num::ParseIntError> {
     let count: Result<i64, std::num::ParseIntError> = text.parse::<i64>();

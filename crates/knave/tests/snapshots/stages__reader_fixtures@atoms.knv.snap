@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: "Fixture::load(path).read_report()"
-input_file: tests/fixtures/read/atoms.knv
+input_file: crates/knave/tests/fixtures/read/atoms.knv
 ---
 point
 make-point

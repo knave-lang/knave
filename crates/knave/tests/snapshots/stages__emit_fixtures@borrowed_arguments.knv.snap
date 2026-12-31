@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/borrowed_arguments.knv
+input_file: crates/knave/tests/fixtures/emit/borrowed_arguments.knv
 ---
 fn is_big(x: &i64) -> bool {
     *x > 2

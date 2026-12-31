@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/opaque_value_beside_a_later_read_of_a_change.knv
+input_file: crates/knave/tests/fixtures/run/opaque_value_beside_a_later_read_of_a_change.knv
 ---
 2
 7

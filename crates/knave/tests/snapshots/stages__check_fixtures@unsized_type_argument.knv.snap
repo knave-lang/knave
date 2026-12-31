@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/unsized_type_argument.knv
+input_file: crates/knave/tests/fixtures/check/unsized_type_argument.knv
 ---
 error[L0474]: `str` has no size, so `vec` cannot hold it here
  --> check/unsized_type_argument.knv:1:29

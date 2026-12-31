@@ -1,5 +1,5 @@
 ---
-source: tests/cli/check/tasks.rs
+source: crates/knave/tests/cli/check/tasks.rs
 expression: stderr
 ---
 warning[L0217]: `shows` binds the Rust trait that `display` already binds

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/loop_updates_outer_struct.knv
+input_file: crates/knave/tests/fixtures/check/loop_updates_outer_struct.knv
 ---
 error[L0501]: use of moved value `g`
   --> check/loop_updates_outer_struct.knv:16:40

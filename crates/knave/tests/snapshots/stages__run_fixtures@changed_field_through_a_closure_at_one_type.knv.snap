@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/changed_field_through_a_closure_at_one_type.knv
+input_file: crates/knave/tests/fixtures/run/changed_field_through_a_closure_at_one_type.knv
 ---
 (->tin :item 2)
 (->tin :item 2)

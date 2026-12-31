@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/keyword_parameters.knv
+input_file: crates/knave/tests/fixtures/emit/keyword_parameters.knv
 ---
 fn add(x: i64, y: i64) -> i64 {
     x + y

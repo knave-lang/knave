@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/template_borrowed_parameter_beside_a_wrapped_clone_needs_ownership.knv
+input_file: crates/knave/tests/fixtures/check/template_borrowed_parameter_beside_a_wrapped_clone_needs_ownership.knv
 ---
 error[L0503]: this value is borrowed, but the call needs to own it
   --> check/template_borrowed_parameter_beside_a_wrapped_clone_needs_ownership.knv:20:31

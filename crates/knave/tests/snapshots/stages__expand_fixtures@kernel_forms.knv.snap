@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/kernel_forms.knv
+input_file: crates/knave/tests/fixtures/expand/kernel_forms.knv
 ---
 (export area origin)
 (struct point (x float) (y float))

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/panic_in_global_expression.knv
+input_file: crates/knave/tests/fixtures/run/panic_in_global_expression.knv
 ---
 stderr:
 thread 'main' panicked at run/panic_in_global_expression.knv:3:12:

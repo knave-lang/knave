@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/module_of_151_lines.knv
+input_file: crates/knave/tests/fixtures/lint/module_of_151_lines.knv
 ---
 warning[L0815]: this module holds 151 lines
    --> lint/module_of_151_lines.knv:151:1

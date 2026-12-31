@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_field_assoc_by_name.knv
+input_file: crates/knave/tests/fixtures/check/private_field_assoc_by_name.knv
 ---
 error[L0482]: the field `:y` of `point` is private to `private_struct_fields/point`
  --> check/private_field_assoc_by_name.knv:3:34

@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "RedefinitionSession::transcript(\"repl_two_binders\", PROMPT_TWO_BINDERS)"
 ---
 exit code: Some(0)

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/kept_closure_takes_an_item_of_a_map_that_an_early_drop_spares.knv
+input_file: crates/knave/tests/fixtures/check/kept_closure_takes_an_item_of_a_map_that_an_early_drop_spares.knv
 ---
 (type hello (where ('a) (fn ((ref 'a str)) (fn () (ref 'a str)))))
 (type main (fn () unit))

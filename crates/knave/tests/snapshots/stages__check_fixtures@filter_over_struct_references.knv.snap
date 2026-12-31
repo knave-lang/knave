@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/filter_over_struct_references.knv
+input_file: crates/knave/tests/fixtures/check/filter_over_struct_references.knv
 ---
 (derive person clone partial-eq eq hash show)
 (type ->person (fn (str u32) person))

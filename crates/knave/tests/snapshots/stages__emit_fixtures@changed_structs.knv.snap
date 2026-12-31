@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/changed_structs.knv
+input_file: crates/knave/tests/fixtures/emit/changed_structs.knv
 ---
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Counter {

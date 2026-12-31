@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/borrow_moved_into_a_local_by_a_later_whole_set.knv
+input_file: crates/knave/tests/fixtures/check/borrow_moved_into_a_local_by_a_later_whole_set.knv
 ---
 error[L0518]: `s` changes while `r` still borrows it
  --> check/borrow_moved_into_a_local_by_a_later_whole_set.knv:6:10

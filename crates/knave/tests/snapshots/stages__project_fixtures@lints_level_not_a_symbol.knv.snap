@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/lints_level_not_a_symbol.knv
+input_file: crates/knave/tests/fixtures/project/lints_level_not_a_symbol.knv
 ---
 error[L0734]: a lint's level is a symbol
  --> project/lints_level_not_a_symbol.knv:2:36

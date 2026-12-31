@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/matched_closure_of_a_parameter_of_two_types_is_passed_to_a_calling_function.knv
+input_file: crates/knave/tests/fixtures/check/matched_closure_of_a_parameter_of_two_types_is_passed_to_a_calling_function.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
  --> check/matched_closure_of_a_parameter_of_two_types_is_passed_to_a_calling_function.knv:5:27

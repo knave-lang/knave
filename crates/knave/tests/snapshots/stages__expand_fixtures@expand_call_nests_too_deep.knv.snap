@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/expand_call_nests_too_deep.knv
+input_file: crates/knave/tests/fixtures/expand/expand_call_nests_too_deep.knv
 ---
 error[L0325]: macro code built a list nested too deeply
   --> expand/expand_call_nests_too_deep.knv:17:30

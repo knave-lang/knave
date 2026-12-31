@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/chain_of_locals.knv
+input_file: crates/knave/tests/fixtures/lint/chain_of_locals.knv
 ---
 warning[L0815]: this module holds 4005 lines
  --> lint/chain_of_locals.knv:1:1

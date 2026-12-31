@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/helpers_of_a_returned_closure_that_stay.knv
+input_file: crates/knave/tests/fixtures/check/helpers_of_a_returned_closure_that_stay.knv
 ---
 error[L0501]: use of moved value `name`
   --> check/helpers_of_a_returned_closure_that_stay.knv:11:31

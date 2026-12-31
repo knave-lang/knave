@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/private_struct_read_and_changed_in_one_field.knv
+input_file: crates/knave/tests/fixtures/check/private_struct_read_and_changed_in_one_field.knv
 ---
 error[L0482]: the field `:age` of `oak` is private to `passing_module/hidden_tree`
   --> check/private_struct_read_and_changed_in_one_field.knv:5:25

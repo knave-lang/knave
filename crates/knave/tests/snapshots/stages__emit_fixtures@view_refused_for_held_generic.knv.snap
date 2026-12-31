@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/view_refused_for_held_generic.knv
+input_file: crates/knave/tests/fixtures/emit/view_refused_for_held_generic.knv
 ---
 fn tagged<A: std::fmt::Display>(expected: &A, actual: A) -> String {
     format!("{}{}", expected, actual)

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/kept_closure_takes_an_item_of_a_collection_that_a_branch_lends.knv
+input_file: crates/knave/tests/fixtures/check/kept_closure_takes_an_item_of_a_collection_that_a_branch_lends.knv
 ---
 error[L0520]: the result of `keep` keeps a borrow of a temporary
  --> check/kept_closure_takes_an_item_of_a_collection_that_a_branch_lends.knv:5:39

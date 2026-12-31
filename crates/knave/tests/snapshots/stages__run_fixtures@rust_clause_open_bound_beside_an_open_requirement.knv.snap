@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/rust_clause_open_bound_beside_an_open_requirement.knv
+input_file: crates/knave/tests/fixtures/run/rust_clause_open_bound_beside_an_open_requirement.knv
 ---
 1008

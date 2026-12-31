@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_borrows_a_temporary_that_an_if_chooses.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_borrows_a_temporary_that_an_if_chooses.knv
 ---
 error[L0510]: cannot return a borrow of a temporary value
  --> check/returned_closure_borrows_a_temporary_that_an_if_chooses.knv:5:3

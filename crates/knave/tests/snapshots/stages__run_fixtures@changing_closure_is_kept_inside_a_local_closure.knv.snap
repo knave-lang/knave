@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/changing_closure_is_kept_inside_a_local_closure.knv
+input_file: crates/knave/tests/fixtures/run/changing_closure_is_kept_inside_a_local_closure.knv
 ---
 1

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/inferred_bound_from_a_row_that_a_later_bound_chooses.knv
+input_file: crates/knave/tests/fixtures/run/inferred_bound_from_a_row_that_a_later_bound_chooses.knv
 ---
 true
 true

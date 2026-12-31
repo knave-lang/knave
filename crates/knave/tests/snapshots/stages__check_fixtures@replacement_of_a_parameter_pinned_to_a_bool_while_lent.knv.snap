@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/replacement_of_a_parameter_pinned_to_a_bool_while_lent.knv
+input_file: crates/knave/tests/fixtures/check/replacement_of_a_parameter_pinned_to_a_bool_while_lent.knv
 ---
 error[L0518]: `x` changes while `before` still borrows it
  --> check/replacement_of_a_parameter_pinned_to_a_bool_while_lent.knv:3:11

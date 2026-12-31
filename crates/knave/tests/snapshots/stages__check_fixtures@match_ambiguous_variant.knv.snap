@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/match_ambiguous_variant.knv
+input_file: crates/knave/tests/fixtures/check/match_ambiguous_variant.knv
 ---
 error[L0430]: cannot tell which enum this pattern matches
  --> check/match_ambiguous_variant.knv:8:17

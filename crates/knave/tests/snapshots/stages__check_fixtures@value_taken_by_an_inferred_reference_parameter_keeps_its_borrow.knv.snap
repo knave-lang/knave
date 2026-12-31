@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/value_taken_by_an_inferred_reference_parameter_keeps_its_borrow.knv
+input_file: crates/knave/tests/fixtures/check/value_taken_by_an_inferred_reference_parameter_keeps_its_borrow.knv
 ---
 error[L0518]: `y` changes while `r` still borrows it
   --> check/value_taken_by_an_inferred_reference_parameter_keeps_its_borrow.knv:13:9

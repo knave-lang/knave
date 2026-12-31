@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/destructor_through_a_generated_function.knv
+input_file: crates/knave/tests/fixtures/interpret/destructor_through_a_generated_function.knv
 ---
 error[L0607]: the interpreter cannot run a value whose type has a destructor
   --> interpret/destructor_through_a_generated_function.knv:15:20

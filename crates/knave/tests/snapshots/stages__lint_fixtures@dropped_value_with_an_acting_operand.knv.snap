@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/dropped_value_with_an_acting_operand.knv
+input_file: crates/knave/tests/fixtures/lint/dropped_value_with_an_acting_operand.knv
 ---
 

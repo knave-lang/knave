@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/read_of_ignored_binding.knv
+input_file: crates/knave/tests/fixtures/expand/read_of_ignored_binding.knv
 ---
 error[L0245]: `_` binds no value to read
  --> expand/read_of_ignored_binding.knv:1:13

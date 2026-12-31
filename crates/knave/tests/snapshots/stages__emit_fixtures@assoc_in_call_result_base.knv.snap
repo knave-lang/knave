@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/assoc_in_call_result_base.knv
+input_file: crates/knave/tests/fixtures/emit/assoc_in_call_result_base.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Point {

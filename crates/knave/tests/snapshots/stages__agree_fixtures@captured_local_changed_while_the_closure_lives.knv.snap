@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/captured_local_changed_while_the_closure_lives.knv
+input_file: crates/knave/tests/fixtures/agree/captured_local_changed_while_the_closure_lives.knv
 ---
 Checker: rejected: L0518 in `main`
 CheckerWithoutOwnership: rejected: E0506 in `main`

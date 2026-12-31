@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/macro_step_limit_reported_once.knv
+input_file: crates/knave/tests/fixtures/expand/macro_step_limit_reported_once.knv
 ---
 error[L0363]: macro code ran too many steps
  --> expand/macro_step_limit_reported_once.knv:7:30

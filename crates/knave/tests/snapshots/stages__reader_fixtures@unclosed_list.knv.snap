@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/read/unclosed_list.knv
+input_file: crates/knave/tests/fixtures/read/unclosed_list.knv
 ---
 error[L0101]: this list is never closed
  --> read/unclosed_list.knv:1:1

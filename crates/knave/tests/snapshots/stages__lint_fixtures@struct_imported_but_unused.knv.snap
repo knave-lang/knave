@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/lint/struct_imported_but_unused.knv
+input_file: crates/knave/tests/fixtures/lint/struct_imported_but_unused.knv
 ---
 warning[L0808]: `point` is imported but never used
  --> lint/struct_imported_but_unused.knv:1:28

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/matched_value_with_a_destructor_drops_with_its_arm.knv
+input_file: crates/knave/tests/fixtures/run/matched_value_with_a_destructor_drops_with_its_arm.knv
 ---
 drop copied
 l

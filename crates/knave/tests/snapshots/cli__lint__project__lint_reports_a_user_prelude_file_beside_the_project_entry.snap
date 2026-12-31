@@ -1,5 +1,5 @@
 ---
-source: tests/cli/lint/project.rs
+source: crates/knave/tests/cli/lint/project.rs
 expression: "sandbox.compiler(&[\"lint\"]).transcript()"
 ---
 exit code: Some(1)

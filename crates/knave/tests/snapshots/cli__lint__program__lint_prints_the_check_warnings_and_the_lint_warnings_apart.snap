@@ -1,5 +1,5 @@
 ---
-source: tests/cli/lint/program.rs
+source: crates/knave/tests/cli/lint/program.rs
 expression: lint.transcript()
 ---
 exit code: Some(1)

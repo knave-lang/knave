@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/language_name_errors.knv
+input_file: crates/knave/tests/fixtures/expand/language_name_errors.knv
 ---
 error[L0311]: `language-name` takes 0 arguments but 1 was given
  --> expand/language_name_errors.knv:4:17

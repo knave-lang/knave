@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/keyword_trim_end_errors.knv
+input_file: crates/knave/tests/fixtures/expand/keyword_trim_end_errors.knv
 ---
 error[L0303]: `keyword-trim-end` expects a keyword as argument 1, found a symbol
  --> expand/keyword_trim_end_errors.knv:5:5

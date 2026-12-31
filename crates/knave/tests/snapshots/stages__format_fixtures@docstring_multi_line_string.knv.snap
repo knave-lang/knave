@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/docstring_multi_line_string.knv
+input_file: crates/knave/tests/fixtures/format/docstring_multi_line_string.knv
 ---
 (defn count-lines (text)
   "Counts the lines of a text.

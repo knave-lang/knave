@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/set_inside_a_guarded_loop_does_not_refill_after_it.knv
+input_file: crates/knave/tests/fixtures/check/set_inside_a_guarded_loop_does_not_refill_after_it.knv
 ---
 error[L0501]: use of moved value `kinds`
   --> check/set_inside_a_guarded_loop_does_not_refill_after_it.knv:10:17

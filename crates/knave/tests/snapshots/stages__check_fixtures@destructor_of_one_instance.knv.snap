@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/destructor_of_one_instance.knv
+input_file: crates/knave/tests/fixtures/check/destructor_of_one_instance.knv
 ---
 error[L0476]: `destructor` must cover every `labeled`
  --> check/destructor_of_one_instance.knv:8:18

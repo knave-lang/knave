@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/reused_local_of_a_generic_parameter_pinned_to_a_number.knv
+input_file: crates/knave/tests/fixtures/emit/reused_local_of_a_generic_parameter_pinned_to_a_number.knv
 ---
 fn dup(x: u16) -> Vec<u16> {
     let y: u16 = x;

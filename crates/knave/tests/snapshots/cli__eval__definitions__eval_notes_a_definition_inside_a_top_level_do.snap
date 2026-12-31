@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: eval.assert_exit_code(0).stderr()
 ---
 note: the module defines this form, so it does not run

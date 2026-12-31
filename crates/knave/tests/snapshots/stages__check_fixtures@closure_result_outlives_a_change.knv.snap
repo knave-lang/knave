@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/closure_result_outlives_a_change.knv
+input_file: crates/knave/tests/fixtures/check/closure_result_outlives_a_change.knv
 ---
 error[L0518]: `years` changes while `oldest` still borrows it
   --> check/closure_result_outlives_a_change.knv:11:10

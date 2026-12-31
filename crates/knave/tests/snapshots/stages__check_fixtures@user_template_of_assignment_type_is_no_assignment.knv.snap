@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/user_template_of_assignment_type_is_no_assignment.knv
+input_file: crates/knave/tests/fixtures/check/user_template_of_assignment_type_is_no_assignment.knv
 ---
 error[L0514]: this argument is a copy, so changing it changes nothing
   --> check/user_template_of_assignment_type_is_no_assignment.knv:10:10

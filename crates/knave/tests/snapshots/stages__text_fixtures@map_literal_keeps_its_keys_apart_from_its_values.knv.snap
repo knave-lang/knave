@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/map_literal_keeps_its_keys_apart_from_its_values.knv
+input_file: crates/knave/tests/fixtures/text/map_literal_keeps_its_keys_apart_from_its_values.knv
 ---
 defn main
   local m[0]: a 'static view, written a view

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/compile_time_type_errors.knv
+input_file: crates/knave/tests/fixtures/expand/compile_time_type_errors.knv
 ---
 error[L0303]: `first` expects code as argument 1, found unit
   --> expand/compile_time_type_errors.knv:4:17

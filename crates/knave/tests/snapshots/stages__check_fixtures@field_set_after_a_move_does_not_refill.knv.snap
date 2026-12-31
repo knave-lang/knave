@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_set_after_a_move_does_not_refill.knv
+input_file: crates/knave/tests/fixtures/check/field_set_after_a_move_does_not_refill.knv
 ---
 error[L0501]: use of moved value `b`
   --> check/field_set_after_a_move_does_not_refill.knv:10:17

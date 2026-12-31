@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/loop_moves_loop_local.knv
+input_file: crates/knave/tests/fixtures/run/loop_moves_loop_local.knv
 ---
 Leaf 2020
 Leaf 2021

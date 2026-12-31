@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/partial_move_reads_listed_field.knv
+input_file: crates/knave/tests/fixtures/run/partial_move_reads_listed_field.knv
 ---
 open 14 12 Leaf Garage
 x 9 Leaf Depot

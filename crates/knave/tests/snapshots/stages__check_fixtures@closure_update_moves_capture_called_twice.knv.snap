@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/closure_update_moves_capture_called_twice.knv
+input_file: crates/knave/tests/fixtures/check/closure_update_moves_capture_called_twice.knv
 ---
 error[L0501]: use of moved value `f`
   --> check/closure_update_moves_capture_called_twice.knv:11:32

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_copies_closure_argument_error.knv
+input_file: crates/knave/tests/fixtures/check/field_copies_closure_argument_error.knv
 ---
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `year`
   --> check/field_copies_closure_argument_error.knv:15:11

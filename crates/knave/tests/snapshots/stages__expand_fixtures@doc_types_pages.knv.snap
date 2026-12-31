@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/doc_types_pages.knv
+input_file: crates/knave/tests/fixtures/expand/doc_types_pages.knv
 ---
 (def option-page "(option a)\n\nTypes a value that may be absent, Rust's `Option<A>`.\n\n`some` and `none` build one, and [match] reads it with the patterns\n`(some x)` and `none`.\n\n(the (option int) (some 3))\n=> (some 3)")
 (def slice-page "(slice a)\n\nTypes a run of items in one place, Rust's `[A]`.\n\nWrite it behind a borrow, as `(ref (slice a))`. A `(ref (vec a))` passes as\none.\n\n(let (items (vec 1 2))\n  (len (the (ref (slice int)) (ref items))))\n=> 2")

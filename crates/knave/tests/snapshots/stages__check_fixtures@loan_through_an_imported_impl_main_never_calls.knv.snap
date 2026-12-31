@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/loan_through_an_imported_impl_main_never_calls.knv
+input_file: crates/knave/tests/fixtures/check/loan_through_an_imported_impl_main_never_calls.knv
 ---
 error[L0518]: `v` changes while `first` still borrows it
  --> check/loan_through_an_imported_impl_main_never_calls.knv:7:10

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/structural_path_clash_spellings.knv
+input_file: crates/knave/tests/fixtures/check/structural_path_clash_spellings.knv
 ---
 error[L0459]: `p` already implements `std::fmt::Octal` through `octal2`
   --> check/structural_path_clash_spellings.knv:5:15

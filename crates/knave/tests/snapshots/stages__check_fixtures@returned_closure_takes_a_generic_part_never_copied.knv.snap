@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_takes_a_generic_part_never_copied.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_takes_a_generic_part_never_copied.knv
 ---
 error[L0501]: use of moved value `(:held c)`
  --> check/returned_closure_takes_a_generic_part_never_copied.knv:8:26

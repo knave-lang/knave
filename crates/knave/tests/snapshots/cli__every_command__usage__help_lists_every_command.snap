@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: help.assert_exit_code(0).stdout()
 ---
 Compile Lisp source files to Rust

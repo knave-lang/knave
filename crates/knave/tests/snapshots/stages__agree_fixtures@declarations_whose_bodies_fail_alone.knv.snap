@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/agree/declarations_whose_bodies_fail_alone.knv
+input_file: crates/knave/tests/fixtures/agree/declarations_whose_bodies_fail_alone.knv
 ---
 Checker: accepted
 CheckerWithoutOwnership: accepted

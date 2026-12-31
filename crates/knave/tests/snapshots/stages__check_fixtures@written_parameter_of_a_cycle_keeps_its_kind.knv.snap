@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/written_parameter_of_a_cycle_keeps_its_kind.knv
+input_file: crates/knave/tests/fixtures/check/written_parameter_of_a_cycle_keeps_its_kind.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
  --> check/written_parameter_of_a_cycle_keeps_its_kind.knv:7:29

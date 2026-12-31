@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/format/layout_let.knv
+input_file: crates/knave/tests/fixtures/format/layout_let.knv
 ---
 (defn one () (let (x 5) (+ x 1)))
 

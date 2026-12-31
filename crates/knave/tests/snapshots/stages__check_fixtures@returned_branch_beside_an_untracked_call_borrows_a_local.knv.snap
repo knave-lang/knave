@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_branch_beside_an_untracked_call_borrows_a_local.knv
+input_file: crates/knave/tests/fixtures/check/returned_branch_beside_an_untracked_call_borrows_a_local.knv
 ---
 error[L0510]: cannot return a borrow of a local value
   --> check/returned_branch_beside_an_untracked_call_borrows_a_local.knv:11:34

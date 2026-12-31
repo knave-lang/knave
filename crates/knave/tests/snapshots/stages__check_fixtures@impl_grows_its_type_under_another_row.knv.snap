@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/impl_grows_its_type_under_another_row.knv
+input_file: crates/knave/tests/fixtures/check/impl_grows_its_type_under_another_row.knv
 ---
 error[L0473]: this call needs `show` for infinitely many types
  --> check/impl_grows_its_type_under_another_row.knv:9:27

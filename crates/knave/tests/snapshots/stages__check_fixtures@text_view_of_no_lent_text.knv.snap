@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/text_view_of_no_lent_text.knv
+input_file: crates/knave/tests/fixtures/check/text_view_of_no_lent_text.knv
 ---
 error[L0471]: a `text-view` row views only lent text
  --> check/text_view_of_no_lent_text.knv:1:12

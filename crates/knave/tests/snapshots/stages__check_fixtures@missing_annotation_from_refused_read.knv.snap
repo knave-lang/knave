@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/missing_annotation_from_refused_read.knv
+input_file: crates/knave/tests/fixtures/check/missing_annotation_from_refused_read.knv
 ---
 error[L0407]: type annotations needed
  --> check/missing_annotation_from_refused_read.knv:8:11

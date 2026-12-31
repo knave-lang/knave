@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/copy_argument_kernel_field_of_field.knv
+input_file: crates/knave/tests/fixtures/check/copy_argument_kernel_field_of_field.knv
 ---
 error[L0419]: this argument is a copy, so changing it changes nothing
   --> check/copy_argument_kernel_field_of_field.knv:16:9

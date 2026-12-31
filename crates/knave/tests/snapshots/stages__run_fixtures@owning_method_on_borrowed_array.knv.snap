@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/owning_method_on_borrowed_array.knv
+input_file: crates/knave/tests/fixtures/run/owning_method_on_borrowed_array.knv
 ---
 2
 (vec light/red light/amber light/green)

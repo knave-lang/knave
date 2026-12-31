@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/the_around_a_turbofish.knv
+input_file: crates/knave/tests/fixtures/emit/the_around_a_turbofish.knv
 ---
 fn result_written_by_the_turbofish() {
     println!("{}", crate::rt::convert::<u8, _>(4_usize, "u8"));

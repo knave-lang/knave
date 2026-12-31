@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/malformed_with.knv
+input_file: crates/knave/tests/fixtures/check/malformed_with.knv
 ---
 error[L0228]: malformed `with` type
  --> check/malformed_with.knv:4:19

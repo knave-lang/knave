@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/interpret/foreign_field.knv
+input_file: crates/knave/tests/fixtures/interpret/foreign_field.knv
 ---
 error[L0607]: the interpreter cannot run a read of a field of this type
  --> interpret/foreign_field.knv:2:12

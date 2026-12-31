@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/missing_bang_on_set_parameter.knv
+input_file: crates/knave/tests/fixtures/check/missing_bang_on_set_parameter.knv
 ---
 warning[L0804]: `clamp` changes an argument, so its name should end with `!`
  --> check/missing_bang_on_set_parameter.knv:1:7

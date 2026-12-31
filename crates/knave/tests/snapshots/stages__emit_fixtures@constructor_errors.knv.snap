@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/emit/constructor_errors.knv
+input_file: crates/knave/tests/fixtures/emit/constructor_errors.knv
 ---
 error[L0304]: `unless` is a macro, not a value
  --> emit/constructor_errors.knv:7:15

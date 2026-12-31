@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/failed_definition_cascade.knv
+input_file: crates/knave/tests/fixtures/check/failed_definition_cascade.knv
 ---
 error[L0401]: mismatched types
  --> check/failed_definition_cascade.knv:6:5

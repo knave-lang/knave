@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_binder_passed_where_the_full_type_is_written.knv
+input_file: crates/knave/tests/fixtures/emit/function_binder_passed_where_the_full_type_is_written.knv
 ---
 #[derive(Clone, Copy)]
 enum Step {

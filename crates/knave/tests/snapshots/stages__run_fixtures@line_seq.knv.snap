@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/line_seq.knv
+input_file: crates/knave/tests/fixtures/run/line_seq.knv
 ---
 4 Leaf
 0 

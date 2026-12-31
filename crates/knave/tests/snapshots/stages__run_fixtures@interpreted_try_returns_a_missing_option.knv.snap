@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/interpreted_try_returns_a_missing_option.knv
+input_file: crates/knave/tests/fixtures/run/interpreted_try_returns_a_missing_option.knv
 ---
 some 2
 none

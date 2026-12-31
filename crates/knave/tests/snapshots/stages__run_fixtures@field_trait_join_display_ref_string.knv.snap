@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/field_trait_join_display_ref_string.knv
+input_file: crates/knave/tests/fixtures/run/field_trait_join_display_ref_string.knv
 ---
 tom
 rex

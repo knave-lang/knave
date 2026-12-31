@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/run/adapter_closures.knv
+input_file: crates/knave/tests/fixtures/run/adapter_closures.knv
 ---
 2
 6067

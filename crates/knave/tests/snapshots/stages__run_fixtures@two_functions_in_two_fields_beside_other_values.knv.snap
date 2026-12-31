@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/two_functions_in_two_fields_beside_other_values.knv
+input_file: crates/knave/tests/fixtures/run/two_functions_in_two_fields_beside_other_values.knv
 ---
 0
 1

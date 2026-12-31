@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/hash_map_key_not_hash.knv
+input_file: crates/knave/tests/fixtures/check/hash_map_key_not_hash.knv
 ---
 error[L0404]: `float-key` does not implement `hash`
  --> check/hash_map_key_not_hash.knv:8:15

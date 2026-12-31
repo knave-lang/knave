@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/consuming_iterator_parameters.knv
+input_file: crates/knave/tests/fixtures/emit/consuming_iterator_parameters.knv
 ---
 fn first_big(values: impl Iterator<Item = i64>) -> Option<i64> {
     values.into_iter().find(|value: &i64| *value > 50)

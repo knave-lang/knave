@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/doc_io_pages.knv
+input_file: crates/knave/tests/fixtures/expand/doc_io_pages.knv
 ---
 (def slurp-page "(slurp source)\n\nReads all of a file or of standard input into a [string].\n\nIt returns `(result string io-error)`. It takes its source by reference, so\nan owned path stays usable. Reading [stdin] flushes standard output first.\n\n```\n(slurp \"notes.txt\")\n=> (ok \"first line\\n\")\n```")
 (def read-line-page "(read-line)\n\nReads one line of standard input.\n\nIt returns `(result (option string) io-error)`, with `none` at the end of\ninput, and drops the line ending. It flushes standard output first.\n\nWith `first` on standard input:\n\n```\n(read-line)\n=> (ok (some \"first\"))\n```")

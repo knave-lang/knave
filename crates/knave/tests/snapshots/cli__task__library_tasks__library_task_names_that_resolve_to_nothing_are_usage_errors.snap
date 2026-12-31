@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: "errors.join(\"---\\n\").replace(&commit, \"<commit>\")"
 ---
 error: libraries `lint` and `other` export a task named `check`

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/lifetime_template_operand.knv
+input_file: crates/knave/tests/fixtures/emit/lifetime_template_operand.knv
 ---
 fn twice() -> usize {
     2 * (std::convert::identity::<&'static str>("ab").len() + 1)

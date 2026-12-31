@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/clone_of_a_borrow_of_a_field_borrow_owns_its_text.knv
+input_file: crates/knave/tests/fixtures/loans/clone_of_a_borrow_of_a_field_borrow_owns_its_text.knv
 ---
 main
   6:29 borrow `t.label`: no live loan

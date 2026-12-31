@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/owner_beside_a_matched_value.knv
+input_file: crates/knave/tests/fixtures/emit/owner_beside_a_matched_value.knv
 ---
 fn first_letter(text: &str) -> &str {
     &text[0..1]

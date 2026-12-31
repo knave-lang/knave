@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_set_to_a_call_keeps_the_borrow_of_an_earlier_argument.knv
+input_file: crates/knave/tests/fixtures/check/whole_set_to_a_call_keeps_the_borrow_of_an_earlier_argument.knv
 ---
 error[L0518]: `a` changes while `x` still borrows it
   --> check/whole_set_to_a_call_keeps_the_borrow_of_an_earlier_argument.knv:10:28

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_closure_keeps_a_local_of_its_argument.knv
+input_file: crates/knave/tests/fixtures/check/returned_closure_keeps_a_local_of_its_argument.knv
 ---
 error[L0520]: the result of `greeter` keeps a borrow of a local of its argument
  --> check/returned_closure_keeps_a_local_of_its_argument.knv:5:28

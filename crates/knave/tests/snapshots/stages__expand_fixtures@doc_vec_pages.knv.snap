@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/doc_vec_pages.knv
+input_file: crates/knave/tests/fixtures/expand/doc_vec_pages.knv
 ---
 (def vec-page "(defmacro vec (elements ...))\n\nBuilds a vector from its elements, which all have one type.\n\n`(vec)` is empty. `vec` is also the type `(vec a)`, Rust's `Vec<A>`.\n\n(len (vec 1 2 3))\n=> 3\n\n(empty? (the (vec int) (vec)))\n=> true")
 (def iter-page "(iter collection)\n\nReturns an iterator over borrows of a collection's items.\n\nA vector or a slice yields `(ref a)`, and a map yields\n`(pair (ref key) (ref value))`. Where a call expects an [iterator], a vector,\na slice or a map passes without `iter`.\n\n(-> (vec 1 2) iter (map str) collect)\n=> (vec (str 1) (str 2))")

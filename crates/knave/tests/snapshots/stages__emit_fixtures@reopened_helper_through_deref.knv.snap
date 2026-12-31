@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/reopened_helper_through_deref.knv
+input_file: crates/knave/tests/fixtures/emit/reopened_helper_through_deref.knv
 ---
 fn is_same(a: i64, b: i64) -> bool {
     a == b

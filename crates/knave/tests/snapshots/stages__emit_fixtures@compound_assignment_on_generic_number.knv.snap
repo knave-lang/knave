@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/compound_assignment_on_generic_number.knv
+input_file: crates/knave/tests/fixtures/emit/compound_assignment_on_generic_number.knv
 ---
 fn add_to<A: crate::rt::Number>(a: A, b: A) -> A {
     let mut sum = a;

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/written_mode_errors.knv
+input_file: crates/knave/tests/fixtures/check/written_mode_errors.knv
 ---
 error[L0506]: `names` is taken as a reference, so this mutable borrow cannot pass
   --> check/written_mode_errors.knv:11:13

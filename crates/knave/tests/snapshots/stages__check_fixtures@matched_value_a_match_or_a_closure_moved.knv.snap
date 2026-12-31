@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/matched_value_a_match_or_a_closure_moved.knv
+input_file: crates/knave/tests/fixtures/check/matched_value_a_match_or_a_closure_moved.knv
 ---
 error[L0501]: use of moved value `w`
  --> check/matched_value_a_match_or_a_closure_moved.knv:5:21

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/type_arguments_of_a_call_a_closure_with_untyped_parameters_takes.knv
+input_file: crates/knave/tests/fixtures/run/type_arguments_of_a_call_a_closure_with_untyped_parameters_takes.knv
 ---
 1.5 80
 1.5 4.5

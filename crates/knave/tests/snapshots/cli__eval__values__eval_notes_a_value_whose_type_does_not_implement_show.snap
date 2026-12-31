@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: crates/knave/tests/cli.rs
 expression: eval.assert_exit_code(0).stderr()
 ---
 note: the value has type `(fn (int) int)`, which does not implement `show`

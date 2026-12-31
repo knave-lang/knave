@@ -1,5 +1,5 @@
 ---
-source: tests/cli/test/test_placement.rs
+source: crates/knave/tests/cli/test/test_placement.rs
 expression: test.assert_silent_success().stdout()
 ---
 running 6 tests

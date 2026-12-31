@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/wrong_namespace.knv
+input_file: crates/knave/tests/fixtures/expand/wrong_namespace.knv
 ---
 error[L0212]: expected a struct, found `number`
  --> expand/wrong_namespace.knv:3:23

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/two_structural_path_spellings.knv
+input_file: crates/knave/tests/fixtures/check/two_structural_path_spellings.knv
 ---
 error[L0248]: `octal3` binds `core::fmt::Octal`, which `octal` already infers
   --> check/two_structural_path_spellings/d.knv:12:3

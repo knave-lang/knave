@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/opaque_value_over_a_field_of_a_borrowed_struct.knv
+input_file: crates/knave/tests/fixtures/run/opaque_value_over_a_field_of_a_borrowed_struct.knv
 ---
 1998
 1998

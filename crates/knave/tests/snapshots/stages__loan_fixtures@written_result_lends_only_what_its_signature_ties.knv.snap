@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/written_result_lends_only_what_its_signature_ties.knv
+input_file: crates/knave/tests/fixtures/loans/written_result_lends_only_what_its_signature_ties.knv
 ---
 main
   18:27 borrow `x`: no live loan

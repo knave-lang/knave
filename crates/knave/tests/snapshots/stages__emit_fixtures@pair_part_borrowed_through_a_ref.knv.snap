@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/pair_part_borrowed_through_a_ref.knv
+input_file: crates/knave/tests/fixtures/emit/pair_part_borrowed_through_a_ref.knv
 ---
 fn show_number(n: &i64) {
     println!("{}", n)

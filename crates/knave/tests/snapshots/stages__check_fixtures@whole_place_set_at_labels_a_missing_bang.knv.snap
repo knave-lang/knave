@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/whole_place_set_at_labels_a_missing_bang.knv
+input_file: crates/knave/tests/fixtures/check/whole_place_set_at_labels_a_missing_bang.knv
 ---
 warning[L0804]: `clamp` changes an argument, so its name should end with `!`
  --> check/whole_place_set_at_labels_a_missing_bang.knv:3:7

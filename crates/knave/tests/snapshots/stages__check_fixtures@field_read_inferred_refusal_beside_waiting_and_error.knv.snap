@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/field_read_inferred_refusal_beside_waiting_and_error.knv
+input_file: crates/knave/tests/fixtures/check/field_read_inferred_refusal_beside_waiting_and_error.knv
 ---
 error[L0407]: type annotations needed
   --> check/field_read_inferred_refusal_beside_waiting_and_error.knv:19:11

@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/parameter_called_in_two_callbacks_is_ignored.knv
+input_file: crates/knave/tests/fixtures/run/parameter_called_in_two_callbacks_is_ignored.knv
 ---
 3

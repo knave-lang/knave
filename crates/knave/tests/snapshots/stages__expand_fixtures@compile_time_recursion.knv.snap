@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/expand/compile_time_recursion.knv
+input_file: crates/knave/tests/fixtures/expand/compile_time_recursion.knv
 ---
 error[L0318]: compile-time code recursed too deeply
  --> expand/compile_time_recursion.knv:1:24

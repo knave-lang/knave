@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/returned_borrows_of_temporaries_through_forms.knv
+input_file: crates/knave/tests/fixtures/check/returned_borrows_of_temporaries_through_forms.knv
 ---
 error[L0510]: cannot return a borrow of a temporary value
   --> check/returned_borrows_of_temporaries_through_forms.knv:14:25

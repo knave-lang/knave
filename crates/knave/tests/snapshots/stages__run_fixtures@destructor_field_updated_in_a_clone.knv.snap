@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/destructor_field_updated_in_a_clone.knv
+input_file: crates/knave/tests/fixtures/run/destructor_field_updated_in_a_clone.knv
 ---
 9 3 1 4
 line

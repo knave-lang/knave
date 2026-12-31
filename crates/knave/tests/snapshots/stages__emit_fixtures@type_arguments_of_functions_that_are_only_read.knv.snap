@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/type_arguments_of_functions_that_are_only_read.knv
+input_file: crates/knave/tests/fixtures/emit/type_arguments_of_functions_that_are_only_read.knv
 ---
 fn empty<A>() -> Vec<A> {
     Vec::new()

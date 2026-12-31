@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/punctuation_names.knv
+input_file: crates/knave/tests/fixtures/emit/punctuation_names.knv
 ---
 fn minus(a: i64, b: i64) -> i64 {
     a + b

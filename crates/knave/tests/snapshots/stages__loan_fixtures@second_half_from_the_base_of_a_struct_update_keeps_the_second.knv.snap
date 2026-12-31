@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/loans/second_half_from_the_base_of_a_struct_update_keeps_the_second.knv
+input_file: crates/knave/tests/fixtures/loans/second_half_from_the_base_of_a_struct_update_keeps_the_second.knv
 ---
 main
   9:26 borrow `x`: no live loan

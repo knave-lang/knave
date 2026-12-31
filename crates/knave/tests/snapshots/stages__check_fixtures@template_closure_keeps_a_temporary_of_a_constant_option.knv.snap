@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/template_closure_keeps_a_temporary_of_a_constant_option.knv
+input_file: crates/knave/tests/fixtures/check/template_closure_keeps_a_temporary_of_a_constant_option.knv
 ---
 error[L0521]: the result of `or-else` borrows a temporary that does not live long enough
   --> check/template_closure_keeps_a_temporary_of_a_constant_option.knv:23:14

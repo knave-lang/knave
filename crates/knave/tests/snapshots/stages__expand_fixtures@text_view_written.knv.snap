@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/text_view_written.knv
+input_file: crates/knave/tests/fixtures/expand/text_view_written.knv
 ---
 (text-view (ref string) (ref str) "{0}.as_str()")

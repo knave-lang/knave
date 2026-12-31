@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/lint/needless_type/body_fails_alone.knv
+input_file: crates/knave/tests/fixtures/lint/needless_type/body_fails_alone.knv
 ---
 warning[L0809]: `twice` does not need its `type` declaration
   --> lint/needless_type/body_fails_alone.knv:16:1

@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/generic_structs.knv
+input_file: crates/knave/tests/fixtures/check/generic_structs.knv
 ---
 (derive pair clone copy partial-eq eq hash show)
 (type ->pair (where (a b) (fn (a b) (pair a b))))

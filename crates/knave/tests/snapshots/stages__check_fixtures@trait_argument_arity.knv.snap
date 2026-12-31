@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/trait_argument_arity.knv
+input_file: crates/knave/tests/fixtures/check/trait_argument_arity.knv
 ---
 error[L0425]: `display` takes no second type
  --> check/trait_argument_arity.knv:4:23

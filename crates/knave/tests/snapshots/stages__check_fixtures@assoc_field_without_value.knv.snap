@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/assoc_field_without_value.knv
+input_file: crates/knave/tests/fixtures/check/assoc_field_without_value.knv
 ---
 error[L0372]: this field has no value
   --> check/assoc_field_without_value.knv:13:15

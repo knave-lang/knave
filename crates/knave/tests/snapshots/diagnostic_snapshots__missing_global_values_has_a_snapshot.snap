@@ -1,5 +1,5 @@
 ---
-source: tests/diagnostic_snapshots.rs
+source: crates/knave/tests/diagnostic_snapshots.rs
 expression: fixture.render(diagnostic)
 ---
 error[L0364]: macro code cannot read a global here

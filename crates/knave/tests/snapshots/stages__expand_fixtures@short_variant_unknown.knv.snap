@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/expand/short_variant_unknown.knv
+input_file: crates/knave/tests/fixtures/expand/short_variant_unknown.knv
 ---
 error[L0231]: this is not a pattern
  --> expand/short_variant_unknown.knv:7:6

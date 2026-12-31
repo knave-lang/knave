@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/project/extra_form.knv
+input_file: crates/knave/tests/fixtures/project/extra_form.knv
 ---
 error[L0702]: `project.knv` holds a form after its `defproject` form
  --> project/extra_form.knv:3:1

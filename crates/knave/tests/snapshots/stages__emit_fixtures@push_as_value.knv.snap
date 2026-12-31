@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/push_as_value.knv
+input_file: crates/knave/tests/fixtures/emit/push_as_value.knv
 ---
 fn add_with(adder: impl FnOnce(&mut Vec<i64>, i64), items: &mut Vec<i64>, item: i64) {
     adder(items, item)

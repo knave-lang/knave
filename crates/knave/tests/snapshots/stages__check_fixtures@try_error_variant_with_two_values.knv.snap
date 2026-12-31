@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/try_error_variant_with_two_values.knv
+input_file: crates/knave/tests/fixtures/check/try_error_variant_with_two_values.knv
 ---
 error[L0437]: `try` cannot convert this error
   --> check/try_error_variant_with_two_values.knv:10:23

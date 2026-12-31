@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/assoc_field_and_collection.knv
+input_file: crates/knave/tests/fixtures/check/assoc_field_and_collection.knv
 ---
 error[L0301]: a struct update takes only `:field value` pairs
   --> check/assoc_field_and_collection.knv:13:26

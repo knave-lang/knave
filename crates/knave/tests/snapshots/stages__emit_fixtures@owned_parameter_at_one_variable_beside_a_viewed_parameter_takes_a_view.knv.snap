@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/owned_parameter_at_one_variable_beside_a_viewed_parameter_takes_a_view.knv
+input_file: crates/knave/tests/fixtures/emit/owned_parameter_at_one_variable_beside_a_viewed_parameter_takes_a_view.knv
 ---
 fn counted(name: String, other: &str) -> usize {
     println!("{}", name);

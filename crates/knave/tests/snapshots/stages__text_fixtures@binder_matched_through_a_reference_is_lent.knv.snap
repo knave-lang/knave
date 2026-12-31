@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/text/binder_matched_through_a_reference_is_lent.knv
+input_file: crates/knave/tests/fixtures/text/binder_matched_through_a_reference_is_lent.knv
 ---
 defn shout
   found[0]: owned

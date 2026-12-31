@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/check/derive_leaves_out.knv
+input_file: crates/knave/tests/fixtures/check/derive_leaves_out.knv
 ---
 error[L0404]: `ticket` does not implement `show`
  --> check/derive_leaves_out.knv:8:8

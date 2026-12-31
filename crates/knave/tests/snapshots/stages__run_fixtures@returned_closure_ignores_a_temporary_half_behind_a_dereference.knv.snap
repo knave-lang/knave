@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/returned_closure_ignores_a_temporary_half_behind_a_dereference.knv
+input_file: crates/knave/tests/fixtures/run/returned_closure_ignores_a_temporary_half_behind_a_dereference.knv
 ---
 hi a

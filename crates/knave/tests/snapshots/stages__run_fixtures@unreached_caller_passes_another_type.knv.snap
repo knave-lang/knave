@@ -1,7 +1,7 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/unreached_caller_passes_another_type.knv
+input_file: crates/knave/tests/fixtures/run/unreached_caller_passes_another_type.knv
 ---
 11
 12

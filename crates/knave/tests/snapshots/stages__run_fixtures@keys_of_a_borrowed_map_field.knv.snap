@@ -1,6 +1,6 @@
 ---
-source: tests/stages.rs
+source: crates/knave/tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/keys_of_a_borrowed_map_field.knv
+input_file: crates/knave/tests/fixtures/run/keys_of_a_borrowed_map_field.knv
 ---
 2

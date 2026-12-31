@@ -1,6 +1,6 @@
 use crate::source::Span;
 use crate::types::finalizer_state::FinalizerState;
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::unification::TypeVariables;
 

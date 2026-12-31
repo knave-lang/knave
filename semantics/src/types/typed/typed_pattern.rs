@@ -2,7 +2,7 @@ use super::typed::{TypedBinder, TypedPattern, TypedPatternKind};
 use crate::core::{BindingArena, BindingKind, Literal, VariantInfo};
 use crate::source::Span;
 use crate::types::EnumTable;
-use crate::types::literal_ranges::WrittenNumber;
+use crate::types::literals::WrittenNumber;
 use crate::types::ty::Type;
 
 impl TypedPattern {

@@ -1,6 +1,6 @@
 use crate::core::BindingId;
 use crate::types::collections::CollectionAssumption;
-use crate::types::literal_defaults::LiteralDefault;
+use crate::types::literals::LiteralDefault;
 use crate::types::ty::Type;
 
 pub(in crate::types) trait CalleeParameterFacts {

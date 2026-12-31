@@ -55,7 +55,7 @@ mod tests {
     use crate::typed_fixtures::TypedSource;
     use crate::types::TypedProgram;
     use crate::types::declarations::GenericRegistry;
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::literals::LiteralKind;
     use crate::types::rust_types::RustTypeTable;
     use crate::types::ty::Type;
     use crate::types::unification::Unifier;

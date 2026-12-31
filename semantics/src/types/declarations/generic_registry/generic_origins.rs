@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::ty::GenericId;
 
 #[derive(Default)]
@@ -38,7 +38,7 @@ impl GenericOrigins {
 #[cfg(test)]
 mod tests {
     use super::GenericOrigins;
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::literals::LiteralKind;
     use crate::types::ty::GenericId;
 
     struct Generics;

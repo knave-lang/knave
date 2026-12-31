@@ -1,7 +1,7 @@
 use super::IteratedArgumentTyping;
 use crate::types::TypeVar;
 use crate::types::collections::{ArgumentSite, CollectionKind};
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::ty::Type;
 
 pub(in crate::types) struct CopiedItems<'a> {

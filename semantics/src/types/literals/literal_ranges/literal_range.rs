@@ -1,14 +1,14 @@
-use super::super::admissible::Admissible;
-use super::super::finalizer_sources::FinalizerSources;
-use super::super::finalizer_state::FinalizerState;
-use super::super::problems::TypeProblems;
-use super::super::ty::{GenericId, Type};
 use super::literal_fit::LiteralFit;
 use super::written_number::WrittenNumber;
 use crate::core::PrimitiveType;
 use crate::diagnostic::Diagnostic;
 use crate::reader::Number;
 use crate::source::Span;
+use crate::types::admissible::Admissible;
+use crate::types::finalizer_sources::FinalizerSources;
+use crate::types::finalizer_state::FinalizerState;
+use crate::types::problems::TypeProblems;
+use crate::types::ty::{GenericId, Type};
 
 pub(in crate::types) struct LiteralRange<'a, 'c> {
     state: &'a FinalizerState<'c>,

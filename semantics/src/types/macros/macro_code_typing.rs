@@ -3,7 +3,7 @@ use crate::core::{Builtin, Literal, PrimitiveType};
 use crate::reader::Form;
 use crate::source::Span;
 use crate::types::forms::{LiteralUnknowns, LiteralValue};
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 

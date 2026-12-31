@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::ty::{GenericId, Scheme};
 
 pub struct OpenScheme {

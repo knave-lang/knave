@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::literal_primitives::LiteralPrimitives;
+use super::literals::LiteralPrimitives;
 use super::program::ProgramDefinitions;
 use super::ty::{Bound, GenericId, SchemeBindings, Type};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};

@@ -10,7 +10,7 @@ use crate::source::{SourceId, Span};
 use crate::types::collected_facts::CollectedFacts;
 use crate::types::declarations::DeclarationsFixture;
 use crate::types::deferred_decisions::DeferredDecisions;
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::locals::Locals;
 use crate::types::passing::{
     ArgumentPassing, BorrowRules, CalleeBorrows, CopyRequirement, GroupDepths, PendingBorrow,

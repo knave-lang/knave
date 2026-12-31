@@ -61,7 +61,7 @@ mod tests {
     use super::UnificationTrial;
     use crate::core::{BindingId, PrimitiveType};
     use crate::source::{SourceId, Span};
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::literals::LiteralKind;
     use crate::types::traits::ProjectionTable;
     use crate::types::ty::Type;
     use crate::types::unification::{DefaultedResult, ResultReopening, Unifier};

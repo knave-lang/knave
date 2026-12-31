@@ -1,4 +1,4 @@
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::ty::Type;
 
 pub(in crate::types) trait LiteralUnknowns {

@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use crate::types::literal_parameters::LiteralParameters;
+use crate::types::literals::LiteralParameters;
 use crate::types::traits::TraitInclusions;
 use crate::types::ty::{Bound, TypeVar};
 
@@ -41,7 +41,7 @@ impl GeneralizationRules {
 #[cfg(test)]
 mod tests {
     use crate::types::generalization::generalization_fixture::GeneralizationFixture;
-    use crate::types::literal_parameters::LiteralParameters;
+    use crate::types::literals::LiteralParameters;
 
     #[test]
     fn a_pinnable_literal_is_defaulted_when_literal_parameters_default() {

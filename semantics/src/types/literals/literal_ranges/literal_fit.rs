@@ -1,6 +1,6 @@
-use super::super::ty::Type;
 use crate::core::{PrimitiveType, WideInteger};
 use crate::reader::NumberValue;
+use crate::types::ty::Type;
 
 pub struct LiteralFit;
 

@@ -67,7 +67,7 @@ mod tests {
     use super::GenericRegistry;
     use crate::core::BindingId;
     use crate::types::declarations::DeclaredGenerics;
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::literals::LiteralKind;
     use crate::types::ty::{Bound, GenericId};
 
     struct RegistryFixture {

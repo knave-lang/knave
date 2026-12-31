@@ -1,15 +1,15 @@
-use super::collections::{AssumedCollections, CollectionAssumption};
-use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
-use super::traits::InferredCopies;
-use super::ty::Type;
-use super::typed::TypedExpr;
-use super::unification::Unifier;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::collections::{AssumedCollections, CollectionAssumption};
+use crate::types::literals::LiteralDefaults;
+use crate::types::traits::InferredCopies;
+use crate::types::ty::Type;
+use crate::types::typed::TypedExpr;
+use crate::types::unification::Unifier;
 
 #[derive(Default)]
-pub(super) struct LiteralState {
+pub(in crate::types) struct LiteralState {
     literal_defaults: LiteralDefaults,
     inferred_copies: InferredCopies,
     assumed_collections: AssumedCollections,
@@ -17,7 +17,7 @@ pub(super) struct LiteralState {
 }
 
 impl LiteralState {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         literal_defaults: LiteralDefaults,
         inferred_copies: InferredCopies,
         literal_parameters: LiteralParameters,
@@ -30,11 +30,11 @@ impl LiteralState {
         }
     }
 
-    pub(super) fn literal_defaults(&self) -> &LiteralDefaults {
+    pub(in crate::types) fn literal_defaults(&self) -> &LiteralDefaults {
         &self.literal_defaults
     }
 
-    pub(super) fn assumed_collection(
+    pub(in crate::types) fn assumed_collection(
         &self,
         function: BindingId,
         position: usize,
@@ -42,11 +42,11 @@ impl LiteralState {
         self.assumed_collections.get(function, position)
     }
 
-    pub(super) fn assumed_collections_mut(&mut self) -> &mut AssumedCollections {
+    pub(in crate::types) fn assumed_collections_mut(&mut self) -> &mut AssumedCollections {
         &mut self.assumed_collections
     }
 
-    pub(super) fn assume_unknown_collection(
+    pub(in crate::types) fn assume_unknown_collection(
         &mut self,
         target: &TypedExpr,
         assumption: CollectionAssumption,
@@ -58,11 +58,11 @@ impl LiteralState {
         }
     }
 
-    pub(super) fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
+    pub(in crate::types) fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
         self.inferred_copies.copied_again_at(binding)
     }
 
-    pub(super) fn literal_parameters(&self) -> LiteralParameters {
+    pub(in crate::types) fn literal_parameters(&self) -> LiteralParameters {
         self.literal_parameters
     }
 }

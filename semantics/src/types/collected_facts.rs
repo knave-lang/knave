@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::checking_facts::CheckingFacts;
 use super::declarations::TypeArities;
 use super::field_copies::CopyContext;
-use super::literal_state::LiteralState;
+use super::literals::LiteralState;
 use super::macros::MacroOrigins;
 use super::typed::BodyHeldTypes;
 use crate::core::{BindingId, TypeExpr};

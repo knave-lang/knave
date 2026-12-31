@@ -13,7 +13,7 @@ use crate::types::generalization::{
 };
 use crate::types::global_types::GlobalTypes;
 use crate::types::instantiation::Instantiation;
-use crate::types::literal_parameters::LiteralParameters;
+use crate::types::literals::LiteralParameters;
 use crate::types::obligations::{ObligationPass, ObligationSolver};
 use crate::types::owners::DestructorProblems;
 use crate::types::pinnable_variables::PinnableVariables;

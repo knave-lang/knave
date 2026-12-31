@@ -10,7 +10,7 @@ use crate::source::Span;
 use crate::types::declarations::{DeclaredPartTypes, VariantPayload, VariantPayloads};
 use crate::types::expectation::Expectation;
 use crate::types::forms::{LiteralUnknowns, LiteralValue};
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::locals::Locals;
 use crate::types::passing::PassingTables;
 use crate::types::patterns::{VariantArmReference, VariantCandidates, VariantTarget};

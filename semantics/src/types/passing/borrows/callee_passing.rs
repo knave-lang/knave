@@ -7,8 +7,8 @@ use crate::types::forms::{
     DeferredCallChecks, LiteralDefaultNotes, PastedTypes, ShallowResolution, TypeFitting,
     UnknownResolution,
 };
+use crate::types::literals::LiteralDefaultProblems;
 use crate::types::passing::{ParameterCallRequest, ParameterSlot};
-use crate::types::problems::LiteralDefaultProblems;
 use crate::types::ty::{PastedType, Type};
 use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr, TypedExprKind, TypedLeaf};
 

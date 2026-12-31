@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use crate::types::literal_ranges::WrittenNumbers;
+use crate::types::literals::WrittenNumbers;
 use crate::types::{GenericId, Type, TypedExpr};
 
 #[derive(Default)]

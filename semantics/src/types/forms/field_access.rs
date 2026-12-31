@@ -87,7 +87,7 @@ mod tests {
     use crate::types::fields::FieldOwnerProblems;
     use crate::types::forms::field_fixture::FieldFixture;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::literals::LiteralKind;
     use crate::types::problems::TypeProblems;
     use crate::types::ty::Type;
 

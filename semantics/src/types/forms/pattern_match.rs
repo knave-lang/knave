@@ -318,7 +318,7 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::match_fixture::{CIRCLE, COLOR, MATCH_AT, MatchFixture, RED, SHAPE};
     use crate::types::forms::{LiteralChecks, UnknownResolution};
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::literals::LiteralKind;
     use crate::types::patterns::CaseProblems;
     use crate::types::ty::{GenericId, Type};
 

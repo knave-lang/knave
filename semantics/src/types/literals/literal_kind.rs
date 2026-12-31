@@ -1,6 +1,6 @@
-use super::ty::Type;
 use crate::core::{Literal, PrimitiveType};
 use crate::reader::NumberValue;
+use crate::types::ty::Type;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LiteralKind {
@@ -65,7 +65,7 @@ impl LiteralKind {
         }
     }
 
-    pub(super) fn merge(
+    pub(in crate::types) fn merge(
         left: Option<LiteralKind>,
         right: Option<LiteralKind>,
     ) -> Option<LiteralKind> {

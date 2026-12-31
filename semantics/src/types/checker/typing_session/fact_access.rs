@@ -3,7 +3,7 @@ use crate::types::access::FactAccess;
 use crate::types::collected_facts::CollectedFacts;
 use crate::types::declarations::TypeArities;
 use crate::types::field_copies::CopyContext;
-use crate::types::literal_state::LiteralState;
+use crate::types::literals::LiteralState;
 use crate::types::passing::{PassingFacts, PassingTables};
 use crate::types::typed::PlaceTypes;
 use crate::types::unification::Unifier;

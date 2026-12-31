@@ -1,6 +1,6 @@
-use super::super::typed::{TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
 use super::written_number::WrittenNumber;
 use crate::core::Literal;
+use crate::types::typed::{TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct WrittenNumbers<'e> {
     expr: &'e TypedExpr,

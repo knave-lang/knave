@@ -12,7 +12,7 @@ use crate::types::forms::{
     UnificationTrials, UnknownResolution, Unknowns, VariantOwners, VariantSites,
 };
 use crate::types::function_shape::FunctionShape;
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::passing::SharedVariables;
 use crate::types::patterns::{VariantCandidates, VariantSite};
 use crate::types::problems::TypeProblems;

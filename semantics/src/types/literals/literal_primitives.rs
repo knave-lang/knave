@@ -1,6 +1,6 @@
-use super::ty::{GenericId, Type};
-use super::typed::TypedProgram;
 use crate::core::PrimitiveType;
+use crate::types::ty::{GenericId, Type};
+use crate::types::typed::TypedProgram;
 
 #[derive(Clone, Copy)]
 pub struct LiteralPrimitives<'p> {

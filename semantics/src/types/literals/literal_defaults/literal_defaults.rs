@@ -3,12 +3,12 @@ use rustc_hash::{FxBuildHasher, FxHashMap};
 use super::literal_default::LiteralDefault;
 use super::literal_uses::LiteralUses;
 use super::result_literal_default::ResultLiteralDefault;
+use super::result_literal_default_problems::ResultLiteralDefaultProblems;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 use crate::types::function_uses::UseKind;
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::pinning::InstantiationReport;
-use crate::types::problems::ResultLiteralDefaultProblems;
 use crate::types::ty::{GenericId, Type, TypeDisplay};
 use crate::types::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
 
@@ -171,7 +171,7 @@ mod tests {
     use crate::core::{BindingArena, BindingId, PrimitiveType};
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
     use crate::source::{SourceId, Span};
-    use crate::types::literal_defaults::ResultLiteralDefault;
+    use crate::types::literals::literal_defaults::ResultLiteralDefault;
     use crate::types::ty::{TypeDisplay, TypePaster};
     use crate::types::{GenericId, GenericParam, Type};
 

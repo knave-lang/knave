@@ -2,7 +2,7 @@ use std::ops::RangeInclusive;
 
 use super::ArithmeticFailure;
 use crate::core::{ArithmeticOperator, PrimitiveType, WideInteger};
-use crate::types::literal_primitives::LiteralPrimitives;
+use crate::types::literals::LiteralPrimitives;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
 

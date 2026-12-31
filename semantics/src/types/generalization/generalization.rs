@@ -2,7 +2,7 @@ use super::generalization_rules::GeneralizationRules;
 use crate::source::Span;
 use crate::types::declarations::{GenericDeclarations, GenericRegistry};
 use crate::types::inferred_read::InferredRead;
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::passing::ParameterNames;
 use crate::types::ty::{GenericParam, Type, TypeVar};
 use crate::types::unification::{TypeVariables, Unifier};
@@ -88,8 +88,7 @@ impl<'a> Generalization<'a> {
 mod tests {
     use crate::types::Type;
     use crate::types::generalization::generalization_fixture::GeneralizationFixture;
-    use crate::types::literal_kind::LiteralKind;
-    use crate::types::literal_parameters::LiteralParameters;
+    use crate::types::literals::{LiteralKind, LiteralParameters};
 
     #[test]
     fn each_open_variable_becomes_the_next_named_generic() {

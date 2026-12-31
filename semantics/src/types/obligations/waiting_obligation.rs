@@ -1,5 +1,5 @@
 use super::obligation::Obligation;
-use crate::types::literal_kind::LiteralKind;
+use crate::types::literals::LiteralKind;
 use crate::types::ty::TypeVar;
 
 pub struct WaitingObligation {

@@ -95,7 +95,7 @@ impl<'u> ObligationScheduler<'u> {
 mod tests {
     use super::ObligationScheduler;
     use crate::core::BindingId;
-    use crate::types::literal_kind::LiteralKind;
+    use crate::types::literals::LiteralKind;
     use crate::types::macros::MacroCallSites;
     use crate::types::obligations::{Obligation, ObligationPass, ObligationSite};
     use crate::types::ty::{Bound, Type};

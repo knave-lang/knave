@@ -41,11 +41,9 @@ impl<'a> Emission<'a> {
     ) -> Result<EmittedCrate, ExitStatus> {
         let emitted = emission.map_err(|diagnostics| self.report.report(&diagnostics))?;
         self.work.emitted_expressions = Some(emitted.emission.emitted_expressions);
-        let written = self.formatting.format_or_keep_unformatted(emitted)?;
-        self.work.scanned_tokens = written
-            .formatting
-            .map(|formatting| formatting.scanned_tokens);
-        Ok(written)
+        let formatted = self.formatting.format(&emitted)?;
+        self.work.scanned_tokens = formatted.as_ref().map(|formatted| formatted.scanned_tokens);
+        Ok(formatted.map_or(emitted, |formatted| formatted.emitted))
     }
 }
 
@@ -98,7 +96,7 @@ mod tests {
         let (program, sources) = FakeStages::checked(FakePrograms::PRINTS_A_SUM);
         let mut fixture = EmissionFixture::new(sources);
         let emitted = fixture.emission().emit(&program);
-        assert!(emitted.is_ok_and(|emitted| emitted.formatting.is_some()));
+        assert!(emitted.is_ok());
         assert!(
             fixture
                 .work

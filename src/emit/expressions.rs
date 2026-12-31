@@ -67,11 +67,12 @@ use crate::ownership::{
     CallForm, ConflictingArguments, DefinitionLocals, StructUpdateOrder, TailLoop,
 };
 use crate::source::Span;
+use crate::types::closures::CalledClosure;
 use crate::types::{
-    AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, CopiedOut, FieldOrder, LentPlaces,
+    OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
+    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
@@ -1443,8 +1444,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut statements = Vec::new();
         let mut codes = Vec::new();
         for (position, argument) in arguments.iter().enumerate() {
-            let moves = !conflicts.takes_mutably(position) && position <= last;
-            if !moves {
+            if !conflicts.binds_first(position, last) {
                 codes.push(self.call_argument(callee, position, argument));
                 continue;
             }
@@ -1542,7 +1542,7 @@ impl<'a> ExpressionEmitter<'a> {
         let compared = self.compares_borrowed_operands(&parsed, &roles);
         let inlined = parsed.without_inlined_calls(arguments.len(), |position, call_arguments| {
             matches!(&arguments[position].value.kind,
-                TypedExprKind::Fn(lambda) if Self::inlines_call(lambda, call_arguments))
+                TypedExprKind::Fn(lambda) if CalledClosure::new(lambda, call_arguments.len()).is_inlined())
         });
         let emit = |emitter: &mut Self, argument: &TypedArgument, position: usize| {
             let operand = (&arguments[position], roles[position]);
@@ -1707,15 +1707,6 @@ impl<'a> ExpressionEmitter<'a> {
             .map(|name| (name.to_string(), self.locals.temporary(name)))
             .collect();
         template.with_literals(&BinderRenames::new(&renames))
-    }
-
-    fn inlines_call(lambda: &TypedLambda, call_arguments: &[&str]) -> bool {
-        lambda.kind == ClosureKind::Fn
-            && lambda.facts.moved_captures.is_empty()
-            && lambda.wraps.is_none()
-            && !lambda.body.contains_try()
-            && matches!(lambda.body.items.as_slice(), [TypedBodyItem::Expr(_)])
-            && lambda.params.len() == call_arguments.len()
     }
 
     fn inlined_closure_body(&mut self, lambda: &TypedLambda, call_arguments: &[&str]) -> Code {

@@ -1,0 +1,36 @@
+(defn tidy (x) (trim x))
+
+(type apply-to
+  (where (a b) (fn (a (fn (a) b)) b)))
+
+(defn apply-to (value read) (read value))
+
+(defn two-payloads ((s (ref str)) (t (ref str)) (n int))
+  (let (g (fn (x) (tidy x)))
+    (if (> n 5)
+      (map-some (some s) g)
+      (map-some (some t) g))))
+
+(defn two-arguments ((s (ref str)) (t (ref str)) (n int))
+  (let (g (fn (x) (tidy x)))
+    (if (> n 5)
+      (apply-to s g)
+      (apply-to t g))))
+
+(defn a-direct-call-and-an-argument ((s (ref str)) (t (ref str)) (n int))
+  (let (g (fn (x) (tidy x)))
+    (if (> n 5) (g s) (apply-to t g))))
+
+(defn created-text-that-only-another-call-reads ((s (ref str)) (n int))
+  (let (g (fn (x) (tidy x)))
+    (println (len (apply-to (as-str (str " a" n)) g)))
+    (apply-to s g)))
+
+(defn main ()
+  (println (unwrap (two-payloads " s " " t " 9)))
+  (println (unwrap (two-payloads " s " " t " 1)))
+  (println (two-arguments " s " " t " 9))
+  (println (two-arguments " s " " t " 1))
+  (println (a-direct-call-and-an-argument " s " " t " 9))
+  (println (a-direct-call-and-an-argument " s " " t " 1))
+  (println (created-text-that-only-another-call-reads " s " 1)))

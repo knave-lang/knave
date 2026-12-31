@@ -1,4 +1,4 @@
-use crate::support::programs::{GREETING, MISSING_BANG, UNBOUND_NAME, UNREACHABLE_ARM};
+use crate::support::programs::{GREETING, SECOND_TRAIT_PATH, UNBOUND_NAME};
 use crate::support::sandbox::Sandbox;
 use crate::support::snapshots::assert_snapshot;
 
@@ -23,10 +23,10 @@ fn unreadable_file_is_a_usage_error() {
 
 #[test]
 fn check_prints_the_warnings_of_a_valid_program() {
-    let sandbox = Sandbox::admitted("check_warns").with_file("pick.knv", UNREACHABLE_ARM);
-    let check = sandbox.compiler(&["check", "pick.knv"]);
+    let sandbox = Sandbox::admitted("check_warns").with_file("shows.knv", SECOND_TRAIT_PATH);
+    let check = sandbox.compiler(&["check", "shows.knv"]);
     let stderr = check.assert_exit_code(0).stderr();
-    assert!(stderr.starts_with("warning[L0803]: "), "{stderr}");
+    assert!(stderr.starts_with("warning[L0217]: "), "{stderr}");
 }
 
 #[test]
@@ -38,16 +38,6 @@ fn check_is_silent_on_a_valid_program() {
         (check.stdout(), check.stderr()),
         (String::new(), String::new())
     );
-}
-
-#[test]
-fn check_exits_zero_on_a_missing_bang() {
-    let sandbox = Sandbox::admitted("check_missing_bang").with_file("clamp.knv", MISSING_BANG);
-    let stderr = sandbox
-        .compiler(&["check", "clamp.knv"])
-        .assert_exit_code(0)
-        .stderr();
-    assert!(stderr.starts_with("warning[L0804]: "), "{stderr}");
 }
 
 #[test]

@@ -1,0 +1,11 @@
+(defn replace-and-copy! (place next)
+  (set! place next)
+  (let (held next)
+    (set! held place)
+    (prn held)))
+
+(defn main ()
+  (let (place (some "a")
+        next (some "b"))
+    (replace-and-copy! place next)
+    (prn place)))

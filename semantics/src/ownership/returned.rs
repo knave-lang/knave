@@ -1,9 +1,12 @@
-mod computed_values;
+mod calls;
+mod flows;
 mod local_borrow_in_run;
 mod local_borrows_in_run;
 mod nested_lambdas;
 mod returned_problems;
 mod returned_temporaries;
+mod values;
+mod walks;
 
 pub use local_borrow_in_run::{DroppedStorage, LocalBorrowInRun};
 pub use local_borrows_in_run::LocalBorrowsInRun;
@@ -85,7 +88,8 @@ impl<'p> ReturnedBorrows<'p> {
         definition: &'d TypedDefinition,
     ) -> Vec<(&'d TypedLambda, ParameterOwner)> {
         if self.owns_borrowing_closures(definition) {
-            return NestedLambdas::inside(&definition.value).with_owners();
+            return NestedLambdas::inside(&definition.value, &self.program.templates.borrows)
+                .with_owners();
         }
         Vec::new()
     }

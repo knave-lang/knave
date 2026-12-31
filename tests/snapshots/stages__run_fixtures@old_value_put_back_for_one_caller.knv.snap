@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/old_value_put_back_for_one_caller.knv
+---
+(->note :text none)
+"label"
+(->note :text (some "milk"))
+(->note :text (some "milk"))
+(some "second")
+(some "second")

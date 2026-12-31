@@ -102,7 +102,9 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 **To read a program's counters, such as its `allocator.allocations`, read the job's comment on a ready pull request.** Before the pull request is ready, run `cargo xtask bench measure --save <file>` on Linux and read the program's line in `<file>`. Compare a local count only with another local count, and CI's only with CI's: the two environments give different counts for one tree.
 
-**The `File sizes` and `Design rules` steps compare each subject over a limit with its count at the merge base.** The merge base is the merge base of the pull request and its base branch. A subject over a limit fails in each of these cases:
+**On a pull request, the `File sizes` and `Design rules` steps measure GitHub's test merge commit, which merges the pull request into its base branch.** The limits of the base branch therefore apply, even if the pull request is behind it. For these two steps, the merge base is the first parent of that commit: the commit of the base branch that GitHub merged. For the `Check coverage` step, the merge base is the commit of the base branch that the run's event names, which can be older.
+
+**The `File sizes` and `Design rules` steps compare each subject over a limit with its count at the merge base.** A subject over a limit fails in each of these cases:
 
 - its count rose since the merge base
 - it was within the limit at the merge base
@@ -136,6 +138,14 @@ A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets e
 **NEVER squash-merge a pull request whose `Rise-Accepted:` or `Limit-Raised:` trailer sits outside its last commit.** The squashed message keeps only the last commit's trailers, so the push run on `main` refuses the change.
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
+
+**`cargo xtask prepush` can pass on a branch that is behind `main` while the `File sizes` or `Design rules` step fails.** `cargo xtask prepush` measures the branch with the limits of the branch, and CI measures the merge with `main`. If that happens, run these steps:
+
+1. Run `git fetch origin`, then merge `origin/main` into the branch.
+2. Run `cargo xtask prepush` again and do what its message says for each item it names.
+3. Push.
+
+**CI does not measure a pull request again when `main` moves after the run.** Nothing runs the two steps again before a merge, so two pull requests that each pass can break a limit together on `main`.
 
 **Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli/`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
@@ -195,7 +205,7 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 
 **On a repeat, `lint` and `coverage (rest)` skip their check steps when their build cache is already saved.** Both jobs still show `success`. Otherwise, they run every step and save the cache.
 
-**The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.** A pull request run measures them on the head and not on the merged tree.
+**The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.**
 
 ## macOS checks
 
@@ -504,7 +514,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **Before you dispatch that manifest, wait until the head is otherwise ready to merge.**
 
-**A merge of `origin/main` or a rebase changes a mutant only where you resolve a conflict in the mutant's function or its tests.** Treat that resolution as a fix. The `Nightly mutants` workflow tests the mutants of the merged code.
+**A merge of `origin/main` or a rebase changes a mutant only where you resolve a conflict in the mutant's function or its tests.** Treat that resolution as a fix.
 
 **If you push a fix while a mutants run is unfinished, leave the run going.** Its verdicts hold for every mutant that the fix does not change.
 
@@ -569,31 +579,3 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 | `unviable` | The code does not compile with the mutant | Rewrite the mutant so that it compiles |
 | `invalid` | A test set fails without the mutant, or `cargo test` refused it without a compile error | Fix the test set and dispatch the mutant again |
 | `unapplied` | The entry cannot become a change to its file | Fix the entry as its verdict says and dispatch it again |
-
-## Nightly mutants backfill
-
-**The `Nightly mutants` workflow tests the mutants of one range of `main` per run.** A scheduled run starts at the last tested commit that the `Nightly mutants` issue records. It moves that record when every shard finishes. If a shard does not finish, the run still writes its findings. It lists that shard's untested mutants as not finished. If a scheduled run's range is over the shard budget, the run tests only the oldest commits that fit. It then moves the record to the last of them, and the next run tests the rest. If the range's first commit alone is over the budget, the plan fails and names that commit.
-
-**A backfill slice is a run with an explicit range.** It leaves the `Nightly mutants` issue alone. It adds one comment to the `Mutants backfill` issue, with these parts:
-
-- its range
-- its verdict counts
-- each mutant that no test caught
-
-**To test a slice, dispatch the workflow on `main` with the slice's first and last commits:**
-
-```sh
-gh workflow run mutation.yml --ref main -f base=<commit before the slice> -f head=<last commit of the slice>
-```
-
-**To check a plan without testing it, add `-f plan_only=true` to the dispatch.** The run plans the range and its shards, then stops. Without a base, it plans the nightly range up to the head of the ref.
-
-**Dispatch one slice at a time, and dispatch the next after the run ends.** The workflow runs one range at a time, and a newer pending run replaces an older pending one. The scheduled run at 03:00 UTC waits in the same queue. Whichever of a pending slice and the night's run joins the queue later cancels the other.
-
-**Size each slice as about one day of commits on `main`.** A larger slice can hold more mutants than the shards finish.
-
-**The `Nightly mutants` issue lists each day that a scheduled run skipped.** Each item gives the command that tests its day as a slice. Check a day's box once its slice has run.
-
-**If the planner refuses a slice as over budget, split the slice in two at a middle commit.** Dispatch each half as its own slice. A refused slice of one commit cannot be split, so it stays untested.
-
-**If a slice's comment says some shards did not finish, dispatch the slice again.** Then check every box of the earlier comment of that slice: the rerun's comment supersedes it.

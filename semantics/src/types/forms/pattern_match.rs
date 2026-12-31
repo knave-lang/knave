@@ -9,6 +9,7 @@ use crate::core::{Arm, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
+use crate::types::generalization::EnclosingScope;
 use crate::types::result_span::ResultSpan;
 use crate::types::ty::Type;
 use crate::types::typed::{
@@ -51,12 +52,14 @@ where
         context: &mut C,
         hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
+        let enclosing = context.enclosing_macro_scope();
         let value = context.type_child(self.value)?;
         self.bind_matched_enum(context, &value.ty, value.span)?;
         let value = MatchedText::new(self.arms).viewed(context, value)?;
         let expectations = ArmExpectations {
             pattern: value.ty.clone(),
             body: hint,
+            enclosing,
         };
         let (arms, ty) = self.type_arms(context, &expectations)?.into_parts();
         let coverage = context.report_coverage(&value.ty, &arms, self.span);
@@ -120,6 +123,7 @@ impl PatternMatch<'_> {
 struct ArmExpectations<'t> {
     pattern: Type,
     body: Option<Expectation<'t>>,
+    enclosing: Option<EnclosingScope>,
 }
 
 impl ArmExpectations<'_> {
@@ -128,6 +132,9 @@ impl ArmExpectations<'_> {
         C: BodyTyping + PatternLowering,
     {
         let pattern = context.lower_pattern(&arm.pattern, &self.pattern)?;
+        if let Some(enclosing) = &self.enclosing {
+            context.settle_names_of(&pattern, enclosing);
+        }
         let tail = self.body.as_ref().map(Expectation::without_context);
         let (body, body_type) = Body::new(&arm.body).type_with(context, tail)?;
         Ok((

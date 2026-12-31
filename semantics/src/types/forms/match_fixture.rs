@@ -13,10 +13,11 @@ use crate::types::expectation::Expectation;
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     AnnotationLowering, Bindings, ChildTyping, CopyDemands, ExpectedChildTyping, ExpressionForm,
-    LiteralChecks, LocalScope, MatchJudging, Obligations, PatternLowering, ReferenceLayers,
-    ShallowResolution, SmallCopies, TextViewing, TypeArguments, TypeFitting, TypeUnification,
-    UnknownResolution, VariantOwners,
+    LiteralChecks, LocalScope, MatchJudging, NamedResults, Obligations, PatternLowering,
+    ReferenceLayers, ShallowResolution, SmallCopies, TextViewing, TypeArguments, TypeFitting,
+    TypeUnification, UnknownResolution, VariantOwners,
 };
+use crate::types::generalization::EnclosingScope;
 use crate::types::problems::OwnerName;
 use crate::types::ty::Type;
 use crate::types::typed::{
@@ -187,6 +188,16 @@ impl AnnotationLowering for MatchFixture {
 impl LocalScope for MatchFixture {
     fn bind_local(&mut self, _binding: BindingId, _ty: Type, _extent: WrittenExtent) {
         panic!("the fixture's arms bind no local")
+    }
+}
+
+impl NamedResults for MatchFixture {
+    fn enclosing_macro_scope(&self) -> Option<EnclosingScope> {
+        None
+    }
+
+    fn settled_result(&mut self, _ty: &Type, _enclosing: &EnclosingScope) -> Option<Type> {
+        unreachable!("the fixture types no macro code")
     }
 }
 

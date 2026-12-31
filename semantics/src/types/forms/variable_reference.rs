@@ -69,10 +69,10 @@ impl<C: VariableTyping> ExpressionForm<C> for VariableReference {
         }
         let name = context.binding_name(self.binding);
         match context.binding_kind(self.binding) {
-            BindingKind::Local => Ok(self.typed(
-                TypedLeaf::Local(self.binding),
-                context.local_type(self.binding),
-            )),
+            BindingKind::Local => {
+                let ty = context.local_type(self.binding);
+                Ok(self.typed(TypedLeaf::Local(self.binding), ty))
+            }
             BindingKind::Global(_) => self.type_global(context, &name),
             _ => Err(TypeProblems::compile_time_only(&name, self.span)),
         }
@@ -185,7 +185,7 @@ mod tests {
     }
 
     impl LocalTypes for VariableFixture {
-        fn local_type(&self, _binding: BindingId) -> Type {
+        fn local_type(&mut self, _binding: BindingId) -> Type {
             Self::local_type()
         }
     }

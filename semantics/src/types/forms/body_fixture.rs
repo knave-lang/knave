@@ -4,7 +4,7 @@ use std::rc::Rc;
 use super::form_fixtures::FormFixtures;
 use super::{
     AnnotationLowering, ChildTyping, CopyDemands, ExpectedChildTyping, ExpressionForm, LocalScope,
-    Obligations, Sequence,
+    NamedResults, Obligations, Sequence,
 };
 use crate::core::{
     Binder, BindingId, Block, BodyItem, Control, Expr, ExprKind, Leaf, Literal, PrimitiveType,
@@ -14,6 +14,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::bounds::BoundOrigins;
 use crate::types::expectation::Expectation;
+use crate::types::generalization::EnclosingScope;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 use crate::types::written_parameters::WrittenExtent;
@@ -138,6 +139,16 @@ impl LocalScope for BodyFixture {
     fn bind_local(&mut self, binding: BindingId, ty: Type, extent: WrittenExtent) {
         self.bound.push((binding, ty));
         self.written.push((binding, extent));
+    }
+}
+
+impl NamedResults for BodyFixture {
+    fn enclosing_macro_scope(&self) -> Option<EnclosingScope> {
+        None
+    }
+
+    fn settled_result(&mut self, _ty: &Type, _enclosing: &EnclosingScope) -> Option<Type> {
+        unreachable!("the fixture types no macro code")
     }
 }
 

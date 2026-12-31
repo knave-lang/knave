@@ -141,7 +141,7 @@ fn a_macro_is_defined_in_the_module_that_writes_it() {
 
 #[test]
 fn well_typed_macro_code_checks() {
-    const ACCEPTED: [&str; 30] = [
+    const ACCEPTED: [&str; 41] = [
         "(def literals (fn (form) (list \"text\" 1 1.5 true (quote name) form)))",
         "(def text-or-form (fn (form) (if (empty? form) \"none\" form)))",
         "(def form-or-text (fn (form) (if (empty? form) form \"none\")))",
@@ -200,6 +200,36 @@ fn well_typed_macro_code_checks() {
          (def from-let (fn () (let (value true) (list value))))
          (def from-helper (fn () (first-of-list false)))
          (def through-a-value (fn () (called first true)))",
+        "(def halt fail)
+         (def aliased (fn (form) (list (halt \"a\" form) (if (halt \"b\" form) form form))))",
+        "(def aliased (fn (form) (let (stop fail)
+           (if (if (empty? form) (stop \"a\" form) true) (stop \"b\" form) form))))",
+        "(def named (fn (form) (let (failed (fail \"none\" form)) (if failed failed form))))",
+        "(def halt fail)
+         (def stop halt)
+         (def aliased (fn (form) (let (end stop) (let (finish end)
+           (if (finish \"a\" form) (finish \"b\" form) (if (stop \"c\" form) (stop \"d\" form) form))))))",
+        "(def halt (macro (form) (fail \"none\" form)))
+         (def always-failing (macro (form)
+           (let (failed (fail \"none\" form)) (if failed failed (quote (halt))))))",
+        "(def halt (if true fail fail))
+         (def aliased (fn (form) (let (stop (if (empty? form) halt fail))
+           (if (stop \"a\" form) (stop \"b\" form) (if (halt \"c\" form) (halt \"d\" form) form)))))",
+        "(def reported (fn (form) (fail \"none\" form)))
+         (def named-functions (fn (form)
+           (let (alias reported)
+             (let (written (fn (part) (fail \"none\" part)))
+               (if (alias form) (alias form) (if (written form) (written form) form))))))",
+        "(def failed (fail \"none\" (quote here)))
+         (def named (fn (form) (if failed failed form)))",
+        "(def matched (fn (form)
+           (match (fail \"none\" form) (failed (if failed failed form)))))",
+        "(def nested (fn () (fn (form) (fail \"none\" form))))
+         (def called-twice (fn (form)
+           (let (stop (nested)) (if (stop form) (stop form) form))))",
+        "(def called-in-place (fn (form)
+           (let (failed ((fn (use) (use form)) (fn (part) (fail \"none\" part))))
+             (if failed failed form))))",
     ];
     let problems: String = ACCEPTED.map(MacroCodeSource::problems_of).concat();
     assert!(problems.is_empty(), "{problems}");
@@ -207,7 +237,7 @@ fn well_typed_macro_code_checks() {
 
 #[test]
 fn ill_typed_macro_code_is_reported() {
-    const REFUSED: [(&str, &str); 14] = [
+    const REFUSED: [(&str, &str); 19] = [
         (
             "(def wrong (fn (form) (first (empty? form))))",
             "expected `form`, found `bool`",
@@ -247,6 +277,26 @@ fn ill_typed_macro_code_is_reported() {
              (def applied (fn (value use) (use value)))
              (def wrong (fn (form) (applied (fn (left right) (list left right)) tested)))",
             "mismatched types",
+        ),
+        (
+            "(def wrong (fn (form stop) (if (stop form) (stop form) (quote here))))",
+            "expected `bool`, found `form`",
+        ),
+        (
+            "(def wrong (fn (form use) (let (result (use form)) (if result result (quote here)))))",
+            "expected `bool`, found `form`",
+        ),
+        (
+            "(def wrong (fn (form use) (let (stop use) (if (stop form) (stop form) (quote here)))))",
+            "expected `bool`, found `form`",
+        ),
+        (
+            "(def wrong (fn (form) (let (result (wrong form)) (if result result (quote here)))))",
+            "expected `bool`, found `form`",
+        ),
+        (
+            "(def wrong (fn (form) (let (same (fn (part) part)) (if (same true) (same (quote here)) form))))",
+            "expected `bool`, found `form`",
         ),
         (
             "(deftrait made (make (fn () self)))

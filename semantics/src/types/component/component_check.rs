@@ -209,7 +209,7 @@ where
     }
 
     fn finish_scheme(&mut self, member: &InferredMember, signature: Option<&Scheme>) -> Scheme {
-        let types = InferredTypes::new(self.context.session());
+        let mut types = InferredTypes::new(self.context.session());
         let inferred = types.of_member(member.definition.binding);
         if let Some(signature) = signature {
             return Scheme {
@@ -225,7 +225,7 @@ where
                 body: inferred,
             };
         }
-        Scheme::monomorphic(inferred)
+        Scheme::monomorphic(types.of_value(inferred))
     }
 
     fn hold_monomorphic(&mut self, scheme: &Scheme) {
@@ -264,6 +264,14 @@ impl<S: FormContext> InferredTypes<S> {
     fn of_member(&self, member: BindingId) -> Type {
         let expected = self.session.schemes().component.expected(member);
         self.session.resolve(expected)
+    }
+
+    fn of_value(&mut self, inferred: Type) -> Type {
+        if !self.session.collected().checking_facts.checks_macro_code() {
+            return inferred;
+        }
+        let settled = self.session.result_settlement().of_definition(&inferred);
+        settled.unwrap_or(inferred)
     }
 
     fn params_of(&self, inferred: &Type) -> Vec<GenericParam> {

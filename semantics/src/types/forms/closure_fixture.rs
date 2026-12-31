@@ -12,10 +12,11 @@ use crate::types::expectation::{Expectation, ExpectedOrigin};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     AnnotationLowering, ChildTyping, ClosureResultViewing, CopyDemands, ExpectedChildTyping,
-    ExpectedFunction, ExpressionForm, FunctionFrames, LocalScope, Obligations, ShallowResolution,
-    TypeFitting, Unknowns,
+    ExpectedFunction, ExpressionForm, FunctionFrames, LocalScope, NamedResults, Obligations,
+    ShallowResolution, TypeFitting, Unknowns,
 };
 use crate::types::function_frame::FunctionFrame;
+use crate::types::generalization::EnclosingScope;
 use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::problems::MismatchContext;
 use crate::types::recur_target::RecurTarget;
@@ -208,6 +209,16 @@ impl LocalScope for ClosureFixture {
     fn bind_local(&mut self, binding: BindingId, ty: Type, extent: WrittenExtent) {
         self.bound.push((binding, ty));
         self.written.push((binding, extent));
+    }
+}
+
+impl NamedResults for ClosureFixture {
+    fn enclosing_macro_scope(&self) -> Option<EnclosingScope> {
+        None
+    }
+
+    fn settled_result(&mut self, _ty: &Type, _enclosing: &EnclosingScope) -> Option<Type> {
+        unreachable!("the fixture types no macro code")
     }
 }
 

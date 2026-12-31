@@ -1,6 +1,7 @@
 use super::MacroCodeLeaf;
-use crate::core::{Builtin, BuiltinSignature, ClosureKind, PrimitiveType};
+use crate::core::{Builtin, BuiltinSignature, ClosureKind};
 use crate::types::forms::Unknowns;
+use crate::types::generalization::NeverResult;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -8,11 +9,9 @@ pub(in crate::types) struct BuiltinFunctions;
 
 impl BuiltinFunctions {
     pub(in crate::types) fn type_as_value<C: Unknowns>(context: &mut C, builtin: Builtin) -> Type {
-        let result = match BuiltinSignature::of(builtin).result() {
-            PrimitiveType::Never => context.fresh(),
-            result => Type::Primitive(result),
-        };
-        Self::type_for(builtin, 0, Box::new(result))
+        let result = Type::Primitive(BuiltinSignature::of(builtin).result());
+        let written = Self::type_for(builtin, 0, Box::new(result));
+        NeverResult::opened(written, || context.fresh())
     }
 
     pub(in crate::types) fn fit_parameter(value: TypedExpr, parameter: &Type) -> TypedExpr {

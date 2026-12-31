@@ -42,6 +42,21 @@ impl<'u> ObligationScheduler<'u> {
         })
     }
 
+    pub(in crate::types) fn constrains(self, var: TypeVar) -> bool {
+        self.with_queue(|scheduler, queue| {
+            let can_progress = queue.another_pass_can_progress();
+            let undecided = queue.take();
+            let constrained = scheduler.is_constrained(var, &undecided);
+            for obligation in undecided {
+                queue.leave_undecided(obligation);
+            }
+            if can_progress {
+                queue.expect_progress_on_undecided();
+            }
+            constrained
+        })
+    }
+
     pub(in crate::types) fn set_aside(self) {
         self.with_queue(|scheduler, queue| {
             queue.set_undecided_aside(|obligation| scheduler.open_variables(obligation));
@@ -53,6 +68,14 @@ impl<'u> ObligationScheduler<'u> {
         let outcome = work(&self, &mut queue);
         *self.unifier.obligations() = queue;
         outcome
+    }
+
+    fn is_constrained(&self, var: TypeVar, undecided: &[Obligation]) -> bool {
+        let alone = FxHashSet::from_iter([var]);
+        self.unifier.literal_kind(var).is_some()
+            || !self.unifier.bounds(var).is_empty()
+            || (undecided.iter()).any(|obligation| self.mentions_any(obligation, &alone))
+            || self.linked_variables(undecided, alone.clone()) != alone
     }
 
     fn linked_variables(
@@ -155,6 +178,16 @@ mod tests {
             Self::required(&ObligationScheduler::new(&mut self.unifier).take_linked(open))
         }
 
+        fn constrains(&mut self, open: &Type) -> bool {
+            let vars = TypeVariables::new(&self.unifier).free_in(open);
+            ObligationScheduler::new(&mut self.unifier).constrains(vars[0])
+        }
+
+        fn bound_by(&mut self, open: &Type, bound: Bound) {
+            let vars = TypeVariables::new(&self.unifier).free_in(open);
+            self.unifier.add_bound(vars[0], bound);
+        }
+
         fn required(obligations: &[Obligation]) -> Vec<BindingId> {
             (obligations.iter())
                 .map(|obligation| obligation.bound.binding)
@@ -194,6 +227,59 @@ mod tests {
         assert!(!fixture.unifier.obligations().another_pass_can_progress());
         fixture.unifier.obligations().expect_progress_on_undecided();
         assert!(fixture.unifier.obligations().another_pass_can_progress());
+    }
+
+    #[test]
+    fn a_variable_that_nothing_mentions_is_unconstrained() {
+        let mut fixture = ComponentFixture::new();
+        let (open, apart) = (fixture.unifier.fresh(), fixture.unifier.fresh());
+        fixture.defer(ComponentFixture::APART, &apart, &Type::unit());
+        assert!(!fixture.constrains(&open));
+    }
+
+    #[test]
+    fn a_literal_variable_is_constrained() {
+        let mut fixture = ComponentFixture::new();
+        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        assert!(fixture.constrains(&literal));
+    }
+
+    #[test]
+    fn a_bound_constrains_its_variable_and_the_variable_of_its_argument() {
+        let mut fixture = ComponentFixture::new();
+        let (plain, owner, read) = (
+            fixture.unifier.fresh(),
+            fixture.unifier.fresh(),
+            fixture.unifier.fresh(),
+        );
+        fixture.bound_by(&plain, Bound::plain(ComponentFixture::REACHING));
+        let reading = Bound::with_argument(ComponentFixture::REACHING, read.clone());
+        fixture.bound_by(&owner, reading);
+        assert!(fixture.constrains(&plain));
+        assert!(fixture.constrains(&read));
+    }
+
+    #[test]
+    fn an_obligation_constrains_its_variable_and_stays_undecided() {
+        let mut fixture = ComponentFixture::new();
+        let open = fixture.unifier.fresh();
+        fixture.defer(ComponentFixture::REACHING, &open, &Type::unit());
+        assert!(fixture.constrains(&open));
+        assert!(fixture.unifier.obligations().another_pass_can_progress());
+        assert_eq!(
+            fixture.due(ObligationPass::Final),
+            [ComponentFixture::REACHING]
+        );
+    }
+
+    #[test]
+    fn a_question_about_a_variable_allows_no_further_pass() {
+        let mut fixture = ComponentFixture::new();
+        let open = fixture.unifier.fresh();
+        fixture.defer(ComponentFixture::REACHING, &open, &Type::unit());
+        assert!(fixture.linked_to(&Type::unit()).is_empty());
+        assert!(fixture.constrains(&open));
+        assert!(!fixture.unifier.obligations().another_pass_can_progress());
     }
 
     #[test]

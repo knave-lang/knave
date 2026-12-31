@@ -12,6 +12,7 @@ use crate::types::explanation_sources::ExplanationSources;
 use crate::types::forms::{GlobalReferences, ReportedErrors, SchemeInstantiation};
 use crate::types::generalization::{
     GeneralizableVariables, Generalization, GeneralizationContext, GeneralizationRules,
+    NeverResult, ResultSettlement,
 };
 use crate::types::global_types::GlobalTypes;
 use crate::types::instantiation::Instantiation;
@@ -30,6 +31,7 @@ pub(in crate::types) trait SchemeAccess {
     fn schemes(&self) -> &SchemeEnvironment;
     fn instantiation(&mut self) -> Instantiation<'_>;
     fn global_types(&mut self) -> GlobalTypes<'_>;
+    fn result_settlement(&mut self) -> ResultSettlement<'_>;
     fn obligation_solver(&mut self, pass: ObligationPass) -> ObligationSolver<'_>;
     fn explanation_sources(&self) -> ExplanationSources<'_>;
 }
@@ -91,6 +93,7 @@ where
 
     fn global_type(&mut self, binding: BindingId) -> Type {
         let instantiated = self.global_types().of(binding);
+        let instantiated = NeverResult::opened(instantiated, || self.unifier_mut().fresh());
         let literal_defaults = self.collected().literals.literal_defaults();
         if !literal_defaults.defaults_result_of(binding) {
             return instantiated;

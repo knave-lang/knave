@@ -292,7 +292,7 @@ pub use subtree::Subtree;
 pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
-pub use verdict::{DecidedErrors, OwnershipErrors, OwnershipVerdict};
+pub use verdict::{DecidedErrors, OwnershipErrors, OwnershipVerdict, RefusedCalls};
 
 pub struct OwnershipChecker;
 
@@ -346,9 +346,8 @@ impl OwnershipChecker {
             HeldViewArguments::of(program, &functions, &rewrite).borrow_in(program);
         }
         let copy = CopyRules::new(&program.declarations, &program.generics);
-        diagnostics.extend(
-            PlaceArguments::new(program, &functions, rewrite.function_params(), &copy).check(),
-        );
+        let places = PlaceArguments::new(program, &functions, rewrite.function_params(), &copy);
+        let refused_calls = places.report_into(&mut diagnostics);
         diagnostics.extend(AliasedChanges::new(program, rewrite.function_params()).check());
         diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
         slices.rewrite_declarations(program);
@@ -416,7 +415,7 @@ impl OwnershipChecker {
             moves.part_moves,
         )
         .with_kept_values(KeptTemporaries::new(tables).check_beside(local_borrows))
-        .with_postponed(postponed.distinct())
+        .with_postponed(postponed.distinct(), refused_calls)
         .with_warnings(ChangingFunctionNames::check(program).distinct())
         .with_kept_arm_binders(loans.kept_arm_binders)
     }

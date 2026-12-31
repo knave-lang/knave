@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::kept_values::KeptValueReports;
 use super::part_move_reports::PartMoveReports;
+use super::place_arguments::RefusedCalls;
 use super::verdict::OwnershipVerdict;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
@@ -12,6 +13,7 @@ pub(super) struct OwnershipFindings {
     refusals: Diagnostics,
     kept_values: KeptValueReports,
     postponed: Diagnostics,
+    refused_calls: RefusedCalls,
     part_moves: PartMoveReports,
     warnings: Diagnostics,
     kept_arm_binders: FxHashSet<BindingId>,
@@ -28,6 +30,7 @@ impl OwnershipFindings {
             refusals,
             kept_values: KeptValueReports::default(),
             postponed: Diagnostics::default(),
+            refused_calls: RefusedCalls::default(),
             part_moves,
             warnings: Diagnostics::default(),
             kept_arm_binders: FxHashSet::default(),
@@ -41,8 +44,16 @@ impl OwnershipFindings {
         }
     }
 
-    pub(super) fn with_postponed(self, postponed: Diagnostics) -> Self {
-        Self { postponed, ..self }
+    pub(super) fn with_postponed(
+        self,
+        postponed: Diagnostics,
+        refused_calls: RefusedCalls,
+    ) -> Self {
+        Self {
+            postponed,
+            refused_calls,
+            ..self
+        }
     }
 
     pub(super) fn with_warnings(self, warnings: Diagnostics) -> Self {
@@ -65,6 +76,7 @@ impl OwnershipFindings {
             refusals: self.refusals,
             kept_values: self.kept_values,
             postponed: self.postponed,
+            refused_calls: self.refused_calls,
             part_moves: self.part_moves,
             in_unreached_functions: unreached,
         }

@@ -1,0 +1,11 @@
+(defn show-then-set! (p q)
+  (prn p)
+  (set! p q))
+
+(defn main ()
+  (let (a 1
+        b 2)
+    (let (m (ref a))
+      (show-then-set! m (ref b)))
+    (prn a b))
+  (let (ready true) (show-then-set! ready false)))

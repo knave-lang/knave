@@ -1,3 +1,4 @@
+pub use super::place_arguments::RefusedCalls;
 use super::{KeptValueReports, PartMoveReports};
 use crate::diagnostic::Diagnostics;
 use crate::types::NeededCopies;
@@ -8,6 +9,7 @@ pub struct OwnershipVerdict {
     pub refusals: Diagnostics,
     pub kept_values: KeptValueReports,
     pub postponed: Diagnostics,
+    pub refused_calls: RefusedCalls,
     pub part_moves: PartMoveReports,
     pub in_unreached_functions: Diagnostics,
 }
@@ -16,6 +18,7 @@ pub struct OwnershipErrors {
     pub refusals: Diagnostics,
     pub kept_values: KeptValueReports,
     pub postponed: Diagnostics,
+    pub refused_calls: RefusedCalls,
     pub of_the_latest_run: Diagnostics,
 }
 
@@ -34,6 +37,7 @@ impl OwnershipVerdict {
             refusals: std::mem::take(&mut self.refusals),
             kept_values: std::mem::take(&mut self.kept_values),
             postponed: std::mem::take(&mut self.postponed),
+            refused_calls: std::mem::take(&mut self.refused_calls),
             of_the_latest_run: self.take_errors_of_the_latest_run(),
         }
     }
@@ -44,7 +48,7 @@ impl OwnershipVerdict {
         diagnostics.extend(self.part_moves.into_decided());
         diagnostics.extend(self.in_unreached_functions);
         DecidedErrors {
-            diagnostics,
+            diagnostics: self.refused_calls.with_one_error_each(diagnostics),
             kept_values: self.kept_values,
         }
     }

@@ -1,7 +1,9 @@
+mod refused_calls;
 mod shared_borrow_places;
 
 use rustc_hash::FxHashMap;
 
+pub use refused_calls::RefusedCalls;
 use shared_borrow_places::SharedBorrowPlaces;
 
 use super::functions::{FunctionInfo, FunctionTable};
@@ -36,8 +38,8 @@ impl<'a> PlaceArguments<'a> {
         }
     }
 
-    pub fn check(&self) -> Diagnostics {
-        let mut diagnostics = Diagnostics::default();
+    pub fn report_into(&self, diagnostics: &mut Diagnostics) -> RefusedCalls {
+        let mut report = (diagnostics, RefusedCalls::default());
         for definition in ProgramDefinitions::new(self.program).judged() {
             let tail_calls = match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => TailCalls::of(Some(definition.binding), lambda)
@@ -45,24 +47,24 @@ impl<'a> PlaceArguments<'a> {
                     .to_vec(),
                 _ => Vec::new(),
             };
-            self.visit(&definition.value, &tail_calls, &mut diagnostics);
+            self.visit(&definition.value, &tail_calls, &mut report);
         }
-        diagnostics
+        report.1
     }
 
     fn visit(
         &self,
         expr: &TypedExpr,
         tail_calls: &[&[TypedArgument]],
-        diagnostics: &mut Diagnostics,
+        report: &mut (&mut Diagnostics, RefusedCalls),
     ) {
         if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr)
             && !Self::is_tail_call(arguments, tail_calls)
         {
-            self.call(callee, arguments, diagnostics);
+            self.call(callee, arguments, report);
         }
         for child in expr.children() {
-            self.visit(child, tail_calls, diagnostics);
+            self.visit(child, tail_calls, report);
         }
     }
 
@@ -72,7 +74,12 @@ impl<'a> PlaceArguments<'a> {
             .any(|tail_call| std::ptr::eq(tail_call.as_ptr(), arguments.as_ptr()))
     }
 
-    fn call(&self, callee: &TypedExpr, arguments: &[TypedArgument], diagnostics: &mut Diagnostics) {
+    fn call(
+        &self,
+        callee: &TypedExpr,
+        arguments: &[TypedArgument],
+        (diagnostics, refused): &mut (&mut Diagnostics, RefusedCalls),
+    ) {
         let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return;
         };
@@ -89,6 +96,7 @@ impl<'a> PlaceArguments<'a> {
                 let change = || self.change_site(function, info, slot.binding);
                 if let Some(diagnostic) = self.unchangeable(changed, &argument.value, change) {
                     diagnostics.push(diagnostic);
+                    refused.add(argument, arguments);
                 }
             }
         }

@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::refused_read::RefusedRead;
 use crate::diagnostic::Diagnostics;
 use crate::types::fields::ReachingStructs;
-use crate::types::pinning::InstantiationReport;
+use crate::types::instantiation::InstantiationReport;
 
 #[derive(Default)]
 pub(in crate::types) struct InheritedRefusals {

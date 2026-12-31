@@ -4,8 +4,7 @@ use super::reader_pool::ReaderPool;
 use super::spread_links::{SpreadLinks, SpreadStep};
 use crate::core::BindingId;
 use crate::types::fields::FieldReader;
-use crate::types::function_uses::{DefinitionUses, SitedUse};
-use crate::types::pinning::InstantiationReport;
+use crate::types::instantiation::{DefinitionUses, InstantiationReport, SitedUse};
 use crate::types::schemes::MentionedGenerics;
 use crate::types::ty::{GenericId, Type, Unborrowed};
 
@@ -130,7 +129,7 @@ mod tests {
     use crate::typed_fixtures::TypedSource;
     use crate::types::DefinitionGraph;
     use crate::types::fields::FieldReaders;
-    use crate::types::pinning::InstantiationReport;
+    use crate::types::instantiation::InstantiationReport;
 
     struct CopiedReaders {
         source: TypedSource,

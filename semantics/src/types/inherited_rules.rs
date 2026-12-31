@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use super::field_copies::CopyPlan;
+use super::instantiation::InstantiationReport;
 use super::literals::{LiteralDefaults, LiteralParameters, LiteralState};
-use super::pinning::InstantiationReport;
 use super::traits::InferredCopies;
 use super::typed::TypedProgram;
 

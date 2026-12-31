@@ -8,7 +8,7 @@ use crate::types::fields::{
     FieldReader, InferredBoundProblems, ReachingReadSet, ReachingReads, ReadRefusal, ReaderShape,
     UseRefusal, WrittenRefusal,
 };
-use crate::types::pinning::InstantiationReport;
+use crate::types::instantiation::InstantiationReport;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
 

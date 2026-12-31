@@ -2,7 +2,7 @@ use super::reaching_read::ReachingRead;
 use super::reaching_read_set::ReachingReadSet;
 use super::reaching_structs::{ReachedStruct, ReachingStructs};
 use crate::types::fields::{FieldReader, OpenRead, ReadRefusal, WrittenRefusal};
-use crate::types::pinning::InstantiationReport;
+use crate::types::instantiation::InstantiationReport;
 use crate::types::traits::CopyRules;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;

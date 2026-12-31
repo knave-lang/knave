@@ -17,7 +17,7 @@ use crate::types::fields::settlement::{PossiblyPrivateReadCheck, PrivateReadVerd
 use crate::types::fields::{
     FieldReader, FieldReaders, JudgedReads, PinnedOwners, PinnedStruct, SettledRead,
 };
-use crate::types::pinning::InstantiationReport;
+use crate::types::instantiation::InstantiationReport;
 use crate::types::program::DefinitionGraph;
 use crate::types::runs::RoundFacts;
 use crate::types::ty::{SuggestedType, Type, TypeDisplay};

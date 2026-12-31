@@ -18,7 +18,6 @@ mod deferred_decisions;
 mod definition_facts;
 mod definition_records;
 mod enclosing_definition;
-mod endless_instantiation;
 mod error_explanation;
 mod error_reach;
 mod error_sites;
@@ -34,12 +33,11 @@ mod form_selection;
 mod forms;
 mod function_frame;
 mod function_shape;
-mod function_uses;
 mod group_recording;
 mod inferred_span;
 mod inferred_text;
 mod inherited_rules;
-mod instantiation_target;
+mod instantiation;
 mod key_borrow;
 mod labeled_fields;
 pub mod literals;
@@ -54,7 +52,6 @@ mod open_round_end;
 pub mod owners;
 mod passing;
 mod patterns;
-mod pinning;
 mod problems;
 mod program;
 mod program_end_checks;
@@ -102,14 +99,16 @@ pub use declarations::{
     StoringConstructor, StructDefinition, StructTable, TraitDeclarations, TypeDeclarations,
     UnderlyingStruct, VariantDefinition, VariantPayload,
 };
-pub use endless_instantiation::EndlessInstantiationCheck;
 pub use field_copies::{FieldCopies, JudgedDefinitions, PlacedCopies, PlacedCopy};
 pub use fields::{
     AccessPath, AccessStep, FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement,
     FieldTraitPlan, FieldTraits, ReadKind, WrittenRoot,
 };
-pub use function_uses::UseKind;
 pub use inherited_rules::InheritedRules;
+pub use instantiation::{
+    EndlessInstantiationCheck, InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies,
+    UseKind,
+};
 pub use literals::LiteralPrimitives;
 pub use obligations::Implementor;
 pub use owners::{
@@ -121,7 +120,6 @@ pub use passing::{
     ReadUsage, StoredLenders,
 };
 pub use patterns::PatternPartTypes;
-pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};
 pub use program::{
     CalledFunction, DefinitionEntry, DefinitionGraph, DefinitionLookup, DefinitionTable,
     FormResult, FormResults, MacroCodeGraph, MainResult, ParameterBounds, PreludeBindings,

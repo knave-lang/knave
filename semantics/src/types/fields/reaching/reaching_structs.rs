@@ -3,7 +3,7 @@ mod reached_struct;
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::pinning::{GivenType, GivenTypes, InstantiationReport};
+use crate::types::instantiation::{GivenType, GivenTypes, InstantiationReport};
 use crate::types::ty::GenericId;
 
 pub(in crate::types) use reached_struct::ReachedStruct;

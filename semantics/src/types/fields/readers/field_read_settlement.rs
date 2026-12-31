@@ -16,7 +16,7 @@ use crate::types::fields::{
     FieldOwnerProblems, FieldReadSite, FieldReader, FieldReaders, FieldTraitPlan, ReachingReadSet,
     ReachingReads,
 };
-use crate::types::pinning::InstantiationReport;
+use crate::types::instantiation::InstantiationReport;
 use crate::types::signatures::WrittenSignatures;
 use crate::types::ty::{Type, Unborrowed};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};

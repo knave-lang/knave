@@ -1,4 +1,4 @@
-use crate::types::function_uses::{FunctionUses, UseKind};
+use crate::types::instantiation::{FunctionUses, UseKind};
 use crate::types::ty::{GenericId, PastedType, Type, TypeDisplay, TypePaster};
 use crate::types::typed::TypedProgram;
 
@@ -65,7 +65,7 @@ impl<'a> LiteralUses<'a> {
 mod tests {
     use super::LiteralUses;
     use crate::core::PrimitiveType;
-    use crate::types::function_uses::FunctionUsesFixture;
+    use crate::types::instantiation::FunctionUsesFixture;
     use crate::types::ty::TypeDisplay;
     use crate::types::{GenericId, Type, TypeVar};
 

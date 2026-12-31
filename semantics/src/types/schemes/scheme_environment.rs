@@ -8,7 +8,7 @@ use super::schemes::Schemes;
 use crate::core::BindingId;
 use crate::types::bounds::ImpliedBounds;
 use crate::types::component::ComponentTypes;
-use crate::types::pinning::{OpenScheme, UnreachedFunctions};
+use crate::types::instantiation::{OpenScheme, UnreachedFunctions};
 use crate::types::ty::Type;
 
 #[derive(Default)]

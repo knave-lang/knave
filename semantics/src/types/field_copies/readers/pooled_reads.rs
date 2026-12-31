@@ -7,7 +7,7 @@ use crate::core::BindingId;
 use crate::types::fields::{
     FieldRead, FieldReader, ReachedStruct, ReachingRead, ReachingReads, ReachingStructs,
 };
-use crate::types::pinning::InstantiationReport;
+use crate::types::instantiation::InstantiationReport;
 use crate::types::typed::TypedProgram;
 
 type Pools<'f> = FxHashMap<ReaderPool, Vec<&'f FieldReader>>;

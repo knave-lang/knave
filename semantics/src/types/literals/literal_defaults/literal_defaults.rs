@@ -6,9 +6,8 @@ use super::result_literal_default::ResultLiteralDefault;
 use super::result_literal_default_problems::ResultLiteralDefaultProblems;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
-use crate::types::function_uses::UseKind;
+use crate::types::instantiation::{InstantiationReport, UseKind};
 use crate::types::literals::LiteralKind;
-use crate::types::pinning::InstantiationReport;
 use crate::types::ty::{GenericId, Type, TypeDisplay};
 use crate::types::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
 

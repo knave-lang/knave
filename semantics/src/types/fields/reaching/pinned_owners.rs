@@ -4,7 +4,7 @@ use super::reaching_structs::ReachingStructs;
 use crate::core::BindingId;
 use crate::types::bounds::InferredAt;
 use crate::types::fields::FieldReader;
-use crate::types::pinning::InstantiationReport;
+use crate::types::instantiation::InstantiationReport;
 use crate::types::program::DefinitionGraph;
 use crate::types::ty::GenericId;
 use crate::types::typed::TypedProgram;

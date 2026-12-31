@@ -6,7 +6,7 @@ use super::owner_parameters::OwnerParameters;
 use super::owner_pass::{CallerStep, OwnerPass};
 use super::owner_passes::OwnerPasses;
 use crate::core::BindingId;
-use crate::types::pinning::InstantiationReport;
+use crate::types::instantiation::InstantiationReport;
 use crate::types::program::ProgramDefinitions;
 use crate::types::traits::CopyRules;
 use crate::types::ty::{GenericId, NameDisplay, Type};

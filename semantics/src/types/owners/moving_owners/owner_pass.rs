@@ -1,6 +1,6 @@
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::function_uses::{SitedUse, UseKind};
+use crate::types::instantiation::{SitedUse, UseKind};
 use crate::types::ty::{GenericId, Type};
 
 #[derive(Clone)]

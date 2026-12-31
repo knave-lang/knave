@@ -7,7 +7,7 @@ use self::copied_impl_params::CopiedImplParams;
 use self::copy_bound::CopyBound;
 use crate::core::BindingId;
 use crate::types::fields::ReachingStructs;
-use crate::types::pinning::InstantiationReport;
+use crate::types::instantiation::InstantiationReport;
 use crate::types::ty::GenericId;
 use crate::types::typed::TypedProgram;
 

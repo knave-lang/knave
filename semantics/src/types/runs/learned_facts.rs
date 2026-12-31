@@ -1,5 +1,5 @@
 use super::site_facts::SiteFacts;
-use crate::types::pinning::KnownUnreached;
+use crate::types::instantiation::KnownUnreached;
 
 #[derive(Clone, Default)]
 pub struct LearnedFacts {

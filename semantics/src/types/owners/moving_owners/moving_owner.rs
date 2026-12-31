@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::source::Span;
-use crate::types::function_uses::UseKind;
+use crate::types::instantiation::UseKind;
 
 pub struct MovingOwner {
     pub parameter: Rc<str>,

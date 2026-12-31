@@ -7,7 +7,7 @@ use super::entry_problems::EntryProblems;
 use crate::core::{BindingId, ModuleId};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::pinning::UnreachedFunctions;
+use crate::types::instantiation::UnreachedFunctions;
 
 #[derive(Default)]
 pub struct ProgramReach {

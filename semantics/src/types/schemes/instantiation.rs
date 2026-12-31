@@ -2,8 +2,8 @@ use rustc_hash::FxHashMap;
 
 use crate::types::bounds::ImpliedBounds;
 use crate::types::declarations::GenericRegistry;
+use crate::types::instantiation::OpenScheme;
 use crate::types::literals::LiteralKind;
-use crate::types::pinning::OpenScheme;
 use crate::types::ty::{GenericId, Scheme, Type};
 use crate::types::unification::Unifier;
 

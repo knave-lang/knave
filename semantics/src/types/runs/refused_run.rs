@@ -1,5 +1,5 @@
 use crate::diagnostic::Diagnostics;
-use crate::types::pinning::KnownUnreached;
+use crate::types::instantiation::KnownUnreached;
 
 pub struct RefusedRun {
     pub diagnostics: Diagnostics,

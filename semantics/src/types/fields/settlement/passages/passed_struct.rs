@@ -1,6 +1,5 @@
 use crate::core::BindingId;
-use crate::types::function_uses::StructPassage;
-use crate::types::pinning::GivenType;
+use crate::types::instantiation::{GivenType, StructPassage};
 use crate::types::ty::Type;
 
 #[derive(Clone, PartialEq, Eq, Hash)]

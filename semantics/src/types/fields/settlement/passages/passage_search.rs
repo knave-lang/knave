@@ -6,8 +6,7 @@ use super::passage_sources::PassageSources;
 use super::passed_struct::PassedStruct;
 use super::read_passages::ReadPassages;
 use super::read_trail::ReadTrail;
-use crate::types::function_uses::StructPassage;
-use crate::types::pinning::GivenType;
+use crate::types::instantiation::{GivenType, StructPassage};
 use crate::types::ty::GenericId;
 
 pub(in crate::types::fields::settlement) struct PassageSearch<'p> {
@@ -142,7 +141,7 @@ mod tests {
     use crate::types::DefinitionGraph;
     use crate::types::fields::FieldReaders;
     use crate::types::fields::settlement::passages::PassageSources;
-    use crate::types::pinning::InstantiationReport;
+    use crate::types::instantiation::InstantiationReport;
 
     struct ReadersFixture {
         source: TypedSource,

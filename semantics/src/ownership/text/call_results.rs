@@ -21,8 +21,11 @@ impl CallResults {
             let Source::Slot(source) = flow.source else {
                 continue;
             };
-            let per_call = matches!(graph.slot(flow.target).owner(), SlotOwner::CallResult(_));
-            if per_call && matches!(graph.slot(source).owner(), SlotOwner::Result(_)) {
+            let per_call = matches!(
+                graph.nodes().slot(flow.target).owner(),
+                SlotOwner::CallResult(_)
+            );
+            if per_call && matches!(graph.nodes().slot(source).owner(), SlotOwner::Result(_)) {
                 results.insert(classes.class(flow.target), classes.class(source));
             }
         }
@@ -70,12 +73,12 @@ impl<'f, 'g> ResultFeeds<'f, 'g> {
     }
 
     fn parameters_reaching(&self, result: NodeId) -> FxHashSet<BindingId> {
-        let classes = self.graph.partition().classes();
+        let classes = self.graph.nodes().partition().classes();
         self.feeding_classes(result)
             .into_iter()
             .flat_map(|class| classes[&class].iter().copied())
-            .filter(|node| self.classes.is_read_only_parameter(*node))
-            .filter_map(|node| self.graph.slot(node).parameter())
+            .filter(|node| self.classes.parameters().is_read_only(*node))
+            .filter_map(|node| self.graph.nodes().slot(node).parameter())
             .collect()
     }
 

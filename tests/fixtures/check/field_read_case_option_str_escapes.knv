@@ -1,8 +1,8 @@
 (defstruct user
-  :n (option str))
+  :n (option (ref str)))
 
 (defstruct animal
-  :n (option str))
+  :n (option (ref str)))
 
 (defn get-n (x) (:n x))
 

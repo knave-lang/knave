@@ -1,0 +1,13 @@
+(defstruct user
+  :name (own str))
+
+(defn shown (named? person)
+  (if named? (:name person) (str "none" 1)))
+
+(defn main ()
+  (let (ana (->user :name (str "ana"))
+        picked (if (> (len (:name ana)) 1)
+                 (:name ana)
+                 (str "none" 2)))
+    (println picked)
+    (println (shown true (ref ana)))))

@@ -1,4 +1,8 @@
+mod path_parts;
+
 use std::fmt;
+
+pub use path_parts::PathParts;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct TypePath(Vec<usize>);

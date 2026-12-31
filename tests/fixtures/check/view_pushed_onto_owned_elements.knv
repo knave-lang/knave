@@ -1,0 +1,11 @@
+(defn add (names) (push! names "none"))
+
+(defn add-trimmed (names text)
+  (push! names (trim text)))
+
+(defn main ()
+  (local names (vec (str "a")))
+  (local others (vec (str "b")))
+  (add names)
+  (add-trimmed others " c ")
+  (println (len names) (len others)))

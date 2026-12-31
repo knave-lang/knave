@@ -31,6 +31,11 @@ impl ReachingText {
         self.holds(Self::SHORT_LIVED)
     }
 
+    pub fn explains(self, refused: Self) -> bool {
+        self.is_short_lived() && refused.is_short_lived()
+            || self.holds(Self::STATIC) && refused.holds(Self::STATIC.with(Self::PARAMETER))
+    }
+
     pub fn is_only(self, kinds: Self) -> bool {
         self.0 != 0 && self.without(kinds) == Self::NOTHING
     }

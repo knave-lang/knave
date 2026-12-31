@@ -3,13 +3,14 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/returned_closure_borrows_a_written_borrow_of_inferred_text.knv
 ---
-error[L0510]: cannot return a borrow of a local value
- --> check/returned_closure_borrows_a_written_borrow_of_inferred_text.knv:7:40
+error[L0520]: the result of `copier` keeps a borrow of a local value
+ --> check/returned_closure_borrows_a_written_borrow_of_inferred_text.knv:7:35
   |
-6 |                (let (kept shown
-  |                      ---- this local is dropped at the end of its block
+1 | (defn copier (items)
+  |               ----- the returned closure keeps this borrow of `items`
+...
 7 |                      made (copier (ref kept)))
-  |                                        ^^^^ this borrows a local value
+  |                                   ^^^^^^^^^^ this borrows a local value, which is dropped when the function returns
   |
-  = help: return an owned value with `(clone ...)`, or borrow from a parameter
-  = note: run `knave doc L0510` for an explanation
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0520` for an explanation

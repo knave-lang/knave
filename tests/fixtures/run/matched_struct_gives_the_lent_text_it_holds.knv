@@ -1,0 +1,13 @@
+(defstruct (duo a b)
+  :left a
+  :right b)
+
+(defn main ()
+  (local names
+    (vec (str "Ana") (str "Bo")))
+  (match (->duo (at names 0) (at names 1))
+    ((duo left right)
+     (println (= left (at names 0))
+              (= left right))))
+  (local other (->duo "x" 2))
+  (println (len (:left other))))

@@ -45,7 +45,7 @@ impl<'a> TypePlaces<'a> {
 
     fn place_in(holder: &Type, part: &Type, place: &[usize]) -> Option<Vec<usize>> {
         let (parameter, inner) = Self::parameter_at(part, place)?;
-        let position = (holder.parts().into_iter()).position(|declared| declared == parameter)?;
+        let position = holder.parts().position(|declared| declared == parameter)?;
         Some([&[position], inner].concat())
     }
 

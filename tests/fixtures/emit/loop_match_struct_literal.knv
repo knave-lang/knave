@@ -1,6 +1,6 @@
 (defstruct spare
   :size u16
-  :label str)
+  :label (ref str))
 
 (defn main ()
   (loop (size 3)

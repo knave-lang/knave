@@ -1,0 +1,9 @@
+(defn kept ((name string))
+  (println name))
+
+(defn change ((names (mut (pair string int))))
+  (kept (do (println "x") (first names))))
+
+(defn main ()
+  (local names (pair (str "a") 1))
+  (change names))

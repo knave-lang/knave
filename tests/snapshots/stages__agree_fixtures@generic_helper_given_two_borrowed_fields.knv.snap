@@ -4,8 +4,7 @@ expression: report
 input_file: tests/fixtures/agree/generic_helper_given_two_borrowed_fields.knv
 ---
 Checker: accepted
-CheckerWithoutOwnership: rejected: E0308 in `larger-make`
-CompiledDebug: rejected: E0308 in `larger-make`
+CheckerWithoutOwnership: accepted
+CompiledDebug: ran: Code(0), stdout "4\nSaab\n", stderr ""
 Interpreted: unsupported: L0607 in `larger`
-NeedlessTypeProbe: unsupported: check refuses the program with every signature declared
-finding CheckAcceptsRustcRejects: check accepts and rustc rejects: E0308 in `larger-make`
+NeedlessTypeProbe: accepted

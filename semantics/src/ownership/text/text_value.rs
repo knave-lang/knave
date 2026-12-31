@@ -40,6 +40,15 @@ impl TextValue {
         }
     }
 
+    pub fn spanning(self, span: Span) -> Self {
+        Self {
+            sources: (self.sources.into_iter())
+                .map(|(source, transfer, _)| (source, transfer, span))
+                .collect(),
+            nested: self.nested,
+        }
+    }
+
     pub fn sources(&self) -> &[(Source, Transfer, Span)] {
         &self.sources
     }

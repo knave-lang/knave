@@ -5,10 +5,10 @@
   :age int)
 
 (defstruct user
-  :age str)
+  :age (ref str))
 
 (defstruct admin
-  :age str)
+  :age (ref str))
 
 (defn age-of (x) (:age x))
 

@@ -2,8 +2,8 @@
   (:year (->car "Toyota" "Corolla" 2018 false)))
 
 (defstruct car
-  :make str
-  :model str
+  :make (ref str)
+  :model (ref str)
   :year u16
   :electric? bool)
 

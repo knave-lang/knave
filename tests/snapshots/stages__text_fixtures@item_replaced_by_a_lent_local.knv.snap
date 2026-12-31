@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/text/item_replaced_by_a_lent_local.knv
+---
+defn main
+  local owned: owned
+  local views[0]: a view

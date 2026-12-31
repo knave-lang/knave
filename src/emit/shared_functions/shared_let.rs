@@ -39,7 +39,7 @@ impl SharedLet {
         if places.holds_the_whole() {
             return shared.clone();
         }
-        let mut shared_parts = shared.parts().into_iter().enumerate();
+        let mut shared_parts = shared.parts().enumerate();
         unshared.map_parts(|part| {
             (shared_parts.next()).map_or_else(
                 || part.clone(),

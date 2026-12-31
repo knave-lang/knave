@@ -8,6 +8,7 @@ use super::owning_parameter::OwningParameter;
 use super::owning_parameter_problems::OwningParameterProblems;
 use super::place_read::PlaceRead;
 use super::problems::OwnershipProblems;
+use super::text::refusals::text_holder::TextHolder;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
 use crate::types::SuggestedType;
@@ -37,7 +38,8 @@ impl NeedsOwnershipProblems {
             Self::lent_text_title(text),
             Label::new(text.span, "this needs owned text"),
         );
-        Self::with_owner(diagnostic, text.owner.as_ref()).with_help(Self::owned_text_help(text))
+        Self::with_owner(diagnostic, text.owner.as_ref())
+            .with_help(Self::owned_text_help(&text.origin, text.span))
     }
 
     pub fn with_owner(diagnostic: Diagnostic, owner: Option<&OwningParameter<'_>>) -> Diagnostic {
@@ -45,14 +47,31 @@ impl NeedsOwnershipProblems {
             .fold(diagnostic, Diagnostic::with_label)
     }
 
-    fn owned_text_help(text: &LentText<'_>) -> Help {
-        match text.origin {
-            LentTextOrigin::User(_) => Help::quoting(
+    pub fn owned_text_help(origin: &LentTextOrigin<'_>, span: Span) -> Help {
+        match origin {
+            LentTextOrigin::User(_) | LentTextOrigin::Call => Help::quoting(
                 format!("make owned text with `(str {})`", Help::QUOTED_FORM),
-                text.span,
+                span,
             ),
+            LentTextOrigin::Inside(holder) => Self::each_owned_help(*holder, span),
+            LentTextOrigin::BehindAReference => {
+                Help::new("give a reference to owned text, as `(ref name)` does".to_string())
+            }
             LentTextOrigin::Macro => Help::new("make owned text with `(str ...)`".to_string()),
         }
+    }
+
+    fn each_owned_help(holder: TextHolder, span: Span) -> Help {
+        let held = Help::QUOTED_FORM;
+        let owning = match holder {
+            TextHolder::Vector => format!("(collect (map (iter {held}) str))"),
+            TextHolder::Iterator => format!("(map {held} str)"),
+            TextHolder::Option => format!("(map-some {held} str)"),
+            TextHolder::Other => {
+                return Help::new("make each text inside it owned with `(str ...)`".to_string());
+            }
+        };
+        Help::quoting(format!("make each text owned, as `{owning}` does"), span)
     }
 
     fn lent_text_title(text: &LentText<'_>) -> String {
@@ -64,9 +83,11 @@ impl NeedsOwnershipProblems {
             LentTextOrigin::User(Some(PlaceRead { written, .. })) => {
                 format!("`{written}` is a reference to text")
             }
-            LentTextOrigin::User(None) | LentTextOrigin::Macro => {
-                "this value is a reference to text".to_string()
-            }
+            LentTextOrigin::User(None)
+            | LentTextOrigin::Call
+            | LentTextOrigin::Macro
+            | LentTextOrigin::Inside(_)
+            | LentTextOrigin::BehindAReference => "this value is a reference to text".to_string(),
         };
         match &text.owner {
             Some(owner) => format!(

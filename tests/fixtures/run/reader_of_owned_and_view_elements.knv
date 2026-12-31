@@ -1,0 +1,23 @@
+(defn loudest (names)
+  (upper-case (at names 0)))
+
+(defn count-short (names)
+  (len (collect (filter (iter names)
+                  (fn (n) (< (len n) 3))))))
+
+(defn first-or (names)
+  (unwrap-or (first names) "none"))
+
+(defn relay (names) (loudest names))
+
+(defn main ()
+  (local owned
+    (vec (str "a") (str "long")))
+  (println (loudest owned)
+           (loudest (vec "b")))
+  (println (count-short owned)
+           (count-short (vec "b" "c")))
+  (println (first-or owned)
+           (first-or (vec "z")))
+  (println (relay owned)
+           (relay (vec "r"))))

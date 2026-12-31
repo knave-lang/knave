@@ -5,7 +5,7 @@
 (defenum rule
   (by-key (fn ((ref user)) u16))
   (labeled :key (fn ((ref user)) u16)
-           :label str)
+           :label (ref str))
   none)
 
 (defn apply-rule ((chosen (ref rule))

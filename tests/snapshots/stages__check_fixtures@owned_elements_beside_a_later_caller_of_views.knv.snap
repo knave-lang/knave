@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/owned_elements_beside_a_later_caller_of_views.knv
+---
+error[L0526]: this value holds owned text, but `names` holds views of text
+ --> check/owned_elements_beside_a_later_caller_of_views.knv:6:9
+  |
+6 |   (add! owned)
+  |         ^^^^^ this holds owned text
+7 |   (add! views)
+  |         ----- `names` holds views because of this
+  |
+  = help: build it from views of the text, as `(collect (map (iter owned) (fn (n) n)))` does for a vector
+  = note: run `knave doc L0526` for an explanation

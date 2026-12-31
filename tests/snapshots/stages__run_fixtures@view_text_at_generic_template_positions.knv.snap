@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/view_text_at_generic_template_positions.knv
+---
+ADA
+X,Y
+1
+2
+same
+falsefalsetrue
+1
+1
+truetrue

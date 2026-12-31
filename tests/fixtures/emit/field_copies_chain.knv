@@ -23,7 +23,7 @@
   :tag u64)
 
 (defstruct s09
-  :tag str)
+  :tag (ref str))
 
 (defstruct s10
   :tag string)

@@ -1,0 +1,28 @@
+(type count-names
+  (fn ((ref (vec (ref str)))) int))
+
+(defn count-names (names) (len names))
+
+(type show-entry
+  (fn ((ref (pair (ref str) int))) unit))
+
+(defn show-entry (entry)
+  (println (first entry)))
+
+(type count-keys
+  (fn ((ref (hash-map (ref str) (ref str))))
+    int))
+
+(defn count-keys (labels) (len labels))
+
+(defn main ()
+  (let (name (str "ana")
+        names (the (vec (ref (own str)))
+                   (vec (ref name)))
+        entry (the (pair (ref (own str)) int)
+                   (pair (ref name) 2))
+        labels (the (hash-map (ref str) (ref (own str)))
+                    (hash-map "k" (ref name))))
+    (println (count-names (ref names)))
+    (show-entry (ref entry))
+    (println (count-keys (ref labels)))))

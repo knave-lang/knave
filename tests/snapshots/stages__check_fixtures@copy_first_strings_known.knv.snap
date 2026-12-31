@@ -3,11 +3,13 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/copy_first_strings_known.knv
 ---
-error[L0503]: this value is a reference to text, but this use needs owned text
+error[L0503]: this value is a reference to text, but the text inside `names` needs owned text
  --> check/copy_first_strings_known.knv:2:22
   |
 2 |   (set! (at names 1) (at names 0))
   |                      ^^^^^^^^^^^^ this needs owned text
+3 |   (push! names (str "x")))
+  |                --------- the text inside `names` needs owned text because of this value
   |
   = help: make owned text with `(str (at names 0))`
   = note: run `knave doc L0503` for an explanation

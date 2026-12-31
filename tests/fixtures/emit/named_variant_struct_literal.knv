@@ -1,5 +1,5 @@
 (defenum shape
-  (labeled :text str :size i64)
+  (labeled :text (ref str) :size i64)
   point)
 
 (defn main ()

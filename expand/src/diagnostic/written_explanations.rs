@@ -1,8 +1,8 @@
 macro_rules! written_explanations {
-    ($owner:ident: $($code:literal,)*) => {
+    ($owner:ident in $folder:literal: $($code:literal,)*) => {
         impl $owner {
             pub(super) const WRITTEN: &[(&str, &str)] =
-                &[$(($code, include_str!(concat!("explanations/", $code, ".md")))),*];
+                &[$(($code, include_str!(concat!($folder, $code, ".md")))),*];
         }
     };
 }

@@ -96,18 +96,6 @@ error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `keep-last` owns
    = help: make owned text with `(str (:name ana))`
    = note: run `knave doc L0503` for an explanation
 
-error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `grown` owns `text`
-  --> check/needs_owned_text.knv:66:23
-   |
-25 |     (grown (- count 1) (str text "x"))))
-   |                        -------------- `grown` owns `text` because this gives it a new value
-...
-66 |     (println (grown 2 (:name ana)))
-   |                       ^^^^^^^^^^^ this needs owned text
-   |
-   = help: make owned text with `(str (:name ana))`
-   = note: run `knave doc L0503` for an explanation
-
 error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `size` owns `text`
   --> check/needs_owned_text.knv:67:20
    |
@@ -124,7 +112,7 @@ error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `built` owns `te
   --> check/needs_owned_text.knv:68:28
    |
 60 |         built (fn (text) (->user :name text)))
-   |                    ---- `built` takes `text` as owned text
+   |                                        ---- `built` owns `text` because of this use
 ...
 68 |     (println (:name (built (:name ana))))
    |                            ^^^^^^^^^^^ this needs owned text

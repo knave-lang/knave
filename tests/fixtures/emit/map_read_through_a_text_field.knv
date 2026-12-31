@@ -1,0 +1,15 @@
+(defstruct user
+  :name str)
+
+(deftrait greets
+  (greet (fn ((ref self) str) str)))
+
+(impl greets user
+  (greet (self word)
+    (str word " " (:name self))))
+
+(defn main ()
+  (local ana (->user (str "ana")))
+  (local ages (hash-map "ana" 1 "bo" 2))
+  (println (unwrap (get ages (:name ana))))
+  (println (greet ana "hi")))

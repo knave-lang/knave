@@ -6,7 +6,5 @@
 
 (defn main ()
   (local y (str "b"))
-  (let (greet (hello (clone (unwrap (get (ref (hash-map 1
-                                                        (ref (ref (as-str y)))))
-                                         1)))))
+  (let (greet (hello (deref (unwrap (get (ref (hash-map 1 (as-str y))) 1)))))
     (println (greet))))

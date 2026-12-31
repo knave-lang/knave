@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/impl_receiver_takes_its_implementor_text.knv
+---
+error[L0503]: `text` is a view of text, but `:text` needs owned text
+ --> check/impl_receiver_takes_its_implementor_text.knv:8:31
+  |
+8 |   (tag-of (text) (->tag :text text)))
+  |                               ^^^^ this needs owned text
+  |
+  = help: make owned text with `(str text)`
+  = note: run `knave doc L0503` for an explanation

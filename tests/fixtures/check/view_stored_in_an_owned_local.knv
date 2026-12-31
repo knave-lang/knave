@@ -1,0 +1,8 @@
+(defstruct user
+  :name (own str))
+
+(defn main ()
+  (let (ana (->user :name (str "ana"))
+        kept (str "bo"))
+    (set! kept (:name ana))
+    (println kept)))

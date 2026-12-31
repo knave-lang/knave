@@ -1,5 +1,5 @@
 (defn first-or (names (default string))
-  (unwrap-or (get names 0) default))
+  (unwrap-or (get names 0) (as-str default)))
 
 (defn main ()
   (println (first-or (vec (str "Leaf"))

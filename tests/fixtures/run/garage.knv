@@ -1,11 +1,11 @@
 (defstruct car
-  :make str
-  :model str
+  :make (ref str)
+  :model (ref str)
   :year u16
   :electric? bool)
 
 (defstruct garage
-  :owner str
+  :owner (ref str)
   :cars (vec car))
 
 (defn describe (vehicle)

@@ -4,19 +4,19 @@ expression: report
 input_file: tests/fixtures/check/function_value_mismatch_outlives_a_later_known_mismatch.knv
 ---
 error[L0507]: mismatched function type
-  --> check/function_value_mismatch_outlives_a_later_known_mismatch.knv:13:25
+  --> check/function_value_mismatch_outlives_a_later_known_mismatch.knv:15:20
    |
-13 |   (println (len (beside label-of)))
-   |                         ^^^^^^^^ expected `(fn ((ref str)) (vec str))`, found `(fn (str) (vec str))`
+15 |   (println (beside labels-of))
+   |                    ^^^^^^^^^ expected `(fn ((ref (vec str))) (vec (vec str)))`, found `(fn ((vec str)) (vec (vec str)))`
    |
    = note: no adjustment makes parameter 1 match
    = help: change the parameter's ownership in a `type` signature, or pass a function that matches
    = note: run `knave doc L0507` for an explanation
 
 error[L0507]: mismatched function type
-  --> check/function_value_mismatch_outlives_a_later_known_mismatch.knv:14:17
+  --> check/function_value_mismatch_outlives_a_later_known_mismatch.knv:16:17
    |
-14 |   (takes-shared change!))
+16 |   (takes-shared change!))
    |                 ^^^^^^^ expected `(fn ((ref (vec int))) unit)`, found `(fn ((mut (vec int))) unit)`
    |
    = note: no adjustment makes parameter 1 match

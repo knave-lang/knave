@@ -90,7 +90,7 @@ An iterator borrows its items and can also borrow the text that only finds them.
 
 A call of a function with type parameters, or of a prelude template, that returns one of two texts, one borrowed and one created, is the error at the created text. `(max (:make c) (str "Bolt"))` is such a call when `c` is a borrowed parameter.
 
-`(max (:make c) (:make d))` has the type `string`, but the Rust that it emits is a reference to one of the two fields. In a function with no type parameter, `(tidy (as-str (max (:make c) (:make d))))` is the error, because the signature does not tie the result to `c` and `d`. In a closure or a function with type parameters, the check reports nothing.
+`(max (:make c) (:make d))` is a view of one of the two fields, so `(tidy (as-str (max (:make c) (:make d))))` runs when `c` and `d` are borrowed parameters.
 
 It reports only a temporary that Rust cannot promote, because a part of it is a local or runs code, and only one that holds no borrow, so `(text-of (->view :text name))` runs when `text-of` returns the `str` field.
 

@@ -1,5 +1,5 @@
 (defstruct tag
-  :name str)
+  :name (ref str))
 
 (defn count! ((counts (mut (hash-map (ref tag) int)))
               (key (ref tag)))

@@ -69,7 +69,7 @@ impl Step {
             Self::Part(position) if held.is_reference() => {
                 Self::Part(position).reached_in(held.referent())
             }
-            Self::Part(position) => held.parts().into_iter().nth(position),
+            Self::Part(position) => held.parts().nth(position),
         }
     }
 }

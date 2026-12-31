@@ -15,12 +15,23 @@ impl TextView {
 
     pub fn printed(&self, mut type_expr: impl FnMut(&TypeExpr) -> String) -> String {
         let (lent, view) = self.signature();
-        let (lent, view) = (type_expr(lent), type_expr(view));
+        let (lent, view) = (type_expr(&self.bound(lent)), type_expr(view));
         format!("(text-view {lent} {view} {:?})", self.template.template)
     }
 
+    fn bound(&self, lent: &TypeExpr) -> TypeExpr {
+        match self.template.type_expr.kind() {
+            TypeExprKind::Where(binders, _) => TypeExpr::new(
+                TypeExprKind::Where(binders.clone(), Box::new(lent.clone())),
+                lent.span(),
+            ),
+            _ => lent.clone(),
+        }
+    }
+
     fn signature(&self) -> (&TypeExpr, &TypeExpr) {
-        let TypeExprKind::Function(_, parameters, view) = self.template.type_expr.kind() else {
+        let scheme = self.template.type_expr.where_body();
+        let TypeExprKind::Function(_, parameters, view) = scheme.kind() else {
             unreachable!("a text view's template holds its `(fn (lent) view)` scheme")
         };
         (&parameters[0], view)

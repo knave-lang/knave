@@ -23,7 +23,7 @@ fn main() {
 mod garage {
 
     pub(crate) mod cars {
-        #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+        #[derive(Clone, PartialEq, Eq, Hash)]
         pub struct Car<'a> {
             pub make: &'a str,
             pub model: &'a str,

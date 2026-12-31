@@ -5,7 +5,7 @@
   :title int)
 
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (defn show (x)

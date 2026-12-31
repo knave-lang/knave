@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/recur_passes_a_view_to_a_name_of_owned_text.knv
+---
+error[L0503]: this value is literal text, but `label` needs owned text
+ --> check/recur_passes_a_view_to_a_name_of_owned_text.knv:5:26
+  |
+3 |          label (str "none"))
+  |                ------------ `label` needs owned text because of this value
+4 |     (if (< count 3)
+5 |       (recur (+ count 1) "some")
+  |                          ^^^^^^ this needs owned text
+  |
+  = help: make owned text with `(str "some")`
+  = note: run `knave doc L0503` for an explanation

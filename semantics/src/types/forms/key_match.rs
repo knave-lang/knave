@@ -10,7 +10,7 @@ impl KeyMatch {
         if !self.key.shares_head_with(&self.query) {
             return Vec::new();
         }
-        (self.key.parts().into_iter().zip(self.query.parts()))
+        (self.key.parts().zip(self.query.parts()))
             .map(|(key, query)| Self {
                 key: key.clone(),
                 query: query.clone(),

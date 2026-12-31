@@ -1,7 +1,8 @@
 use super::access::Access;
 use super::reaching_text::ReachingText;
+use super::text_position::TextPositions;
 use crate::core::BindingId;
-use crate::types::Borrow;
+use crate::types::{Borrow, Type, TypedArgument};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Transfer {
@@ -14,6 +15,18 @@ pub enum Transfer {
     Through(BindingId),
 }
 
+impl From<&TypedArgument> for Transfer {
+    fn from(argument: &TypedArgument) -> Self {
+        match argument.borrow {
+            Borrow::Deref(depth) if Self::reaches_owned_text(&argument.value.ty, depth) => {
+                Self::Lend
+            }
+            Borrow::Deref(_) => Self::Reborrow,
+            _ => Self::Move,
+        }
+    }
+}
+
 impl Transfer {
     pub fn referring(access: Access) -> Self {
         match access {
@@ -22,11 +35,12 @@ impl Transfer {
         }
     }
 
-    pub fn passing(borrow: &Borrow) -> Self {
-        match borrow {
-            Borrow::Deref(_) => Self::Reborrow,
-            _ => Self::Move,
-        }
+    fn reaches_owned_text(ty: &Type, depth: usize) -> bool {
+        let reached = (0..depth).fold(ty, |ty, _| match ty {
+            Type::Ref(_, inner) | Type::Mut(_, inner) => inner,
+            _ => ty,
+        });
+        TextPositions::is_owned_text(reached) && !reached.is_reference()
     }
 
     pub fn lending(access: Access) -> Self {
@@ -34,6 +48,10 @@ impl Transfer {
             Access::Direct => Self::Move,
             Access::Referenced | Access::Mutable => Self::Lend,
         }
+    }
+
+    pub fn lends_to_a_call(self) -> bool {
+        matches!(self, Self::Reborrow | Self::Lend)
     }
 
     pub fn lends(self) -> bool {
@@ -102,6 +120,25 @@ impl Transfer {
 #[cfg(test)]
 mod tests {
     use super::{ReachingText, Transfer};
+    use crate::core::{Literal, PrimitiveType};
+    use crate::ownership::text::flow_fixture::FlowFixture;
+    use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+
+    struct PassedValue;
+
+    impl PassedValue {
+        fn argument(ty: Type, borrow: Borrow) -> TypedArgument {
+            let literal = Literal::String("a".into());
+            TypedArgument {
+                value: TypedExpr {
+                    kind: TypedExprKind::Leaf(TypedLeaf::Literal(literal)),
+                    ty,
+                    span: FlowFixture::span(1),
+                },
+                borrow,
+            }
+        }
+    }
 
     #[test]
     fn a_reference_to_owned_text_is_lent() {
@@ -240,9 +277,17 @@ mod tests {
 
     #[test]
     fn a_dereferenced_argument_is_reborrowed_and_any_other_moved() {
-        use crate::types::Borrow;
-        assert_eq!(Transfer::passing(&Borrow::Deref(1)), Transfer::Reborrow);
-        assert_eq!(Transfer::passing(&Borrow::Shared), Transfer::Move);
+        let reference = || Type::shared(Type::unit());
+        let of = |ty, borrow| Transfer::from(&PassedValue::argument(ty, borrow));
+        assert_eq!(of(reference(), Borrow::Deref(1)), Transfer::Reborrow);
+        assert_eq!(of(reference(), Borrow::Shared), Transfer::Move);
+    }
+
+    #[test]
+    fn a_reference_to_owned_text_is_lent_when_dereferenced() {
+        let owned = Type::shared(Type::Primitive(PrimitiveType::String));
+        let argument = PassedValue::argument(owned, Borrow::Deref(1));
+        assert_eq!(Transfer::from(&argument), Transfer::Lend);
     }
 
     #[test]

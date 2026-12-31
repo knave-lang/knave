@@ -9,10 +9,11 @@ pub struct UserFunction<'t> {
     scheme: CalleeScheme<'t>,
     binding: BindingId,
     parameters: Vec<BindingId>,
+    lambda: &'t TypedLambda,
 }
 
 impl<'t> UserFunction<'t> {
-    pub fn new(scheme: CalleeScheme<'t>, binding: BindingId, lambda: &TypedLambda) -> Self {
+    pub fn new(scheme: CalleeScheme<'t>, binding: BindingId, lambda: &'t TypedLambda) -> Self {
         Self {
             scheme,
             binding,
@@ -21,6 +22,7 @@ impl<'t> UserFunction<'t> {
                 .iter()
                 .map(|parameter| parameter.binding)
                 .collect(),
+            lambda,
         }
     }
 }
@@ -34,6 +36,11 @@ impl<'t> CallTarget<'t> for UserFunction<'t> {
         self.parameters
             .get(index)
             .map(|binding| Slot::from(SlotOwner::Parameter(*binding)))
+    }
+
+    fn writes_text_at(&self, index: usize) -> bool {
+        (self.lambda.params.get(index))
+            .is_some_and(|parameter| parameter.annotated && !parameter.written_view)
     }
 
     fn result(&self) -> Option<Slot> {

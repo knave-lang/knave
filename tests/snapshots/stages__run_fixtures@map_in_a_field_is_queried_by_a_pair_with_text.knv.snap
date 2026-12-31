@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/map_in_a_field_is_queried_by_a_pair_with_text.knv
+---
+20

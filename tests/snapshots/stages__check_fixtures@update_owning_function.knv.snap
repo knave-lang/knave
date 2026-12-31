@@ -15,11 +15,14 @@ error[L0503]: this value is borrowed, but the call needs to own it
   = help: `update` passes `:name` as a `(ref (own str))`; take a borrow and clone it, as in `(fn ((name (ref (own str)))) (take-name (clone name)))`
   = note: run `knave doc L0503` for an explanation
 
-error[L0503]: this value is borrowed, but the call needs to own it
- --> check/update_owning_function.knv:9:16
+error[L0503]: `name` is a view of text, but this call needs owned text
+ --> check/update_owning_function.knv:9:51
   |
 9 |                :name (fn (name) (take-name (clone name))))))
-  |                ^^^^^ `update` passes this field as a borrow
+  |                                            -------^^^^-
+  |                                            |      |
+  |                                            |      this needs owned text
+  |                                            this call takes owned text
   |
-  = help: `update` passes `:name` as a `(ref (own str))`; annotate the parameter as `(ref (own str))` and clone it before the owning call
+  = help: make owned text with `(str name)`
   = note: run `knave doc L0503` for an explanation

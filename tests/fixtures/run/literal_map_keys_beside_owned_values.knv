@@ -1,0 +1,28 @@
+(defn show (prices)
+  (println (len prices)))
+
+(defn main ()
+  (local stock
+    (hash-map "leaf" (str "Micra") "van" (str "Kangoo")))
+  (local names
+    (sorted-map (str "b") "bee" (str "a") "ay"))
+  (println (unwrap (get names "a")))
+  (println (unwrap (get stock "van")))
+  (for-each (keys names)
+    (fn (k) (println k)))
+  (for-each (vals names)
+    (fn (v) (println v)))
+  (println (count (filter (vals stock)
+                    (fn (v) (> (len v) 4)))))
+  (for-each names
+    (fn (e) (println (first e))))
+  (let (grown (update names
+                      (str "a")
+                      (fn (v) v)
+                      "none"))
+    (println (len grown)))
+  (let (grown (update stock "leaf"
+                      (fn (v) (str v "!"))
+                      (str "none")))
+    (println (unwrap (get grown "leaf")))
+    (show grown)))

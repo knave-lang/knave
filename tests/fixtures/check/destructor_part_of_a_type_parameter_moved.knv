@@ -17,7 +17,9 @@
   (match from ((has x) x) (no fallback)))
 
 (defn text-or (from fallback)
-  (match from ((has x) x) (no fallback)))
+  (match from
+    ((has x) x)
+    (no (str fallback))))
 
 (defn renumbered (from)
   (:id (assoc from :id 5)))

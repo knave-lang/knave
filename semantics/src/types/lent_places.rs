@@ -13,11 +13,16 @@ impl<'p> LentPlaces<'p> {
         Self { program }
     }
 
-    pub fn passes_as_is(&self, kind: ReferenceKind, lent: &TypedExpr) -> bool {
+    pub fn passes_as_is(&self, borrow: &TypedExpr) -> bool {
+        let TypedExprKind::Borrow(kind, lent) = &borrow.kind else {
+            return false;
+        };
         let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &lent.kind else {
             return false;
         };
+        let refers_to_the_reference = borrow.ty.reference_depth() > lent.ty.reference_depth();
         self.program.ownership.parameter_modes.borrows(*binding)
+            && !refers_to_the_reference
             && matches!(
                 (kind, &lent.ty),
                 (ReferenceKind::Shared, Type::Ref(..)) | (ReferenceKind::Mutable, Type::Mut(..))

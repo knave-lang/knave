@@ -1,5 +1,5 @@
 use super::passing_tables::PassingTables;
-use crate::core::{Keyword, PrimitiveType};
+use crate::core::Keyword;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unifier::Unifier;
@@ -40,17 +40,7 @@ impl<'a> PassingFacts<'a> {
         })
     }
 
-    pub(in crate::types) fn string_as_str_help(
-        &self,
-        expected: &Type,
-        found: &Type,
-        value: &TypedExpr,
-    ) -> Option<String> {
-        if !matches!(expected, Type::Primitive(PrimitiveType::Str))
-            || !matches!(found, Type::Primitive(PrimitiveType::String))
-        {
-            return None;
-        }
+    pub(in crate::types) fn as_str_help(&self, value: &TypedExpr) -> Option<String> {
         let place = self.local_place(value)?;
         Some(format!("borrow it as a `str` with `(as-str {place})`"))
     }
@@ -139,13 +129,8 @@ mod tests {
     fn a_string_local_passed_as_a_str_suggests_as_str() {
         let mut fixture = PassingFixture::new();
         let local = fixture.local(PassingFixture::string());
-        let help = (fixture.facts()).string_as_str_help(
-            &PassingFixture::str(),
-            &PassingFixture::string(),
-            &local,
-        );
         assert_eq!(
-            help.as_deref(),
+            fixture.facts().as_str_help(&local).as_deref(),
             Some("borrow it as a `str` with `(as-str main)`")
         );
     }

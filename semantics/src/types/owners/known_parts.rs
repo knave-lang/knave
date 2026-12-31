@@ -25,7 +25,7 @@ impl<'p> KnownParts<'p> {
     }
 
     fn node_count(ty: &Type) -> usize {
-        1 + ty.parts().into_iter().map(Self::node_count).sum::<usize>()
+        1 + ty.parts().map(Self::node_count).sum::<usize>()
     }
 
     fn held_by(&self, binding: BindingId, arguments: &[Type]) -> Option<Vec<Type>> {

@@ -1,14 +1,14 @@
 (use kernel trait)
 
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (defstruct plate
   :label string)
 
 (defstruct model
-  :name str)
+  :name (ref str))
 
 (trait described
   (described

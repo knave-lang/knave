@@ -1,5 +1,5 @@
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (defn read-through-a-reference ((car (ref car)))

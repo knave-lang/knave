@@ -1,7 +1,7 @@
 (use kernel trait)
 
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (defstruct plate

@@ -1,10 +1,10 @@
 (defstruct car
-  :make str
-  :model str)
+  :make (ref str)
+  :model (ref str))
 
 (defstruct factory
   :make (fn () car)
-  :label str)
+  :label (ref str))
 
 (defstruct line
   :make (fn () car))

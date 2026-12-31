@@ -1,0 +1,16 @@
+(type label (fn (int) str))
+
+(defn label (n) (str "n" n))
+
+(deftrait named
+  (title (fn ((ref self)) str)))
+
+(defstruct item
+  :size int)
+
+(impl named item
+  (title (self)
+    (str "item " (:size self))))
+
+(defn main ()
+  (println (label 1) (title (->item 2))))

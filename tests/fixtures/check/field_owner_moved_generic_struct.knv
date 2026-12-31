@@ -6,8 +6,8 @@
   :other b)
 
 (defstruct tag
-  :title str
-  :name str)
+  :title (ref str)
+  :name (ref str))
 
 (defn get (b)
   (local c b)

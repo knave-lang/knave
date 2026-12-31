@@ -1,8 +1,8 @@
 (defstruct user
-  :name str)
+  :name (ref str))
 
 (defstruct pet
-  :name str)
+  :name (ref str))
 
 (type greet
   (where ((a (has :name r)) r)

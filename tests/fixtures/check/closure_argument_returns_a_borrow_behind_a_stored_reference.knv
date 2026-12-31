@@ -2,7 +2,7 @@
   :label (ref (ref str)))
 
 (defstruct garage
-  :makes (vec str))
+  :makes (vec (ref str)))
 
 (defstruct lot
   :garage (ref garage))

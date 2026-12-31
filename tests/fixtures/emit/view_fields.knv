@@ -1,9 +1,9 @@
 (defstruct tag
-  :name str
+  :name (ref str)
   :scores (slice i64))
 
 (defenum label
-  (named str)
+  (named (ref str))
   blank)
 
 (defn describe (item)

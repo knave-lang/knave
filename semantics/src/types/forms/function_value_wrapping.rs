@@ -2,7 +2,7 @@ use super::{
     BoxedTypes, FunctionValueWrappers, FunctionValues, LiteralDefaultNotes, LocalScope,
     ReferenceLayers, ReportedErrors, TypeFitting, UnknownResolution,
 };
-use crate::core::BindingId;
+use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::access::FormContext;
@@ -61,8 +61,8 @@ where
         };
         self.give_items_to_parameters(function, &expected, &found)?;
         let mut wrapped = self.context.prepare_wrapper(&expected, value, binding);
-        for argument in &mut wrapped.arguments {
-            argument.borrow = Borrow::None;
+        for (argument, found) in wrapped.arguments.iter_mut().zip(&found) {
+            argument.borrow = Self::borrow_for(&argument.value.ty, found);
         }
         for param in &wrapped.params {
             (self.context).bind_local(param.binding, param.ty.clone(), WrittenExtent::Nowhere);
@@ -76,10 +76,20 @@ where
     }
 
     fn needs_wrapper(expected: &[Type], found: &[Type]) -> bool {
-        expected
-            .iter()
-            .zip(found)
-            .any(|(expected, found)| expected.is_reference() && !found.is_reference())
+        expected.iter().zip(found).any(|(expected, found)| {
+            expected.is_reference() && !found.is_reference()
+                || Self::borrow_for(expected, found) == Borrow::Shared
+        })
+    }
+
+    fn borrow_for(expected: &Type, found: &Type) -> Borrow {
+        let lends_text = *expected == Type::Primitive(PrimitiveType::Str)
+            && found.without_written_lifetimes() == Type::str_ref();
+        if lends_text {
+            Borrow::Shared
+        } else {
+            Borrow::None
+        }
     }
 
     fn give_items_to_parameters(

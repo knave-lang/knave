@@ -2,7 +2,7 @@ use crate::support::programs::GREETING;
 use crate::support::sandbox::Sandbox;
 use crate::support::snapshots::assert_snapshot;
 
-const LITERAL_FOR_REBUILT_TEXT: &str = "(defn shout (text times)\n  (if (= times 0)\n    (println text)\n    (shout (str text \"!\") (- times 1))))\n\n(defn main ()\n  (shout \"hi\" 3))\n";
+const NUMBER_FOR_TEXT: &str = "(defn shout (text times)\n  (if (= times 0)\n    (println text)\n    (shout (str text \"!\") (- times 1))))\n\n(defn main ()\n  (shout 5 3))\n";
 const STRUCTS: &str = "(defstruct person :name string :age i64)\n(defstruct ticket :id u32)\n(derive ticket debug)\n\n(defn main () (do))\n";
 
 #[test]
@@ -21,8 +21,7 @@ fn types_prints_inferred_struct_derives() {
 
 #[test]
 fn types_prints_a_type_error_once_with_its_note() {
-    let sandbox =
-        Sandbox::admitted("types_error_once").with_file("shout.knv", LITERAL_FOR_REBUILT_TEXT);
+    let sandbox = Sandbox::admitted("types_error_once").with_file("shout.knv", NUMBER_FOR_TEXT);
     let types = sandbox.compiler(&["types", "shout.knv"]);
     assert_snapshot!(types.assert_exit_code(1).stderr());
 }

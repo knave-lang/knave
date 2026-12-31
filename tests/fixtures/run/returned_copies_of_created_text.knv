@@ -101,7 +101,7 @@
                                     (max (:name l) (:name l))
                                     (max (:name l) (:name l))))))))))
 
-(defn keep-last (shown kept)
+(defn keep-last (shown (kept (own str)))
   (println shown)
   kept)
 

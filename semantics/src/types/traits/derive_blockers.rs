@@ -227,7 +227,10 @@ mod tests {
             .expect("a box is never copy");
         assert_eq!(variant, "link");
         assert!(fixture.declarations.types().is_box(&payload));
-        assert_eq!(payload.parts(), vec![&Type::Named(chain, Vec::new())]);
+        assert_eq!(
+            payload.parts().collect::<Vec<_>>(),
+            vec![&Type::Named(chain, Vec::new())]
+        );
     }
 
     #[test]

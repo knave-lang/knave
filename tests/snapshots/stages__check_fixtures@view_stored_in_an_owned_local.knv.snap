@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/view_stored_in_an_owned_local.knv
+---
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `kept` needs owned text
+ --> check/view_stored_in_an_owned_local.knv:7:16
+  |
+6 |         kept (str "bo"))
+  |              ---------- `kept` needs owned text because of this value
+7 |     (set! kept (:name ana))
+  |                ^^^^^^^^^^^ this needs owned text
+  |
+  = help: make owned text with `(str (:name ana))`
+  = note: run `knave doc L0503` for an explanation

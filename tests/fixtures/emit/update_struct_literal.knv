@@ -2,7 +2,7 @@
 
 (defstruct spare
   :size u16
-  :label str)
+  :label (ref str))
 
 (defn main ()
   (local s (->spare :size 3 :label "bolt"))

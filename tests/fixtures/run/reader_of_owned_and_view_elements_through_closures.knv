@@ -1,0 +1,32 @@
+(defn shout (names)
+  (for-each (iter names)
+    (fn (n) (println (upper-case n)))))
+
+(defn spread (items names)
+  (println (len items) (at names 0)))
+
+(defn sum-lens (names)
+  (reduce (iter names) 0
+    (fn (total n)
+      (+ total (len (as-str n))))))
+
+(defn pick (names)
+  (let (n (at names 0))
+    (if (starts-with? n "a")
+      (str n)
+      (str "no"))))
+
+(defn same? (names)
+  (= (at names 0) "a"))
+
+(defn main ()
+  (shout (vec (str "a")))
+  (shout (vec "b"))
+  (spread (vec 1) (vec (str "a")))
+  (spread (vec "x" "y") (vec "b"))
+  (println (pick (vec (str "a")))
+           (pick (vec "bcd")))
+  (println (same? (vec (str "a")))
+           (same? (vec "bcd")))
+  (println (sum-lens (vec (str "a")))
+           (sum-lens (vec "bcd"))))

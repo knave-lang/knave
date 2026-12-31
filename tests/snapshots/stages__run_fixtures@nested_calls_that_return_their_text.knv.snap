@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/nested_calls_that_return_their_text.knv
+---
+b
+ca

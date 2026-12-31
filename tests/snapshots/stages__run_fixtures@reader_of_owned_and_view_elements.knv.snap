@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/reader_of_owned_and_view_elements.knv
+---
+AB
+12
+az
+AR

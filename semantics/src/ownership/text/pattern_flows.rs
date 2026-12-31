@@ -1,11 +1,13 @@
+use super::fields::field_arguments::FieldArguments;
+use super::fields::part_types::PartTypes;
 use super::slot::Slot;
 use super::slot_listing::SlotListing;
 use super::slot_owner::SlotOwner;
 use super::text_position::TextPositions;
 use super::text_read::TextRead;
+use super::text_types::TextTypes;
 use super::text_value::TextValue;
 use super::transfer::Transfer;
-use super::value_parts::ValueParts;
 use super::walk_context::WalkContext;
 use crate::core::BindingId;
 use crate::types::{Type, TypedPattern, TypedPatternKind};
@@ -51,7 +53,9 @@ impl<'c, 'w, 'p> PatternFlows<'c, 'w, 'p> {
                     self.bind(part, &payload, (&part_type, transfer));
                 }
             }
-            TypedPatternKind::Struct(structure, parts) => self.fields(*structure, parts, transfer),
+            TypedPatternKind::Struct(structure, parts) => {
+                self.fields((*structure, parts), (value, ty), transfer)
+            }
             _ => {}
         }
     }
@@ -63,38 +67,38 @@ impl<'c, 'w, 'p> PatternFlows<'c, 'w, 'p> {
         (part, value, ty): (&TypedPattern, &TextValue, &Type),
     ) -> (TextValue, Type) {
         let payloads = self.context.scope().program().types().payloads();
-        if let Some(argument) = payloads.argument(variant, field) {
-            let part_type = Self::argument_of(ty, argument).unwrap_or_else(Type::unit);
-            return (ValueParts::of(value).part(argument, part.span), part_type);
-        }
-        match payloads.field(variant, field) {
-            Some((owner, field_type)) => (self.field(&owner, field_type, part), field_type.clone()),
-            None => (TextValue::default(), Type::unit()),
-        }
+        let Some((owner, declared)) = payloads.field(variant, field) else {
+            return (TextValue::default(), Type::unit());
+        };
+        let arguments = payloads.arguments(variant, field);
+        let given = arguments.read(value, (part.span, Transfer::Move));
+        let kept = arguments.kept_by_the_field(&self.field(&owner, declared, part));
+        let part_type = PartTypes::new(self.types(), ty).payload(variant, field);
+        (given.merged(kept), part_type)
     }
 
-    fn argument_of(ty: &Type, argument: usize) -> Option<Type> {
-        match ty {
-            Type::Ref(_, inner) | Type::Mut(_, inner) => Self::argument_of(inner, argument),
-            Type::Named(_, arguments) => arguments.get(argument).cloned(),
-            _ => None,
-        }
+    fn types(&self) -> TextTypes<'p> {
+        self.context.scope().program().types()
     }
 
-    fn fields(&mut self, structure: BindingId, parts: &[TypedPattern], transfer: Transfer) {
-        let Some((_, definition)) = self
-            .context
-            .scope()
-            .program()
-            .types()
-            .structure_of(&Type::Named(structure, Vec::new()))
-        else {
+    fn fields(
+        &mut self,
+        (structure, parts): (BindingId, &[TypedPattern]),
+        (matched, matched_type): (&TextValue, &Type),
+        transfer: Transfer,
+    ) {
+        let program = self.context.scope().program();
+        let declared = Type::Named(structure, Vec::new());
+        let Some((_, definition)) = program.types().fields().structure_of(&declared) else {
             return;
         };
-        for ((name, ty), part) in definition.fields.iter().zip(parts) {
+        let part_types = PartTypes::new(self.types(), matched_type).fields(structure);
+        for (((name, ty), part), part_type) in definition.fields.iter().zip(parts).zip(part_types) {
             let owner = SlotOwner::Field(structure, name.clone());
-            let value = self.field(&owner, ty, part);
-            self.bind(part, &value, (ty, transfer));
+            let arguments = FieldArguments::of(&definition.params, ty);
+            let given = arguments.read(matched, (part.span, Transfer::Move));
+            let kept = arguments.kept_by_the_field(&self.field(&owner, ty, part));
+            self.bind(part, &given.merged(kept), (&part_type, transfer));
         }
     }
 

@@ -1,12 +1,12 @@
 (use kernel new struct)
 
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (defstruct pair-of-makes
-  :old str
-  :new str
+  :old (ref str)
+  :new (ref str)
   :year int)
 
 (defn kept-field ()

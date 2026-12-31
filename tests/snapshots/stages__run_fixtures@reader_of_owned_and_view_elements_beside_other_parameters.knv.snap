@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/reader_of_owned_and_view_elements_beside_other_parameters.knv
+---
+1
+true
+1
+ABADA
+AB
+A
+K
+AC
+BD

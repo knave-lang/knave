@@ -2,7 +2,7 @@
   :age int)
 
 (defstruct user
-  :age str)
+  :age (ref str))
 
 (defn last-age (x n)
   (if (= n 0)

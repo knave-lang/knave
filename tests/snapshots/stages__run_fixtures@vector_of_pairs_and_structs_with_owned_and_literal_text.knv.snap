@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/vector_of_pairs_and_structs_with_owned_and_literal_text.knv
+---
+1
+Leaf

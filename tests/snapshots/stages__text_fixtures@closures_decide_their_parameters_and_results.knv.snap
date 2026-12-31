@@ -7,12 +7,12 @@ struct user
   name: owned
 defn apply-to
   f[0]: a view
-  s: a view
+  s: a 'static view, written a view
 defn main
   local names[0]: owned
-  w: a view
+  w: a 'static view, written a view
   closure result: owned
-  local shout[0]: a view
+  local shout[0]: a 'static view, written a view
   local shout[result]: owned
   v: a view
   n: owned

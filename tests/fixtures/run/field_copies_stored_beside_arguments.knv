@@ -1,15 +1,15 @@
 (defstruct film
   :size int
   :note string
-  :tag str)
+  :tag (ref str))
 
 (defstruct book
   :size u8
   :note string
-  :tag str)
+  :tag (ref str))
 
 (defstruct summary
-  :tag str
+  :tag (ref str)
   :length int)
 
 (def without-prefix

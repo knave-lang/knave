@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/returned_text_field_borrow.knv
 ---
 error[L0510]: cannot return a borrow of a local value
  --> check/returned_text_field_borrow.knv:7:16
   |
-2 |   :make str
-  |         --- declared as a borrow here
+2 |   :make (ref str)
+  |         --------- declared as a borrow here
 ...
 6 |   (local make (str "Nissan"))
   |          ---- this local is dropped when the function returns

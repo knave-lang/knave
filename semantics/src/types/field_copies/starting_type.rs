@@ -14,7 +14,8 @@ impl StartingType {
         known: &FxHashMap<GenericId, Type>,
         is_inferred: impl Fn(&Type) -> bool,
     ) -> Self {
-        let parts = (body.parts().into_iter())
+        let parts = body
+            .parts()
             .map(|part| (!is_inferred(part)).then(|| part.substitute(known)));
         Self {
             parts: parts.collect(),

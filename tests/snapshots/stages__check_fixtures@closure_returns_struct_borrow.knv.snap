@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/closure_returns_struct_borrow.knv
 ---
 error[L0510]: cannot return a borrow of a local value
  --> check/closure_returns_struct_borrow.knv:9:20
   |
-2 |   :make str
-  |         --- declared as a borrow here
+2 |   :make (ref str)
+  |         --------- declared as a borrow here
 ...
 8 |       (local make (str "Nissan"))
   |              ---- this local is dropped when the function returns
@@ -20,8 +20,8 @@ error[L0510]: cannot return a borrow of a local value
 error[L0510]: cannot return a borrow of a local value
   --> check/closure_returns_struct_borrow.knv:16:26
    |
- 2 |   :make str
-   |         --- declared as a borrow here
+ 2 |   :make (ref str)
+   |         --------- declared as a borrow here
 ...
 15 |       (local make (str "Nissan"))
    |              ---- this local is dropped when the function returns

@@ -1,0 +1,25 @@
+(use kernel new struct)
+
+(struct box (name (own str)) (size int))
+
+(type size-of
+  (where ('a)
+    (fn ((ref 'a box)) (ref 'a int))))
+
+(defn size-of (kept) (ref (:size kept)))
+
+(defn larger (left right)
+  (let (small (new box (:name (str "a")) (:size left))
+        big (new box
+              (:name (str "b"))
+              (:size right)))
+    (size-of (if (> left right) small big))))
+
+(defn chosen (pick size)
+  (let (small (new box (:name (str "a")) (:size size))
+        big (new box (:name (str "b")) (:size 2)))
+    (size-of (match pick ((some _) small) (none big)))))
+
+(defn main ()
+  (println (larger 1 2))
+  (println (chosen (some 1) 3)))

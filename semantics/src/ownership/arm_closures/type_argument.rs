@@ -21,7 +21,9 @@ impl TypeArgument {
 
     fn names_user_rust(ty: &Type, user_rust: UserRust<'_>) -> bool {
         matches!(ty, Type::Named(owner, _) if user_rust.names_type(*owner))
-            || (ty.parts().into_iter()).any(|part| Self::names_user_rust(part, user_rust))
+            || ty
+                .parts()
+                .any(|part| Self::names_user_rust(part, user_rust))
     }
 
     pub fn surely_differs_from(&self, other: &Self) -> bool {

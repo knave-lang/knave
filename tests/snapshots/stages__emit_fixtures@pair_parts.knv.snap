@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/pair_parts.knv
 ---
-fn initial(names: &(String, String)) -> &String {
+fn initial(names: &(String, String)) -> &str {
     &names.0
 }
 

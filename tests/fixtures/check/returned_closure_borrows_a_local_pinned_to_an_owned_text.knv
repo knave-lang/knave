@@ -1,8 +1,8 @@
 (defn copier (items)
-  (fn () (clone items)))
+  (fn () (str items)))
 
 (defn mk (name)
-  (let (kept name
+  (let (kept (the (own str) (str name))
         lent (ref kept))
     (copier lent)))
 

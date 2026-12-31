@@ -3,18 +3,23 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/owned_text_in_a_macro_made_function.knv
 ---
-error[L0503]: `(:name ana)` is a reference to `ana`'s text, but this use needs owned text
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `name` needs owned text
   --> check/owned_text_in_a_macro_made_function.knv:24:29
    |
+23 |   (let (ana (->user :name (str "ana")))
+   |                           ----------- `name` needs owned text because of this value
 24 |     (println (:name (->user (:name ana))))
    |                             ^^^^^^^^^^^ this needs owned text
    |
    = help: make owned text with `(str (:name ana))`
    = note: run `knave doc L0503` for an explanation
 
-error[L0503]: this value is a reference to text, but this use needs owned text
+error[L0503]: this value is a reference to text, but `name` needs owned text
   --> check/owned_text_in_a_macro_made_function.knv:25:21
    |
+23 |   (let (ana (->user :name (str "ana")))
+   |                           ----------- `name` needs owned text because of this value
+24 |     (println (:name (->user (:name ana))))
 25 |     (println (:name (-> ana :name (->user))))
    |                     ^^^^^^^^^^^^^^^^^^^^^^^ this needs owned text
    |
@@ -33,6 +38,9 @@ error[L0503]: this value is borrowed, but the call needs to own it
 error[L0503]: `(:name ana)` is a reference to `ana`'s text, but this use needs owned text
   --> check/owned_text_in_a_macro_made_function.knv:27:40
    |
+23 |   (let (ana (->user :name (str "ana")))
+   |                           ----------- this use needs owned text because of this value
+...
 27 |     (println (:name (keep-in-a-closure (:name ana))))
    |                                        ^^^^^^^^^^^ this needs owned text
    |
@@ -46,7 +54,7 @@ error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `made` owns `tex
    |                     ------------------------------^^^^^^^^^^^-
    |                     |                             |
    |                     |                             this needs owned text
-   |                     `made` takes `text` as owned text
+   |                     `made` owns `text` because of this use
    |
    = help: make owned text with `(str (:name ana))`
    = note: run `knave doc L0503` for an explanation

@@ -20,10 +20,7 @@ impl MentionedGenerics {
         match value {
             Type::Generic(id) if !self.ids.contains(id) => self.ids.push(*id),
             Type::Generic(_) => {}
-            _ => value
-                .parts()
-                .into_iter()
-                .for_each(|part| self.collect(part)),
+            _ => value.parts().for_each(|part| self.collect(part)),
         }
     }
 

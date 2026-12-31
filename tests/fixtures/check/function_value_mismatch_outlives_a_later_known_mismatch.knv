@@ -1,6 +1,8 @@
-(defn label-of (text) (vec text))
+(defn labels-of (texts) (vec texts))
 
-(defn beside (label) (label "label"))
+(defn beside (labels)
+  (local texts (vec "a"))
+  (len (labels (ref texts))))
 
 (type takes-shared
   (fn ((fn ((ref (vec i64))) unit)) unit))
@@ -10,5 +12,5 @@
 (defn change! (items) (push! items 1))
 
 (defn main ()
-  (println (len (beside label-of)))
+  (println (beside labels-of))
   (takes-shared change!))

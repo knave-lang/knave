@@ -55,7 +55,7 @@
   (let (name (str "Ariya")
         make (as-str name)
         size (fn (make) (len (make))))
-    (size (fn () (copy-of (ref make))))))
+    (size (fn () (deref (ref make))))))
 
 (defn main ()
   (println (field-of-a-reference)

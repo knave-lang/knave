@@ -2,11 +2,12 @@ use rustc_hash::FxHashSet;
 
 use super::slot_owner::SlotOwner;
 use crate::core::BindingId;
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 #[derive(Default)]
 pub struct BindingOwners {
     parameters: Vec<BindingId>,
+    repeated: Vec<Vec<BindingId>>,
     closure_parameters: FxHashSet<BindingId>,
 }
 
@@ -19,8 +20,17 @@ impl BindingOwners {
         self.closure_parameters.extend(bindings);
     }
 
-    pub fn parameters(&self) -> &[BindingId] {
-        &self.parameters
+    pub fn enter_closure(&mut self, lambda: &TypedLambda) {
+        let parameters = lambda.params.iter().map(|parameter| parameter.binding);
+        self.repeated.push(parameters.collect());
+    }
+
+    pub fn leave_closure(&mut self) {
+        self.repeated.pop();
+    }
+
+    pub fn repeated_parameters(&self) -> &[BindingId] {
+        self.repeated.last().unwrap_or(&self.parameters)
     }
 
     pub fn writes_a_parameter(&self, argument: &TypedExpr) -> bool {

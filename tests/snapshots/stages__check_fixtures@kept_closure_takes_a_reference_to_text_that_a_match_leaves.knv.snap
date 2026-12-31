@@ -9,8 +9,8 @@ error[L0520]: the result of `hello` keeps a borrow of a temporary
 4 | (defn hello (name)
   |              ---- the returned closure keeps this borrow of `name`
 ...
-8 |   (hello (ref (match text (name name)))))
-  |               ^^^^^^^^^^^^^^^^^^^^^^^^ this temporary is dropped when the function returns, while the result still borrows it
+8 |   (hello (ref (match (str text) (name name)))))
+  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary is dropped when the function returns, while the result still borrows it
   |
   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
   = note: run `knave doc L0520` for an explanation

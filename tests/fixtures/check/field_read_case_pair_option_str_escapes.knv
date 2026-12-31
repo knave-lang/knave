@@ -1,8 +1,8 @@
 (defstruct user
-  :p (pair (option str) int))
+  :p (pair (option (ref str)) int))
 
 (defstruct animal
-  :p (pair (option str) int))
+  :p (pair (option (ref str)) int))
 
 (defn label (x)
   (match (:p x) ((pair l r) l)))

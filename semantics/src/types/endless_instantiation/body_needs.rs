@@ -75,7 +75,7 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_around_a_value(&mut self, expr: &TypedExpr) -> Type {
         match &expr.kind {
-            TypedExprKind::Borrow(kind, lent) => self.visit_borrow(*kind, lent),
+            TypedExprKind::Borrow(kind, lent) => self.visit_borrow(expr, (*kind, lent)),
             TypedExprKind::Deref(reference) => self.visit_dereferenced(reference),
             TypedExprKind::Try { value, .. } => self.visit_tried(value),
             TypedExprKind::Control(control) => self.visit_control(control),
@@ -176,8 +176,12 @@ impl<'p> BodyNeeds<'p> {
         EmittedCalls::called_as_checked(&self.visit(callee), passed)
     }
 
-    fn visit_borrow(&mut self, kind: ReferenceKind, lent: &TypedExpr) -> Type {
-        if self.places.passes_as_is(kind, lent) {
+    fn visit_borrow(
+        &mut self,
+        borrow: &TypedExpr,
+        (kind, lent): (ReferenceKind, &TypedExpr),
+    ) -> Type {
+        if self.places.passes_as_is(borrow) {
             return self.visit(lent);
         }
         let place = self.visit_place(lent);
@@ -214,7 +218,7 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_tried(&mut self, value: &TypedExpr) -> Type {
         let tried = self.visit(value);
-        let held = tried.parts().first().copied().cloned();
+        let held = tried.parts().next().cloned();
         held.unwrap_or_else(Type::unit)
     }
 

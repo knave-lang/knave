@@ -2,10 +2,11 @@ use rustc_hash::FxHashMap;
 
 use super::called_function::CalledFunction;
 use super::definition_entry::DefinitionEntry;
+use super::ty::Type;
 use super::typed::{
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
-use crate::core::{BindingId, RustTemplate};
+use crate::core::{BindingId, ClosureKind, RustTemplate};
 
 pub struct DefinitionTable<'p> {
     entries: FxHashMap<BindingId, DefinitionEntry<'p>>,
@@ -77,5 +78,9 @@ impl<'p> DefinitionTable<'p> {
 impl TypedDefinition {
     pub fn with_lambda(&self) -> Option<(&Self, &TypedLambda)> {
         Some((self, self.value.lambda_value()?))
+    }
+
+    pub fn writes_function_result(&self) -> bool {
+        matches!(&self.written_result, Some(Type::Function(kind, _, _)) if *kind != ClosureKind::Fn)
     }
 }

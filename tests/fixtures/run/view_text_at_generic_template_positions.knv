@@ -1,0 +1,23 @@
+(def shown
+  (rust "{0}.to_uppercase()"
+    (fn ((ref str)) (own str))))
+
+(defstruct user
+  :name str)
+
+(defn main ()
+  (let (u (->user (str "ada"))
+        o (str "x,y")
+        m (hash-map "ada" 1 "x" 2))
+    (println (shown (:name u)))
+    (println (shown (as-str o)))
+    (println (unwrap (get m (:name u))))
+    (println (len (collect (split (as-str o) ","))))
+    (println (if (= (:name u) "ada") "same" "other"))
+    (println (= (ref o) "x")
+             (= "x" (ref o))
+             (< (:name u) "b"))
+    (println (match (:name u) ("ada" 1) (_ 2)))
+    (println (match (as-str o) ("x,y" 1) (_ 2)))
+    (println (starts-with? (ref o) "x")
+             (contains? (ref o) ","))))

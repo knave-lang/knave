@@ -1,9 +1,9 @@
 (defn copier (items)
-  (fn () (clone items)))
+  (fn () (str items)))
 
 (defn mk (name)
   (let (show (fn (shown)
-               (let (kept shown
+               (let (kept (str shown)
                      made (copier (ref kept)))
                  made)))
     (show name)))

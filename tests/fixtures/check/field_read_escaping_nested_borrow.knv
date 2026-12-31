@@ -1,13 +1,13 @@
 (defstruct tag
-  :label str)
+  :label (ref str))
 
 (defstruct user
   :tag tag
-  :nick (option str))
+  :nick (option (ref str)))
 
 (defstruct animal
   :tag tag
-  :nick (option str))
+  :nick (option (ref str)))
 
 (defn tag-of (x) (:tag x))
 

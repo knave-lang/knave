@@ -1,0 +1,24 @@
+(def size-of-text
+  (rust "{0}.len() as i64"
+    (fn ((ref (own str))) int)))
+
+(def longest
+  (rust "{0}.iter().max_by_key(|text| text.len()).unwrap()"
+    (fn ((ref (vec (own str))))
+      (ref (own str)))))
+
+(def fixed-words
+  (rust "vec![String::from(\"a\")]" (vec (own str))))
+
+(defn main ()
+  (local names
+    (vec (str "Ana") (str "Bo")))
+  (local inline
+    (rust "vec![String::from(\"b\")]" (vec (own str))))
+  (local lent
+    (rust "&vec![String::from(\"c\")]"
+      (ref (vec (own str)))))
+  (println (longest (ref names))
+           (size-of-text (at names 0))
+           (len (ref fixed-words)))
+  (println (at inline 0) (at lent 0)))

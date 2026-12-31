@@ -78,7 +78,7 @@ impl<'p> CopyName<'p> {
             Type::Function(..) => "fn".to_string(),
             Type::Generic(_) | Type::Var(_) => Self::open_argument_word(spelled),
         };
-        let parts = spelled.parts().into_iter();
+        let parts = spelled.parts();
         let words = std::iter::once(head).chain(parts.map(|part| self.type_words(part)));
         words.collect::<Vec<_>>().join(Self::WORD_SEPARATOR)
     }

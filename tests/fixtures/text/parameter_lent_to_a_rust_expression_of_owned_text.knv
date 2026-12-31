@@ -1,0 +1,14 @@
+(defn size-of (s)
+  ((rust "{0}.capacity() as i64"
+     (fn ((ref (own str))) int))
+   s))
+
+(defn bare-size-of (s)
+  ((rust "{0}.len() as i64"
+     (fn ((own str)) int))
+   s))
+
+(defn main ()
+  (local name (str "Ana"))
+  (println (>= (size-of (ref name)) 3)
+           (bare-size-of (str "b"))))

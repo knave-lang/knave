@@ -3,10 +3,10 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/field_copies_borrow_of_a_borrow.knv
 ---
-error[L0401]: mismatched types
-  --> check/field_copies_borrow_of_a_borrow.knv:14:13
-   |
-14 |   (tag film (ref text)))
-   |             ^^^^^^^^^^ expected `(own str)`, found `(ref (own str))`
-   |
-   = note: run `knave doc L0401` for an explanation
+(derive film clone partial-eq eq hash show)
+(derive book clone copy partial-eq eq hash show)
+(type ->film (fn (str) film))
+(type ->book (fn (int) book))
+(type tag (where ((a (has :title b)) (b partial-eq) c) (fn ((ref a) b) c)))
+(type through (fn ((ref film) str) int))
+(type main (fn () unit))

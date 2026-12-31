@@ -1,0 +1,6 @@
+(def lent-greeting
+  (rust "&String::from(\"hello\")" (ref string)))
+
+(defn main ()
+  (match (pair lent-greeting (vec "b"))
+    (both (println (len (first both)) (at (second both) 0)))))

@@ -52,7 +52,12 @@ impl<'l> CapturedPlace<'l> {
     }
 
     fn moves_as_it_is_borrowed(&self) -> bool {
-        self.is_followed && (self.is_owned() || self.is_lent_by_the_caller())
+        self.is_followed
+            && (self.is_owned() || self.is_lent_by_the_caller() || self.is_a_text_view())
+    }
+
+    fn is_a_text_view(&self) -> bool {
+        matches!(self.known_steps.as_slice(), [whole] if whole.without_written_lifetimes() == Type::str_ref())
     }
 
     fn is_owned(&self) -> bool {

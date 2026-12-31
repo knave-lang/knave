@@ -39,9 +39,12 @@ impl<'c, 'w, 'p> CompoundQueries<'c, 'w, 'p> {
                 .find(|(nested, _)| *nested == key_path)
                 .map(|(_, node)| *node);
             if let Some(key) = key {
-                let probe = Slot::new(SlotOwner::Query(self.call.span), path.clone());
-                let probe_node = self.context.node(probe.clone());
-                self.context.unite(probe_node, key);
+                let probe = Slot::new(
+                    SlotOwner::Query(self.context.scope().site(self.call)),
+                    path.clone(),
+                );
+                let probe_node = self.context.nodes().node(probe.clone());
+                self.context.nodes().unite(probe_node, key);
                 let asked =
                     TextValue::from(Source::Slot(*queried), span).transferred(Transfer::Query);
                 self.context.receive(&probe, &asked);

@@ -1,0 +1,7 @@
+(defstruct team
+  :names (vec str))
+
+(defn main ()
+  (let (line (str "ana bo")
+        crew (->team :names (collect (split (as-str line) " "))))
+    (println (len (:names crew)))))

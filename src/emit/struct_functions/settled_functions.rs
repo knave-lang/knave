@@ -79,7 +79,7 @@ impl<'a> SettledFunctions<'a> {
             (Type::Var(stand_in), Type::Function(..)) if !UnnamedType::is_placeholder(expected) => {
                 self.types.insert(*stand_in, given.clone());
             }
-            _ => (expected.parts().into_iter().zip(given.parts()))
+            _ => (expected.parts().zip(given.parts()))
                 .for_each(|(expected, given)| self.bind(expected, given)),
         }
     }

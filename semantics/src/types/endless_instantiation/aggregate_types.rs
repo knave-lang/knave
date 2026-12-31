@@ -69,7 +69,7 @@ impl<'p> AggregateTypes<'p> {
     }
 
     fn arguments(matched: &Type) -> Vec<Type> {
-        let arguments = Unborrowed::of(matched).parts().into_iter();
+        let arguments = Unborrowed::of(matched).parts();
         arguments.cloned().collect()
     }
 

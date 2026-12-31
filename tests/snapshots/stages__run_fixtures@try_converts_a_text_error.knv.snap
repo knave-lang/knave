@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/try_converts_a_text_error.knv
+---
+3
+cannot halve 0

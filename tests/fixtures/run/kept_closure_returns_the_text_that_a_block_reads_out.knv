@@ -39,7 +39,7 @@
 
 (defn from-a-clone ()
   (local y (str "b"))
-  (let (g (greeter (clone (ref (deref (unwrap (get (vec (as-str y)) 0)))))))
+  (let (g (greeter (deref (ref (deref (unwrap (get (vec (as-str y)) 0)))))))
     (println (g))))
 
 (defn from-a-field ()

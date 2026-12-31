@@ -4,17 +4,17 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::carried_schemes::CarriedSchemes;
-use super::inline_scheme::InlineScheme;
+use super::inline_shapes::InlineShapes;
 use crate::core::RustTemplate;
 use crate::types::registered_template::RegisteredTemplate;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::template_ties::TemplateTies;
-use crate::types::ty::Scheme;
+use crate::types::ty::{Scheme, Type};
 
 #[derive(Default)]
 pub struct InlineTemplates {
     written: FxHashMap<Rc<str>, RegisteredTemplate>,
-    schemes: Option<FxHashMap<Rc<str>, InlineScheme>>,
+    schemes: Option<FxHashMap<Rc<str>, InlineShapes>>,
     carried: CarriedSchemes,
     compiler: RefCell<FxHashMap<Rc<str>, RegisteredTemplate>>,
 }
@@ -38,11 +38,7 @@ impl InlineTemplates {
 
     fn widen_scheme(&mut self, text: &Rc<str>, scheme: &Scheme) {
         if let Some(schemes) = &mut self.schemes {
-            let widened = match schemes.remove(text) {
-                Some(known) => known.widened(scheme),
-                None => InlineScheme::One(Rc::new(scheme.clone())),
-            };
-            schemes.insert(Rc::clone(text), widened);
+            schemes.entry(Rc::clone(text)).or_default().add(scheme);
         }
     }
 
@@ -60,11 +56,8 @@ impl InlineTemplates {
         self.carried.scheme(template)
     }
 
-    pub fn scheme(&self, text: &str) -> Option<&Scheme> {
-        self.schemes
-            .as_ref()?
-            .get(text)
-            .and_then(InlineScheme::single)
+    pub fn scheme(&self, text: &str, used: &Type) -> Option<&Scheme> {
+        self.schemes.as_ref()?.get(text)?.instantiated_as(used)
     }
 
     pub fn signatures(&self, template: &RustTemplate) -> &[Scheme] {
@@ -178,20 +171,25 @@ mod tests {
         templates.register(&written, &InlineFixture::scheme(), TemplateTies::default());
         templates.register(&written, &InlineFixture::scheme(), TemplateTies::default());
         assert_eq!(
-            templates.scheme("{0}").map(|scheme| &scheme.body),
+            templates
+                .scheme("{0}", &Type::unit())
+                .map(|scheme| &scheme.body),
             Some(&Type::unit())
         );
     }
 
     #[test]
-    fn a_text_registered_with_two_shapes_has_no_single_scheme() {
+    fn a_text_registered_with_two_shapes_keeps_the_scheme_of_each() {
         let mut templates = InlineTemplates::keeping_schemes();
         let written = InlineFixture::written("{0}");
         let mut other = InlineFixture::scheme();
         other.body = Type::bool();
         templates.register(&written, &InlineFixture::scheme(), TemplateTies::default());
         templates.register(&written, &other, TemplateTies::default());
-        assert!(templates.scheme("{0}").is_none());
+        for shape in [Type::unit(), Type::bool()] {
+            let kept = templates.scheme("{0}", &shape).map(|scheme| &scheme.body);
+            assert_eq!(kept, Some(&shape));
+        }
     }
 
     #[test]
@@ -199,7 +197,7 @@ mod tests {
         let mut templates = InlineTemplates::default();
         let written = InlineFixture::written("{0}");
         templates.register(&written, &InlineFixture::scheme(), TemplateTies::default());
-        assert!(templates.scheme("{0}").is_none());
+        assert!(templates.scheme("{0}", &Type::unit()).is_none());
     }
 
     #[test]

@@ -1,9 +1,7 @@
 use super::slot::Slot;
 use super::slot_owner::SlotOwner;
 use super::text_position::{TextPosition, TextPositions};
-use super::text_value::TextValue;
 use super::type_path::TypePath;
-use super::walk_context::WalkContext;
 use crate::types::Type;
 
 pub struct FunctionSlots<'t> {
@@ -40,13 +38,5 @@ impl<'t> FunctionSlots<'t> {
                 })
             })
             .collect()
-    }
-
-    pub fn value(&self, context: &mut WalkContext<'_, '_>) -> TextValue {
-        self.positions()
-            .into_iter()
-            .fold(TextValue::default(), |value, (path, slot, _)| {
-                value.nesting(path, context.node(slot))
-            })
     }
 }

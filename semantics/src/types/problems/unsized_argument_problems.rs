@@ -10,11 +10,6 @@ impl UnsizedArgumentProblems {
         Self { holder }
     }
 
-    pub(in crate::types) fn text(&self, span: Span) -> Diagnostic {
-        self.problem("`str`", span)
-            .with_help("write `string` for owned text, or `(ref str)` for borrowed text")
-    }
-
     pub(in crate::types) fn slice(&self, span: Span) -> Diagnostic {
         self.problem("a slice", span)
             .with_help("write `(vec ...)` to own the items, or `(ref (slice ...))` to borrow them")

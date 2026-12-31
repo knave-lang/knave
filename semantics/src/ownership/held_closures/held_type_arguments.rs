@@ -28,7 +28,7 @@ impl HeldTypeArguments {
             Type::Generic(generic) => self.join(*generic, used),
             Type::Ref(_, inner) | Type::Mut(_, inner) => self.bind(inner, used.referent()),
             _ if declared.shares_head_with(used.referent()) => {
-                for (declared, used) in declared.parts().into_iter().zip(used.referent().parts()) {
+                for (declared, used) in declared.parts().zip(used.referent().parts()) {
                     self.bind(declared, used);
                 }
             }

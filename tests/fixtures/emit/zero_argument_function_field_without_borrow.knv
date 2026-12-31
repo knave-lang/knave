@@ -1,6 +1,6 @@
 (defstruct counter
   :next (fn () i64)
-  :label str)
+  :label (ref str))
 
 (defn seven () 7)
 

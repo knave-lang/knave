@@ -1,7 +1,7 @@
 (use kernel enum field new struct)
 
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (struct (sides 'a 'b)

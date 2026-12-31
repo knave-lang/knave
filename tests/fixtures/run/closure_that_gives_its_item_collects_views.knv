@@ -1,0 +1,11 @@
+(type total
+  (fn ((ref (vec (ref str)))) int))
+
+(defn total (names) (len names))
+
+(defn main ()
+  (let (name (str "ada")
+        held (the (vec (ref (own str)))
+                  (vec (ref name)))
+        views (collect (map (iter held) (fn (n) n))))
+    (println (total (ref views)))))

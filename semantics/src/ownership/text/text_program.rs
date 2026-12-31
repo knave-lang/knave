@@ -1,44 +1,45 @@
-use rustc_hash::FxHashMap;
+mod rewrite_search;
+pub mod rewritten_functions;
+pub mod site;
+pub mod sites;
+pub mod text_definitions;
+
+use std::cell::OnceCell;
+use std::rc::Rc;
 
 use super::text_names::TextNames;
+use super::text_program::rewritten_functions::RewrittenFunctions;
+use super::text_program::sites::Sites;
+use super::text_program::text_definitions::TextDefinitions;
 use super::text_traits::TextTraits;
 use super::text_types::TextTypes;
 use super::written_bindings::WrittenBindings;
-use crate::core::BindingId;
-use crate::modules::ModuleSources;
-use crate::types::{TypedDefinition, TypedModule, TypedProgram};
+use crate::types::TypedProgram;
 
 pub struct TextProgram<'p> {
     program: &'p TypedProgram,
-    definitions: FxHashMap<BindingId, &'p TypedDefinition>,
+    definitions: TextDefinitions<'p>,
     written: WrittenBindings,
+    sites: OnceCell<Rc<Sites>>,
 }
 
 impl<'p> TextProgram<'p> {
-    pub fn of(program: &'p TypedProgram) -> Self {
-        let definitions = program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .map(|definition| (definition.binding, definition))
-            .collect();
-
+    pub fn of(program: &'p TypedProgram, functions: Rc<RewrittenFunctions>) -> Self {
         Self {
             program,
-            definitions,
+            definitions: TextDefinitions::of(program, functions),
             written: WrittenBindings::of(program),
+            sites: OnceCell::new(),
         }
     }
 
-    pub fn written_modules(&self) -> impl Iterator<Item = &'p TypedModule> + '_ {
-        self.program
-            .modules
-            .iter()
-            .filter(|module| !ModuleSources::is_prelude(&module.path))
+    pub fn definitions(&self) -> &TextDefinitions<'p> {
+        &self.definitions
     }
 
-    pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
-        self.definitions.get(&binding).copied()
+    pub fn sites(&self) -> &Rc<Sites> {
+        self.sites
+            .get_or_init(|| Rc::new(Sites::of(self.definitions.rewritten())))
     }
 
     pub fn written(&self) -> &WrittenBindings {

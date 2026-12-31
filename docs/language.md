@@ -53,7 +53,8 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [parameter-modes](language/parameter-modes.md) | whether an unwritten parameter is copied, borrowed, changed or owned, and which types are Copy |
 | [dropped-temporaries](language/dropped-temporaries.md) | which temporaries of an argument a closure result keeps, and which the argument drops before the call, `L0520` |
 | [arguments](language/arguments.md) | how a call passes each argument, and in which order |
-| [adjustment](language/adjustment.md) | the borrow, dereference or copy where a value meets an expected type, and bare text |
+| [adjustment](language/adjustment.md) | the borrow, dereference or copy where a value meets an expected type, and bare slices |
+| [text](language/text.md) | how Rust holds each text, its views, `L0503`, `L0525`, `L0526` |
 | [try](language/try.md) | `try`, `let-try`, `try->` and error conversion |
 | [match](language/match.md) | patterns, arms and `let-match` |
 | [match-names](language/match-names.md) | a name that a borrow leaves a `match` arm with |

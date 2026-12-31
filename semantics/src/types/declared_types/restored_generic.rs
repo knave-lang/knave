@@ -16,7 +16,7 @@ impl RestoredGeneric {
         if std::mem::discriminant(implemented) != std::mem::discriminant(declared) {
             return implemented.clone();
         }
-        let mut declared = declared.parts().into_iter();
+        let mut declared = declared.parts();
         implemented.map_parts(|part| match declared.next() {
             Some(declared) => self.in_type(part, declared),
             None => part.clone(),

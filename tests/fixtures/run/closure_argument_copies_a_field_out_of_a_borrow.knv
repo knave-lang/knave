@@ -1,15 +1,15 @@
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (defstruct bag
-  :item (option str))
+  :item (option (ref str)))
 
 (defstruct lot
   :car car)
 
 (defstruct sticker
-  :item (pair str int))
+  :item (pair (ref str) int))
 
 (defn size-beside-a-local (make)
   (let (name (str "Micra"))

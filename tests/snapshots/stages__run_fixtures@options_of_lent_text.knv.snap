@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/options_of_lent_text.knv
+---
+3430
+ANAQ
+ana
+22
+2
+ana
+bo

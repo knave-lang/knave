@@ -655,7 +655,7 @@ impl<'a> ClosureKinds<'a> {
             return None;
         };
         let mut held = result.holds_function().then(|| result.as_ref().clone())?;
-        if !definition.written_result {
+        if !definition.writes_function_result() {
             self.give_returned_kinds(&mut held, &lambda.body);
         }
         Some(held)
@@ -1275,17 +1275,15 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn patch_types(&self, modules: &mut [TypedModule]) {
-        for definition in modules
-            .iter_mut()
-            .flat_map(|module| module.definitions.iter_mut())
-        {
+        for definition in (modules.iter_mut()).flat_map(|module| &mut module.definitions) {
             let lambda = match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => Rc::clone(lambda),
                 _ => continue,
             };
-            self.patch_expression_types(&mut definition.value, !definition.written_result);
+            let patch_result = !definition.writes_function_result();
+            self.patch_expression_types(&mut definition.value, patch_result);
             if let Type::Function(_, parameters, result) = &mut definition.scheme.body {
-                self.patch_function(parameters, result, &lambda, !definition.written_result);
+                self.patch_function(parameters, result, &lambda, patch_result);
             }
         }
     }

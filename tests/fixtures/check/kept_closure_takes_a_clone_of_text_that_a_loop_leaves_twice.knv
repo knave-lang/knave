@@ -2,7 +2,7 @@
   (fn () (println (str "hi " name))))
 
 (defn returned (turns)
-  (hello (clone (let (step 1)
+  (hello (deref (let (step 1)
                   (ref (loop (turn 0)
                          (if (= turn 1)
                            "leaf"

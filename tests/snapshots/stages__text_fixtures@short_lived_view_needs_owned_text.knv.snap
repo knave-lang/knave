@@ -4,11 +4,11 @@ expression: report
 input_file: tests/fixtures/text/short_lived_view_needs_owned_text.knv
 ---
 struct user
-  name: owned, written a view
+  name: owned
 defn make
-  name: owned, written a view
+  name: owned
 defn main
   local line: owned
 needs owned text
-  text/short_lived_view_needs_owned_text.knv:9:28
-  text/short_lived_view_needs_owned_text.knv:10:37
+  text/short_lived_view_needs_owned_text.knv:9:20
+  text/short_lived_view_needs_owned_text.knv:10:23

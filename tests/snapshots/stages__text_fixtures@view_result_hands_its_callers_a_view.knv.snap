@@ -8,10 +8,10 @@ struct page
 defn label-of
   result: a view
 defn title-of
-  result: a view, written lent
+  result: a view
 defn main
   local label: a view
-  local title: a view, written lent
-  local copied: a view, written owned
+  local title: a view
+  local copied: a view
 needs owned text
   text/view_result_hands_its_callers_a_view.knv:15:12

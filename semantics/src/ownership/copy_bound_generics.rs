@@ -65,9 +65,7 @@ impl<'p> CopyBoundGenerics<'p> {
     fn generics_in(ty: &Type) -> Vec<GenericId> {
         match ty {
             Type::Generic(generic) => vec![*generic],
-            _ => (ty.parts().into_iter())
-                .flat_map(Self::generics_in)
-                .collect(),
+            _ => ty.parts().flat_map(Self::generics_in).collect(),
         }
     }
 }

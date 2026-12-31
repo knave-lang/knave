@@ -1,0 +1,15 @@
+(type same (fn ((ref str)) (ref str)))
+
+(defn same (text) text)
+
+(defn same-owned ((text str)) text)
+
+(defn twice ((text str))
+  (same-owned (same-owned text)))
+
+(defn main ()
+  (local y (str "b"))
+  (local f (same (same (as-str y))))
+  (println f)
+  (println (twice "c")
+           (same-owned (same-owned (str "a")))))

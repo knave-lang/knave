@@ -1,5 +1,5 @@
 (defstruct car
-  :model str
+  :model (ref str)
   :year u16)
 
 (type count-long

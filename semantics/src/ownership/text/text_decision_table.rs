@@ -1,12 +1,19 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::class_role::ClassRole;
+use super::elements::element_agreement::ElementAgreement;
+use super::elements::generic_elements::GenericElements;
+use super::elements::inferred_texts::InferredTexts;
 use super::flow_graph::FlowGraph;
+use super::need::Need;
 use super::node_id::NodeId;
 use super::reaching_text::ReachingText;
 use super::representation::Representation;
 use super::slot::Slot;
 use super::slot_classes::SlotClasses;
+use super::slot_classes::class_roles::ClassRoles;
+use super::slot_listing::SlotListing;
+use super::slot_owner::SlotOwner;
 use super::source::Source;
 use super::text_facts::TextFacts;
 use super::variable_text::VariableText;
@@ -14,35 +21,45 @@ use super::variable_text::VariableText;
 pub struct TextDecisionTable<'g> {
     by_class: FxHashMap<NodeId, Representation>,
     by_slot: FxHashMap<&'g Slot, Representation>,
+    viewed_elements: FxHashSet<NodeId>,
+    generic: FxHashMap<&'g Slot, NodeId>,
+    unsettled: Vec<(NodeId, Need)>,
 }
 
 impl<'g> TextDecisionTable<'g> {
     pub fn decide(
         graph: &'g FlowGraph,
         classes: &SlotClasses<'g>,
-        facts: &TextFacts<'_, 'g>,
+        (facts, listing): (&TextFacts<'_, 'g>, &SlotListing),
     ) -> Self {
-        let roles = classes.roles();
+        let inferred = InferredTexts::of(graph, listing);
+        let roles = ClassRoles::of(classes);
         let mut by_class: FxHashMap<NodeId, Representation> = roles
             .iter()
             .map(|(class, role)| {
-                (
-                    *class,
-                    role.decide(facts.at(*class), |tied| facts.variable_text(tied)),
-                )
+                let decided = if Self::lacks_owned_text(classes.need(*class), facts.at(*class)) {
+                    Representation::Owned
+                } else {
+                    role.decide(facts.at(*class), |tied| facts.variable_text(tied))
+                };
+                let known = role.stands_without_text() || facts.at(*class) != ReachingText::NOTHING;
+                let kept = if known {
+                    None
+                } else {
+                    inferred.of_class(*class)
+                };
+                (*class, kept.unwrap_or(decided))
             })
             .collect();
-        let elements: Vec<NodeId> = roles
-            .iter()
-            .filter(|(_, role)| *role == ClassRole::ParameterElement)
-            .map(|(class, _)| *class)
-            .collect();
-        for element in elements {
-            if let Some(agreed) = Self::callers_of(element, classes, &by_class) {
-                by_class.insert(element, agreed);
+        let mut elements = ElementAgreement::of(classes, facts);
+        elements.settle(&mut by_class, &GenericElements::new(classes));
+        for (class, receiver) in Self::empty_beside_receivers(graph, classes, facts) {
+            if let Some(received) = by_class.get(&receiver).copied() {
+                by_class.insert(class, received);
             }
         }
         let by_slot = graph
+            .nodes()
             .partition()
             .classes()
             .iter()
@@ -50,48 +67,80 @@ impl<'g> TextDecisionTable<'g> {
             .flat_map(|(decided, members)| {
                 members
                     .iter()
-                    .map(move |member| (graph.slot(*member), decided))
+                    .map(move |member| (graph.nodes().slot(*member), decided))
             })
             .collect();
-        Self { by_class, by_slot }
+        Self {
+            by_slot,
+            generic: Self::generic_slots(classes),
+            viewed_elements: elements.viewed(&by_class),
+            unsettled: elements.unsettled(&by_class),
+            by_class,
+        }
     }
 
-    fn callers_of(
-        element: NodeId,
+    fn lacks_owned_text(need: Option<Need>, reaching: ReachingText) -> bool {
+        need == Some(Need::OwnedOrMixed) && !reaching.holds(ReachingText::OWNED)
+    }
+
+    fn generic_slots(classes: &SlotClasses<'g>) -> FxHashMap<&'g Slot, NodeId> {
+        (classes.members().needing(Need::Generic).into_iter())
+            .flat_map(|class| {
+                (classes.members().nodes(class).iter())
+                    .map(move |member| (classes.graph().nodes().slot(*member), class))
+            })
+            .collect()
+    }
+
+    fn empty_beside_receivers(
+        graph: &FlowGraph,
         classes: &SlotClasses<'_>,
-        decided: &FxHashMap<NodeId, Representation>,
-    ) -> Option<Representation> {
-        let callers = classes.flows().iter().filter_map(|flow| match flow.source {
-            Source::Slot(node)
-                if classes.class(flow.target) == element && classes.class(node) != element =>
-            {
-                decided.get(&classes.class(node)).copied()
-            }
-            _ => None,
-        });
-        Self::agreed(callers)
+        facts: &TextFacts<'_, '_>,
+    ) -> Vec<(NodeId, NodeId)> {
+        (classes.graph().flows().iter())
+            .filter_map(|flow| match flow.source {
+                Source::Slot(node) if Self::is_element_of_a_local(graph.nodes().slot(node)) => {
+                    Some((classes.class(node), classes.class(flow.target)))
+                }
+                _ => None,
+            })
+            .filter(|(class, receiver)| {
+                facts.at(*class) == ReachingText::NOTHING
+                    && facts.at(*receiver) != ReachingText::NOTHING
+            })
+            .collect()
     }
 
-    fn agreed(callers: impl Iterator<Item = Representation>) -> Option<Representation> {
-        callers
-            .map(|caller| match caller {
-                Representation::StaticView => Representation::View,
-                other => other,
-            })
-            .reduce(|agreed, caller| {
-                if agreed == caller {
-                    agreed
-                } else {
-                    Representation::Generic
-                }
-            })
+    fn is_element_of_a_local(slot: &Slot) -> bool {
+        matches!(slot.owner(), SlotOwner::Local(_)) && !slot.is_whole()
     }
 
     pub fn of_class(&self, class: NodeId) -> Representation {
         self.by_class[&class]
     }
 
+    pub fn generic_class(&self, slot: &Slot) -> Option<NodeId> {
+        self.generic.get(slot).copied()
+    }
+
+    pub fn takes_views(&self, class: NodeId) -> bool {
+        self.viewed_elements.contains(&class)
+    }
+
+    pub fn unsettled(&self, classes: &SlotClasses<'_>) -> Vec<(NodeId, Need)> {
+        (self.unsettled.iter().copied())
+            .filter(|(class, _)| matches!(classes.need(*class), None | Some(Need::Given)))
+            .collect()
+    }
+
+    pub fn knows(&self, slot: &Slot) -> bool {
+        self.by_slot.contains_key(slot)
+    }
+
     pub fn of_slot(&self, slot: &Slot) -> Representation {
+        if self.generic.contains_key(slot) {
+            return Representation::Generic;
+        }
         self.by_slot.get(slot).copied().unwrap_or_else(|| {
             ClassRole::unseen(slot).decide(ReachingText::NOTHING, |_| VariableText::default())
         })
@@ -100,7 +149,6 @@ impl<'g> TextDecisionTable<'g> {
 
 #[cfg(test)]
 mod tests {
-    use super::TextDecisionTable;
     use crate::core::BindingId;
     use crate::ownership::text::flow_fixture::FlowFixture;
     use crate::ownership::text::need::Need;
@@ -108,30 +156,6 @@ mod tests {
     use crate::ownership::text::representation::Representation;
     use crate::ownership::text::slot_owner::SlotOwner;
     use crate::ownership::text::transfer::Transfer;
-
-    #[test]
-    fn callers_that_agree_decide_a_parameter_element() {
-        let owned = [Representation::Owned, Representation::Owned];
-        assert_eq!(
-            TextDecisionTable::agreed(owned.into_iter()),
-            Some(Representation::Owned)
-        );
-        let views = [Representation::StaticView, Representation::View];
-        assert_eq!(
-            TextDecisionTable::agreed(views.into_iter()),
-            Some(Representation::View)
-        );
-    }
-
-    #[test]
-    fn callers_that_disagree_make_a_parameter_element_generic() {
-        let callers = [Representation::Owned, Representation::View];
-        assert_eq!(
-            TextDecisionTable::agreed(callers.into_iter()),
-            Some(Representation::Generic)
-        );
-        assert_eq!(TextDecisionTable::agreed(std::iter::empty()), None);
-    }
 
     #[test]
     fn a_parameter_moved_into_a_field_takes_its_callers_text() {
@@ -190,7 +214,7 @@ mod tests {
 
     #[test]
     fn a_parameter_passed_to_an_owned_argument_is_stored() {
-        let owned = SlotOwner::Argument(FlowFixture::span(80));
+        let owned = SlotOwner::Argument(FlowFixture::site(80));
         let flows = FlowFixture::default()
             .text(ReachingText::STATIC, (FlowFixture::PARAMETER, 0))
             .flow((FlowFixture::PARAMETER, owned.clone()), Transfer::Move, 1)
@@ -223,7 +247,7 @@ mod tests {
 
     #[test]
     fn a_parameter_a_write_changes_takes_its_callers_text() {
-        let written = SlotOwner::Written(FlowFixture::span(60));
+        let written = SlotOwner::Written(FlowFixture::site(60));
         let flows = FlowFixture::default()
             .text(ReachingText::STATIC, (FlowFixture::PARAMETER, 0))
             .united(FlowFixture::PARAMETER, written);
@@ -278,7 +302,7 @@ mod tests {
 
     #[test]
     fn a_reference_a_template_builds_hands_its_caller_a_lent_value() {
-        let built = SlotOwner::Value(FlowFixture::span(70));
+        let built = SlotOwner::Value(FlowFixture::site(70));
         let flows = FlowFixture::default()
             .text(ReachingText::LENT, (built.clone(), 0))
             .flow((built, FlowFixture::LOCAL), Transfer::Move, 1);

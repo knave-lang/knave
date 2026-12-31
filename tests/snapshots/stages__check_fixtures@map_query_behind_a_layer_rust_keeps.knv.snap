@@ -30,11 +30,11 @@ error[L0404]: `(vec int)` does not implement `(borrow (ref (vec int)))`
    = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
    = note: run `knave doc L0404` for an explanation
 
-error[L0404]: `(own str)` does not implement `(borrow (ref (own str)))`
+error[L0404]: `(own str)` does not implement `(borrow (ref str))`
   --> check/map_query_behind_a_layer_rust_keeps.knv:18:20
    |
 18 |     (prn (get ages (ref borrowed-name)))
-   |                    ^^^^^^^^^^^^^^^^^^^ this needs `(borrow (ref (own str)))`
+   |                    ^^^^^^^^^^^^^^^^^^^ this needs `(borrow (ref str))`
    |
    = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
    = note: run `knave doc L0404` for an explanation

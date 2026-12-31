@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/owned_text_in_annotated_bindings.knv
+---
+a
+a
+a
+a
+q
+1

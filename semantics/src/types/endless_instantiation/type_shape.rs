@@ -67,7 +67,7 @@ impl<'t> TypeShape<'t> {
     }
 
     fn parts(self) -> impl Iterator<Item = Self> {
-        self.ty.parts().into_iter().map(Self::of)
+        self.ty.parts().map(Self::of)
     }
 }
 

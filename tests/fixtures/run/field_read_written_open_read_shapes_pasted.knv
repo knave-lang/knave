@@ -1,13 +1,13 @@
 (defstruct user
-  :name str
-  :nick (option str)
-  :tags (vec str)
+  :name (ref str)
+  :nick (option (ref str))
+  :tags (vec (ref str))
   :words (ref (vec (ref str))))
 
 (defstruct animal
-  :name str
-  :nick (option str)
-  :tags (vec str)
+  :name (ref str)
+  :nick (option (ref str))
+  :tags (vec (ref str))
   :words (ref (vec (ref str))))
 
 (type name-of

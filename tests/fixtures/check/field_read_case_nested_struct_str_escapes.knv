@@ -1,5 +1,5 @@
 (defstruct pet
-  :name str)
+  :name (ref str))
 
 (defstruct user
   :pet pet)

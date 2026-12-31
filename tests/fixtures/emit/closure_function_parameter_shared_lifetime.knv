@@ -1,6 +1,6 @@
 (defstruct car
-  :make str
-  :model str)
+  :make (ref str)
+  :model (ref str))
 
 (defn longer-make (first second)
   (local pick

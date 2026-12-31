@@ -18,7 +18,7 @@ impl<'u> OpenItemSearch<'u> {
     fn open_variable(&self, value: &Type) -> Option<TypeVar> {
         match value {
             Type::Var(var) if self.unifier.literal_kind(*var).is_none() => Some(*var),
-            _ => (value.parts().into_iter()).find_map(|part| self.open_variable(part)),
+            _ => value.parts().find_map(|part| self.open_variable(part)),
         }
     }
 }

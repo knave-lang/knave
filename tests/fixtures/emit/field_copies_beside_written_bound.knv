@@ -5,7 +5,7 @@
   :age int)
 
 (defstruct user
-  :age str)
+  :age (ref str))
 
 (type next-age
   (where ((a (has :age int)))

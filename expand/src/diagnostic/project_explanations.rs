@@ -3,7 +3,7 @@ use super::written_explanations::written_explanations;
 pub(super) struct ProjectExplanations;
 
 written_explanations! {
-    ProjectExplanations:
+    ProjectExplanations in "explanations/":
     "L0701",
     "L0702",
     "L0703",

@@ -134,7 +134,7 @@ A `fail` error takes the code `L0301` unless its description names another.
 
 The description is a list of `:part value` pairs, as in `(template (:code repeated-parameter :label "given again here" :earlier (unquote first) :earlier-label "first given here"))`.
 
-`:code` names a macro-stage diagnostic by its name in `expand/src/diagnostic/code.rs`, lowercased with `-` for `_`, so a prelude error gets its own code without restating the code list.
+`:code` names a macro-stage diagnostic by its name in `expand/src/diagnostic/code.rs` or `expand/src/diagnostic/code/late_stage_codes.rs`, lowercased with `-` for `_`, so a prelude error gets its own code without restating the code list.
 
 A code of another stage is an error, because a code's first digit names the stage that reports it.
 

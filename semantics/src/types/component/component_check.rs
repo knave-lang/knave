@@ -133,7 +133,6 @@ where
         self.context.session().reopened_positions().close();
         for member in typed {
             decided.patch(&mut member.value);
-            self.borrow_viewed_result(member);
         }
     }
 
@@ -148,20 +147,6 @@ where
             })
         };
         DecidedBorrows::new(pending.iter().map(decide).enumerate().collect())
-    }
-
-    fn borrow_viewed_result(&mut self, member: &mut InferredMember) {
-        let resolved = self.context.session().resolve(&member.value.ty);
-        let Type::Function(kind, parameters, result) = resolved else {
-            return;
-        };
-        if !result.is_held_as_view() {
-            return;
-        }
-        let borrowed = Type::Function(kind, parameters, Box::new(Type::shared(*result)));
-        member.value.ty = borrowed.clone();
-        let component = &mut self.context.schemes_mut().component;
-        component.expect(member.definition.binding, borrowed);
     }
 
     fn generalize(&mut self, typed: &[InferredMember], signatures: &ComponentSignatures) {
@@ -203,7 +188,7 @@ where
             scheme,
             value: member.value,
             span: member.definition.span,
-            written_result: signatures.writes_function_result(binding),
+            written_result: signatures.written_result(binding).cloned(),
         };
         (binding, definition)
     }

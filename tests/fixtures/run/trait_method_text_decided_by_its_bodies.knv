@@ -1,0 +1,33 @@
+(deftrait greets
+  (greet (fn ((ref self) str) str))
+
+  (keep
+    (fn ((ref self) str) (option (own str)))))
+
+(defstruct dog
+  :name str)
+
+(defstruct cat
+  :name str)
+
+(impl greets dog
+  (greet (self who)
+    (str (:name self) " barks at " who))
+
+  (keep (self who) none))
+
+(impl greets cat
+  (greet (self who) (str "purr " who))
+
+  (keep (self who) (some who)))
+
+(defn main ()
+  (let (rex (->dog (str "rex"))
+        tom (->cat (str "tom"))
+        owned (str "ana"))
+    (println (greet rex "bo"))
+    (println (greet tom (str "cy")))
+    (println (greet rex owned)
+             (greet rex (:name tom)))
+    (println (none? (keep rex (str "q")))
+             (unwrap (keep tom (str "z"))))))

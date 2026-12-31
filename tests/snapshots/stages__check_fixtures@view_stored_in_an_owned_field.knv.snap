@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/view_stored_in_an_owned_field.knv
+---
+error[L0503]: this value is literal text, but `:label` needs owned text
+  --> check/view_stored_in_an_owned_field.knv:9:33
+   |
+ 9 |         first-tag (->tag :label "x")
+   |                                 ^^^ this needs owned text
+10 |         second-tag (->tag :label (str "y" 1)))
+   |                                  ----------- `:label` needs owned text because of this value
+   |
+   = help: make owned text with `(str "x")`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `:name` needs owned text
+  --> check/view_stored_in_an_owned_field.knv:11:35
+   |
+ 8 |   (let (ana (->user :name (str "ana"))
+   |                           ----------- `:name` needs owned text because of this value
+...
+11 |     (println (:name (->user :name (:name ana))))
+   |                                   ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation

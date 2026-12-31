@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_of_a_view_given_owned_text.knv
+---
+error[L0401]: mismatched types
+ --> check/function_of_a_view_given_owned_text.knv:7:47
+  |
+7 |   (println (unwrap (map-some (some (str "b")) shout)))
+  |                                               ^^^^^ expected `(fn (str) _)`, found `(fn (str) str)`
+  |
+  = help: lend it the text with `(fn (text) (shout (as-str text)))`
+  = note: run `knave doc L0401` for an explanation

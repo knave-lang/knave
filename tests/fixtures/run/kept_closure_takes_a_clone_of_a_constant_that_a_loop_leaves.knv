@@ -10,7 +10,7 @@
 
 (defn bound ()
   (local g
-    (hello (clone (let (step 1)
+    (hello (deref (let (step 1)
                     (ref (loop (turn 0)
                            (if (= turn 1)
                              "leaf"
@@ -18,14 +18,14 @@
   g)
 
 (defn returned ()
-  (hello (clone (let (step 1)
+  (hello (deref (let (step 1)
                   (ref (loop (turn 0)
                          (if (= turn 1)
                            "leaf"
                            (recur (+ turn step)))))))))
 
 (defn matched ()
-  (typed (match (clone (let (step 1)
+  (typed (match (deref (let (step 1)
                          (ref (loop (turn 0)
                                 (if (= turn 1)
                                   "leaf"

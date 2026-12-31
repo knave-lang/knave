@@ -1,0 +1,17 @@
+(defn same (value) value)
+
+(defn only (value) (vec value))
+
+(defn sizes (tags)
+  (count (map tags only)))
+
+(defn main ()
+  (let (tags (vec "calm" "loud")
+        names (vec (str "ana"))
+        counts (vec 1 2 3))
+    (for-each (map (iter tags) same)
+      (fn (tag) (println tag)))
+    (println (count (map (iter counts) same)))
+    (println (sizes (iter tags))
+             (sizes (iter names))
+             (sizes (iter counts)))))

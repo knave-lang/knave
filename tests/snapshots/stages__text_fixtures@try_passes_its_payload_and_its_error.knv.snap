@@ -1,10 +1,10 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: reports.report(path)
 input_file: tests/fixtures/text/try_passes_its_payload_and_its_error.knv
 ---
 struct label
-  text: owned, written a view
+  text: owned
 defn read-name
   path: a view
   local text: owned
@@ -22,4 +22,4 @@ defn labeled
   result[1]: owned
 needs owned text
   text/try_passes_its_payload_and_its_error.knv:27:22
-  text/try_passes_its_payload_and_its_error.knv:33:42
+  text/try_passes_its_payload_and_its_error.knv:33:34

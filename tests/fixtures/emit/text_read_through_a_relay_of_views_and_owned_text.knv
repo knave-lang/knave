@@ -1,0 +1,8 @@
+(defn loudest (names)
+  (upper-case (at names 0)))
+
+(defn relayed (names) (loudest names))
+
+(defn main ()
+  (println (relayed (ref (vec "a")))
+           (relayed (ref (vec (str "b"))))))

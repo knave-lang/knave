@@ -4,6 +4,7 @@ use super::reaching_text::ReachingText;
 use super::representation::Representation;
 use super::slot_owner::SlotOwner;
 use super::source::Source;
+use super::text_program::site::Site;
 use super::text_value::TextValue;
 use super::transfer::Transfer;
 use crate::source::Span;
@@ -23,7 +24,7 @@ impl<'t> CallTarget<'t> for TemplateCall<'t> {
         &self.scheme
     }
 
-    fn owned_argument(&self, call: Span) -> Option<SlotOwner> {
+    fn owned_argument(&self, call: Site) -> Option<SlotOwner> {
         Some(SlotOwner::Argument(call))
     }
 

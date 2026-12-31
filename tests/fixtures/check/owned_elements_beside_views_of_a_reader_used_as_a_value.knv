@@ -1,0 +1,10 @@
+(defn loudest (names)
+  (upper-case (at names 0)))
+
+(defn of-literals (read)
+  (read (vec "cy")))
+
+(defn main ()
+  (println (loudest (vec (str "ana")))
+           (loudest (vec "bo")))
+  (println (of-literals loudest)))

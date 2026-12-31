@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/try_converts_a_text_error_through_an_inferred_case.knv
+---
+none
+only -1

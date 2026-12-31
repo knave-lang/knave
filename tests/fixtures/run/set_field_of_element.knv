@@ -1,7 +1,7 @@
 (use kernel set-at!)
 
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (defstruct garage

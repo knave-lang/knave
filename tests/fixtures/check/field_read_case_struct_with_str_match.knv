@@ -1,5 +1,5 @@
 (defstruct tag
-  :s str)
+  :s (ref str))
 
 (defstruct user
   :t (option tag))

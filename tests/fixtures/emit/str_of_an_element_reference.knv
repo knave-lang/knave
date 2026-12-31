@@ -1,5 +1,5 @@
 (defstruct rogue
-  :name str)
+  :name (ref str))
 
 (defn main ()
   (local rogue (->rogue :name "Vex"))

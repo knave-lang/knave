@@ -1,6 +1,8 @@
 mod path_template;
+mod synthetic_scheme;
 mod template_read;
 
+pub use synthetic_scheme::SyntheticScheme;
 pub use template_read::TemplateRead;
 
 use path_template::PathTemplate;

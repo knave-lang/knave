@@ -139,7 +139,7 @@ mod tests {
             (def keep-once (rust "{0}" (fn ((fn-once () int)) once)))
             (def zero (rust "0" (fn ((ref string)) int)))
             (def eat (rust "{0}.into_bytes().len() as i64" (fn (string) int)))
-            (defstruct label :text str :size int)
+            (defstruct label :text (ref str) :size int)
             (defstruct (held-item item) :item item :n int)
             (defstruct lot :parked (ref car) :year int)
             (defstruct garage :held (mut car) :size int)

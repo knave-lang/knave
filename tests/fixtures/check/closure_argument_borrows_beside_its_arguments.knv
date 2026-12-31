@@ -1,10 +1,10 @@
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (defstruct tagged
   :make string
-  :tag str)
+  :tag (ref str))
 
 (defn show (make)
   (let (name (str "Ariya"))

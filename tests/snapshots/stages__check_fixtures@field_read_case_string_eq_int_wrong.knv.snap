@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/field_read_case_string_eq_int_wrong.knv
 ---
 error[L0401]: mismatched types
-  --> check/field_read_case_string_eq_int_wrong.knv:10:41
+  --> check/field_read_case_string_eq_int_wrong.knv:11:43
    |
-10 |   (println (named? (->user (str "ana")) "ana"))
-   |                                         ^^^^^ expected `(own str)`, found `str`
+11 |   (println (named? (->animal (str "rex")) 3)))
+   |                                           ^ expected `str`, found an integer
    |
    = note: run `knave doc L0401` for an explanation

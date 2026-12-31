@@ -24,7 +24,7 @@ impl<'a> SharedAnnotations<'a> {
                     (parameters.iter()).any(|parameter| self.program.type_holds_borrow(parameter));
                 !(returns_a_function || takes_a_function || takes_a_borrow)
             }
-            _ => (ty.parts().into_iter()).all(|part| self.can_name_functions_of(part)),
+            _ => ty.parts().all(|part| self.can_name_functions_of(part)),
         }
     }
 

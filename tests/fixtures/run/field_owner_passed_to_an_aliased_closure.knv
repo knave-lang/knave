@@ -23,4 +23,4 @@
 
 (defn main ()
   (println (twice (->boxed 5)))
-  (println (twice (->crate "t" 1))))
+  (println (twice (->crate 2.5 1))))

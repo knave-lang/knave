@@ -1,6 +1,6 @@
 (defstruct spare
   :size u16
-  :label str)
+  :label (ref str))
 
 (deftrait sized
   (size-of (fn ((ref self)) u16)))

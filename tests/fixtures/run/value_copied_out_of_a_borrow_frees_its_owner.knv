@@ -1,5 +1,5 @@
 (defstruct bag
-  :item (option str))
+  :item (option (ref str)))
 
 (defn item-of-a-local ()
   (let (bags (vec (->bag (some "Leaf"))))

@@ -1,0 +1,12 @@
+(defstruct car
+  :make string
+  :tag str)
+
+(defn part ()
+  (let (pairs (vec (pair (str "Leaf") "new")))
+    (println (as-str (first (at pairs 0))))))
+
+(defn main ()
+  (let (cars (vec (->car (str "Leaf") "new")))
+    (println (len cars)))
+  (part))

@@ -11,6 +11,7 @@ use crate::source::Span;
 use crate::types::access::FormContext;
 use crate::types::collection::Collection;
 use crate::types::key_borrow::KeyBorrow;
+use crate::types::texts::LentString;
 use crate::types::ty::{Bound, Type};
 
 type CandidateKind<Check> = fn(&mut Check, &KeyBorrow) -> Vec<KeyMatch>;
@@ -61,7 +62,10 @@ where
     }
 
     fn resolved(&self, borrow: &KeyBorrow) -> KeyBorrow {
-        borrow.resolved_with(|side| self.context.resolve(side))
+        borrow.resolved_with(|side| {
+            let resolved = self.context.resolve(side);
+            LentString::new(&resolved).viewed().unwrap_or(resolved)
+        })
     }
 
     fn waits_for_a_type(&self, borrow: &KeyBorrow) -> bool {
@@ -89,10 +93,13 @@ where
     }
 
     fn accepted_match(&mut self, borrow: &KeyBorrow) -> Option<KeyMatch> {
-        Self::ORDERED_CANDIDATES.into_iter().find_map(|kind| {
-            let candidates = kind(self, borrow);
-            self.first_accepted(candidates, borrow.span)
-        })
+        [borrow.clone(), borrow.of_views()]
+            .into_iter()
+            .flat_map(|reading| Self::ORDERED_CANDIDATES.map(|kind| (kind, reading.clone())))
+            .find_map(|(kind, reading)| {
+                let candidates = kind(self, &reading);
+                self.first_accepted(candidates, reading.span)
+            })
     }
 
     fn first_accepted(&self, candidates: Vec<KeyMatch>, span: Span) -> Option<KeyMatch> {

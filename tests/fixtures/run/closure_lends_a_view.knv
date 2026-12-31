@@ -1,5 +1,5 @@
 (defstruct leaf
-  :name str
+  :name (ref str)
   :size i64)
 
 (defn main ()

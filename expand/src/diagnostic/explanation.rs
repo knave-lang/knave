@@ -1,10 +1,13 @@
+mod late_stage_explanations;
+
 use super::DiagnosticCode;
 use super::lint_explanations::LintExplanations;
 use super::project_explanations::ProjectExplanations;
 use crate::language::Language;
+use late_stage_explanations::LateStageExplanations;
 
 super::written_explanations::written_explanations! {
-    Explanation:
+    Explanation in "explanations/":
     "L0101",
     "L0102",
     "L0103",
@@ -234,32 +237,6 @@ super::written_explanations::written_explanations! {
     "L0481",
     "L0482",
     "L0483",
-    "L0501",
-    "L0503",
-    "L0505",
-    "L0506",
-    "L0507",
-    "L0509",
-    "L0510",
-    "L0511",
-    "L0512",
-    "L0514",
-    "L0515",
-    "L0516",
-    "L0517",
-    "L0518",
-    "L0519",
-    "L0520",
-    "L0521",
-    "L0522",
-    "L0523",
-    "L0524",
-    "L0601",
-    "L0602",
-    "L0603",
-    "L0604",
-    "L0606",
-    "L0607",
 }
 
 pub struct Explanation {
@@ -302,6 +279,7 @@ impl Explanation {
 
     fn written() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
         (Self::WRITTEN.iter())
+            .chain(LateStageExplanations::WRITTEN)
             .chain(ProjectExplanations::WRITTEN)
             .chain(LintExplanations::WRITTEN)
     }

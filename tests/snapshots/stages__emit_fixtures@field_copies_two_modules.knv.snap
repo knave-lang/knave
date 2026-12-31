@@ -28,7 +28,7 @@ mod field_copies_modules {
     }
 
     pub(crate) mod shapes {
-        #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+        #[derive(Clone, PartialEq, Eq, Hash)]
         struct User<'a> {
             name: &'a str,
         }

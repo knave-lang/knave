@@ -4,21 +4,21 @@ expression: report
 input_file: tests/fixtures/text/path_through_a_field_stores_its_text.knv
 ---
 struct car
-  make: owned, written a view
+  make: owned
   parts[0]: a 'static view, written a view
-  parts[1]: owned, written a view
+  parts[1]: owned
 struct bike
-  make: owned, written a view
+  make: owned
 struct shelf
   labels[0]: a 'static view, written a view
-  labels[1]: owned, written a view
+  labels[1]: owned
 defn main
   local ford: owned
   local blue: owned
   local giant: owned
   local jam: owned
 needs owned text
-  text/path_through_a_field_stores_its_text.knv:15:50
-  text/path_through_a_field_stores_its_text.knv:16:61
-  text/path_through_a_field_stores_its_text.knv:21:19
-  text/path_through_a_field_stores_its_text.knv:26:19
+  text/path_through_a_field_stores_its_text.knv:15:42
+  text/path_through_a_field_stores_its_text.knv:16:53
+  text/path_through_a_field_stores_its_text.knv:21:11
+  text/path_through_a_field_stores_its_text.knv:26:11

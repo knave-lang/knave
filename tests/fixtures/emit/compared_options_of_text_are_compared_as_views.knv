@@ -1,0 +1,14 @@
+(defstruct user
+  :name (own str))
+
+(defn main ()
+  (local ana (->user (str "Ana")))
+  (local names
+    (vec (str "Ana") (str "Bo")))
+  (println (= (first (ref names)) (some "Ana")))
+  (println (= (some "Ana") (first (ref names))))
+  (println (= (get names 1)
+              (some (ref (:name ana)))))
+  (println (= names (vec "Ana" "Bo")))
+  (println (= (some (:name ana))
+              (first (ref names)))))

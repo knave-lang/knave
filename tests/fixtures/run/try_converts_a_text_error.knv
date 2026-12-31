@@ -1,0 +1,26 @@
+(defenum failure
+  (bad str)
+  (worse int))
+
+(type half (fn (int) (result int str)))
+
+(defn half (n)
+  (if (= n 0)
+    (err (str "cannot halve " n))
+    (ok (/ n 2))))
+
+(type halved
+  (fn (int) (result int failure)))
+
+(defn halved (n)
+  (ok (+ 1 (try (half n)))))
+
+(defn show-half (n)
+  (match (halved n)
+    ((ok half) (println half))
+    ((err (bad reason)) (println reason))
+    ((err _) (println "worse"))))
+
+(defn main ()
+  (show-half 4)
+  (show-half 0))

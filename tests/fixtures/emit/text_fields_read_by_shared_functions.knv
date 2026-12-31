@@ -1,0 +1,41 @@
+(defstruct cat
+  :name str
+  :tags (vec str))
+
+(defstruct dog
+  :name str
+  :tags (vec str))
+
+(defstruct film
+  :title string
+  :size int)
+
+(defstruct label
+  :title (ref str)
+  :size int)
+
+(defn hello (animal)
+  (str "hi " (:name (ref animal))))
+
+(defn first-tag (animal)
+  (unwrap-or (first (:tags animal))
+             (ref "none")))
+
+(defn last-title (left right count)
+  (println (:size left))
+  (if (= count 0)
+    (:title right)
+    (last-title right right (- count 1))))
+
+(defn label-title (text)
+  (local first-label (->label text 3))
+  (local last-label (->label text 4))
+  (last-title first-label last-label 1))
+
+(defn main ()
+  (println (hello (->cat "tom" (vec "a")))
+           (hello (->dog "rex" (vec))))
+  (println (first-tag (->cat "tom" (vec "a")))
+           (first-tag (->dog "rex" (vec))))
+  (local short (->film (str "a") 1))
+  (println (last-title short short 1) (label-title "c")))

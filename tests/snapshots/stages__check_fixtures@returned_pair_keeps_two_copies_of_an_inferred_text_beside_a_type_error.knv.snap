@@ -27,11 +27,14 @@ error[L0520]: the result of `shower` keeps a borrow of a closure's own parameter
    = help: capture the value instead of passing it to the closure, so it outlives the closure's result
    = note: run `knave doc L0520` for an explanation
 
-error[L0404]: `str` does not implement `clone`
-  --> check/returned_pair_keeps_two_copies_of_an_inferred_text_beside_a_type_error.knv:12:39
+error[L0503]: this value is literal text, but this call needs owned text
+  --> check/returned_pair_keeps_two_copies_of_an_inferred_text_beside_a_type_error.knv:17:39
    |
-12 |                  (println (len (clone texts)))
-   |                                       ^^^^^ this needs `clone`
+17 |   (let-match ((pair first second) (mk "Leaf"))
+   |                                   ----^^^^^^-
+   |                                   |   |
+   |                                   |   this needs owned text
+   |                                   this call takes owned text
    |
-   = note: `clone` is implemented for: bool, char, (own str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (where (a) (ref a)), (where ((a clone)) (vec a)), (where ((a clone)) (option a)), (where ((a clone) (b clone)) (result a b)), (where ((a clone)) (box a)), (where ((a clone) (b clone)) (pair a b))
-   = note: run `knave doc L0404` for an explanation
+   = help: make owned text with `(str "Leaf")`
+   = note: run `knave doc L0503` for an explanation

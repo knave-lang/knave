@@ -3,7 +3,7 @@
 
 (defn take-name ((name string)) name)
 
-(defn copy-of ((name (ref string)))
+(defn copy-of ((name (ref str)))
   (take-name (clone name)))
 
 (defn main ()

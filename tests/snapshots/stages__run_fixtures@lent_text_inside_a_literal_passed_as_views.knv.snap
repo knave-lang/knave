@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/lent_text_inside_a_literal_passed_as_views.knv
+---
+1
+ana
+ana

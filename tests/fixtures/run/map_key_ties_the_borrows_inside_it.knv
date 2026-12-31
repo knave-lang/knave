@@ -1,10 +1,10 @@
 (defstruct tag
-  :name str)
+  :name (ref str))
 
 (derive label eq hash show)
 
 (defstruct label
-  :name str)
+  :name (ref str))
 
 (defstruct counter
   :counts (hash-map (ref tag) int))

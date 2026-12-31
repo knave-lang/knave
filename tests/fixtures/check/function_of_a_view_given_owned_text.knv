@@ -1,0 +1,9 @@
+(type shout (fn ((ref str)) (own str)))
+
+(defn shout (text)
+  (str (upper-case text) "!"))
+
+(defn main ()
+  (println (unwrap (map-some (some (str "b")) shout)))
+  (println (unwrap (map-some (some (str "c"))
+                     (fn (text) (shout (as-str text)))))))

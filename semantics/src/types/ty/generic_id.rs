@@ -10,6 +10,10 @@ impl GenericId {
             .expect("fewer than 2^31 generic parameters")
     }
 
+    pub fn following(self) -> Self {
+        Self::new(self.0 as usize + 1)
+    }
+
     pub(in crate::types) fn of_open_argument(position: usize) -> Self {
         Self(Self::OPEN_ARGUMENT | Self::new(position).0)
     }

@@ -89,7 +89,8 @@ fn main() {
             &({
                 let result: Vec<String> = words
                     .iter()
-                    .map(|argument: &String| argument.to_uppercase())
+                    .map(String::as_str)
+                    .map(|argument_0: &str| argument_0.to_uppercase())
                     .collect::<Vec<_>>();
                 result
             })
@@ -494,4 +495,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/template_value_shapes_over_borrowed_items.knv"]; const ENCODED: &'static str = r"'&#D$I$#<8'##K$P$#<:'##R$W$#<<'##?X$#<3'%$A,#>E$#$%A,#>E$'##C$K$#>L$###C$W$#>L$'##1W$#>L$#$&A,#>@##&A@#>7')$K$8#@@#$%K$8#@@'##O$W$#@G$'##Z$b$#@G$$##O$b$#@G$'##=b$#@G$#$&K$8#@;##&K$L$#@2'$#4:#?-'$)12#?-'$*0,#?-'$.()#?(')$K$8#B@#$%K$8#B@'##O$W$#BG$$##O$b$#BG$'##=b$#BG$#$&K$8#B;##&K$L$#B2'$#4:#A-'$)12#A-'$*0,#A-'$.()#A(')$S$8#D$@#$%S$8#D$@'##O$W$#D$G$###O$F%#D$G$'##=F%#D$G$#$&S$8#D$;##&S$L$#D$2'$#4:#C$-'$)12#C$-'$*0,#C$-'$.()#C$(')$N$8#F$@#$%N$8#F$@'##O$W$#F$G$###O$C%#F$G$'##=C%#F$G$#$&N$8#F$;##&N$L$#F$2'$#4:#E$-'$)12#E$-'$*0,#E$-'$.()#E$(')$K$8#H$F$#$%K$8#H$@'##O$W$#H$N$'##Z$b$#H$N$$##O$b$#H$N$'##=b$#H$N$#$&K$8#H$;##&K$L$#H$2'$#4:#G$-'$)12#G$-'$*0,#G$-'$.()#G$(')$N$8#J$@#$%N$8#J$@'##=F%#J$G$#$&N$8#J$;##&N$L$#J$2'$#4:#I$-'$)12#I$-'$*0,#I$-'$.()#I$(')$N$8#L$@#$%N$8#L$@'##Q$Y$#L$F$###Q$H%#L$F$'##=H%#L$F$#$&N$8#L$;##&N$L$#L$2'$#4:#K$-'$)12#K$-'$*0,#K$-'$.()#K$('$_%$%#;$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/template_value_shapes_over_borrowed_items.knv"]; const ENCODED: &'static str = r"'&#D$I$#=8'##K$P$#=:'##R$W$#=<'##?X$#=3'%$A,#?E$#$%A,#?E$'##C$K$#?L$###C$W$#?L$'##1W$#?L$#$&A,#?@##&A@#?7')$K$8#A@#$%K$8#A@'##O$W$#AG$'##Z$b$#AG$$##O$b$#AG$'##=b$#AG$#$&K$8#A;##&K$L$#A2'$#4:#@-'$)12#@-'$*0,#@-'$.()#@(')$K$8#C$@#$%K$8#C$@'##O$W$#C$G$$##O$b$#C$G$'##=b$#C$G$#$&K$8#C$;##&K$L$#C$2'$#4:#B-'$)12#B-'$*0,#B-'$.()#B(')$S$8#E$@#$%S$8#E$@'##O$W$#E$G$###O$F%#E$G$'##=F%#E$G$#$&S$8#E$;##&S$L$#E$2'$#4:#D$-'$)12#D$-'$*0,#D$-'$.()#D$(')$N$8#G$@#$%N$8#G$@'##O$W$#G$G$###O$C%#G$G$'##=C%#G$G$#$&N$8#G$;##&N$L$#G$2'$#4:#F$-'$)12#F$-'$*0,#F$-'$.()#F$(')$K$8#I$F$#$%K$8#I$@'##O$W$#I$N$'##Z$b$#I$N$$##O$b$#I$N$'##=b$#I$N$#$&K$8#I$;##&K$L$#I$2'$#4:#H$-'$)12#H$-'$*0,#H$-'$.()#H$(')$N$8#K$@#$%N$8#K$@'##=F%#K$G$#$&N$8#K$;##&N$L$#K$2'$#4:#J$-'$)12#J$-'$*0,#J$-'$.()#J$(')$N$8#M$@#$%N$8#M$@#$&N$8#M$@'##=I%#M$F$#$'N$8#M$;##'N$L$#M$2'$#4:#L$-'$*12#L$-'$+0,#L$-'$/()#L$('$`%$%#<$"; }

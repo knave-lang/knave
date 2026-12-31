@@ -29,7 +29,7 @@ impl<'p> NeededInstances<'p> {
             NeedTarget::Definition(binding) => self.of_definition(*binding, need),
             NeedTarget::Template(template) => self.of_template(template, need),
             NeedTarget::Trait(binding) => {
-                let boxed = need.ty().parts().into_iter();
+                let boxed = need.ty().parts();
                 let instances = boxed.flat_map(|held| self.required().of_object(*binding, held));
                 Self::at(need.site().call, instances.collect())
             }

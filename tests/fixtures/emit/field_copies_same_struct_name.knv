@@ -1,7 +1,7 @@
 (use field_copies_modules/zoo zoo-user)
 
 (defstruct user
-  :name str)
+  :name (ref str))
 
 (defstruct user-2
   :name bool)

@@ -1,0 +1,9 @@
+(type step (fn (int) (option str)))
+
+(defn step (n)
+  (if (> n 0) (some (str "a" n)) none))
+
+(defn main ()
+  (println (unwrap (map-some (step 1) upper-case)))
+  (println (unwrap (map-some (step 2)
+                     (fn (text) (upper-case text))))))

@@ -1,3 +1,5 @@
+mod error_conversions;
+
 use std::hash::Hash;
 use std::rc::Rc;
 
@@ -40,10 +42,11 @@ use crate::ownership::{
 use crate::source::Span;
 use crate::types::{
     Bound, GenericId, GenericParam, Lifetime, MethodLifetimes, ParameterRole, Pipelines,
-    ReceiverKind, ResultRegions, Type, TypedAssociatedType, TypedBinder, TypedConversion,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda, TypedProgram,
-    TypedTraitMethod, VariantDefinition,
+    ReceiverKind, ResultRegions, Type, TypedAssociatedType, TypedBinder, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda, TypedProgram, TypedTraitMethod,
+    VariantDefinition,
 };
+use error_conversions::ErrorConversions;
 
 struct ImplementedTrait<'l> {
     binding: BindingId,
@@ -157,7 +160,7 @@ impl<'a> ItemEmitter<'a> {
         items.extend(self.trait_impls(module));
         items.extend(self.structural_impls.of_module(module));
         items.extend(FieldTraitItems::new(self.program, self.plan, self.types).of_module(module));
-        items.extend(self.conversions(module));
+        items.extend(ErrorConversions::new(self.program, self.plan, self.types).items(module));
         items
     }
 
@@ -172,50 +175,6 @@ impl<'a> ItemEmitter<'a> {
         }
         items.insert(0, uses);
         (items, 1)
-    }
-
-    fn conversions(&self, module: ModuleId) -> Vec<Vec<Fragment>> {
-        self.program
-            .conversions
-            .iter()
-            .filter(|conversion| {
-                self.plan
-                    .item(conversion.enum_binding)
-                    .is_some_and(|info| info.module == module)
-            })
-            .map(|conversion| self.conversion(conversion))
-            .collect()
-    }
-
-    fn conversion(&self, conversion: &TypedConversion) -> Vec<Fragment> {
-        let info = self
-            .plan
-            .item(conversion.enum_binding)
-            .expect("a used conversion names a planned enum");
-        let definition = self
-            .types
-            .enums()
-            .get(conversion.enum_binding)
-            .expect("a conversion names an enum");
-        let variant = &definition.variants[conversion.variant];
-        let types = RustTypes::new(self.program, self.plan, self.types, info.module);
-        let error = types.show(&conversion.error, TypePosition::Signature);
-        let variant_name = NameMangler::variant_name(&variant.name);
-        vec![
-            Fragment::Text(format!("impl From<{error}> for {} {{", info.name)),
-            Fragment::indented(vec![
-                Fragment::Newline,
-                Fragment::Text(format!("fn from(error: {error}) -> Self {{")),
-                Fragment::indented(vec![
-                    Fragment::Newline,
-                    Fragment::Text(format!("{}::{variant_name}(error)", info.name)),
-                ]),
-                Fragment::Newline,
-                Fragment::Text("}".to_string()),
-            ]),
-            Fragment::Newline,
-            Fragment::Text("}".to_string()),
-        ]
     }
 
     fn item(&mut self, binding: BindingId) -> Vec<Fragment> {
@@ -434,8 +393,8 @@ impl<'a> ItemEmitter<'a> {
             Self::needs_sized_self
         };
         let holds_sized_self =
-            |ty: &&Type| self_generic.is_some_and(|generic| needs_sized(ty, generic));
-        if signature.parts().iter().any(holds_sized_self) {
+            |ty: &Type| self_generic.is_some_and(|generic| needs_sized(ty, generic));
+        if signature.parts().any(holds_sized_self) {
             Self::SIZED_SELF
         } else {
             ""

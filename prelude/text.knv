@@ -36,6 +36,10 @@
         print printable println prn show split starts-with?
         str subs trim upper-case whitespace?)
 
+(deftrait readable-text
+  (rust "AsRef<str>")
+  str string)
+
 (deftype formatter
   (rust "std::fmt::Formatter<'_>")
   (drop none))
@@ -1310,3 +1314,25 @@
 (text-view (iterator (ref (own str)))
            (iterator (ref str))
            "{0}.map(String::as_str)")
+
+(text-view (option (ref (ref str)))
+           (option (ref str))
+           "{0}.copied()")
+
+(text-view (iterator (ref (ref str)))
+           (iterator (ref str))
+           "{0}.copied()")
+
+(text-view (where ((a readable-text)) (ref a))
+           (ref str)
+           "{&0}.as_ref()")
+
+(text-view (where ((a readable-text))
+             (option (ref a)))
+           (option (ref str))
+           "{0}.map(AsRef::as_ref)")
+
+(text-view (where ((a readable-text))
+             (iterator (ref a)))
+           (iterator (ref str))
+           "{0}.map(AsRef::as_ref)")

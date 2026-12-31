@@ -1,13 +1,13 @@
 (use prelude/macros defmacro)
 
 (defstruct car
-  :model str)
+  :model (ref str))
 
 (defstruct bus
-  :model str)
+  :model (ref str))
 
 (defstruct tram
-  :model str)
+  :model (ref str))
 
 (deftrait named
   (model-of (fn (self) (ref str))))

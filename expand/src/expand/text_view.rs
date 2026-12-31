@@ -29,10 +29,7 @@ impl<'e, 'x, 'f> TextViewForm<'e, 'x, 'f> {
         };
         let lent = self.expander.lower_type(lent)?;
         let view = self.expander.lower_type(view)?;
-        let scheme = TypeExpr::new(
-            TypeExprKind::Function(ClosureKind::Fn, vec![lent], Box::new(view)),
-            self.form.span(),
-        );
+        let scheme = self.scheme(lent, view);
         let template = Rc::new(RustTemplate {
             template: shape.string(template)?.into(),
             type_expr: scheme,
@@ -47,5 +44,20 @@ impl<'e, 'x, 'f> TextViewForm<'e, 'x, 'f> {
             hidden: false,
         });
         Ok(())
+    }
+
+    fn scheme(&self, lent: TypeExpr, view: TypeExpr) -> TypeExpr {
+        let span = self.form.span();
+        let viewing = |lent: TypeExpr| {
+            TypeExprKind::Function(ClosureKind::Fn, vec![lent], Box::new(view.clone()))
+        };
+        let kind = match lent.kind() {
+            TypeExprKind::Where(binders, lent) => {
+                let body = TypeExpr::new(viewing((**lent).clone()), span);
+                TypeExprKind::Where(binders.clone(), Box::new(body))
+            }
+            _ => viewing(lent),
+        };
+        TypeExpr::new(kind, span)
     }
 }

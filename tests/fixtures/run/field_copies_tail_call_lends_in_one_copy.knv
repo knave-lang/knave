@@ -3,7 +3,7 @@
   :size int)
 
 (defstruct tag
-  :title str
+  :title (ref str)
   :size int)
 
 (defn last-title (x y k)

@@ -1,12 +1,12 @@
 (use kernel new)
 
 (defstruct user
-  :name str
+  :name (ref str)
   :age u16)
 
 (defstruct sorter
   :key (fn ((ref user)) u16)
-  :label str)
+  :label (ref str))
 
 (defn main ()
   (local ana (->user "Ana" 30))

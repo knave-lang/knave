@@ -1,0 +1,27 @@
+(defstruct (crate t)
+  :content t)
+
+(defn first-of (items) (at items 0))
+
+(defn packed (content) (->crate :content content))
+
+(defn packed-twice (content)
+  (packed (packed content)))
+
+(defn applied (f value) (f value))
+
+(defn made-by (make)
+  (->crate :content (make)))
+
+(defn chosen (first? left right) (if first? left right))
+
+(defn main ()
+  (local names (vec "Ada" "Grace"))
+  (println (first-of names)
+           (first-of (vec 1 2)))
+  (println (:content (:content (packed-twice "Linus")))
+           (:content (packed 3)))
+  (println (applied (fn (name) (len name))
+                    "Barbara"))
+  (println (:content (made-by (fn () (str "Radia")))))
+  (println (chosen true "left" "right") (chosen false 4 5)))

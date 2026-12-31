@@ -125,7 +125,7 @@ fn main() {
         values
     };
     crate::chores::task_greet(
-        {
+        &({
             let template_argument_0 = &values;
             let template_argument_1 = 0;
             let template_argument_2 = "greet";
@@ -147,7 +147,7 @@ fn main() {
                     std::process::exit(2)
                 }
             }
-        },
+        }),
         match &(&values)[1] {
             Some(text) => text.parse::<u16>().unwrap_or_else(|_| {
                 eprintln!(
@@ -163,13 +163,13 @@ fn main() {
 }
 
 mod chores {
-    pub(crate) fn task_greet(who: String, times: u16, loud: bool) {
-        println!("{} {} {}", crate::main::greeting(&who), times, loud)
+    pub(crate) fn task_greet(who: &str, times: u16, loud: bool) {
+        println!("{} {} {}", crate::main::greeting(who), times, loud)
     }
 }
 
 mod main {
-    pub fn greeting(name: &String) -> String {
+    pub fn greeting(name: &str) -> String {
         format!("hello {}", name)
     }
 }
@@ -333,4 +333,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["<task runner>", "tasks/chores.knv", "tasks/chores.knv", "src/main.knv"]; const ENCODED: &'static str = r"'6#=D$#$.'$#J$Q$#$$'$#C$K$#$$'$#F$M$#$$'$#>`$#$$'$#E$b$#$$'D&Y&5)#$$'$#(A$&-'%#K$Q$$&5'##J$Q$$&5'$#J$K$$&5'$#J$Q$$&5'$#J$Q$$&5'$#J$L%$&5'49,-$&5'$#5;$&A'##3<$&A'##=>$&A''#8?$&A'$$G$4$&A'&#89$&A'$,,-$&A'$#.4$&N$'##,5$&N$'##67$&N$%$$,($&N$'#F$()$&-'$a'$%#$$''#AV$%(0'##X$[$%(9'##W$[$%(9'##A\$%(/'##^$C%%(B'##E%I%%(L$'##,J%%(&'$%()%&$'(#@D$&&H$'##,E$&&:'$%()&&$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["<task runner>", "tasks/chores.knv", "tasks/chores.knv", "src/main.knv"]; const ENCODED: &'static str = r"'6#=D$#$.'$#J$Q$#$$'$#C$K$#$$'$#F$M$#$$'$#>`$#$$'$#E$b$#$$'D&Y&5)#$$'$#(A$&-'%#K$Q$$&5'##J$Q$$&5'$#J$K$$&5'$#J$Q$$&5'$#J$Q$$&5'$#J$L%$&5'49-.$&5'#9,.$&5'$#5;$&A'##3<$&A'##=>$&A''#8?$&A'$$G$4$&A'&#89$&A'$,,-$&A'$#.4$&N$'##,5$&N$'##67$&N$%$$,($&N$'#F$()$&-'$a'$%#$$''#AV$%(0'##W$Z$%(9'##A[$%(/'##]$b$%(B'##D%H%%(L$'##,I%%(&'$%()%&$'(#@D$&&H$'##,E$&&:'$%()&&$"; }

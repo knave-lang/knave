@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/owned_text_template_given_views.knv
+---
+error[L0507]: mismatched function type
+ --> check/owned_text_template_given_views.knv:3:39
+  |
+3 |     (println (count (map (iter names) as-str)))))
+  |                                       ^^^^^^ expected `(fn ((ref (ref str))) (ref str))`, found `(fn ((ref (own str))) (ref str))`
+  |
+  = note: no adjustment makes parameter 1 match
+  = help: change the parameter's ownership in a `type` signature, or pass a function that matches
+  = note: run `knave doc L0507` for an explanation

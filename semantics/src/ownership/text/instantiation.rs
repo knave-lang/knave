@@ -1,6 +1,7 @@
 use super::access::Access;
 use super::scheme_position::SchemePosition;
 use super::scheme_positions::SchemePositions;
+use super::type_path::{PathParts, TypePath};
 use crate::types::{GenericId, Type};
 
 #[derive(Clone, Copy)]
@@ -23,6 +24,13 @@ impl<'t> Instantiation<'t> {
 
     pub fn positions(&self) -> Vec<SchemePosition> {
         SchemePositions::of(self.declared, self.instantiated)
+    }
+
+    pub fn varies_at(&self, path: &TypePath) -> bool {
+        (self.positions().iter()).any(|position| match position {
+            SchemePosition::Generic { outer, .. } => PathParts::of(path).after(outer).is_some(),
+            SchemePosition::Written { .. } => false,
+        })
     }
 
     pub fn whole_generic(&self) -> Option<(GenericId, Access)> {

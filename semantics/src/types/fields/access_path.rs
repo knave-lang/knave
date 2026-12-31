@@ -84,6 +84,13 @@ impl<K> AccessStep<K> {
         }
     }
 
+    pub fn map_key(&self) -> Option<&K> {
+        match self {
+            Self::MapKey(key) => Some(key),
+            Self::Field(..) | Self::Index(_) => None,
+        }
+    }
+
     pub fn field_owner(&self) -> Option<BindingId> {
         self.field().map(|(owner, _)| owner)
     }

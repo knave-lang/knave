@@ -61,7 +61,7 @@ impl<'p> DeclaredPaths<'p> {
         inner: &ValuePart,
     ) -> Vec<(usize, ValuePart)> {
         let holder = declared.holder();
-        let Some(generic) = holder.parts().get(argument).copied() else {
+        let Some(generic) = holder.parts().nth(argument) else {
             return Vec::new();
         };
         (declared.types().iter().enumerate())

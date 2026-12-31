@@ -2,10 +2,10 @@
   (name (fn ((ref self)) string)))
 
 (defstruct user
-  :name str)
+  :name (ref str))
 
 (defstruct animal
-  :name str)
+  :name (ref str))
 
 (impl named user (name (u) (str "u")))
 

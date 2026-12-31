@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_functions_over_views.knv
+---
+calm
+loud
+3
+213

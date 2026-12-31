@@ -1,5 +1,5 @@
 (defn copier (items)
-  (fn () (clone items)))
+  (fn () (str items)))
 
 (defn mk (name)
   (let (show (fn () (copier name)))

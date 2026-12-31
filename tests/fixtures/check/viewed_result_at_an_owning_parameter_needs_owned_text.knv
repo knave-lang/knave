@@ -1,5 +1,5 @@
 (type same?
-  (where ((a eq)) (fn ((ref a) a) bool)))
+  (fn ((ref str) (own str)) bool))
 
 (defn same? (x y) (= x y))
 

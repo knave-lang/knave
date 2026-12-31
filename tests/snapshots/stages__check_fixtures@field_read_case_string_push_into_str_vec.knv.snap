@@ -3,10 +3,26 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/field_read_case_string_push_into_str_vec.knv
 ---
-error[L0401]: mismatched types
+error[L0503]: this value is literal text, but `pick` needs owned text in `d`
   --> check/field_read_case_string_push_into_str_vec.knv:13:44
    |
+10 | (defn pick (x d c) (if c (:name x) d))
+   |                                    - `pick` needs owned text in `d` because of this use
+...
 13 |   (println (len (pick (->user (str "ana")) "zz" true)))
-   |                                            ^^^^ expected `(ref (own str))`, found `(ref str)`
+   |                                            ^^^^ this needs owned text
    |
-   = note: run `knave doc L0401` for an explanation
+   = help: make owned text with `(str "zz")`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is literal text, but `pick` needs owned text in `d`
+  --> check/field_read_case_string_push_into_str_vec.knv:14:46
+   |
+10 | (defn pick (x d c) (if c (:name x) d))
+   |                                    - `pick` needs owned text in `d` because of this use
+...
+14 |   (println (len (pick (->animal (str "rex")) "zz" false))))
+   |                                              ^^^^ this needs owned text
+   |
+   = help: make owned text with `(str "zz")`
+   = note: run `knave doc L0503` for an explanation

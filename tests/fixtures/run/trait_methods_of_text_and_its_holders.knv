@@ -1,0 +1,27 @@
+(defstruct user
+  :name str)
+
+(deftrait shown-as
+  (shown (fn ((ref self) str) str)))
+
+(impl shown-as string
+  (shown (self word) (str word self)))
+
+(impl shown-as (vec a)
+  (shown (self word)
+    (str word (len self))))
+
+(impl shown-as user
+  (shown (self word)
+    (str word (:name self))))
+
+(defn main ()
+  (local ana (->user (str "ana")))
+  (local names (vec (str "a")))
+  (println (shown (ref (str "own")) "is "))
+  (println (shown (ref (:name ana)) "is "))
+  (println (shown (at names 0) "is "))
+  (println (shown (ref names) "is ")
+           (shown names "is ")
+           (shown (vec "z") "n")
+           (shown ana "x")))

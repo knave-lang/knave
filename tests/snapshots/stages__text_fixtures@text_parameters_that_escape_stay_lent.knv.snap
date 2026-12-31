@@ -6,20 +6,21 @@ input_file: tests/fixtures/text/text_parameters_that_escape_stay_lent.knv
 struct host
   name: owned
 defn echo
-  s: a view, written lent
-  result: a view, written lent
+  s: lent
+  result: lent
 defn tag
-  s: a view, written lent
-  result[0]: a view, written lent
+  s: lent
+  result[0]: lent
 defn named?
   n: a view
 defn fig?
-  n: a view, written lent
+  n: lent
 defn apply-to
-  f[0]: a view, written lent
+  f[0]: lent
   x: lent
 defn main
   local fruit: owned
-  local test[0]: a view, written lent
+  argument: lent
+  local test[0]: lent
 method greets?
-  name: a view, written lent
+  name: lent

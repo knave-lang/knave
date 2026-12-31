@@ -100,7 +100,7 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 56 |         make (as-str name)
 57 |         size (fn (make) (len (make))))
    |                   ---- `size` needs a closure whose result outlives the function that calls it
-58 |     (size (fn () (copy-of (ref make))))))
-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+58 |     (size (fn () (deref (ref make))))))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
    = note: run `knave doc L0512` for an explanation

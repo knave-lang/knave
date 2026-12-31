@@ -4,7 +4,7 @@ expression: report
 input_file: tests/fixtures/emit/iterate_written_item_lifetime.knv
 ---
 fn count_long<'a>(names: impl Iterator<Item = &'a str>) -> i64 {
-    crate::rt::count(names.filter(|name: &&'a str| crate::rt::length((*name).len()) > 4))
+    crate::rt::count(names.filter(|name: &&str| crate::rt::length((*name).len()) > 4))
 }
 
 fn main() {
@@ -206,4 +206,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/iterate_written_item_lifetime.knv"]; const ENCODED: &'static str = r"'$#9>#)5'##K%O%#*B'##I%P%#*B'##W$W%#*='##Z%[%#*H$###W$[%#*:'##F$[%#*/###9\%#)-'##(]%#)&'$%$%#($'(#E$K$#.-'##M$T$#.4'##V$^$#.<'##@_$#.('$#7A#/0'##BH$#/;###BX$#/;'##7Y$#//'##(Z$#/&'$($%#,$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/iterate_written_item_lifetime.knv"]; const ENCODED: &'static str = r"'$#9>#)5'##H%L%#*B'##F%M%#*B'##T$T%#*='##W%X%#*H$###T$X%#*:'##F$X%#*/###9Y%#)-'##(Z%#)&'$%$%#($'(#E$K$#.-'##M$T$#.4'##V$^$#.<'##@_$#.('$#7A#/0'##BH$#/;###BX$#/;'##7Y$#//'##(Z$#/&'$($%#,$"; }

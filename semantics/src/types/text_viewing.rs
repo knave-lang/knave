@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::access::FormContext;
 use super::borrowed_items::ArgumentSite;
 use super::forms::{ExpressionForm, InlineRust, TextViewing, UnknownResolution};
@@ -10,8 +12,10 @@ impl<C: FormContext> TextViewing for C {
     fn viewed_text(&mut self, value: TypedExpr) -> Result<TypedExpr, Diagnostic> {
         let lent = LentText::of(self.resolve(&value.ty));
         let rows = &self.declarations().types().text_views;
-        let template = (rows.template_viewing(&lent).cloned())
+        let row = rows
+            .viewing(&lent)
             .expect("the prelude views every lent text a checker views");
+        let template = Rc::clone(row.template());
         let span = value.span;
         let view = InlineRust::new(&template, span).type_against(self, None)?;
         let Type::Function(_, parameters, result) = view.ty.clone() else {

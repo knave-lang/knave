@@ -1,0 +1,12 @@
+(defstruct (label a b)
+  :front a
+  :back b)
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local labels
+    (vec (->label :front (as-str y) :back 1)))
+  (local two
+    (assoc-in labels (0 :front) (as-str x)))
+  (println (:front (at two 0))))

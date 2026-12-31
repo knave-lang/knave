@@ -1,5 +1,5 @@
 (defstruct owner-a
-  :name str)
+  :name (ref str))
 
 (defstruct owner-b
   :name i32)

@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/text/length_of_a_lent_global_text.knv
+---
+def lent-greeting
+  lent-greeting: lent
+defn main
+  local both[0]: lent
+  local both[1][0]: a 'static view, written a view

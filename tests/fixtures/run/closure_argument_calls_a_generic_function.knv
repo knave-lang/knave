@@ -1,5 +1,5 @@
 (defstruct (tagged a)
-  :label str
+  :label (ref str)
   :value a)
 
 (defstruct (two a b)

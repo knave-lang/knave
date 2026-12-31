@@ -3,10 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/text_at_another_layer_names_the_settled_types.knv
 ---
-error[L0401]: mismatched types
+error[L0525]: this value holds references to views of text, but `d` holds views of text
   --> check/text_at_another_layer_names_the_settled_types.knv:16:14
    |
 16 |   (prn (pick d)))
-   |              ^ expected `(duo (ref str) bool)`, found `(duo (ref (ref str)) bool)`
+   |              ^ this holds references to views of text
    |
-   = note: run `knave doc L0401` for an explanation
+   = help: build it from views of text
+   = note: run `knave doc L0525` for an explanation

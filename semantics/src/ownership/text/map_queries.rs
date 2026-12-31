@@ -39,6 +39,12 @@ impl<'p> MapQueries<'p> {
         Some((map, query))
     }
 
+    pub fn viewed_query(&self, parameters: &[Type]) -> Option<usize> {
+        let (map, query) = self.pair(parameters)?;
+        let key = self.types.map_key_of(Self::referent(&parameters[map]))?;
+        (key.without_written_lifetimes() == Type::str_ref()).then_some(query)
+    }
+
     fn key_of(&self, parameter: &Type) -> Option<Vec<TypePath>> {
         let key = self.types.map_key_of(Self::referent(parameter))?;
         Some(Self::text_paths(key))

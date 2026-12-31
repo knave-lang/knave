@@ -34,6 +34,8 @@ A closure bound by `let` or `local` infers no mode, so a move into one gets no s
 
 A top-level `def` whose value is not a `fn`, a `rust` form, or a use of a `def` that holds no value holds one value for the whole program, so a use can only borrow it: a use that needs to own a non-Copy one, such as a field value, an owned argument or another `def`'s value, is an error, `L0503`, whose help suggests `(clone x)`.
 
+Text that reaches any other place that owns it is `L0503` too, as [Text](text.md#text-that-a-slot-refuses) says.
+
 Lent text that reaches a parameter that owns it is `L0503` too: the title names the value and the parameter, as in `` `(:name ana)` is a reference to `ana`'s text, but `keep` owns `text` ``.
 
 The same label points at the cause in the function's body, or at the parameter when its type is written or the function is a closure bound by `let` or `local`, and the help makes owned text, as `(str (:name ana))`.

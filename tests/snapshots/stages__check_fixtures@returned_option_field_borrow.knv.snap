@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/returned_option_field_borrow.knv
 ---
 error[L0510]: cannot return a borrow of a local value
  --> check/returned_option_field_borrow.knv:6:23
   |
-2 |   :model (option str))
-  |          ------------ declared as a borrow here
+2 |   :model (option (ref str)))
+  |          ------------------ declared as a borrow here
 ...
 5 |   (local model (str line))
   |          ----- this local is dropped when the function returns

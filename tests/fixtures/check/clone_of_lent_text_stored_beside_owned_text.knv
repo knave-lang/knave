@@ -1,0 +1,11 @@
+(defstruct note
+  :text str)
+
+(defn copied (s)
+  (->note :text (clone s)))
+
+(defn main ()
+  (local other (->note :text (str "z")))
+  (println (:text other)
+           (:text (copied "x"))
+           (:text (copied (str "y")))))

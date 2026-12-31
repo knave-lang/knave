@@ -1,6 +1,11 @@
+(defstruct tag
+  :label (ref str))
+
 (defn main ()
   (local s (str "a"))
-  (local names (vec (as-str s)))
-  (local first (clone (at names 0)))
-  (push! names "b")
-  (println first (len (ref names))))
+  (local tags
+    (vec (->tag :label (as-str s))))
+  (local first (clone (at tags 0)))
+  (push! tags (->tag :label "b"))
+  (println (:label first)
+           (len (ref tags))))

@@ -1,8 +1,8 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
 use crate::core::TupleTemplate;
 use crate::types::{
-    Borrow, ClauseChoice, TypedArgument, TypedExpr, TypedExprKind, TypedMatch, TypedProgram,
-    TypedStructExpr,
+    Borrow, ClauseChoice, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedMatch,
+    TypedProgram, TypedStructExpr,
 };
 
 pub struct MatchedTemporaries<'r> {
@@ -23,7 +23,11 @@ impl<'r> MatchedTemporaries<'r> {
     }
 
     fn are_absent_from(&self, value: &TypedExpr) -> bool {
-        !self.borrow_holding.include(&value.ty) || self.are_absent_from_borrows_in(value)
+        !self.borrow_holding.include(&value.ty)
+            || match self.viewed_by(value) {
+                Some(viewed) => self.are_absent_from_a_view_of(viewed),
+                None => self.are_absent_from_borrows_in(value),
+            }
     }
 
     fn are_absent_from_borrows_in(&self, value: &TypedExpr) -> bool {
@@ -37,6 +41,26 @@ impl<'r> MatchedTemporaries<'r> {
             TypedExprKind::Call(callee, arguments) => self.are_absent_from_tuple(callee, arguments),
             TypedExprKind::Control(control) => self.are_absent_from_each(control.results()),
             _ => value.is_place(),
+        }
+    }
+
+    fn viewed_by<'e>(&self, value: &'e TypedExpr) -> Option<&'e TypedArgument> {
+        let TypedExprKind::Call(callee, arguments) = &value.kind else {
+            return None;
+        };
+        let (TypedExprKind::Leaf(TypedLeaf::Rust(template)), [viewed]) =
+            (&callee.kind, arguments.as_slice())
+        else {
+            return None;
+        };
+        let views = self.program.declarations.types().text_views();
+        (views.rows_of(template).next()).map(|_| viewed)
+    }
+
+    fn are_absent_from_a_view_of(&self, viewed: &TypedArgument) -> bool {
+        match viewed.borrow {
+            Borrow::Shared => self.outlives_the_match(&viewed.value),
+            _ => self.are_absent_from(&viewed.value),
         }
     }
 
@@ -72,9 +96,10 @@ impl<'r> MatchedTemporaries<'r> {
 
 #[cfg(test)]
 mod tests {
+    use super::{BorrowHoldingTypes, MatchedTemporaries};
     use crate::ownership::OwnershipChecker;
     use crate::typed_fixtures::TypedProgramFixture;
-    use crate::types::InstantiationReport;
+    use crate::types::{Borrow, InstantiationReport, TypedArgument};
 
     struct LentToAName;
 
@@ -211,7 +236,26 @@ mod tests {
 
     #[test]
     fn a_name_inside_a_pattern_is_kept_beside_a_temporary() {
-        let value = "(match (pair (ref (->noisy :name (str \"b\"))) (vec \"a\")) ((pair _ w) (cut (at w 0))))";
+        let value = "(match (pair (ref (->noisy :name (str \"b\"))) (vec (str \"a\"))) ((pair _ w) (cut (at w 0))))";
         assert!(LentToAName::keeps(value));
+    }
+
+    #[test]
+    fn a_view_of_a_place_lends_no_temporary_and_a_view_of_a_call_lends_one() {
+        for (value, is_absent) in [("owned", true), ("(str \"b\")", false)] {
+            let fixture = TypedProgramFixture::new(&format!(
+                "(defn main () (local owned (str \"o\")) (local viewed {value}) (println 1))"
+            ));
+            let holding = BorrowHoldingTypes::new(fixture.program());
+            let viewed = TypedArgument {
+                value: fixture.last_let_value("main").clone(),
+                borrow: Borrow::Shared,
+            };
+            assert_eq!(
+                MatchedTemporaries::new(fixture.program(), &holding)
+                    .are_absent_from_a_view_of(&viewed),
+                is_absent
+            );
+        }
     }
 }

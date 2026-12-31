@@ -82,7 +82,9 @@ impl<'e> LocalBorrows<'e> {
         let reached = arguments
             .iter()
             .zip(parameters)
-            .filter(|(_, parameter)| result_lifetimes.reached_by(parameter))
+            .filter(|(argument, parameter)| {
+                argument.borrow != Borrow::Passthrough && result_lifetimes.reached_by(parameter)
+            })
             .map(|(argument, _)| argument);
         self.reached_borrow(reached)
             .map(|dropped| LocalBorrow::new(span, dropped))
@@ -235,9 +237,7 @@ impl WrittenLifetimes {
         if let Some(Lifetime::Written(lifetime)) = ty.reference_lifetime() {
             lifetimes.push(lifetime);
         }
-        ty.parts()
-            .into_iter()
-            .for_each(|part| Self::collect(part, lifetimes));
+        ty.parts().for_each(|part| Self::collect(part, lifetimes));
     }
 
     fn reached_by(&self, parameter: &Type) -> bool {

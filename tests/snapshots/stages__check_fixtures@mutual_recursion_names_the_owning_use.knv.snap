@@ -42,8 +42,8 @@ help: clone the value if both places need it
 error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `rename` owns `text`
   --> check/mutual_recursion_names_the_owning_use.knv:39:31
    |
-28 |     (->user :name text)))
-   |                   ---- `rename` owns `text` because of this use
+27 |     (retry (- count 1) text)
+   |                        ---- `rename` owns `text` because of this use
 ...
 39 |     (println (:name (rename 2 (:name ana))))
    |                               ^^^^^^^^^^^ this needs owned text

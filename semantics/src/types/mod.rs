@@ -297,11 +297,9 @@ mod template_signature;
 mod template_spelling;
 mod template_ties;
 mod templates;
-mod text_erasure;
-mod text_meet;
 mod text_place;
 mod text_viewing;
-mod text_views;
+mod texts;
 mod tied_positions;
 mod trait_arguments;
 mod trait_claim_check;
@@ -393,7 +391,9 @@ pub use copied_out::{CopiedOut, FunctionCopy};
 pub use copy::{CopyRules, InferredCopies};
 pub use declarations::{Declarations, DeclaredTypes, TraitDeclarations, TypeDeclarations};
 pub use declared_contents::{MutBorrows, SharingHolders};
-pub use declared_types::{DeclaredHolders, DeclaredParts, EnumCases, RestoredGeneric};
+pub use declared_types::{
+    DeclaredHolders, DeclaredParts, EnumCases, PayloadLabel, RestoredGeneric, WrittenPayloads,
+};
 pub use definition_entry::DefinitionEntry;
 pub use definition_lookup::DefinitionLookup;
 pub use definition_table::DefinitionTable;
@@ -447,7 +447,7 @@ pub use result_regions::ResultRegions;
 pub use returned_values::{ReturnedFrom, ReturnedValues};
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
 pub use rust_leaf::{RustLeaf, TemplateLeaf};
-pub use rust_types::{OpaqueTypes, RustDefinedTypes, RustType, RustTypeTable};
+pub use rust_types::{OpaqueTypes, RustDefinedTypes, RustType, RustTypeTable, UnsizedParameters};
 pub use scheme_bindings::SchemeBindings;
 pub use single_instantiations::SingleInstantiations;
 pub use sought_locals::SoughtLocals;
@@ -455,17 +455,17 @@ pub use spelled_apart::SpelledApart;
 pub use stored_flows::StoredFlows;
 pub use structs::{StoringConstructor, StructDefinition, StructTable, UnderlyingStruct};
 pub use structural_uses::{StructuralUse, StructuralUses};
-pub use synthetic_template::{SyntheticTemplate, TemplateRead};
+pub use synthetic_template::{SyntheticScheme, SyntheticTemplate, TemplateRead};
 pub use tail_calls::TailCalls;
 pub use tail_recurrence::TailRecurrence;
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
-pub use text_views::{TextViewRow, TextViews};
+pub use texts::{GenericTextViews, TextViewRow, TextViews};
 pub use traits::{
     CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, OpenAnswer, RustTrait,
     StructuralTrait, TraitMethodInfo, TraitTable,
 };
-pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
+pub use ty::{Bound, GenericId, GenericParam, Lifetime, LifetimelessType, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
 pub use type_paster::TypePaster;
 pub use typed::{

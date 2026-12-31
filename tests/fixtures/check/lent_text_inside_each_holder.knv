@@ -1,0 +1,24 @@
+(type size
+  (fn ((option (own str))) int))
+
+(defn size (name)
+  (match name
+    ((some text) (len text))
+    (none 0)))
+
+(type total (fn ((vec (own str))) int))
+
+(defn total (names) (len names))
+
+(type how-many
+  (fn ((iterator (own str))) int))
+
+(defn how-many (names) (count names))
+
+(defn main ()
+  (let (names (vec (str "a"))
+        name (str "b")
+        held (vec (ref name)))
+    (println (size (first names)))
+    (println (total held))
+    (println (how-many (iter names)))))

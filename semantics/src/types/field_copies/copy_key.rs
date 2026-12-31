@@ -63,7 +63,7 @@ impl CopyKey {
             Type::Named(binding, _) => Some(*binding),
             _ => None,
         };
-        let parts = owner.parts().into_iter().flat_map(Self::named);
+        let parts = owner.parts().flat_map(Self::named);
         head.into_iter().chain(parts).collect()
     }
 }

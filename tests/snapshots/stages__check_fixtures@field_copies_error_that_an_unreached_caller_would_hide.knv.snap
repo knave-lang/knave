@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/field_copies_error_that_an_unreached_caller_would_hide.knv
 ---
 error[L0401]: mismatched types
-  --> check/field_copies_error_that_an_unreached_caller_would_hide.knv:14:23
+  --> check/field_copies_error_that_an_unreached_caller_would_hide.knv:23:20
    |
-14 |   (show-mark (->tag 1 (:size x))))
-   |                       ^^^^^^^^^ expected `(ref (ref str))`, found `(ref str)`
+23 |   (println (tagged (->box "u"))))
+   |                    ^^^^^^^^^^^ expected `(box int)`, found `(box str)`
    |
    = note: run `knave doc L0401` for an explanation

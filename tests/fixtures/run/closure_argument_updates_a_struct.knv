@@ -1,5 +1,5 @@
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (defstruct garage
@@ -7,12 +7,12 @@
   :size int)
 
 (defstruct pair-of-makes
-  :old str
-  :new str
+  :old (ref str)
+  :new (ref str)
   :year int)
 
 (defstruct tag
-  :text (option str)
+  :text (option (ref str))
   :year int)
 
 (defn length-beside-a-local (make)

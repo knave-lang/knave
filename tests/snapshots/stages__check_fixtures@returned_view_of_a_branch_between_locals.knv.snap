@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/returned_view_of_a_branch_between_locals.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_view_of_a_branch_between_locals.knv:16:5
+   |
+16 |     (size-of (if (> left right) small big))))
+   |     ^^^^^^^^^-----------------------------^
+   |     |        |
+   |     |        this temporary value is dropped when the function returns
+   |     this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_view_of_a_branch_between_locals.knv:21:5
+   |
+21 |     (size-of (match pick ((some _) small) (none big)))))
+   |     ^^^^^^^^^----------------------------------------^
+   |     |        |
+   |     |        this temporary value is dropped when the function returns
+   |     this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

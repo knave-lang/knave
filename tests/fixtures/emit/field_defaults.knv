@@ -1,16 +1,16 @@
 (defstruct user
-  :name str
-  :email str
+  :name (ref str)
+  :email (ref str)
   :admin? bool
   (defaults :admin? false))
 
 (defstruct client
-  :host str
+  :host (ref str)
   :retries u8
   (defaults :retries 3))
 
 (defstruct basket
-  :owner str
+  :owner (ref str)
   :items (vec i64)
   (defaults :items (vec)))
 

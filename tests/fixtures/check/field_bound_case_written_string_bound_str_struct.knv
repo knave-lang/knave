@@ -2,7 +2,7 @@
   :name string)
 
 (defstruct animal
-  :name str)
+  :name (ref str))
 
 (type name-len
   (where ((a (has :name string)))

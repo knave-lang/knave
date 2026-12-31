@@ -1,0 +1,31 @@
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn id (x) x)
+
+(defn one (s) (vec s))
+
+(defn two (s n) (pair s n))
+
+(defn some-of (s) (some s))
+
+(defn crated (s) (->crate s 1))
+
+(defn same (s) (id s))
+
+(defn in-local (s)
+  (local all (vec s))
+  (push! all (str "z"))
+  all)
+
+(defn keyed (s) (hash-map s 1))
+
+(defn main ()
+  (println (at (one (str "a")) 0))
+  (println (first (two (str "a") (str "b"))))
+  (println (unwrap (some-of (str "c"))))
+  (println (:age (crated (str "d"))))
+  (println (same (str "e")))
+  (println (len (in-local (str "f"))))
+  (println (len (keyed (str "g")))))

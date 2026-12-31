@@ -1,5 +1,5 @@
 (defstruct car
-  :make str
+  :make (ref str)
   :year int)
 
 (def part

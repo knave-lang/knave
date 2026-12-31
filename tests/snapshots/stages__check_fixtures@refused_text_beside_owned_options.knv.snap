@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/refused_text_beside_owned_options.knv
+---
+error[L0503]: the text inside this value is a reference to text, but `text` needs owned text
+  --> check/refused_text_beside_owned_options.knv:16:20
+   |
+16 |     (println (size (first names))
+   |                    ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make each text owned, as `(map-some (first names) str)` does
+   = note: run `knave doc L0503` for an explanation
+
+error[L0526]: this value holds owned text, but `name` holds views of text
+  --> check/refused_text_beside_owned_options.knv:18:20
+   |
+18 |     (println (loud (some (str "a")))
+   |                    ^^^^^^^^^^^^^^^^ this holds owned text
+19 |              (loud (some "b")))))
+   |                    ---------- `name` holds views because of this
+   |
+   = help: build it from views of the text
+   = note: run `knave doc L0526` for an explanation

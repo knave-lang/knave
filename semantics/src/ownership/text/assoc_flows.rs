@@ -17,8 +17,12 @@ impl<'c, 'w, 'p> AssocFlows<'c, 'w, 'p> {
         Self { context, assoc }
     }
 
-    pub fn value(self, base: &TextValue, (path, item): (&PathSlots<'_>, &TextValue)) -> TextValue {
-        let result = Slot::from(SlotOwner::Value(self.assoc.span));
+    pub fn value(
+        self,
+        base: &TextValue,
+        (path, item): (&PathSlots<'_, '_>, &TextValue),
+    ) -> TextValue {
+        let result = Slot::from(SlotOwner::Value(self.context.scope().site(self.assoc)));
         self.context.receive(&result, base);
         for (slot, placed) in path.placements(result.clone(), item) {
             self.context.receive(&slot, placed);

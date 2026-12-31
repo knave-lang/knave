@@ -8,8 +8,9 @@ use super::collected_struct::CollectedStruct;
 use super::declared_types::DeclaredTypes;
 use super::type_declarations::TypeDeclarations;
 use crate::core::{
-    BindingArena, BindingId, FieldLabel, Item, ItemKind, ParameterMarks, PrintFormat,
-    RustTypeDeclaration, TypeBinder, TypeExpr, TypeExprKind, VariantPayload as CoreVariantPayload,
+    BindingArena, BindingId, FieldLabel, Item, ItemKind, ParameterMarks, PrimitiveType,
+    PrintFormat, RustTypeDeclaration, TypeBinder, TypeExpr, TypeExprKind,
+    VariantPayload as CoreVariantPayload,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -21,7 +22,7 @@ use crate::types::mismatch_helps::MismatchHelpRow;
 use crate::types::passing::ParameterUsage;
 use crate::types::payload_lowering::PayloadLowering;
 use crate::types::problems::TypeProblems;
-use crate::types::text_views::TextViewRow;
+use crate::types::texts::TextViewDeclaration;
 use crate::types::ty::{GenericId, GenericParam, Type};
 use crate::types::written_type_lowering::WrittenTypeLowering;
 use crate::types::{NameDisplay, RustType, StructDefinition};
@@ -62,12 +63,10 @@ impl<'c> TypeDeclarationCollector<'c> {
                 found: self.lowering.lower_without_generics(&help.found)?,
                 text: help.text.clone(),
             })),
-            ItemKind::TextView(view) => Ok(DeclaredRow::TextView(TextViewRow::new(
-                self.lowering
-                    .lower_without_generics(&view.template.type_expr)?,
-                view,
-                item.span,
-            ))),
+            ItemKind::TextView(view) => {
+                let declaration = TextViewDeclaration::new(view, item.span);
+                Ok(DeclaredRow::TextView(declaration.row(&mut self.lowering)?))
+            }
             _ => unreachable!("only a row item declares a row"),
         }
     }
@@ -327,6 +326,7 @@ impl<'c> TypeDeclarationCollector<'c> {
 
     fn borrow_views(&self, stored: Type) -> Type {
         match stored {
+            Type::Primitive(PrimitiveType::Str) => Type::Primitive(PrimitiveType::String),
             view if DeclaredTypes::new(self.types).is_held_as_view(&view) => Type::shared(view),
             Type::Named(binding, arguments) => {
                 Type::Named(binding, self.borrow_named_arguments(binding, arguments))

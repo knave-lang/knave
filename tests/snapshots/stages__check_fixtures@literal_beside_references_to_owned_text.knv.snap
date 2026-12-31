@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_beside_references_to_owned_text.knv
+---
+error[L0503]: this value is literal text, but the text inside `names` needs owned text
+ --> check/literal_beside_references_to_owned_text.knv:6:21
+  |
+6 |   (local names (vec "a"))
+  |                     ^^^ this needs owned text
+7 |   (let (more (vec (str "b") (str "c")))
+  |              ------------------------- the text inside `names` needs owned text because of this value
+  |
+  = help: give a reference to owned text, as `(ref name)` does
+  = note: run `knave doc L0503` for an explanation

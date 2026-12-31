@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/reader_of_a_map_with_owned_and_view_values.knv
+---
+A
+B

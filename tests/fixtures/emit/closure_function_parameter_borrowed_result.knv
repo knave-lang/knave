@@ -1,6 +1,6 @@
 (defstruct car
-  :make str
-  :model str)
+  :make (ref str)
+  :model (ref str))
 
 (defn build-leaf () (->car :make "Nissan" :model "Leaf"))
 

@@ -68,11 +68,8 @@ impl<'r> StoringTypes<'r> {
             return false;
         }
         is_sought(ty)
-            || (ty
-                .parts()
-                .into_iter()
-                .chain(self.declared_parts(ty, visited)))
-            .any(|part| self.any_part(part, visited, is_sought))
+            || (ty.parts().chain(self.declared_parts(ty, visited)))
+                .any(|part| self.any_part(part, visited, is_sought))
     }
 
     fn declared_parts(&self, ty: &Type, visited: &mut FxHashSet<BindingId>) -> Vec<&'r Type> {

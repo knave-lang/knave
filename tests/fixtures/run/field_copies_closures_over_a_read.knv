@@ -1,6 +1,6 @@
 (defstruct film
   :size int
-  :tag str)
+  :tag (ref str))
 
 (defstruct book
   :size u8

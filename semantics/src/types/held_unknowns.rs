@@ -17,7 +17,7 @@ impl HeldUnknowns {
             Type::Var(_) | Type::Generic(_) => self.add_open(held_type.clone()),
             Type::Ref(_, referent) | Type::Mut(_, referent)
                 if matches!(**referent, Type::Var(_) | Type::Generic(_)) => {}
-            other => (other.parts().into_iter()).for_each(|part| self.add_held_by_value(part)),
+            other => other.parts().for_each(|part| self.add_held_by_value(part)),
         }
     }
 

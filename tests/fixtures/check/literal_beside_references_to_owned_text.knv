@@ -1,0 +1,9 @@
+(defn insert-all! (names more)
+  (for-each (iter more)
+    (fn (name) (push! names name))))
+
+(defn main ()
+  (local names (vec "a"))
+  (let (more (vec (str "b") (str "c")))
+    (insert-all! names more)
+    (println (len names))))

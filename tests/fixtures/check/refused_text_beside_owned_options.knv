@@ -1,0 +1,19 @@
+(type size (fn ((option str)) int))
+
+(defn size (name)
+  (match name
+    ((some text) (len text))
+    (none 0)))
+
+(defn loud (name)
+  (match name
+    ((some text) (upper-case text))
+    (none (str "none"))))
+
+(defn main ()
+  (let (names (vec (str "a"))
+        held (some (str "k")))
+    (println (size (first names))
+             (size held))
+    (println (loud (some (str "a")))
+             (loud (some "b")))))

@@ -5,7 +5,7 @@ expression: types.assert_exit_code(1).stderr()
 error[L0401]: mismatched types
  --> shout.knv:7:10
   |
-7 |   (shout "hi" 3))
-  |          ^^^^ expected `(own str)`, found `str`
+7 |   (shout 5 3))
+  |          ^ expected `str`, found an integer
   |
   = note: run `knave doc L0401` for an explanation

@@ -1,0 +1,20 @@
+(defn names-in (line)
+  (collect (map (split (ref line) " ") str)))
+
+(defn main ()
+  (local names (names-in (str "Ana Bo")))
+  (local picked
+    (match (len (ref names))
+      (0 none)
+      (_ (local (inner (option (ref str)))
+           (if (empty? (at names 0))
+             (get names 1)
+             (first (ref names))))
+         inner)))
+  (local shown
+    (fn ()
+      (local (found (option (ref str)))
+        (first (ref names)))
+      (println (unwrap-or found "none"))))
+  (shown)
+  (println (unwrap-or picked "none")))

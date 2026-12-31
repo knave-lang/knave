@@ -6,8 +6,8 @@ use super::checked_bindings::CheckedBindings;
 use super::copied_bindings::CopiedBindings;
 use super::copies::FieldCopies;
 use super::copy_key::CopyKey;
-use super::copy_plan::CopyPlan;
 use crate::core::BindingId;
+use crate::types::field_copies::CopyPlan;
 use crate::types::typed::{TypedDefinition, TypedModule};
 
 pub(in crate::types) struct CheckedCopies {

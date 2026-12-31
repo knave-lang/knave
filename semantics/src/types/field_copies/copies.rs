@@ -2,9 +2,9 @@ use std::rc::Rc;
 
 use super::checked_bindings::CheckedBindings;
 use super::copied_bindings::CopiedBindings;
-use super::copy_plan::CopyPlan;
 use super::placed_copies::PlacedCopies;
 use crate::core::BindingId;
+use crate::types::field_copies::CopyPlan;
 
 #[derive(Default)]
 pub struct FieldCopies {

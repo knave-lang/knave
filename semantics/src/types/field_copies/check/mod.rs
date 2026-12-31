@@ -1,0 +1,20 @@
+mod checked_readers;
+mod copied_calls;
+mod copied_expr;
+mod copy_check;
+mod copy_check_context;
+mod copy_context;
+mod copy_failure;
+mod copy_families;
+mod copy_family;
+mod copy_outcomes;
+mod copy_problems;
+mod failed_copy;
+mod problem_cause;
+
+pub(in crate::types) use copy_check::CopyCheck;
+pub(in crate::types) use copy_check_context::CopyCheckContext;
+pub(in crate::types) use copy_context::CopyContext;
+pub(in crate::types) use copy_failure::CopyFailure;
+pub(in crate::types) use copy_family::StartedCopies;
+pub(in crate::types) use copy_problems::CopyProblems;

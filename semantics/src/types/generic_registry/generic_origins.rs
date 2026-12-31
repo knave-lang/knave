@@ -28,10 +28,6 @@ impl GenericOrigins {
         (self.literals.get(&generic)).map(|literal| literal.kind())
     }
 
-    pub fn is_literal(&self, generic: GenericId) -> bool {
-        self.literals.contains_key(&generic)
-    }
-
     pub fn has_literals(&self) -> bool {
         !self.literals.is_empty()
     }
@@ -71,13 +67,11 @@ mod tests {
     }
 
     #[test]
-    fn only_a_generic_marked_as_a_literal_is_a_literal() {
+    fn only_a_marked_literal_makes_the_origins_hold_literals() {
         let mut origins = GenericOrigins::default();
         assert!(!origins.has_literals());
         origins.mark_literal(Generics::marked(), LiteralOrigin::Open(LiteralKind::Float));
         assert!(origins.has_literals());
-        assert!(origins.is_literal(Generics::marked()));
-        assert!(!origins.is_literal(Generics::unmarked()));
     }
 
     #[test]
@@ -88,10 +82,10 @@ mod tests {
             Generics::unmarked(),
             LiteralOrigin::Disputed(LiteralKind::Integer),
         );
-        assert!(origins.is_literal(Generics::unmarked()));
+        assert!(origins.literal(Generics::unmarked()).is_some());
         let settled = origins.with_disputed_as_type_parameters();
-        assert!(settled.is_literal(Generics::marked()));
-        assert!(!settled.is_literal(Generics::unmarked()));
+        assert!(settled.literal(Generics::marked()).is_some());
+        assert!(settled.literal(Generics::unmarked()).is_none());
     }
 
     #[test]

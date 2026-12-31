@@ -57,7 +57,7 @@ impl DisputedLiterals {
 
     fn is_known(ty: &Type, typed: &TypedProgram) -> bool {
         match ty {
-            Type::Generic(generic) => !typed.generic_origins.is_literal(*generic),
+            Type::Generic(generic) => typed.generic_origins.literal(*generic).is_none(),
             _ => ty.is_concrete(),
         }
     }

@@ -29,7 +29,7 @@ impl<'a, 'c> LiteralRange<'a, 'c> {
             _ if !LiteralFit::is_representable(number.value()) => {
                 Some(LiteralRangeProblems::new(number, span).out_of_range(PrimitiveType::F64))
             }
-            Type::Generic(generic) if !self.state.generics.origins().is_literal(*generic) => {
+            Type::Generic(generic) if self.state.generics.origins().literal(*generic).is_none() => {
                 self.generic_problem(number, *generic, span)
             }
             Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {

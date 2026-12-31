@@ -10,13 +10,13 @@ use crate::job_outputs::JobOutputs;
 
 #[derive(Args)]
 pub struct RepeatedChecksTask {
-    #[arg(long, env = "GITHUB_REPOSITORY")]
+    #[arg(long)]
     repository: String,
-    #[arg(long, env = "PUSHED_COMMIT")]
+    #[arg(long)]
     commit: String,
-    #[arg(long, env = "TESTED_TREE_PREFIX")]
+    #[arg(long)]
     artifact_prefix: String,
-    #[arg(long, env = "GITHUB_OUTPUT")]
+    #[arg(long)]
     outputs: PathBuf,
 }
 

@@ -95,10 +95,9 @@ impl<'a> ResultBorrows<'a> {
     }
 
     fn receives_a_borrow(&self, param: &TypedBinder, sites: &[StoreSite]) -> bool {
-        if matches!(param.ty, Type::Ref(..)) || param.ty.is_held_as_view() {
-            (sites.iter()).any(|site| site.target.root() == Some(param.binding))
-        } else {
-            self.referent_holds_borrow(&param.ty)
+        match param.ty {
+            Type::Ref(..) => (sites.iter()).any(|site| site.target.root() == Some(param.binding)),
+            _ => self.referent_holds_borrow(&param.ty),
         }
     }
 
@@ -110,7 +109,6 @@ impl<'a> ResultBorrows<'a> {
     fn referent_holds_borrow(&self, ty: &Type) -> bool {
         match ty {
             Type::Ref(_, held) => held.is_held_as_view(),
-            Type::Primitive(_) => ty.is_held_as_view(),
             Type::Mut(_, referent) => self.program.type_holds_borrow(referent),
             owned => self.program.type_holds_borrow(owned),
         }

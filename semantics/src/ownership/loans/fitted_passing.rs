@@ -8,7 +8,7 @@ use super::place_holdings::PlaceHoldings;
 use super::point_id::PointId;
 use super::taken_parameter::TakenParameter;
 use crate::ownership::loan_slots::SlotLinks;
-use crate::types::{Borrow, TypedArgument, TypedExpr};
+use crate::types::{TypedArgument, TypedExpr};
 
 pub struct FittedPassing<'w> {
     argument: &'w TypedArgument,
@@ -24,8 +24,7 @@ impl<'w> FittedPassing<'w> {
         parameter: &TakenParameter<'_>,
         rules: &LoanRules<'_>,
     ) -> Self {
-        let is_lent_for_a_copy = argument.borrow == Borrow::Shared && parameter.takes_a_copy();
-        let passing = if is_lent_for_a_copy {
+        let passing = if parameter.takes_a_copy() {
             &Holds
         } else {
             <dyn Passing>::of(argument, parameter.ty(), rules)

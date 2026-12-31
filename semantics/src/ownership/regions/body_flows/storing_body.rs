@@ -34,7 +34,7 @@ impl<'b, 'r> StoringBody<'b, 'r> {
         if !self.returns_a_borrow() {
             return flows;
         }
-        let sites = self.sites_held_by_the_body();
+        let sites = StoreSites::of(self.body.rules, self.lambda);
         if sites.is_empty() {
             return flows;
         }
@@ -46,12 +46,6 @@ impl<'b, 'r> StoringBody<'b, 'r> {
 
     fn returns_a_borrow(&self) -> bool {
         (self.lambda.body.tail()).is_some_and(|result| self.body.rules.carries_borrow(&result.ty))
-    }
-
-    fn sites_held_by_the_body(&self) -> Vec<StoreSite<'b>> {
-        let mut sites = StoreSites::of(self.body.rules, self.lambda);
-        sites.retain(|site| site.target.is_held_by_the_body());
-        sites
     }
 
     fn any_store_adds_a_source(&mut self, sites: &[StoreSite]) -> bool {

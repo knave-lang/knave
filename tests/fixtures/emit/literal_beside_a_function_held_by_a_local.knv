@@ -24,8 +24,9 @@
     (apply change 3000000000)))
 
 (defn beside-a-matched-function ()
-  (match (->paired next "next")
-    ((paired :left change :right _) (apply change 3000000000))))
+  (match (some next)
+    ((some change) (apply change 3000000000))
+    (none 0)))
 
 (defn main ()
   (println (beside-a-parameter next))

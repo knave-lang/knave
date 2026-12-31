@@ -11,16 +11,6 @@ fn next(number: i64) -> i64 {
     number + 1
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct Paired<A, B> {
-    left: A,
-    right: B,
-}
-
-fn make_paired(left: impl Fn(i64) -> i64, right: &str) -> Paired<fn(i64) -> i64, &str> {
-    Paired { left, right }
-}
-
 fn beside_a_parameter(change: impl FnOnce(i64) -> i64) -> i64 {
     apply(change, 3000000000)
 }
@@ -36,8 +26,10 @@ fn beside_a_closure() -> i64 {
 }
 
 fn beside_a_matched_function() -> i64 {
-    let Paired { left: change, .. } = make_paired(next, "next");
-    apply(change, 3000000000)
+    match Some(next) {
+        Some(change) => apply(change, 3000000000),
+        None => 0,
+    }
 }
 
 fn main() {
@@ -208,4 +200,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/literal_beside_a_function_held_by_a_local.knv"]; const ENCODED: &'static str = r"'$#(.#'@'##/4#'G$'##(5#'?'$%$%#'$'&#(.#+;'##12#+B$##(2#+8'$%$%#+$'&#$7#-0'$#./#.,'$#/0#/-''#15#.&'##7<#/&'##(>#-$'$%$%#-$'&#(-#4G$'##.4#4M$'##6@#4T$'##(A#4F$'$%$%#4$'&#59#73'$#(-#7:'##.4#7@'##6@#7G$'##(A#79'$&$%#6$'&#C$I$#:C$'##L$M$#:J$$##C$M$#:@'##5M$#:3'$#(-#;)'##.4#;/'##6D$#;6'##(E$#;('$&$%#9$'&#J$U$#>-'##V$Z$#>7'##\$b$#><'##J$C%#>-'$#(-#?I$'##.4#?O$'##6@#?V$'##(A#?H$'$&$%#=$'(#7I$#B0'##J$N$#BC$'##7O$#B/'##(P$#B&'$#7N$#C$0'##7P$#C$/'##(Q$#C$&'$#7G$#D$0'##7I$#D$/'##(J$#D$&'$#7P$#E$0'##7R$#E$/'##(S$#E$&'$*$%#A$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/literal_beside_a_function_held_by_a_local.knv"]; const ENCODED: &'static str = r"'$#(.#'@'##/4#'G$'##(5#'?'$%$%#'$'&#(.#+;'##12#+B$##(2#+8'$%$%#+$'&#(-#4G$'##.4#4M$'##6@#4T$'##(A#4F$'$%$%#4$'&#59#73'$#(-#7:'##.4#7@'##6@#7G$'##(A#79'$&$%#6$'&#C$I$#:C$'##L$M$#:J$$##C$M$#:@'##5M$#:3'$#(-#;)'##.4#;/'##6D$#;6'##(E$#;('$&$%#9$'&#37#>3'##.8#>-'$#<A#?8'##BH$#?>'##J$T$#?E$'##<U$#?7'$#45#@.'$&()#>&'$($%#=$'(#7I$#C$0'##J$N$#C$C$'##7O$#C$/'##(P$#C$&'$#7N$#D$0'##7P$#D$/'##(Q$#D$&'$#7G$#E$0'##7I$#E$/'##(J$#E$&'$#7P$#F$0'##7R$#F$/'##(S$#F$&'$*$%#B$"; }

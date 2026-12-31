@@ -459,6 +459,8 @@ pub trait Reducer {
 
 The interpreter trusts `check`, so it comes after the RFC 0065 work in that RFC's order: the harness, the loan rule, regions, and every reference layer in the typed IR. Until then, every open report of emitted Rust that rustc rejects is also a program that runs interpreted and fails compiled, as `move_local` does.
 
+Decision rm-df83 splits pull request 14 into the five parts 14a to 14e, one item each. Elsewhere in this RFC, "pull request 14" means the five parts together.
+
 | # | Pull request | Touches |
 |---|---|---|
 | 1 | The harness above with `Checker`, `CheckerWithoutOwnership` and `CompiledDebug`, as RFC 0065's first step | `xtask/agree/`, `xtask/`, `tests/support/` |
@@ -474,7 +476,11 @@ The interpreter trusts `check`, so it comes after the RFC 0065 work in that RFC'
 | 11 | The prompt replays its buffer through the interpreter (decision 5) | `src/cli/` |
 | 12 | A `MacroRuntime` trait in the expander, implemented in the new crate of the type, ownership and interpreter stages, and, by decision 2, the type, ownership and interpreter stages in a crate that `build.rs` can use, with the build-cost measure that the section on build cost recommends. No behaviour changes | `expand/src/expand/`, `src/`, new crate, `build.rs`, `Cargo.toml`, `xtask/src/design.rs` |
 | 13 | The `code` module gets its types, and the prelude macro code is rewritten to check: about 50 to 65 lines, and the record of closures in `internal/syntax.knv` by decision 9. The dynamic interpreter still runs macros, and a test checks every prelude macro group | `expand/src/core/`, `src/types/`, `prelude/` |
-| 14 | Macro groups are checked in dependency order and run in the interpreter. The step costs are restated, and `build.rs` writes the checked prelude macro groups to their own embedded file. The dynamic interpreter and `CompileTimeCheck` are deleted, and its limits move | `expand/src/`, `src/run/`, `src/cli/`, `build.rs`, `docs/language.md`, the snapshots listed above |
+| 14a | rm-f609: The type rules for `never` in macro code, and one answer from the check and the run for a boolean literal that a `code` built-in takes | `expand/src/expand/`, `semantics/src/types/`, `docs/language/` |
+| 14b | rm-cf19: Form values, the `code` built-ins, the step and depth limits and the linking of macro code in the new interpreter. A test compares both interpreters on the prelude's macros. Users see no change | `semantics/src/run/` |
+| 14c | rm-85e4: Macros and compile-time globals are checked in dependency order, by group, and run in the new interpreter. The step costs are restated, and `build.rs` writes the checked prelude macro groups to their own embedded file | `expand/src/`, `semantics/src/`, `build.rs`, `docs/language/`, the snapshots listed above |
+| 14d | rm-a024: Lint rules run in the new interpreter | `src/lint/` |
+| 14e | rm-48d4: The tests that run macros move to the new interpreter. The dynamic interpreter and `CompileTimeCheck` are deleted, and its limits move | `expand/src/`, `semantics/src/` |
 | 15 | `definition-type`; `run-task` moves to it, and the first check of the task tree is deleted | `prelude/task.knv`, `src/cli/task_*.rs`, `docs/language.md`, `rfcs/0066-project-tasks.md` |
 | 16 | Compile-time built-ins that duplicate a prelude function are deleted, 26 of the 75 in `expand/src/core/builtin.rs`, in four parts, and their macro callers move to the prelude functions. The plan follows the table | `expand/src/core/builtin.rs`, the `code` natives in `src/run/`, `prelude/`, `docs/language.md` (the `code` module) |
 

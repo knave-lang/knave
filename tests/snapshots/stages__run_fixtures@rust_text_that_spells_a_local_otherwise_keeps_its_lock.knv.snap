@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/rust_text_that_spells_a_local_otherwise_keeps_its_lock.knv
+---
+by an escapefalsetrue
+by a global templatefalsetrue
+by a broken linefalsetrue
+by a combining markfalse7

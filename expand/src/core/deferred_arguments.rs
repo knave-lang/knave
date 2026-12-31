@@ -13,7 +13,7 @@ pub struct DeferredArguments {
 impl DeferredArguments {
     pub fn of(template: &RustTemplate) -> Self {
         let parsed: Vec<ParsedTemplate> = template
-            .texts()
+            .value_texts()
             .filter_map(|text| ParsedTemplate::parse(text).ok())
             .collect();
         Self::of_pieces(parsed.iter().map(ParsedTemplate::pieces))
@@ -40,7 +40,7 @@ impl DeferredArguments {
 mod tests {
     use super::DeferredArguments;
     use crate::core::{
-        ClausePassing, RustClause, RustTemplate, TextOrigin, TypeExpr, TypeExprKind,
+        ClausePassing, RustClause, RustTemplate, TextSource, TypeExpr, TypeExprKind,
     };
     use crate::source::{SourceId, Span};
 
@@ -61,7 +61,7 @@ mod tests {
                     .collect(),
                 lent: None,
                 native: None,
-                origin: TextOrigin::Written,
+                source: TextSource::PROGRAM,
             }
         }
 

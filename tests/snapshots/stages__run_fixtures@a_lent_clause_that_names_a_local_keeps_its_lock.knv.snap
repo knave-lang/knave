@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_lent_clause_that_names_a_local_keeps_its_lock.knv
+---
+definedfalse9
+inlinefalse9
+defined in a localfalse9
+inline in a localfalse9
+readfalse9
+on the wayfalse7

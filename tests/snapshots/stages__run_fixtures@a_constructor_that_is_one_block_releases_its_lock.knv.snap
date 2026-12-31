@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_constructor_that_is_one_block_releases_its_lock.knv
+---
+typed lettrue
+importtrue

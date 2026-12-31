@@ -52,7 +52,7 @@ impl<'a> ViewArgumentBorrows<'a> {
 mod tests {
     use std::rc::Rc;
 
-    use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
+    use crate::core::{PrimitiveType, RustTemplate, TextSource, TypeExpr, TypeExprKind};
     use crate::types::passing::PassingFixture;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
     use crate::types::{ClosureKind, Type};
@@ -94,7 +94,7 @@ mod tests {
                 clauses: Vec::new(),
                 lent: None,
                 native: None,
-                origin: TextOrigin::Written,
+                source: TextSource::PROGRAM,
             };
             TypedLeaf::Rust(Rc::new(template).into())
         }

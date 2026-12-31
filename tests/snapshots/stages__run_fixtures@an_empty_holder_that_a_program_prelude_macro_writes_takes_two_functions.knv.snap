@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/an_empty_holder_that_a_program_prelude_macro_writes_takes_two_functions.knv
+---
+2

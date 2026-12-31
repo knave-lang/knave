@@ -108,7 +108,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::InlineTemplates;
-    use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
+    use crate::core::{PrimitiveType, RustTemplate, TextSource, TypeExpr, TypeExprKind};
     use crate::source::{SourceId, Span};
     use crate::types::SyntheticTemplate;
     use crate::types::template_ties::TemplateTies;
@@ -128,7 +128,7 @@ mod tests {
                 clauses: Vec::new(),
                 lent: None,
                 native: None,
-                origin: TextOrigin::Written,
+                source: TextSource::PROGRAM,
             })
         }
 

@@ -12,6 +12,18 @@ const MAIN_IN_PRELUDE: &str = "(def print-it (rust \"println!(\\\"hi\\\")\" (fn 
 const THOUSAND_LINES: &str = "(defn main ()\n  (for-each (range 0 1000) (fn (i) (println i))))\n";
 const ABORT: &str =
     "(def abort (rust \"std::process::abort()\" (fn () unit)))\n\n(defn main ()\n  (abort))\n";
+const LOCK_BESIDE_AN_INCLUDED_TEXT: &str = r#"
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+(def new-cell (rust "&*Box::leak(Box::new(std::sync::Mutex::new(7)))" (fn () cell)))
+(def lock-it (rust "(*{0}).lock().unwrap()" (fn ((ref cell)) guard)))
+(def free? (rust "{0}.try_lock().is_ok()" (fn ((ref cell)) bool)))
+(def peek (rust "std::convert::identity({0})" (where (t) (fn ((ref t)) (ref t)))))
+(defn main ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println (free? c) (rust "include!(\"<included>\")" i64)))))
+"#;
 const TRAIT_SHARED_VECTOR: &str = "(defstruct odometer :offset i64)\n\n(deftrait mileage\n  (first-reading (fn ((ref self) (ref (vec i64))) i64)))\n\n(impl mileage odometer\n  (first-reading (o readings) (+ (:offset o) (at readings 0))))\n\n(defn main ()\n  (println (first-reading (->odometer :offset 10) (vec 1200))))\n";
 const TRAIT_METHOD_NAMED_WITH_ITS_MODULE: &str = "(deftrait push\n  (label! (fn ((mut self) int) unit)))\n\n(impl push (vec int)\n  (label! (labels label) (push! labels label)))\n\n(defn main ()\n  (local labels (vec 1 2))\n  (label! labels 7)\n  (println (len labels)))\n";
 
@@ -36,6 +48,17 @@ fn run_keeps_a_trait_method_vector_parameter_as_written() {
     let sandbox = Sandbox::admitted("trait_vector").with_file("mileage.knv", TRAIT_SHARED_VECTOR);
     let run = sandbox.compiler(&["run", "mileage.knv"]);
     assert_eq!(run.assert_exit_code(0).stdout(), "1210\n");
+}
+
+#[test]
+fn a_file_that_rust_text_includes_may_name_a_local() {
+    let sandbox = Sandbox::admitted("included_text").with_file("part.rs", "**seen");
+    let included = sandbox.directory.join("part.rs").display().to_string();
+    let source = LOCK_BESIDE_AN_INCLUDED_TEXT.replace("<included>", &included);
+    let run = sandbox
+        .with_file("lock.knv", &source)
+        .compiler(&["run", "lock.knv"]);
+    assert_eq!(run.assert_exit_code(0).stdout(), "false7\n");
 }
 
 #[test]

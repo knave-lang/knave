@@ -16,8 +16,12 @@ impl PrecededCode {
         Self::new(Vec::new(), code)
     }
 
+    pub fn has_statements(&self) -> bool {
+        !self.statements.is_empty()
+    }
+
     pub fn needs_binding(&self) -> bool {
-        !self.statements.is_empty() || !self.code.is_plain_name()
+        self.has_statements() || !self.code.is_plain_name()
     }
 
     pub fn bind(self, binding: &str) -> Vec<Fragment> {
@@ -41,11 +45,6 @@ impl PrecededCode {
         contents.push(Fragment::Newline);
         contents.extend(StatementStart::new(self.code).into_code().fragments);
         Code::block(Fragment::braced(contents))
-    }
-
-    pub fn into_plain_code(self) -> Code {
-        debug_assert!(self.statements.is_empty());
-        self.code
     }
 }
 
@@ -84,6 +83,12 @@ mod tests {
     }
 
     #[test]
+    fn tells_whether_statements_precede_the_code() {
+        assert!(PrecededFixture::with_statement("owner").has_statements());
+        assert!(!PrecededCode::plain(Code::atom("next()")).has_statements());
+    }
+
+    #[test]
     fn binds_after_its_statements() {
         let fragments = PrecededFixture::with_statement("owner.get()").bind("value");
         assert_eq!(
@@ -106,7 +111,7 @@ mod tests {
 
     #[test]
     fn gives_back_its_plain_code() {
-        let code = PrecededCode::plain(Code::atom("total")).into_plain_code();
+        let code = PrecededCode::plain(Code::atom("total")).into_body();
         assert_eq!(code.text(), "total");
     }
 }

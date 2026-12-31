@@ -1,0 +1,10 @@
+(use prelude/macros defmacro)
+(use prelude/types vec)
+
+(export empty-handlers no-handlers)
+
+(def no-handlers
+  (rust "Vec::new()" (vec (fn (int) int))))
+
+(defmacro empty-handlers ()
+  (quote (rust "Vec::new()" (vec (fn (int) int)))))

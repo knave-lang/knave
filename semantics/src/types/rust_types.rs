@@ -8,7 +8,7 @@ use super::prelude_maps::PreludeMaps;
 use super::template_spelling::TemplateSpelling;
 use super::ty::Type;
 use crate::core::{
-    BindingId, ParameterMark, ParameterMarks, ParsedTemplate, PrintFormat, RustDrop,
+    BindingId, ParameterMark, ParameterMarks, ParsedTemplate, PrintFormat, RustDrop, TemplateCode,
 };
 
 pub use opaque_types::OpaqueTypes;
@@ -68,6 +68,17 @@ impl RustType {
 
     pub fn is_opaque(&self) -> bool {
         self.template.text().starts_with(Self::OPAQUE_PREFIX)
+    }
+
+    pub fn may_store_a_borrow(&self) -> bool {
+        self.drop == RustDrop::Unstated || self.names_a_borrow()
+    }
+
+    pub fn names_a_borrow(&self) -> bool {
+        self.is_opaque()
+            || (self.clauses.iter().map(|(_, template)| template))
+                .chain([&self.template])
+                .any(|template| TemplateCode::of(template).names_a_borrow())
     }
 
     pub fn is_uninhabited(&self) -> bool {
@@ -171,7 +182,7 @@ impl RustTypeTable {
 #[cfg(test)]
 mod tests {
     use super::{RustType, RustTypeTable};
-    use crate::core::{BindingId, ParameterMark};
+    use crate::core::{BindingId, ParameterMark, RustDrop};
     use crate::typed_fixtures::TypedProgramFixture;
 
     struct TableFixture;
@@ -184,6 +195,13 @@ mod tests {
             let mut table = RustTypeTable::default();
             table.add(Self::BINDING, rust_type);
             table
+        }
+
+        fn dropping_nothing(text: &str) -> RustType {
+            RustType {
+                drop: RustDrop::Nothing,
+                ..RustType::spelled(text)
+            }
         }
 
         fn marked() -> RustType {
@@ -207,6 +225,24 @@ mod tests {
         assert_eq!(table.yielded_position(TableFixture::BINDING), None);
         assert_eq!(table.iterator_binding(), None);
     }
+
+    #[test]
+    fn a_type_that_drops_nothing_may_store_a_borrow_that_its_text_names() {
+        for text in ["Cell<Option<&'_ i64>>", "Cell<Option<Ref<'_, i64>>>"] {
+            assert!(
+                TableFixture::dropping_nothing(text).may_store_a_borrow(),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_type_whose_text_names_no_borrow_may_store_one_unless_it_drops_nothing() {
+        let text = "Cell<Option<&'static i64>>";
+        assert!(RustType::spelled(text).may_store_a_borrow());
+        assert!(!TableFixture::dropping_nothing(text).may_store_a_borrow());
+    }
+
     #[test]
     fn the_prelude_iterator_is_the_iterator_beside_a_marked_program_type() {
         let fixture = TypedProgramFixture::new(

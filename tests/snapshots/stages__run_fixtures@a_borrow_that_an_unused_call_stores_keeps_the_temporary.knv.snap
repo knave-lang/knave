@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_that_an_unused_call_stores_keeps_the_temporary.knv
+---
+let1false
+local1false
+template1false
+field7false
+watched1
+dropped2
+0
+stored for nothingfalse
+hidden in a shared argument1false
+hidden in a mut argument1false
+held by the temporary1false
+hidden in the temporary1

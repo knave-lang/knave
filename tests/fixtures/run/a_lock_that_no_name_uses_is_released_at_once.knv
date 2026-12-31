@@ -1,0 +1,65 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct (duo a b)
+  :left a
+  :right b)
+
+(type lock-both (fn (cell cell) unit))
+
+(defn lock-both (c d)
+  (let (p (pair (peek (lock-it c)) 1)
+        q (peek (lock-it d)))
+    (println "both" (free? c) (free? d))))
+
+(defn main ()
+  (let (c (new-cell)
+        yes true)
+    (let (p (pair (peek (lock-it c)) 1))
+      (println "let" (free? c)))
+    (let (_ (peek (lock-it c)))
+      (println "unnamed" (free? c)))
+    (let (p (->duo :left (some (peek (lock-it c)))
+                   :right 2))
+      (println "built" (free? c)))
+    (let (p (if yes
+              (peek (lock-it c))
+              (peek (lock-it c))))
+      (println "branch" (free? c)))
+    (local x (vec (peek (lock-it c))))
+    (println "local" (free? c))
+    (let (p (peek (lock-it c)))
+      (println "used" (free? c) (held p)))
+    (let (p (peek (lock-it c)))
+      (local read (fn () (held p)))
+      (println "captured" (free? c) (read)))
+    (let (seen (peek (lock-it c)))
+      (println "read by Rust" (free? c) (rust "**seen" i64)))
+    (let (p (ref (lock-it c)))
+      (println "written ref" (free? c)))
+    (let (p (do
+              (println "block")
+              (peek (lock-it c))))
+      (println "in a block" (free? c)))
+    (println (free? c)))
+  (lock-both (new-cell) (new-cell)))

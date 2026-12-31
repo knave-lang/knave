@@ -9,7 +9,7 @@ use super::shared_member_passing::SharedMemberPassing;
 use super::shared_variable_group::SharedVariableGroup;
 use super::view_argument_borrows::ViewArgumentBorrows;
 use crate::core::{
-    BindingId, ClosureKind, PrimitiveType, ReferenceKind, RustTemplate, TextOrigin, TypeExpr,
+    BindingId, ClosureKind, PrimitiveType, ReferenceKind, RustTemplate, TextSource, TypeExpr,
     TypeExprKind,
 };
 use crate::source::{SourceId, Span};
@@ -340,7 +340,7 @@ impl PassingFixture {
             clauses: Vec::new(),
             lent: None,
             native: None,
-            origin: TextOrigin::Written,
+            source: TextSource::PROGRAM,
         };
         Self::expression(
             TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(template).into())),

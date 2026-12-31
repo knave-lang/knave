@@ -1,0 +1,37 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def imported-cell
+  (rust "{{ use std::sync::Mutex; Box::leak(Box::new(Mutex::new(7))) }}"
+    (fn () cell)))
+
+(defn a-typed-let ()
+  (let (c (new-cell))
+    (let (p (peek (lock-it c)))
+      (println "typed let" (free? c)))))
+
+(defn an-import ()
+  (let (c (imported-cell))
+    (let (p (peek (lock-it c)))
+      (println "import" (free? c)))))
+
+(defn main ()
+  (a-typed-let)
+  (an-import))

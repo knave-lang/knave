@@ -20,7 +20,8 @@ impl<'a> HolderConstructors<'a> {
     }
 
     pub(super) fn is_prelude_template(&self, value: &TypedExpr) -> bool {
-        (self.templates.of(value)).is_some_and(|template| template.origin == TextOrigin::Embedded)
+        (self.templates.of(value))
+            .is_some_and(|template| template.source.origin == TextOrigin::Embedded)
     }
 
     pub(super) fn parts<'e>(

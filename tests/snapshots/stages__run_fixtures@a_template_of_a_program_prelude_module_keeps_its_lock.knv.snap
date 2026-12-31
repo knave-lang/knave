@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_template_of_a_program_prelude_module_keeps_its_lock.knv
+---
+definedfalse7
+by a macrofalse7

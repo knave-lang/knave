@@ -5,7 +5,7 @@ mod lent_rendering;
 mod native_clause;
 mod native_clause_problems;
 mod rust_clauses;
-mod template_origin;
+mod template_source;
 mod template_types;
 mod type_placeholders;
 
@@ -22,7 +22,7 @@ use lent_clause::LentClause;
 use lent_rendering::LentRendering;
 use native_clause::NativeClause;
 use rust_clauses::ClausedTemplate;
-pub(super) use template_origin::TemplateOrigin;
+pub(super) use template_source::TemplateSource;
 use template_types::TemplateTypes;
 use type_placeholders::TypePlaceholders;
 
@@ -53,7 +53,7 @@ impl<'e, 'x, 's, 'f> RustForm<'e, 'x, 's, 'f> {
             clauses,
             lent: lent.map(Box::new),
             native,
-            origin: TemplateOrigin::new(self.expander).at_head(&items[0]),
+            source: TemplateSource::new(self.expander).at_head(&items[0]),
         }))))
     }
 

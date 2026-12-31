@@ -1,0 +1,36 @@
+(use prelude/borrow-slots slot)
+
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def new-slot
+  (rust "std::cell::Cell::new(None)" (fn () slot)))
+
+(def keep
+  (rust "{{ {0}.set(Some({1})); {1} }}"
+    (where ('a)
+      (fn ((ref slot) (ref 'a guard))
+        (ref 'a guard)))))
+
+(def kept
+  (rust "**{0}.get().unwrap()"
+    (fn ((ref slot)) i64)))
+
+(defn main ()
+  (let (c (new-cell)
+        s (new-slot))
+    (let (x (keep s (lock-it c)))
+      (println "slot" (free? c) (kept s)))))

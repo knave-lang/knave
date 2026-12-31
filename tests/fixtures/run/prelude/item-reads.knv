@@ -1,0 +1,6 @@
+(use prelude/macros defmacro)
+
+(export item-at)
+
+(defmacro item-at ()
+  (quote (rust "&{0}[{index 1}]" _)))

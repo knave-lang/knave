@@ -94,7 +94,7 @@ impl<'t> TemplateShape<'t> {
     }
 
     fn runs_nothing_ahead(&self) -> bool {
-        self.template.texts().all(|text| {
+        self.template.value_texts().all(|text| {
             self.admits(&ParsedTemplate::parse(text).expect("the expansion checked the template"))
         })
     }

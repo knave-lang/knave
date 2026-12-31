@@ -15,7 +15,7 @@ pub struct LiftPlan {
 }
 
 impl LiftPlan {
-    const OWNER: &'static str = "owner";
+    pub const OWNER: &'static str = "owner";
 
     pub fn new(binders: Vec<KeptBinder>, lifts: Vec<Box<dyn LiftPlacement>>) -> Self {
         Self {

@@ -97,7 +97,7 @@ impl TextViews {
     }
 
     pub fn embeds_view(&self, lent: &Type, template: &Rc<RustTemplate>) -> bool {
-        template.origin == TextOrigin::Embedded
+        template.source.origin == TextOrigin::Embedded
             && (self.template_viewing(lent)).is_some_and(|view| Rc::ptr_eq(view, template))
     }
 }
@@ -108,7 +108,8 @@ mod tests {
 
     use super::{TextViewRow, TextViews};
     use crate::core::{
-        BindingId, ClosureKind, PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind,
+        BindingId, ClosureKind, PrimitiveType, RustTemplate, TextOrigin, TextSource, TypeExpr,
+        TypeExprKind,
     };
     use crate::source::{SourceId, Span};
     use crate::types::ty::{Lifetime, Type};
@@ -143,7 +144,10 @@ mod tests {
                 clauses: Vec::new(),
                 lent: None,
                 native: None,
-                origin,
+                source: TextSource {
+                    origin,
+                    ..TextSource::PROGRAM
+                },
             });
             TextViewRow::of_scheme(scheme, template, span)
         }

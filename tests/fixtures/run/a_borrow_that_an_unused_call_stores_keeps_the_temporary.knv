@@ -1,0 +1,181 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct watcher
+  :names (ref (vec int)))
+
+(impl destructor watcher
+  (drop (self)
+    (println "dropped" (len (:names self)))))
+
+(type watch
+  (fn ((ref (vec int))) watcher))
+
+(defn watch (names) (->watcher :names names))
+
+(defn push-view! (kept g)
+  (push! kept g)
+  g)
+
+(def push-in-rust!
+  (rust "{{ {0}.push({1}); {1} }}"
+    (where ('a)
+      (fn ((mut (vec (ref 'a guard)))
+           (ref 'a guard))
+        (ref 'a guard)))))
+
+(defstruct label
+  :guard (ref guard)
+  :count int)
+
+(def keep-guard
+  (rust "{{ {0}.guard = {1}; {2} }}"
+    (where ('a 'b)
+      (fn ((mut label)
+           (ref 'a guard)
+           (ref 'b str))
+        (ref 'b str)))))
+
+(defn keep! (kept item)
+  (push! kept item)
+  item)
+
+(deftype shelf
+  (rust "std::cell::RefCell<Vec<&std::sync::MutexGuard<'static, i64>>>"))
+
+(def new-shelf
+  (rust "std::cell::RefCell::new(Vec::new())" (fn () shelf)))
+
+(def put-on-shelf
+  (rust "{{ {0}.borrow_mut().push({1}); {1} }}"
+    (where ('a)
+      (fn ((ref shelf) (ref 'a guard))
+        (ref 'a guard)))))
+
+(def shelf-size
+  (rust "{0}.borrow().len()"
+    (fn ((ref shelf)) usize)))
+
+(deftype heap
+  (rust "Vec<&std::sync::MutexGuard<'static, i64>>"))
+
+(def new-heap
+  (rust "Vec::new()" (fn () heap)))
+
+(def put-on-heap!
+  (rust "{{ {0}.push({1}); {1} }}"
+    (where ('a)
+      (fn ((mut heap) (ref 'a guard))
+        (ref 'a guard)))))
+
+(def heap-size
+  (rust "{0}.len()"
+    (fn ((ref heap)) usize)))
+
+(deftype (rack item) (rust "std::cell::RefCell<Vec<{0}>>"))
+
+(def new-rack
+  (rust "std::cell::RefCell::new(Vec::new())"
+    (where (t) (fn () (rack t)))))
+
+(def rack-size
+  (rust "{0}.borrow().len()"
+    (where (t) (fn ((ref (rack t))) usize))))
+
+(defstruct holder
+  :rack (ref (rack (ref guard)))
+  :guard guard)
+
+(def put-in-holder
+  (rust "{{ {0}.rack.borrow_mut().push(&{0}.guard); &{0}.guard }}"
+    (where ('a)
+      (fn ((ref 'a holder)) (ref 'a guard)))))
+
+(deftype hub
+  (rust "std::cell::RefCell<Vec<&std::cell::Cell<i64>>>"))
+
+(deftype seat
+  (rust "(&std::cell::RefCell<Vec<&std::cell::Cell<i64>>>, std::cell::Cell<i64>)"))
+
+(def new-hub
+  (rust "std::cell::RefCell::new(Vec::new())" (fn () hub)))
+
+(def sit
+  (rust "(&*{0}, std::cell::Cell::new(1))"
+    (fn ((ref hub)) seat)))
+
+(def join
+  (rust "{{ let seat = {0}; seat.0.borrow_mut().push(&seat.1); seat }}"
+    (fn ((ref seat)) (ref seat))))
+
+(def hub-size
+  (rust "{0}.borrow().len()"
+    (fn ((ref hub)) usize)))
+
+(defn main ()
+  (let (c (new-cell)
+        v (vec))
+    (let (x (push-view! v (peek (lock-it c))))
+      (println "let" (len v) (free? c))))
+  (let (c (new-cell)
+        v (vec))
+    (local x
+      (push-view! v (peek (lock-it c))))
+    (println "local" (len v) (free? c)))
+  (let (c (new-cell)
+        v (vec))
+    (let (x (push-in-rust! v (peek (lock-it c))))
+      (println "template" (len v) (free? c))))
+  (let (c (new-cell)
+        d (new-cell))
+    (let (b (->label :guard (peek (lock-it d)) :count 1))
+      (let (x (keep-guard b (peek (lock-it c)) "k"))
+        (println "field"
+                 (held (:guard b))
+                 (free? c)))))
+  (let (names (vec 1 2)
+        kept (vec))
+    (let (added (keep! kept (peek (watch names))))
+      (println "watched" (len kept))))
+  (let (c (new-cell)
+        v (vec))
+    (println (len v))
+    (let (x (push-view! v (peek (lock-it c))))
+      (println "stored for nothing" (free? c))))
+  (let (c (new-cell)
+        s (new-shelf))
+    (let (x (put-on-shelf s (peek (lock-it c))))
+      (println "hidden in a shared argument"
+               (shelf-size s)
+               (free? c))))
+  (let (c (new-cell)
+        h (new-heap))
+    (let (x (put-on-heap! h (peek (lock-it c))))
+      (println "hidden in a mut argument" (heap-size h) (free? c))))
+  (let (c (new-cell)
+        r (new-rack))
+    (let (x (put-in-holder (->holder :rack (ref r) :guard (lock-it c))))
+      (println "held by the temporary" (rack-size r) (free? c))))
+  (let (h (new-hub))
+    (let (x (join (sit h)))
+      (println "hidden in the temporary" (hub-size h)))))

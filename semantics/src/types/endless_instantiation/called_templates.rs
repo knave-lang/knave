@@ -26,7 +26,7 @@ impl<'p> CalledTemplates<'p> {
 
     pub(super) fn fills_a_program_template(&self, function: &TypedExpr) -> bool {
         let template = self.filled_by(function);
-        template.is_some_and(|template| template.origin == TextOrigin::Written)
+        template.is_some_and(|template| template.source.origin == TextOrigin::Written)
     }
 
     fn filled_by<'e>(&self, function: &'e TypedExpr) -> Option<&'e RustTemplate>

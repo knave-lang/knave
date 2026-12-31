@@ -22,6 +22,7 @@ use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::item_store::ItemStore;
 use super::lent_renderings::LentRenderings;
+use super::let_release::DefinitionLets;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::literal_pattern::LiteralPattern;
 use super::locals::LocalNames;
@@ -55,7 +56,6 @@ use super::trait_paths::TraitPaths;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
-use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
 use crate::core::{
@@ -107,7 +107,7 @@ pub struct ExpressionEmitter<'a> {
     pub locals: LocalNames,
     pub problems: Vec<Diagnostic>,
     definition_locals: DefinitionLocals<'a>,
-    unnamed_closures: UnnamedClosures<'a>,
+    definition_lets: DefinitionLets<'a>,
     stored_functions: StoredFunctions<'a>,
     expected_types: ExpectedTypes<'a>,
     names: BodyNames<'a>,
@@ -122,7 +122,7 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
     }
 
     fn local_binding(&mut self, binder: &TypedBinder) -> String {
-        let binder = self.unnamed_closures.shared(binder);
+        let binder = self.definition_lets.shared(binder);
         self.annotated_binding(&binder)
     }
 
@@ -187,7 +187,7 @@ impl<'a> ExpressionEmitter<'a> {
             locals,
             problems: Vec::new(),
             definition_locals: DefinitionLocals::none_in(program),
-            unnamed_closures: UnnamedClosures::new(program, plan),
+            definition_lets: DefinitionLets::new(program, plan),
             stored_functions: StoredFunctions::new(program),
             expected_types: ExpectedTypes::default(),
             names: BodyNames::default(),
@@ -207,7 +207,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     pub fn within(mut self, definition: &'a TypedExpr) -> Self {
         self.definition_locals = DefinitionLocals::of(self.program, definition);
-        self.unnamed_closures = self.unnamed_closures.within(definition);
+        self.definition_lets = self.definition_lets.within(definition);
         self
     }
 
@@ -1192,15 +1192,16 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &self.unnamed_closures.annotated(binder, value);
+        let binder = &self.definition_lets.annotated(binder, value);
         if let Some(closure) = TiedClosure::of(self.program, binder, value) {
             let signature = TiedSignatureBuilder::new(self.program, self.types, self.types())
                 .of(&closure, self.definition_locals.borrowed_functions());
             return TiedLet::new(binder, closure, signature).code(self);
         }
         let value = value.let_block_value().unwrap_or(value);
-        let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
-        Code::block(value.bind(&self.annotated_binding(binder)))
+        let bound = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
+        let binding = self.annotated_binding(binder);
+        (self.definition_lets).statement((binder, value), bound, &binding)
     }
 
     fn preceded<T: EmittedValue>(
@@ -2115,10 +2116,8 @@ impl<'a> ExpressionEmitter<'a> {
         let test = PrefixedCode::of("!", self.expr(test)).into_head();
         let mut fragments = vec![Fragment::Text("if ".to_string())];
         fragments.extend(test.fragments);
-        fragments.push(Fragment::Text(" {".to_string()));
-        fragments.push(Fragment::indented(self.branch(branch)));
-        fragments.push(Fragment::Newline);
-        fragments.push(Fragment::Text("}".to_string()));
+        fragments.push(Fragment::Text(" ".to_string()));
+        fragments.extend(Fragment::braced(self.branch(branch)));
         Code::block(fragments)
     }
 

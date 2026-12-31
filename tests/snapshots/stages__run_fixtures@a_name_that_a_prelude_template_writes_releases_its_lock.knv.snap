@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_name_that_a_prelude_template_writes_releases_its_lock.knv
+---
+lengthtrue5
+valuetruevalue

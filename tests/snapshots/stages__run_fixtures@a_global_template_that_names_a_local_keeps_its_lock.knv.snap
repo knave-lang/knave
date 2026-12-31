@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_global_template_that_names_a_local_keeps_its_lock.knv
+---
+calledfalse7
+readfalse7
+passedfalse7
+by a clausefalse8

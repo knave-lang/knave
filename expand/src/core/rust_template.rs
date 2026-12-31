@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::rust_clause::RustClause;
 use super::template_temporaries::TemplateTemporaries;
-use super::{Native, TextOrigin, TypeExpr, TypeExprKind};
+use super::{Native, TextSource, TypeExpr, TypeExprKind};
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RustTemplate {
@@ -12,20 +12,20 @@ pub struct RustTemplate {
     pub clauses: Vec<RustClause>,
     pub lent: Option<Box<RustClause>>,
     pub native: Option<Native>,
-    pub origin: TextOrigin,
+    pub source: TextSource,
 }
 
 impl RustTemplate {
     pub const LENT_CLAUSE: &str = "lent";
 
-    pub fn without_clauses(text: &str, type_expr: TypeExpr, origin: TextOrigin) -> Self {
+    pub fn without_clauses(text: &str, type_expr: TypeExpr, source: TextSource) -> Self {
         Self {
             template: text.into(),
             type_expr,
             clauses: Vec::new(),
             lent: None,
             native: None,
-            origin,
+            source,
         }
     }
 
@@ -42,14 +42,28 @@ impl RustTemplate {
     }
 
     pub fn keeps_temporaries(&self) -> bool {
-        self.texts().all(|text| TemplateTemporaries::last_in(text))
+        self.value_texts()
+            .all(|text| TemplateTemporaries::last_in(text))
     }
 
-    pub fn texts(&self) -> impl Iterator<Item = &Rc<str>> {
+    pub fn value_texts(&self) -> impl Iterator<Item = &Rc<str>> {
         std::iter::once(&self.template).chain(self.clauses.iter().map(|clause| &clause.template))
     }
 
+    pub fn emitted_texts(&self) -> impl Iterator<Item = &Rc<str>> {
+        let clauses = self.stated_clauses().map(|clause| &clause.template);
+        std::iter::once(&self.template).chain(clauses)
+    }
+
     pub fn stated_clauses(&self) -> impl Iterator<Item = &RustClause> {
-        self.clauses.iter().chain(self.lent.as_deref())
+        let Self {
+            template: _,
+            type_expr: _,
+            clauses,
+            lent,
+            native: _,
+            source: _,
+        } = self;
+        clauses.iter().chain(lent.as_deref())
     }
 }

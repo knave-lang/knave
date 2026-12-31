@@ -1,0 +1,87 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def stash
+  (rust "{{ refs.push({0}); {0} }}"
+    (where ('a)
+      (fn ((ref 'a guard)) (ref 'a guard)))))
+
+(deftype slot
+  (rust "std::cell::Cell<Option<&'_ std::sync::MutexGuard<'static, i64>>>"))
+
+(def new-slot
+  (rust "std::cell::Cell::new(None)" (fn () slot)))
+
+(def slot-value
+  (rust "{0}.get().map_or(0, |guard| **guard)"
+    (fn ((ref slot)) i64)))
+
+(def keep
+  (rust "{{ kept.set(Some({0})); {0} }}"
+    (where ('a)
+      (fn ((ref 'a guard)) (ref 'a guard)))))
+
+(defn main ()
+  (let (c (new-cell)
+        d (new-cell)
+        refs (vec))
+    (let (g (lock-it d))
+      (push! refs (ref g))
+      (let (x ((rust "{{ refs.push({0}); {0} }}"
+                 (where ('a)
+                   (fn ((ref 'a guard)) (ref 'a guard))))
+               (peek (lock-it c))))
+        (println "inline in a vec" (free? c) (len refs)))))
+  (let (c (new-cell)
+        d (new-cell)
+        refs (vec))
+    (let (g (lock-it d))
+      (push! refs (ref g))
+      (let (x (stash (peek (lock-it c))))
+        (println "defined in a vec" (free? c) (len refs)))))
+  (let (c (new-cell)
+        d (new-cell)
+        refs (vec))
+    (let (g (lock-it d))
+      (push! refs (ref g))
+      (local x
+        ((rust "{{ refs.push({0}); {0} }}"
+           (where ('a)
+             (fn ((ref 'a guard)) (ref 'a guard))))
+         (lock-it c)))
+      (println "inline in a local" (free? c) (len refs))))
+  (let (c (new-cell)
+        d (new-cell)
+        refs (vec))
+    (let (g (lock-it d))
+      (push! refs (ref g))
+      (local x (stash (lock-it c)))
+      (println "defined in a local" (free? c) (len refs))))
+  (let (c (new-cell)
+        kept (new-slot))
+    (let (x ((rust "{{ kept.set(Some({0})); {0} }}"
+               (where ('a)
+                 (fn ((ref 'a guard)) (ref 'a guard))))
+             (peek (lock-it c))))
+      (println "inline in a slot" (free? c) (slot-value kept))))
+  (let (c (new-cell)
+        kept (new-slot))
+    (let (x (keep (peek (lock-it c))))
+      (println "defined in a slot" (free? c) (slot-value kept)))))

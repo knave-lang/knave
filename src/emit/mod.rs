@@ -63,6 +63,7 @@ mod lent_renderings;
 mod lent_temporaries;
 mod let_annotation;
 mod let_binder;
+mod let_release;
 mod lift_placement;
 mod lift_plan;
 mod lifted_statement_writer;

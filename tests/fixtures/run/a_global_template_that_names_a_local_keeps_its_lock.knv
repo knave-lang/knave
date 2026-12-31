@@ -1,0 +1,44 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def read-seen
+  (rust "**seen" (fn () i64)))
+
+(def seen-now (rust "**seen" i64))
+
+(def shown
+  (rust "1"
+    (where (t) (fn (t) i64))
+    (string "**seen + 1")))
+
+(defn run (f) (f))
+
+(defn main ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "called" (free? c) (read-seen)))
+    (let (seen (peek (lock-it c)))
+      (println "read" (free? c) seen-now))
+    (let (seen (peek (lock-it c)))
+      (println "passed" (free? c) (run read-seen)))
+    (let (seen (peek (lock-it c)))
+      (println "by a clause"
+               (free? c)
+               (shown (str "a"))))))

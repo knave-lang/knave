@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_placeholder_joined_to_letters_keeps_its_lock.knv
+---
+1
+definedfalse7
+1
+inlinefalse7
+1
+ownerfalse7

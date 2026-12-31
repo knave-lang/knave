@@ -1,0 +1,7 @@
+(use prelude/definers deftype)
+
+(export slot)
+
+(deftype slot
+  (rust "std::cell::Cell<Option<&'_ std::sync::MutexGuard<'static, i64>>>")
+  (drop none))

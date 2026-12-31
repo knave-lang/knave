@@ -1,0 +1,57 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def read-owner
+  (rust "*owner" (fn () i64)))
+
+(type total
+  (fn ((ref (slice i64))) i64))
+
+(defn total (xs) (sum xs))
+
+(defn inline ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "inline" (free? c) (rust "*owner" i64)))))
+
+(defn defined ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "defined" (free? c) (read-owner)))))
+
+(defn defined-in-a-local ()
+  (let (c (new-cell))
+    (local seen (peek (lock-it c)))
+    (println "defined in a local" (free? c) (read-owner))))
+
+(defn in-a-lent-clause ()
+  (let (c (new-cell))
+    (let (seen (peek (lock-it c)))
+      (println "in a lent clause"
+               (free? c)
+               (total (rust "vec![1i64, 2]"
+                        (vec i64)
+                        (lent (ref (slice i64)) "&[*owner, 2]")))))))
+
+(defn main ()
+  (inline)
+  (defined)
+  (defined-in-a-local)
+  (in-a-lent-clause))

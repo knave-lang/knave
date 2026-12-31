@@ -48,12 +48,9 @@ impl TemplateArguments {
             Self::Bound(codes) if codes.iter().any(PrecededCode::needs_binding) => {
                 Substitution::Bind(codes)
             }
-            Self::Bound(codes) => Substitution::Inline(
-                codes
-                    .into_iter()
-                    .map(PrecededCode::into_plain_code)
-                    .collect(),
-            ),
+            Self::Bound(codes) => {
+                Substitution::Inline(codes.into_iter().map(PrecededCode::into_body).collect())
+            }
         }
     }
 }

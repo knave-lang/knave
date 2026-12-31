@@ -1,0 +1,46 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(type beside
+  (where ('a b)
+    (fn ((ref 'a guard) b) (ref 'a guard))))
+
+(defn beside (g other) g)
+
+(type size-of (fn ((ref str)) i64))
+
+(defn size-of (s) (len s))
+
+(defn beside-a-value-that-binds-a-name ()
+  (let (c (new-cell)
+        o (pair (str "a" "bc") 1))
+    (let (x (beside (peek (lock-it c))
+                    (size-of (match o ((pair txt _) (as-str txt))))))
+      (println "binds" (free? c)))))
+
+(defn beside-a-value-that-binds-none ()
+  (let (c (new-cell)
+        k (str "zz"))
+    (let (x (beside (peek (lock-it c)) 1))
+      (println "binds none" (free? c) (rust "k.len()" usize)))))
+
+(defn main ()
+  (beside-a-value-that-binds-a-name)
+  (beside-a-value-that-binds-none))

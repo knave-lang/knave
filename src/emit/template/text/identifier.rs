@@ -3,6 +3,8 @@ pub(in crate::emit) struct Identifier<'a> {
 }
 
 impl<'a> Identifier<'a> {
+    pub const RAW_MARK: &'static str = "r#";
+
     pub fn ending(written: &'a str) -> Self {
         let start = written.len() - Self::trailing_length(written.as_bytes());
         Self {

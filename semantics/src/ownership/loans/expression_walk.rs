@@ -7,7 +7,7 @@ use super::pending::PendingPoints;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::walked::Walked;
-use crate::types::{TypedBlock, TypedExpr};
+use crate::types::{TypedBinder, TypedBlock, TypedExpr};
 
 pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
@@ -15,6 +15,8 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
     fn unscoped(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked;
+
+    fn name(&mut self, binder: &'w TypedBinder, value: &'w TypedExpr);
 
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
 

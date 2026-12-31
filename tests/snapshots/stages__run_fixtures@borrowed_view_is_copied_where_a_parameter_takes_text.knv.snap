@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/borrowed_view_is_copied_where_a_parameter_takes_text.knv
+---
+hi leaf
+leaf
+leaf
+hi leaf
+hi leaf
+hi leaf
+hi leaf

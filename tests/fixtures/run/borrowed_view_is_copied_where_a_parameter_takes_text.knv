@@ -1,0 +1,70 @@
+(defstruct (sides a b)
+  :left a
+  :right b)
+
+(defstruct (boxed a)
+  :inner a)
+
+(type hello
+  (where ('a)
+    (fn ((ref 'a str)) (fn () unit))))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(type shown (fn ((ref str)) (ref str)))
+
+(defn shown (name) name)
+
+(defn half-of-a-local (text)
+  (local other (str "b"))
+  (let (g (hello (do
+                   (local p (pair text (as-str other)))
+                   (first (ref p)))))
+    (g))
+  (println (shown (do
+                    (local p (pair text text))
+                    (local lent (ref p))
+                    (first lent)))))
+
+(defn field-of-a-local (text)
+  (local other (str "b"))
+  (println (shown (do
+                    (local p (->sides :left text :right (as-str other)))
+                    (:left (ref p))))))
+
+(defn named-half-of-a-temporary (text)
+  (let (g (hello (let (half (first (ref (pair text 1)))
+                       same half)
+                   same)))
+    (g)))
+
+(defn named-half-of-a-match (text)
+  (let (g (hello (let (half (match (ref (pair text 1))
+                              ((pair a _) a))
+                       same half)
+                   same)))
+    (g)))
+
+(defn named-field-of-a-match (text)
+  (let (g (hello (let (half (match (ref (->sides :left text :right 1))
+                              ((sides :left a :right _) a))
+                       same half)
+                   same)))
+    (g)))
+
+(defn half-of-a-pair-that-holds-a-borrow (text)
+  (let (g (hello (let (halves (pair (ref (match (->boxed :inner text)
+                                           ((boxed :inner i) i)))
+                                    1))
+                   (first halves))))
+    (g)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (half-of-a-local (as-str text))
+  (field-of-a-local (as-str text))
+  (named-half-of-a-temporary (as-str text))
+  (named-half-of-a-match (as-str text))
+  (named-field-of-a-match (as-str text))
+  (half-of-a-pair-that-holds-a-borrow (as-str text)))

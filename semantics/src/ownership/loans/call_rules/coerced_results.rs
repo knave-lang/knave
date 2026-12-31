@@ -1,22 +1,30 @@
 use std::ptr;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::coerced_arguments::CoercedArgument;
-use crate::core::BindingId;
+use super::stored_views::StoredViews;
+use crate::ownership::loan_slots::FieldReads;
 use crate::ownership::loans::scopes::value_results::ValueResults;
-use crate::types::{
-    Borrow, PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedMatch,
-    TypedPatternKind,
-};
+use crate::types::{Type, TypedBinder, TypedControl, TypedExpr, TypedExprKind};
 
-#[derive(Default)]
-pub struct CoercedResults {
+pub struct CoercedResults<'r> {
     kept: FxHashMap<*const TypedExpr, usize>,
-    halves_of_borrowed_values: FxHashSet<BindingId>,
+    views: StoredViews<'r>,
 }
 
-impl CoercedResults {
+impl<'r> CoercedResults<'r> {
+    pub fn new(fields: &'r FieldReads<'r>) -> Self {
+        Self {
+            kept: FxHashMap::default(),
+            views: StoredViews::new(fields),
+        }
+    }
+
+    pub fn add_name(&mut self, name: &TypedBinder, value: &TypedExpr) {
+        self.views.add_name(name, value);
+    }
+
     pub fn add(&mut self, coerced: &CoercedArgument<'_>) {
         self.keep(coerced.layers, coerced.value);
     }
@@ -36,7 +44,7 @@ impl CoercedResults {
 
     fn keep(&mut self, layers: usize, value: &TypedExpr) {
         if let TypedExprKind::Control(TypedControl::Match(matched)) = &value.kind {
-            self.note_borrowed_halves(matched);
+            self.views.add_halves_of(matched);
         }
         let results = ValueResults::of(value);
         if results.is_empty() {
@@ -49,48 +57,12 @@ impl CoercedResults {
         }
     }
 
-    fn note_borrowed_halves(&mut self, matched: &TypedMatch) {
-        if matched.value.ty.is_reference() {
-            let binders = (matched.arms.iter())
-                .filter(|arm| !matches!(arm.pattern.kind, TypedPatternKind::Bind(_)))
-                .flat_map(|arm| arm.pattern.binders());
-            (self.halves_of_borrowed_values).extend(binders.map(|binder| binder.binding));
-        }
-    }
-
     pub fn layers_dropped_from(&self, value: &TypedExpr) -> usize {
         (self.kept.get(&ptr::from_ref(value))).map_or(0, |kept| self.beyond(value, *kept))
     }
 
     fn beyond(&self, value: &TypedExpr, kept: usize) -> usize {
         let layers = value.ty.depth_of_references_and_muts();
-        (layers + usize::from(self.borrows_a_stored_view(value))).saturating_sub(kept)
-    }
-
-    fn borrows_a_stored_view(&self, value: &TypedExpr) -> bool {
-        matches!(&value.ty, Type::Ref(_, viewed) if viewed.is_held_as_view())
-            && (self.is_half_of_a_borrowed_value(value) || Self::reaches_into_a_lent_store(value))
-    }
-
-    fn is_half_of_a_borrowed_value(&self, value: &TypedExpr) -> bool {
-        matches!(&value.kind, TypedExprKind::Leaf(TypedLeaf::Local(binding))
-            if self.halves_of_borrowed_values.contains(binding))
-    }
-
-    fn reaches_into_a_lent_store(value: &TypedExpr) -> bool {
-        PassedCall::of(value).is_some_and(|call| {
-            (call.arguments.iter()).any(|argument| {
-                let passed = &argument.value;
-                if argument.borrow == Borrow::Shared || passed.ty.is_reference() {
-                    Self::stores_a_view(passed.ty.innermost_referent())
-                } else {
-                    Self::reaches_into_a_lent_store(passed)
-                }
-            })
-        })
-    }
-
-    fn stores_a_view(ty: &Type) -> bool {
-        (ty.parts().into_iter()).any(|part| part.is_held_as_view())
+        (layers + usize::from(self.views.are_borrowed_by(value))).saturating_sub(kept)
     }
 }

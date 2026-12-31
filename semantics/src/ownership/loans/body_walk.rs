@@ -33,8 +33,8 @@ use crate::core::BindingId;
 use crate::ownership::loan_slots::{ElidedLifetimes, Signature, SignatureLinks, SlotLinks};
 use crate::types::owners::NameHome;
 use crate::types::{
-    PassedCall, Type, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedStructExpr,
+    PassedCall, Type, TypedBinder, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
@@ -43,7 +43,7 @@ pub struct BodyWalk<'w> {
     closures: Vec<Closure<'w>>,
     held_by_a_lost_borrow: Holdings,
     next_turn: Option<NextTurn<'w>>,
-    coerced: CoercedResults,
+    coerced: CoercedResults<'w>,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -54,7 +54,7 @@ impl<'w> BodyWalk<'w> {
             closures: Vec::new(),
             held_by_a_lost_borrow: Holdings::default(),
             next_turn: None,
-            coerced: CoercedResults::default(),
+            coerced: CoercedResults::new(rules.values().fields()),
         }
     }
 
@@ -247,6 +247,10 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
         BlockWalk::new(self).walk(block, at)
+    }
+
+    fn name(&mut self, binder: &'w TypedBinder, value: &'w TypedExpr) {
+        self.coerced.add_name(binder, value);
     }
 
     fn builder(&mut self) -> &mut BodyBuilder<'w> {

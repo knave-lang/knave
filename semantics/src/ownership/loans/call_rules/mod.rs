@@ -5,6 +5,7 @@ pub mod coerced_arguments;
 pub mod coerced_results;
 pub mod drop_rules;
 pub mod exit_templates;
+pub mod stored_views;
 pub mod template_arguments;
 pub mod template_places;
 pub mod template_stores;

@@ -1,0 +1,59 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (team a)
+  :lead a
+  :deputy a
+  :others (vec a)
+  :spare (option a))
+
+(defenum (row a)
+  (two a a)
+  (one a)
+  empty)
+
+(defstruct (table a)
+  :top (row a)
+  :last a)
+
+(defstruct badge
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn big? (b) (> (:size b) 3))
+
+(defn small? (b) (< (:size b) 3))
+
+(def next (fn (x) (+ x 1)))
+
+(def before (fn (x) (- x 1)))
+
+(defn both (x y) (->duo :first x :last y))
+
+(defn main ()
+  (match (->duo :last eight :first (fn () 1))
+    ((duo :first first :last last) (println (first) (last))))
+  (match (both seven eight)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo big? small?)
+    ((duo :first first :last last)
+     (println (first (->badge 4))
+              (last (->badge 4)))))
+  (match (->duo next before)
+    ((duo :first first :last last) (println (first 1) (last 1))))
+  (match (->team seven eight (vec) none)
+    ((team :lead lead :deputy deputy :others others :spare spare)
+     (println (lead)
+              (deputy)
+              (len others)
+              (some? spare))))
+  (match (->table (row/two seven eight) seven)
+    ((table :top _top :last last) (println (last))))
+  (match (->table row/empty eight)
+    ((table :top _top :last last) (println (last))))
+  (match (->table :top row/empty :last 5)
+    ((table :top _top :last last) (println last))))

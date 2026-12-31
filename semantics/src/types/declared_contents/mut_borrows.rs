@@ -1,16 +1,19 @@
 use rustc_hash::FxHashSet;
 
-use super::declarations::TypeDeclarations;
-use super::ty::Type;
+use super::field_types::FieldTypes;
 use crate::core::BindingId;
+use crate::types::declarations::TypeDeclarations;
+use crate::types::ty::Type;
 
 pub struct MutBorrows<'d> {
-    declared: &'d TypeDeclarations,
+    fields: FieldTypes<'d>,
 }
 
 impl<'d> MutBorrows<'d> {
     pub fn new(declared: &'d TypeDeclarations) -> Self {
-        Self { declared }
+        Self {
+            fields: FieldTypes::new(declared),
+        }
     }
 
     pub fn are_held_by(&self, ty: &Type) -> bool {
@@ -23,18 +26,10 @@ impl<'d> MutBorrows<'d> {
             Type::Named(head, arguments) => {
                 (arguments.iter()).any(|argument| self.are_held(argument, visited))
                     || visited.insert(*head)
-                        && (self.declared_parts(*head).into_iter())
+                        && (self.fields.of(*head).into_iter())
                             .any(|part| self.are_held(part, visited))
             }
             _ => false,
         }
-    }
-
-    fn declared_parts(&self, head: BindingId) -> Vec<&'d Type> {
-        let fields = (self.declared.structs().get(head).into_iter())
-            .flat_map(|structure| structure.fields.iter().map(|(_, field_type)| field_type));
-        let payloads = (self.declared.enums().get(head).into_iter())
-            .flat_map(|enumeration| enumeration.payload_types());
-        fields.chain(payloads).collect()
     }
 }

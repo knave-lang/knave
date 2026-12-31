@@ -1,3 +1,7 @@
+mod storing_constructor;
+
+pub use storing_constructor::StoringConstructor;
+
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
@@ -57,6 +61,20 @@ impl StructDefinition {
                 )
             })
             .collect()
+    }
+
+    pub fn shares_a_parameter(&self) -> bool {
+        (self.params.iter()).any(|param| self.shares(param.id))
+    }
+
+    pub fn shares_argument(&self, argument: &Type, arguments: &[Type]) -> bool {
+        (self.params.iter().zip(arguments))
+            .any(|(param, given)| given == argument && self.shares(param.id))
+    }
+
+    fn shares(&self, parameter: GenericId) -> bool {
+        let mentioning = (self.fields.iter()).filter(|(_, field)| field.mentions(parameter));
+        mentioning.count() > 1
     }
 
     fn replacements(&self, arguments: &[Type]) -> FxHashMap<GenericId, Type> {

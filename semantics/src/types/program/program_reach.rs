@@ -3,11 +3,11 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::pinning::UnreachedFunctions;
-use super::problems::EntryProblems;
 use crate::core::{BindingId, ModuleId};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::pinning::UnreachedFunctions;
+use crate::types::problems::EntryProblems;
 
 #[derive(Default)]
 pub struct ProgramReach {

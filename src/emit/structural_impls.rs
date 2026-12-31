@@ -234,7 +234,7 @@ impl<'a> StructuralImpls<'a> {
                 self.impl_generics(structural, implemented, &types),
                 self.implementor_name(implemented, &types),
             )),
-            Fragment::Indented(self.method(structural, implemented, &types)),
+            Fragment::indented(self.method(structural, implemented, &types)),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]
@@ -313,7 +313,7 @@ impl<'a> StructuralImpls<'a> {
                 parameters.join(", ")
             )),
         ];
-        method.push(Fragment::Indented(self.body(structural, implemented)));
+        method.push(Fragment::indented(self.body(structural, implemented)));
         method.extend([Fragment::Newline, Fragment::Text("}".to_string())]);
         method
     }
@@ -391,7 +391,7 @@ impl<'a> StructuralImpls<'a> {
         vec![
             Fragment::Newline,
             Fragment::Text(format!("match {} {{", Self::RECEIVER)),
-            Fragment::Indented(arms),
+            Fragment::indented(arms),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]

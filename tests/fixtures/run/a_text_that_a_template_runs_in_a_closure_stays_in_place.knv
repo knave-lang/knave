@@ -1,0 +1,12 @@
+(def of-length
+  (rust "{0}.iter().find(|s| s.len() == {1}.len())"
+    (where ('a)
+      (fn ((ref 'a (vec string)) (ref str))
+        (option (ref 'a string))))))
+
+(defn main ()
+  (let (names (vec (str "a") (str "bcd"))
+        name "zz")
+    (let-match ((pair found n) (pair (of-length names (as-str (str name "!")))
+                                     1))
+      (println (unwrap found) n))))

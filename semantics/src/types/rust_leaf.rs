@@ -1,17 +1,31 @@
 use std::rc::Rc;
 
+pub use self::template_leaf::TemplateLeaf;
 use super::ty::Type;
 use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{ClosureKind, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
 use crate::source::Span;
 
+mod template_leaf;
+
 pub struct RustLeaf {
     text: String,
+    leaf: fn(Rc<RustTemplate>) -> TemplateLeaf,
 }
 
 impl RustLeaf {
     pub fn new(text: impl Into<String>) -> Self {
-        Self { text: text.into() }
+        Self {
+            text: text.into(),
+            leaf: TemplateLeaf::from,
+        }
+    }
+
+    pub fn owner_block(text: impl Into<String>) -> Self {
+        Self {
+            leaf: TemplateLeaf::owner_block,
+            ..Self::new(text)
+        }
     }
 
     pub fn typed(self, ty: Type, span: Span) -> TypedExpr {
@@ -24,7 +38,7 @@ impl RustLeaf {
             origin: TextOrigin::Embedded,
         };
         TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(template))),
+            kind: TypedExprKind::Leaf(TypedLeaf::Rust((self.leaf)(Rc::new(template)))),
             ty,
             span,
         }

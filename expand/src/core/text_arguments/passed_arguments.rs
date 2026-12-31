@@ -1,4 +1,4 @@
-use super::template_expression::TemplateExpression;
+use crate::core::TemplateExpression;
 
 pub struct PassedArguments<'e, 't> {
     expression: &'e TemplateExpression<'t>,

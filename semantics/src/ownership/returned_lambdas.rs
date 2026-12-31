@@ -32,7 +32,7 @@ impl ReturnedLambdas {
     pub fn write(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
         if let Some(copied) = self.copied.get(&lambda) {
             facts.capture_mode = CaptureMode::ByMove;
-            facts.captures_mut().copied.clone_from(copied);
+            facts.captures_mut().lent.clone_from(copied);
         }
     }
 

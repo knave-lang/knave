@@ -45,7 +45,7 @@ impl ViewedLiteralArguments {
         else {
             return;
         };
-        *template = Rc::new(literal);
+        *template = Rc::new(literal).into();
         argument.value.ty = Type::str_ref();
         argument.borrow = Borrow::None;
     }

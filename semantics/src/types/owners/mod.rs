@@ -1,6 +1,7 @@
 mod built_parts;
 mod emitted;
 mod extended_temporaries;
+mod known_parts;
 mod lending_expression;
 mod lent_locals;
 mod let_block_literal;
@@ -8,6 +9,7 @@ mod loan;
 mod moving_owners;
 mod name_home;
 mod plain_drop;
+mod reached_types;
 mod temporary_scope;
 mod temporary_value;
 
@@ -21,5 +23,6 @@ pub use loan::Loan;
 pub use moving_owners::{MovingOwner, MovingOwners, PassingCaller, UseKind};
 pub use name_home::{HomePlace, NameHome};
 pub use plain_drop::PlainDrop;
+pub use reached_types::ReachedTypes;
 pub use temporary_scope::TemporaryScope;
 pub use temporary_value::TemporaryValue;

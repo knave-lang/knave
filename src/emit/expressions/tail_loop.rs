@@ -4,6 +4,8 @@ use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::kept_binders::KeptBinders;
 use crate::emit::kept_declarations::KeptDeclarations;
+use crate::emit::pattern_emission::Prologue;
+use crate::emit::template::StatementStart;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::owners::RepeatedTail;
@@ -125,7 +127,7 @@ impl ExpressionEmitter<'_> {
         fragments.push(Fragment::Text(" = ".to_string()));
         fragments.extend(value.fragments);
         fragments.push(Fragment::Text(" {".to_string()));
-        fragments.push(Fragment::Indented(body));
+        fragments.push(Fragment::indented(body));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));
         fragments
@@ -186,24 +188,22 @@ impl ExpressionEmitter<'_> {
             inner.extend(head);
             inner.push(Fragment::Text(" => {".to_string()));
             let body = self.loop_block(&arm.body);
-            inner.push(Fragment::Indented(Self::with_prologue(body, &prologue)));
+            inner.push(Fragment::indented(Prologue::ahead_of(body, &prologue)));
             inner.push(Fragment::Newline);
             inner.push(Fragment::Text("}".to_string()));
             self.locals.leave();
         }
         Self::add_fallback(&mut inner, matched.coverage.exhaustive_without_guards);
-        fragments.push(Fragment::Indented(inner));
+        fragments.push(Fragment::indented(inner));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));
         fragments
     }
 
     fn loop_sure_arm(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Vec<Fragment> {
-        let value = self.expr(&matched.value);
-        self.locals.enter();
-        let (mut fragments, prologue) = self.sure_binding(matched, arm, value);
+        let (mut fragments, prologue) = self.enter_sure_arm(matched, arm);
         let body = self.loop_block(&arm.body);
-        fragments.extend(Self::with_prologue(body, &prologue));
+        fragments.extend(Prologue::ahead_of(body, &prologue));
         self.locals.leave();
         fragments
     }
@@ -231,7 +231,7 @@ impl ExpressionEmitter<'_> {
         let mut fragments = vec![Fragment::Text("if ".to_string())];
         fragments.extend(test.fragments);
         fragments.push(Fragment::Text(" {".to_string()));
-        fragments.push(Fragment::Indented(self.loop_branch(then)));
+        fragments.push(Fragment::indented(self.loop_branch(then)));
         fragments.push(Fragment::Newline);
         if let TypedExprKind::Control(TypedControl::If(next_test, next_then, next_otherwise)) =
             &otherwise.kind
@@ -240,7 +240,7 @@ impl ExpressionEmitter<'_> {
             fragments.extend(self.loop_conditional(next_test, next_then, next_otherwise));
         } else {
             fragments.push(Fragment::Text("} else {".to_string()));
-            fragments.push(Fragment::Indented(self.loop_branch(otherwise)));
+            fragments.push(Fragment::indented(self.loop_branch(otherwise)));
             fragments.push(Fragment::Newline);
             fragments.push(Fragment::Text("}".to_string()));
         }
@@ -251,7 +251,7 @@ impl ExpressionEmitter<'_> {
         let value = self.expr(tail);
         let mut fragments = vec![Fragment::Newline];
         if tail.ty == Type::unit() {
-            fragments.extend(value.fragments);
+            fragments.extend(StatementStart::new(value).into_code().fragments);
             fragments.push(Fragment::Text(";".to_string()));
             fragments.push(Fragment::Newline);
             fragments.push(Fragment::Text(format!("{};", self.loop_exit.keyword())));

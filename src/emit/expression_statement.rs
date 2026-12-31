@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
 use super::emitted_value::EmittedValue;
-use super::fragment::{Code, Precedence};
-use super::template::PrecededCode;
+use super::fragment::{Code, Fragment, Precedence};
+use super::template::{PrecededCode, StatementStart};
 use crate::types::{Type, TypedExpr};
 
 pub type StatementPlace = for<'e> fn(&'e TypedExpr) -> ExpressionStatement<'e>;
@@ -11,6 +11,7 @@ pub type StatementPlace = for<'e> fn(&'e TypedExpr) -> ExpressionStatement<'e>;
 enum Position {
     Leading,
     Tail,
+    Arm,
     Body,
 }
 
@@ -37,6 +38,13 @@ impl ExpressionStatement<'_> {
         }
     }
 
+    pub fn arm<'e>(expression: &'e TypedExpr) -> ExpressionStatement<'e> {
+        ExpressionStatement {
+            expression: Cow::Borrowed(expression),
+            position: Position::Arm,
+        }
+    }
+
     pub fn body<'e>(expression: &'e TypedExpr) -> ExpressionStatement<'e> {
         ExpressionStatement {
             expression: Cow::Borrowed(expression),
@@ -47,14 +55,22 @@ impl ExpressionStatement<'_> {
     pub fn enclosed(&self, preceded: PrecededCode) -> Code {
         match self.position {
             Position::Leading | Position::Tail => preceded.into_statement(),
-            Position::Body => preceded.into_body(),
+            Position::Arm | Position::Body => preceded.into_body(),
         }
+    }
+
+    pub fn on_new_line(&self, code: Code) -> Vec<Fragment> {
+        let mut fragments = vec![Fragment::Newline];
+        fragments.extend(self.terminated(code).fragments);
+        fragments
     }
 
     pub fn terminated(&self, code: Code) -> Code {
         match self.position {
-            Position::Tail | Position::Body => code,
+            Position::Body => code,
+            Position::Tail | Position::Arm => StatementStart::new(code).into_code(),
             Position::Leading => {
+                let code = StatementStart::new(code).into_code();
                 let terminator = self.terminator_after(&code);
                 Code::joined(vec![code, Code::atom(terminator)], Precedence::Block)
             }
@@ -90,5 +106,68 @@ impl EmittedValue for ExpressionStatement<'_> {
 
     fn precedes_other_statements(&self) -> bool {
         matches!(self.position, Position::Leading)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ExpressionStatement, StatementPlace};
+    use crate::emit::fragment::{Code, Fragment};
+    use crate::emit::template::OwnerBlockFixture;
+    use crate::emit::template::PrecededCode;
+    use crate::emit::test_program::TestProgram;
+
+    struct StatementFixture;
+
+    impl StatementFixture {
+        fn terminated(place: StatementPlace) -> String {
+            Self::at(place, |statement| {
+                statement.terminated(OwnerBlockFixture::indexed())
+            })
+        }
+
+        fn enclosed(place: StatementPlace) -> String {
+            let ahead = Fragment::Text("let owner;".to_string());
+            Self::at(place, |statement| {
+                statement.enclosed(PrecededCode::new(vec![ahead], Code::atom("size")))
+            })
+        }
+
+        fn at(
+            place: StatementPlace,
+            write: impl FnOnce(ExpressionStatement<'_>) -> Code,
+        ) -> String {
+            let program = TestProgram::new("(defn main () (local size 1) (println size))");
+            write(place(program.last_let_value("main"))).text()
+        }
+    }
+
+    #[test]
+    fn puts_an_indexed_owner_block_that_starts_a_statement_in_parentheses() {
+        assert_eq!(
+            StatementFixture::terminated(ExpressionStatement::leading),
+            "({ &v })[0];"
+        );
+        for place in [ExpressionStatement::tail, ExpressionStatement::arm] {
+            assert_eq!(StatementFixture::terminated(place), "({ &v })[0]");
+        }
+    }
+
+    #[test]
+    fn an_arm_or_a_closure_body_holds_its_statements_in_a_block() {
+        for place in [ExpressionStatement::arm, ExpressionStatement::body] {
+            assert_eq!(StatementFixture::enclosed(place), "{\nlet owner;\nsize\n}");
+        }
+        for place in [ExpressionStatement::leading, ExpressionStatement::tail] {
+            assert_eq!(StatementFixture::enclosed(place), "let owner;size");
+        }
+    }
+
+    #[test]
+    fn leaves_the_body_of_a_closure_as_it_is() {
+        assert_eq!(
+            StatementFixture::terminated(ExpressionStatement::body),
+            "{ &v }[0]"
+        );
     }
 }

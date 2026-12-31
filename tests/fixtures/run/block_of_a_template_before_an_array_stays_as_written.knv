@@ -1,0 +1,52 @@
+(def swap-two
+  (rust "{{ println!(\"start\"); }} [{0}, {0} + 1].iter().for_each(|value| println!(\"{{value}}\"))"
+    (fn (int) unit)))
+
+(def swap-two-without-a-semicolon
+  (rust "{{ println!(\"start\") }} [{0}, {0} + 1].iter().for_each(|value| println!(\"{{value}}\"))"
+    (fn (int) unit)))
+
+(def show-in-an-array
+  (rust "{{ println!(\"{{}}\", {0}); }} [{0}]"
+    (fn (int) unit)))
+
+(def ignore-first
+  (rust "{{ let _ = {0}; }} [{0}, {0} + 1].iter().for_each(|value| println!(\"{{value}}\"))"
+    (fn (int) unit)))
+
+(def count-two
+  (rust "{{ println!(\"count\"); }} [1, 2].len() as i64"
+    (fn () int)))
+
+(defn counted () (count-two))
+
+(defn in-a-last-form (n)
+  (println "last form")
+  (swap-two n))
+
+(defn in-a-branch (n)
+  (if (> n 2)
+    (ignore-first n)
+    (swap-two-without-a-semicolon n)))
+
+(defn in-an-arm (n)
+  (match n
+    (1 (println "first arm") (swap-two n))
+    (2 (println "second arm") (swap-two-without-a-semicolon n))
+    (_ (println "last arm")
+       (show-in-an-array n)
+       (ignore-first n))))
+
+(defn main ()
+  (swap-two 4)
+  (swap-two-without-a-semicolon 6)
+  (show-in-an-array 8)
+  (ignore-first 10)
+  (in-a-last-form 12)
+  (in-a-branch 1)
+  (in-a-branch 14)
+  (in-an-arm 1)
+  (in-an-arm 2)
+  (in-an-arm 16)
+  (println (counted))
+  (println "end"))

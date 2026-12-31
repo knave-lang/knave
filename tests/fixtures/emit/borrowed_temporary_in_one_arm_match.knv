@@ -1,0 +1,56 @@
+(deftype file (rust "std::fs::File"))
+
+(def open-file
+  (rust "std::fs::File::open({0}).unwrap()"
+    (fn ((ref str)) file)))
+
+(def view
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def tidy
+  (rust "{0}.trim().to_string()"
+    (fn ((ref str)) string)))
+
+(type matched (fn ((ref str)) unit))
+
+(defn matched (s)
+  (let-match ((pair a b) (pair (as-str (str "zz")) s))
+    (println a b)))
+
+(type assigned-in-place
+  (fn ((ref str)) unit))
+
+(defn assigned-in-place (s)
+  (let-match ((pair a b) (pair s (as-str (str "zz"))))
+    (println a b)))
+
+(type matched-in-a-loop
+  (fn ((ref str)) unit))
+
+(defn matched-in-a-loop (s)
+  (loop (i 0)
+    (let-match ((pair a b) (pair (as-str (str "zz" i)) s))
+      (println a b)
+      (if (< i 2)
+        (recur (+ i 1))
+        (println "end")))))
+
+(defn binds-no-borrow ()
+  (let-match ((pair _ n) (pair (as-str (str "zz")) 1))
+    (println n)))
+
+(defn left-in-place ()
+  (let-match ((pair a n) (pair (view (open-file "a")) 1))
+    (println n))
+  (let-match ((pair a n) (pair (as-str (tidy " zz ")) 1))
+    (println n))
+  (let-match ((pair a n) (pair (view 5) 1))
+    (println a n)))
+
+(defn main ()
+  (matched "a")
+  (assigned-in-place "a")
+  (matched-in-a-loop "a")
+  (binds-no-borrow)
+  (left-in-place))

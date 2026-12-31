@@ -5,13 +5,10 @@ use crate::source::Span;
 use crate::types::TextSpelling;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::inferred_at::InferredAt;
-use crate::types::obligations::MissingTrait;
-use crate::types::obligations::Selection;
+use crate::types::obligations::{MissingTrait, Selection};
 use crate::types::problems::InferredBoundProblems;
 use crate::types::shown_read_mismatch::ShownReadMismatch;
-use crate::types::ty::Type;
-use crate::types::type_paster::TypePaster;
-use crate::types::unborrowed::Unborrowed;
+use crate::types::ty::{Type, TypePaster, Unborrowed};
 
 pub(in crate::types) struct FieldReadMismatch<'s, 'a> {
     sources: &'s ExplanationSources<'a>,

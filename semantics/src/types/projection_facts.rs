@@ -1,5 +1,5 @@
-use super::display::TypeDisplay;
 use super::projection::ProjectionTable;
+use super::ty::TypeDisplay;
 use super::unifier::Unifier;
 use crate::core::BindingArena;
 

@@ -1,5 +1,5 @@
 use crate::types::literal_defaults::LiteralDefault;
-use crate::types::pasted_type::PastedType;
+use crate::types::ty::PastedType;
 
 pub struct LiteralDefaultProblems;
 

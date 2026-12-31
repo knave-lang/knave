@@ -1,8 +1,7 @@
 use crate::core::{FieldLabel, ReferenceKind};
 use crate::types::passing::PassedCall;
-use crate::types::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, Type, Unborrowed};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr};
-use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct ChangedField<'e> {
     owner: &'e TypedExpr,

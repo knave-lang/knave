@@ -10,7 +10,7 @@ pub struct PastedType(String);
 impl PastedType {
     const HOLE: &'static str = "_";
 
-    pub(super) fn new(text: String) -> Self {
+    pub(in crate::types) fn new(text: String) -> Self {
         Self(text)
     }
 

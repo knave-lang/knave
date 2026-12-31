@@ -2,8 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::display::TypeDisplay;
-use super::ty::{Scheme, Type};
+use super::ty::{Scheme, Type, TypeDisplay};
 use crate::core::BindingId;
 
 #[derive(Clone, Debug)]

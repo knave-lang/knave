@@ -1,11 +1,10 @@
 use crate::core::Keyword;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
-use crate::types::display::TypeDisplay;
 use crate::types::fields::FieldReader;
 use crate::types::refusal_wording::RefusalWording;
 use crate::types::shown_read_mismatch::ShownReadMismatch;
-use crate::types::type_paster::TypePaster;
+use crate::types::ty::{TypeDisplay, TypePaster};
 use crate::types::typed::TypedProgram;
 use crate::types::written_refusal::WrittenRefusal;
 

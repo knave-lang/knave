@@ -1,7 +1,6 @@
-use super::display::TypeDisplay;
 use super::problems::TypeProblems;
 use super::program_definitions::ProgramDefinitions;
-use super::ty::{Bound, Type};
+use super::ty::{Bound, Type, TypeDisplay};
 use super::typed::{TypedBodyItem, TypedDefinition, TypedExprKind, TypedProgram};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;

@@ -3,8 +3,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::literal_generics::LiteralGenerics;
-use crate::types::scheme_match::SchemeMatch;
-use crate::types::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, SchemeMatch, Type};
 
 pub(in crate::types) struct UseTypes {
     given: Vec<(GenericId, Option<Type>)>,

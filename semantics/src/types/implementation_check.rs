@@ -1,13 +1,10 @@
 use super::ReceiverKind;
-use super::declarations::Declarations;
-use super::declarations::DeclaredTraits;
-use super::declarations::DeclaredTypes;
-use super::display::TypeDisplay;
+use super::declarations::{Declarations, DeclaredTraits, DeclaredTypes};
 use super::implementation_verdict::ImplementationVerdict;
 use super::impls::ImplItem;
 use super::problems::TypeProblems;
 use super::traits::RustTraitPaths;
-use super::ty::Type;
+use super::ty::{Type, TypeDisplay};
 use crate::core::{BindingArena, BindingId, ImplMethod};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;

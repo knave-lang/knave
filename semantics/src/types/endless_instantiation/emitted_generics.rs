@@ -1,8 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::TypeShape;
-use crate::types::ty::{GenericId, Type};
-use crate::types::unborrowed::Unborrowed;
+use crate::types::ty::{GenericId, Type, Unborrowed};
 
 #[derive(Default)]
 pub(super) struct EmittedGenerics {

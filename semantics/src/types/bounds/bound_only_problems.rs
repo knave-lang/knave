@@ -1,8 +1,8 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
-use crate::types::problems::QuotedNames;
 use crate::types::signature_owner::SignatureOwner;
 use crate::types::text_place::TextPlace;
+use crate::types::ty::QuotedNames;
 use crate::types::unheld_binder::UnheldBinder;
 
 pub(in crate::types) struct BoundOnlyProblems;

@@ -13,12 +13,11 @@ use crate::diagnostic::Diagnostics;
 use crate::source::Span;
 use crate::types::declarations::{Declarations, DeclaredTraits, GenericDeclarations};
 use crate::types::definition_kind::DefinitionKind;
-use crate::types::display::{NameDisplay, TypeDisplay};
 use crate::types::generic_registry::GenericRegistry;
 use crate::types::obligations::Implementor;
 use crate::types::passing::ParameterNames;
 use crate::types::problems::TypeProblems;
-use crate::types::ty::{Bound, GenericParam, Scheme, Type};
+use crate::types::ty::{Bound, GenericParam, NameDisplay, Scheme, Type, TypeDisplay};
 use crate::types::unifier::Unifier;
 use crate::types::written_derive::WrittenDerive;
 

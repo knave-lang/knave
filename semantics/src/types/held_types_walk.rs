@@ -1,6 +1,5 @@
-use super::binding::GenericBinding;
 use super::held_unknowns::HeldUnknowns;
-use super::ty::Type;
+use super::ty::{GenericBinding, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::BindingId;
 

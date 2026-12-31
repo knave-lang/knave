@@ -1,8 +1,7 @@
 use super::copy_key::CopyKey;
 use crate::core::BindingId;
-use crate::types::ty::Type;
+use crate::types::ty::{Type, Unborrowed};
 use crate::types::typed::{TypedDefinition, TypedExprKind};
-use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct SharedParameters<'k> {
     key: &'k CopyKey,

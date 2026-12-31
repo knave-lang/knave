@@ -2,9 +2,8 @@ use rustc_hash::FxHashMap;
 
 use super::{AggregateTypes, TypeShape};
 use crate::core::BindingId;
-use crate::types::ty::Type;
+use crate::types::ty::{Type, Unborrowed};
 use crate::types::typed::{TypedPattern, TypedPatternKind};
-use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct EmittedLocals<'p> {
     types: AggregateTypes<'p>,

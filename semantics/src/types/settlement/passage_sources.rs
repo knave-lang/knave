@@ -5,8 +5,7 @@ use crate::types::fields::{FieldReader, FieldReaders};
 use crate::types::function_uses::StructPassage;
 use crate::types::generalization::MentionedGenerics;
 use crate::types::pinning::{GivenType, GivenTypes, InstantiationReport};
-use crate::types::scheme_match::SchemeMatch;
-use crate::types::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, SchemeMatch, Type};
 use crate::types::typed::TypedProgram;
 
 pub(super) struct PassageSources<'p> {

@@ -1,9 +1,8 @@
 use super::{Constructed, EmittedGenerics, TypeShape};
 use crate::core::{BindingId, BindingKind, VariantInfo};
 use crate::types::fields::FieldOrder;
-use crate::types::ty::{GenericParam, Type};
+use crate::types::ty::{GenericParam, Type, Unborrowed};
 use crate::types::typed::TypedProgram;
-use crate::types::unborrowed::Unborrowed;
 
 #[derive(Clone, Copy)]
 pub(super) struct AggregateTypes<'p> {

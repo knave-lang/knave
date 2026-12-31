@@ -5,14 +5,13 @@ use rustc_hash::FxHashMap;
 use super::closure_carriage::ClosureCarriage;
 use super::declarations::Declarations;
 use super::inline_templates::InlineTemplates;
-use super::lifetime_ties::LifetimeTies;
 use super::pipelines::Pipelines;
 use super::registered_template::RegisteredTemplate;
 use super::rust_types::RustTypeTable;
 use super::template_author::TemplateAuthor;
 use super::template_clauses::TemplateClauses;
 use super::template_ties::TemplateTies;
-use super::ty::Scheme;
+use super::ty::{LifetimeTies, Scheme};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
 

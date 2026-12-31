@@ -2,8 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::copy_key::CopyKey;
 use crate::core::BindingId;
-use crate::types::ty::Type;
-use crate::types::unborrowed::Unborrowed;
+use crate::types::ty::{Type, Unborrowed};
 
 #[derive(Default)]
 pub(in crate::types) struct CopiedBindings {

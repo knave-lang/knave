@@ -7,10 +7,9 @@ use super::owner_pass::{CallerStep, OwnerPass};
 use super::owner_passes::OwnerPasses;
 use crate::core::BindingId;
 use crate::types::copy::CopyRules;
-use crate::types::display::NameDisplay;
 use crate::types::pinning::InstantiationReport;
 use crate::types::program_definitions::ProgramDefinitions;
-use crate::types::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, NameDisplay, Type};
 use crate::types::typed::{TypedDefinition, TypedProgram};
 
 pub struct MovingOwners<'r> {

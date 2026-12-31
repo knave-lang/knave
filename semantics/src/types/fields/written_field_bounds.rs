@@ -6,8 +6,7 @@ use super::shared_fields::SharedFields;
 use crate::core::{BindingArena, BindingId, FieldLabel, TypeBinder};
 use crate::diagnostic::Diagnostic;
 use crate::types::declarations::Declarations;
-use crate::types::problems::OwnerName;
-use crate::types::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, OwnerName, Type};
 
 pub(in crate::types) struct WrittenFieldBounds<'c> {
     declarations: &'c Declarations,

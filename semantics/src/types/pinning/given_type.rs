@@ -1,6 +1,5 @@
 use crate::core::BindingId;
-use crate::types::ty::{GenericId, Type};
-use crate::types::unborrowed::Unborrowed;
+use crate::types::ty::{GenericId, Type, Unborrowed};
 
 pub(in crate::types) enum GivenType {
     Struct(BindingId, Vec<Type>),

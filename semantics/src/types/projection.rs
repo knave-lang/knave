@@ -2,10 +2,8 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::obligations::Implementor;
-use super::obligations::{ImplementorMatch, PatternMatch};
-use super::rebuilt_type::RebuiltType;
-use super::ty::Type;
+use super::obligations::{Implementor, ImplementorMatch, PatternMatch};
+use super::ty::{RebuiltType, Type};
 use crate::core::BindingId;
 
 pub struct AssociatedType {

@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{GenericId, Type};
+use super::generic_id::GenericId;
+use super::ty::Type;
 
 pub struct GenericBinding {
     bound: FxHashMap<GenericId, Type>,

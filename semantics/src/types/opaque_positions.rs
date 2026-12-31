@@ -8,10 +8,9 @@ use result_lambdas::ResultLambdas;
 
 use super::checked_program::CheckedProgram;
 use super::declarations::TypeDeclarations;
-use super::display::TypeDisplay;
 use super::method_receivers::MethodReceivers;
 use super::problems::TypeProblems;
-use super::ty::Type;
+use super::ty::{Type, TypeDisplay};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLambda};
 use crate::core::{BindingId, Item, ItemKind, TraitMethod, TypeExpr};
 use crate::diagnostic::Diagnostic;

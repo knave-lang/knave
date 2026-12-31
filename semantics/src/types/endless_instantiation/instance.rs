@@ -2,8 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::TypeShape;
 use crate::core::BindingId;
-use crate::types::scheme_bindings::SchemeBindings;
-use crate::types::ty::{GenericId, GenericParam, Type};
+use crate::types::ty::{GenericId, GenericParam, SchemeBindings, Type};
 use crate::types::typed::TypedDefinition;
 
 #[derive(Clone, PartialEq, Eq, Hash)]

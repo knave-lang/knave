@@ -1,5 +1,5 @@
+use super::name_display::NameDisplay;
 use crate::core::{BindingArena, BindingId};
-use crate::types::display::NameDisplay;
 
 pub struct OwnerName {
     pub shown: String,

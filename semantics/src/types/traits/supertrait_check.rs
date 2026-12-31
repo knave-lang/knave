@@ -2,9 +2,8 @@ use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::declarations::Declarations;
-use crate::types::display::TypeDisplay;
 use crate::types::problems::TypeProblems;
-use crate::types::ty::{Bound, Type};
+use crate::types::ty::{Bound, Type, TypeDisplay};
 use crate::types::typed_trait_impl::TypedTraitImpl;
 use crate::types::unifier::Unifier;
 
@@ -79,8 +78,7 @@ mod tests {
     use super::SupertraitCheck;
     use crate::types::Implementor;
     use crate::types::declarations::{CollectedImpl, DeclarationsFixture};
-    use crate::types::display::TypeDisplay;
-    use crate::types::ty::{Bound, GenericId, Scheme, Type};
+    use crate::types::ty::{Bound, GenericId, Scheme, Type, TypeDisplay};
     use crate::types::typed_trait_impl::TypedTraitImpl;
     use crate::types::unifier::Unifier;
 

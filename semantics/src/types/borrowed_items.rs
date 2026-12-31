@@ -1,11 +1,8 @@
 use super::borrowed_items_sources::BorrowedItemsSources;
-use super::display::TypeDisplay;
-use super::pasted_type::PastedType;
 use super::pipelines::Pipelines;
 use super::problems::TypeProblems;
 use super::rust_types::RustTypeTable;
-use super::ty::Type;
-use super::type_paster::TypePaster;
+use super::ty::{PastedType, Type, TypeDisplay, TypePaster};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::Unifier;
 use super::written_parameters::WrittenParameters;
@@ -155,8 +152,7 @@ impl<'a> BorrowedItemsHelp<'a> {
 mod tests {
     use super::{BorrowedItemsHelp, BorrowedItemsSources};
     use crate::types::declarations::DeclarationsFixture;
-    use crate::types::display::TypeDisplay;
-    use crate::types::ty::Type;
+    use crate::types::ty::{Type, TypeDisplay};
     use crate::types::unifier::Unifier;
     use crate::types::written_parameters::WrittenParameters;
 

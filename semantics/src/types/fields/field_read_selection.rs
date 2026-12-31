@@ -1,8 +1,7 @@
 use crate::types::inferred_at::InferredAt;
 use crate::types::obligations::Selection;
 use crate::types::traits::TraitTable;
-use crate::types::ty::{Bound, Type};
-use crate::types::unborrowed::Unborrowed;
+use crate::types::ty::{Bound, Type, Unborrowed};
 use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct FieldReadSelection<'u> {

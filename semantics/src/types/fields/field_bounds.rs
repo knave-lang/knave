@@ -8,9 +8,8 @@ use crate::core::{BindingArena, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::Declarations;
-use crate::types::display::NameDisplay;
 use crate::types::problems::{BoundedOwnerProblems, TypeProblems};
-use crate::types::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, NameDisplay, Type};
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::Unifier;
 

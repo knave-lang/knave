@@ -1,7 +1,7 @@
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label};
 use crate::types::implementor_list::ImplementorList;
 use crate::types::open_item_site::OpenItemSite;
-use crate::types::pasted_type::PastedType;
+use crate::types::ty::PastedType;
 
 pub(in crate::types) struct OpenItemProblems<'a> {
     site: OpenItemSite<'a>,

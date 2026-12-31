@@ -1,7 +1,5 @@
 use super::{GrowingCall, GrowingCycle, Implementations, InstantiationStep};
-use crate::types::display::TypeDisplay;
-use crate::types::spelled_apart::SpelledApart;
-use crate::types::ty::Type;
+use crate::types::ty::{SpelledApart, Type, TypeDisplay};
 use crate::types::typed::TypedProgram;
 
 pub(super) struct CycleDescription<'p> {

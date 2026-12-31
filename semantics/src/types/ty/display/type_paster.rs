@@ -1,6 +1,6 @@
 use super::display::{TextSpelling, TypeDisplay};
 use super::pasted_type::PastedType;
-use super::ty::{Scheme, Type};
+use crate::types::ty::{Scheme, Type};
 
 pub struct TypePaster;
 
@@ -13,7 +13,10 @@ impl TypePaster {
         Self::paste(&display.outside_messages(), pasted)
     }
 
-    pub(super) fn paste_scheme_as_code(display: &TypeDisplay<'_>, pasted: &Scheme) -> PastedType {
+    pub(in crate::types) fn paste_scheme_as_code(
+        display: &TypeDisplay<'_>,
+        pasted: &Scheme,
+    ) -> PastedType {
         PastedType::new(Self::representation(&display.outside_messages()).scheme(pasted))
     }
 

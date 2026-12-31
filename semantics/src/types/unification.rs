@@ -1,14 +1,12 @@
 use rustc_hash::FxHashMap;
 
 use super::declarations::DeclaredTypes;
-use super::display::TypeDisplay;
 use super::expectation::Expectation;
 use super::literal_defaults::LiteralDefaults;
 use super::problems::{MismatchContext, TypeProblems};
 use super::result_reopening::ResultReopening;
-use super::spelled_apart::SpelledApart;
 use super::text_meet::TextMeet;
-use super::ty::{Type, TypeVar};
+use super::ty::{SpelledApart, Type, TypeDisplay, TypeVar};
 use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
 use crate::core::{BindingId, PrimitiveType};
@@ -229,10 +227,10 @@ mod tests {
     use crate::source::{SourceId, Span};
     use crate::typed_fixtures::TypedSource;
     use crate::types::declarations::{DeclaredTypes, TypeDeclarations};
-    use crate::types::display::TypeDisplay;
     use crate::types::expectation::Expectation;
     use crate::types::literal_defaults::LiteralDefaults;
     use crate::types::result_reopening::ResultReopening;
+    use crate::types::ty::TypeDisplay;
     use crate::types::typed::TypedDefinition;
     use crate::types::unifier::{LiteralKind, Unifier};
     use crate::types::{

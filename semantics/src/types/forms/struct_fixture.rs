@@ -15,9 +15,8 @@ use crate::types::forms::{
     LiteralKinds, PastedTypes, PlainTypeDisplays, PrivateFields, StructConstruction,
     StructDeclarations, StructUpdate, TypeArguments, TypeFitting, UnknownResolution, UpdateBounds,
 };
-use crate::types::pasted_type::PastedType;
-use crate::types::problems::{BorrowedStruct, OwnerName, PathProblems, TypeProblems};
-use crate::types::ty::{GenericId, Type, TypeVar};
+use crate::types::problems::{BorrowedStruct, PathProblems, TypeProblems};
+use crate::types::ty::{GenericId, OwnerName, PastedType, Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::LiteralKind;
 

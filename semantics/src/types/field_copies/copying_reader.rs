@@ -9,12 +9,10 @@ use crate::core::FieldLabel;
 use crate::types::copy::CopyRules;
 use crate::types::generalization::MentionedGenerics;
 use crate::types::open_read::OpenRead;
-use crate::types::scheme_match::SchemeMatch;
-use crate::types::ty::{GenericId, GenericParam, Type};
+use crate::types::ty::{GenericId, GenericParam, SchemeMatch, Type, Unborrowed};
 use crate::types::typed::{
     TypedDefinition, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
 };
-use crate::types::unborrowed::Unborrowed;
 
 type Substitution = FxHashMap<GenericId, Type>;
 

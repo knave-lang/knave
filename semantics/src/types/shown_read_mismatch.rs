@@ -1,4 +1,4 @@
-use super::pasted_type::PastedType;
+use super::ty::PastedType;
 
 pub(super) struct ShownReadMismatch {
     pub(super) owner: String,

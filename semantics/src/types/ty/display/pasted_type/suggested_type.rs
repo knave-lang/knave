@@ -1,7 +1,5 @@
-use super::PastedType;
-use crate::types::display::TypeDisplay;
 use crate::types::ty::Type;
-use crate::types::type_paster::TypePaster;
+use crate::types::ty::display::{PastedType, TypeDisplay, TypePaster};
 
 #[derive(Clone)]
 pub struct SuggestedType {

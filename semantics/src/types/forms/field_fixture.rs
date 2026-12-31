@@ -16,9 +16,8 @@ use crate::types::forms::{
     StructDeclarations, TypeArguments, TypeFitting,
 };
 use crate::types::open_read_facts::OpenReadFacts;
-use crate::types::problems::OwnerName;
 use crate::types::read_kind::ReadKind;
-use crate::types::ty::{Type, TypeVar};
+use crate::types::ty::{OwnerName, Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::{LiteralKind, Unifier};
 

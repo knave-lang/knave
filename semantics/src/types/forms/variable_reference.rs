@@ -92,8 +92,8 @@ mod tests {
         Bindings, ExpressionForm, GlobalReferences, LocalTypes, VariantArms,
     };
     use crate::types::patterns::VariantArmReference;
-    use crate::types::problems::{OwnerName, TypeProblems};
-    use crate::types::ty::Type;
+    use crate::types::problems::TypeProblems;
+    use crate::types::ty::{OwnerName, Type};
     use crate::types::typed::TypedExpr;
 
     struct VariableFixture {

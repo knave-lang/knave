@@ -1,5 +1,4 @@
-use crate::types::pasted_type::PastedType;
-use crate::types::ty::Type;
+use crate::types::ty::{PastedType, Type};
 
 pub(in crate::types) trait PastedTypes {
     fn pasted_as_code(&self, ty: &Type) -> PastedType;

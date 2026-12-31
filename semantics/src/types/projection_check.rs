@@ -95,10 +95,9 @@ mod tests {
     use super::ProjectionCheck;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
     use crate::source::{SourceId, Span};
-    use crate::types::display::TypeDisplay;
     use crate::types::projection::{AssociatedType, ProjectionTable};
     use crate::types::projection_facts::ProjectionFacts;
-    use crate::types::ty::{GenericId, GenericParam, Type};
+    use crate::types::ty::{GenericId, GenericParam, Type, TypeDisplay};
     use crate::types::unifier::Unifier;
     use crate::types::written_projection::WrittenProjection;
 

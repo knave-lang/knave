@@ -5,9 +5,8 @@ use super::form_scheme::FormScheme;
 use crate::core::{BindingArena, RustClause};
 use crate::diagnostic::Diagnostic;
 use crate::types::declarations::Declarations;
-use crate::types::display::TypeDisplay;
 use crate::types::problems::{ClauseProblems, LentViewProblems};
-use crate::types::ty::{GenericId, GenericParam, Scheme, Type};
+use crate::types::ty::{GenericId, GenericParam, Scheme, Type, TypeDisplay};
 use crate::types::view_coercion::ViewCoercion;
 
 pub(in crate::types) struct LentCheck<'c> {

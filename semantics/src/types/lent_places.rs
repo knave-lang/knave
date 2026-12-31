@@ -1,6 +1,5 @@
-use super::ty::Type;
+use super::ty::{Type, Unborrowed};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
-use super::unborrowed::Unborrowed;
 use crate::core::ReferenceKind;
 
 #[derive(Clone, Copy)]

@@ -9,7 +9,6 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::closures::ClosureFacts;
-use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::fields::{AccessPath, FieldOrder, FieldPlace};
 use super::named_functions::{NamedFunction, WrappedFunction};
@@ -18,6 +17,7 @@ use super::runs::CheckWork;
 use super::templates::TemplateRecords;
 pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
+use super::ty::{TextSpelling, TypeDisplay};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
 use super::{Declarations, StructuralUses, arm_coverage::ArmCoverage};

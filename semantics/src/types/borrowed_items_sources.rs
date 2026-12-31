@@ -1,5 +1,5 @@
-use super::display::TypeDisplay;
 use super::rust_types::RustTypeTable;
+use super::ty::TypeDisplay;
 use super::unifier::Unifier;
 use super::written_parameters::WrittenParameters;
 use crate::core::BindingArena;

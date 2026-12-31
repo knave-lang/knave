@@ -1,16 +1,13 @@
-mod name_display;
-
 use rustc_hash::FxHashMap;
 
-use super::bounds::BoundOrigins;
-use super::declarations::Declarations;
+use super::name_display::NameDisplay;
 use super::needed_trait::NeededTrait;
-use super::passing::ParameterNames;
-use super::projection::ProjectionTable;
-use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use crate::core::{BindingArena, BindingId, PrimitiveType};
-
-pub use name_display::NameDisplay;
+use crate::types::bounds::BoundOrigins;
+use crate::types::declarations::Declarations;
+use crate::types::passing::ParameterNames;
+use crate::types::projection::ProjectionTable;
+use crate::types::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 
 #[derive(Clone, Copy)]
 pub struct TypeDisplay<'a> {
@@ -184,7 +181,7 @@ impl<'a> TypeDisplay<'a> {
         format!("({} {})", param.name, bounds.join(" "))
     }
 
-    pub(super) fn needed(
+    pub(in crate::types) fn needed(
         &self,
         binding: BindingId,
         argument: Option<Type>,

@@ -1,9 +1,7 @@
 use crate::core::{BindingArena, BindingId, BindingKind};
-use crate::types::display::NameDisplay;
 use crate::types::forms::{Bindings, FunctionValueWrappers};
 use crate::types::named_functions::{FunctionValueWrapper, PreparedFunctionValue};
-use crate::types::problems::OwnerName;
-use crate::types::ty::Type;
+use crate::types::ty::{NameDisplay, OwnerName, Type};
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) trait BindingAccess {

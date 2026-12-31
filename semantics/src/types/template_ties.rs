@@ -1,13 +1,11 @@
 use std::ops::BitOr;
 
 use super::MentionedGenerics;
-use super::lifetime_ties::LifetimeTies;
 use super::pipelines::Pipelines;
 use super::position_tie::PositionTie;
 use super::template_author::TemplateAuthor;
 use super::tied_positions::TiedPositions;
-use super::ty::{GenericId, Lifetime, Scheme, Type};
-use super::type_lifetimes::TypeLifetimes;
+use super::ty::{GenericId, Lifetime, LifetimeTies, Scheme, Type, TypeLifetimes};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TemplateTies {

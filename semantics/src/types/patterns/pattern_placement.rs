@@ -4,7 +4,8 @@ use super::pattern_fields::PatternFields;
 use crate::core::{FieldLabel, Pattern, PatternArguments, PatternKind};
 use crate::diagnostic::{Diagnostic, SimilarName};
 use crate::source::Span;
-use crate::types::problems::{OwnerName, TypeProblems};
+use crate::types::problems::TypeProblems;
+use crate::types::ty::OwnerName;
 
 pub type ShowOwnerName<'o> = &'o dyn Fn() -> String;
 

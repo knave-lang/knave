@@ -2,9 +2,8 @@ use rustc_hash::FxHashSet;
 
 use super::declarations::Declarations;
 use super::destructors::Destructors;
-use super::display::{NameDisplay, TypeDisplay};
 use super::problems::{DestructorProblems, DestructorSite, TraitNeededByBody};
-use super::ty::{GenericParam, Type};
+use super::ty::{GenericParam, NameDisplay, Type, TypeDisplay};
 use super::typed_trait_impl::TypedTraitImpl;
 use crate::core::{BindingArena, BindingId, CopyTrait, StructDerives};
 use crate::diagnostic::{Diagnostic, Diagnostics};

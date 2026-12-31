@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{GenericId, Scheme, Type};
+use super::generic_id::GenericId;
+use super::ty::{Scheme, Type};
 
 pub struct SchemeBindings<'s> {
     scheme: &'s Scheme,

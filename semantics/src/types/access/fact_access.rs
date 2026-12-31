@@ -21,12 +21,10 @@ use crate::types::literal_defaults::LiteralDefault;
 use crate::types::literal_parameters::LiteralParameters;
 use crate::types::literal_state::LiteralState;
 use crate::types::passing::{PassingFacts, PassingTables};
-use crate::types::pasted_type::PastedType;
 use crate::types::place_types::PlaceTypes;
 use crate::types::string_views::StringViews;
-use crate::types::ty::{Type, TypeVar};
+use crate::types::ty::{PastedType, Type, TypePaster, TypeVar};
 use crate::types::type_arities::TypeArities;
-use crate::types::type_paster::TypePaster;
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::Unifier;
 

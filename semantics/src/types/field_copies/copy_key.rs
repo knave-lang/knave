@@ -2,8 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::open_arguments::OpenArguments;
 use crate::core::BindingId;
-use crate::types::scheme_match::SchemeMatch;
-use crate::types::ty::Type;
+use crate::types::ty::{SchemeMatch, Type};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct CopyKey {

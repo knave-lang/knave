@@ -8,10 +8,9 @@ use rustc_hash::FxHashMap;
 
 use super::chooser_bounds::ChooserBounds;
 use super::declarations::Declarations;
-use super::display::TypeDisplay;
 use super::problems::ClauseProblems;
 use super::template_clauses::ClauseTarget;
-use super::ty::{GenericId, GenericParam, Scheme, Type};
+use super::ty::{GenericId, GenericParam, Scheme, Type, TypeDisplay};
 use crate::core::{RustClause, RustTemplate};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use clause_operands::ClauseOperands;

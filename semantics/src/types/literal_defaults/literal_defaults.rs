@@ -5,11 +5,10 @@ use super::literal_uses::LiteralUses;
 use super::result_literal_default::ResultLiteralDefault;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
-use crate::types::display::TypeDisplay;
 use crate::types::function_uses::UseKind;
 use crate::types::pinning::InstantiationReport;
 use crate::types::problems::ResultLiteralDefaultProblems;
-use crate::types::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, Type, TypeDisplay};
 use crate::types::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
 use crate::types::unifier::LiteralKind;
 
@@ -172,9 +171,8 @@ mod tests {
     use crate::core::{BindingArena, BindingId, PrimitiveType};
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
     use crate::source::{SourceId, Span};
-    use crate::types::display::TypeDisplay;
     use crate::types::literal_defaults::ResultLiteralDefault;
-    use crate::types::type_paster::TypePaster;
+    use crate::types::ty::{TypeDisplay, TypePaster};
     use crate::types::{GenericId, GenericParam, Type};
 
     struct ResultDefaultFixture {

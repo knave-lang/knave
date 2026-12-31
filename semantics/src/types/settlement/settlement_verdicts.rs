@@ -4,7 +4,7 @@ use super::failure_kind::FailureKind;
 use super::settlement_failure::SettlementFailure;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
-use crate::types::pasted_type::SuggestedType;
+use crate::types::ty::SuggestedType;
 
 #[derive(Default)]
 pub(in crate::types) struct SettlementVerdicts {

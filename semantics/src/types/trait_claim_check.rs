@@ -1,9 +1,9 @@
-use super::display::NameDisplay;
 use super::passing::PassingTables;
 use super::problems::TraitClaimProblems;
 use super::program_type::ProgramType;
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
 use super::traits::SupertraitCheck;
+use super::ty::NameDisplay;
 use super::unifier::Unifier;
 use crate::core::{CoreModule, DefinitionForm, KernelForm, StructDerives, TypeExpr, TypeExprKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};

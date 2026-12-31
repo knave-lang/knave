@@ -1,7 +1,6 @@
 use super::TypeShape;
-use crate::types::ty::Type;
+use crate::types::ty::{Type, Unborrowed};
 use crate::types::typed::{TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind};
-use crate::types::unborrowed::Unborrowed;
 
 #[derive(Default)]
 pub(super) struct EmittedBranches {

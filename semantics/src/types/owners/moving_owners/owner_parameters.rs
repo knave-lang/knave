@@ -1,11 +1,10 @@
 use std::rc::Rc;
 
 use crate::core::BindingId;
-use crate::types::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, Type, Unborrowed};
 use crate::types::typed::{
     TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
 };
-use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct OwnerParameters<'p> {
     program: &'p TypedProgram,

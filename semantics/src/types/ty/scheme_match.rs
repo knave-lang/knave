@@ -1,11 +1,12 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{GenericId, Type};
+use super::generic_id::GenericId;
+use super::ty::Type;
 
-pub(super) struct SchemeMatch;
+pub(in crate::types) struct SchemeMatch;
 
 impl SchemeMatch {
-    pub(super) fn bind(
+    pub(in crate::types) fn bind(
         scheme: &Type,
         actual: &Type,
         bound: &mut FxHashMap<GenericId, Type>,

@@ -9,17 +9,14 @@ use super::trait_declarations::TraitDeclarations;
 use super::type_declarations::TypeDeclarations;
 use crate::core::{BindingId, ItemKind};
 use crate::typed_fixtures::TypedSource;
-use crate::types::display::{NameDisplay, TypeDisplay};
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::implementation_check::ImplementationCheck;
 use crate::types::implementation_collector::ImplementationCollector;
 use crate::types::impls::ImplItem;
-use crate::types::traits::DerivableTraits;
-use crate::types::traits::DeriveBlockers;
-use crate::types::traits::DeriveCatalog;
-use crate::types::traits::DeriveRules;
-use crate::types::traits::TraitBoxing;
-use crate::types::ty::{GenericId, GenericParam};
+use crate::types::traits::{
+    DerivableTraits, DeriveBlockers, DeriveCatalog, DeriveRules, TraitBoxing,
+};
+use crate::types::ty::{GenericId, GenericParam, NameDisplay, TypeDisplay};
 use crate::types::variant_payloads::VariantPayloads;
 use crate::types::{Type, TypedProgram};
 

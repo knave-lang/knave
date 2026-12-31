@@ -1,8 +1,5 @@
-use crate::types::display::TypeDisplay;
 use crate::types::function_uses::{FunctionUses, UseKind};
-use crate::types::pasted_type::PastedType;
-use crate::types::ty::{GenericId, Type};
-use crate::types::type_paster::TypePaster;
+use crate::types::ty::{GenericId, PastedType, Type, TypeDisplay, TypePaster};
 use crate::types::typed::TypedProgram;
 
 pub(super) struct LiteralUses<'a> {
@@ -68,8 +65,8 @@ impl<'a> LiteralUses<'a> {
 mod tests {
     use super::LiteralUses;
     use crate::core::PrimitiveType;
-    use crate::types::display::TypeDisplay;
     use crate::types::function_uses::FunctionUsesFixture;
+    use crate::types::ty::TypeDisplay;
     use crate::types::{GenericId, Type, TypeVar};
 
     struct UsesFixture;

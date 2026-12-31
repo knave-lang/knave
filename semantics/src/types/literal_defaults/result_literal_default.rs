@@ -1,4 +1,4 @@
-use crate::types::pasted_type::PastedType;
+use crate::types::ty::PastedType;
 
 #[derive(Clone)]
 pub struct ResultLiteralDefault {

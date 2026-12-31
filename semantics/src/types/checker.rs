@@ -20,16 +20,14 @@ use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::component::{DefinitionChecks, NoProbes};
 use super::declaration_collection::DeclarationCollection;
-use super::declarations::Declarations;
-use super::declarations::DeclaredTraits;
-use super::declarations::GenericDeclarations;
-use super::declarations::TraitDeclarationCollector;
-use super::declarations::TypeDeclarationCollector;
+use super::declarations::{
+    Declarations, DeclaredTraits, GenericDeclarations, TraitDeclarationCollector,
+    TypeDeclarationCollector,
+};
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
-use super::display::TypeDisplay;
 use super::field_copies::CopyCheck;
 use super::fields::StructFieldTraits;
 use super::finalize::Finalizer;
@@ -53,6 +51,7 @@ use super::runs::RoundFacts;
 use super::scheme_environment::SchemeEnvironment;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources};
+use super::ty::TypeDisplay;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unifier::Unifier;

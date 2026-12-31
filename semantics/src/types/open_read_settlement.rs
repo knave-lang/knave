@@ -6,20 +6,18 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use self::reader_survey::{ReaderRead, ReaderSurvey, SurveyedCopies};
 use super::check_round::{CheckRound, ReadGrowth, RoundGrowth};
-use super::display::TypeDisplay;
 use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReadGenerics};
 use super::fields::{FieldReader, FieldReaders, JudgedReads};
 use super::graph::DefinitionGraph;
-use super::pasted_type::SuggestedType;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
 use super::runs::RoundFacts;
 use super::settled_read::{PinnedStruct, SettledRead};
-use super::settlement::RoundFailure;
-use super::settlement::SettlementFailure;
-use super::settlement::SettlementVerdicts;
-use super::settlement::{PossiblyPrivateReadCheck, PrivateReadVerdict};
-use super::ty::Type;
+use super::settlement::{
+    PossiblyPrivateReadCheck, PrivateReadVerdict, RoundFailure, SettlementFailure,
+    SettlementVerdicts,
+};
+use super::ty::{SuggestedType, Type, TypeDisplay};
 use super::typed::TypedProgram;
 use crate::core::BindingId;
 use crate::expand::Program;

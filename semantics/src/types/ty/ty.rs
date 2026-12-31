@@ -1,13 +1,10 @@
-mod generic_id;
-
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::bounds::BoundOrigins;
+use super::generic_id::GenericId;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
-
-pub use generic_id::GenericId;
+use crate::types::bounds::BoundOrigins;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TypeVar(u32);

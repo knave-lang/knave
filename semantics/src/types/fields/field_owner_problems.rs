@@ -4,9 +4,10 @@ use super::field_read_site::FieldReadSite;
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
-use crate::types::problems::{OwnerName, TypeProblems};
+use crate::types::problems::TypeProblems;
 use crate::types::refusal_wording::RefusalWording;
 use crate::types::shown_read_mismatch::ShownReadMismatch;
+use crate::types::ty::OwnerName;
 use crate::types::written_refusal::{UseRefusal, WrittenRefusal};
 
 pub(in crate::types) struct FieldOwnerProblems;

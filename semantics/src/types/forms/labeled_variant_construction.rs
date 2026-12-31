@@ -88,8 +88,8 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{Bindings, ExpectedChildTyping, ExpressionForm, VariantSites};
     use crate::types::patterns::VariantSite;
-    use crate::types::problems::{OwnerName, TypeProblems};
-    use crate::types::ty::Type;
+    use crate::types::problems::TypeProblems;
+    use crate::types::ty::{OwnerName, Type};
     use crate::types::typed::{TypedExpr, TypedExprKind};
     use crate::types::written_parameters::WrittenParts;
 

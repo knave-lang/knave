@@ -6,12 +6,11 @@ use crate::core::ReferenceKind;
 use crate::types::function_uses::PassingWriter;
 use crate::types::lent_places::LentPlaces;
 use crate::types::passing::PassedCall;
-use crate::types::ty::Type;
+use crate::types::ty::{Type, Unborrowed};
 use crate::types::typed::{
     TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
     TypedStructExpr,
 };
-use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct BodyNeeds<'p> {
     types: AggregateTypes<'p>,

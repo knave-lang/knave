@@ -1,5 +1,5 @@
 use crate::core::{BindingId, BindingKind};
-use crate::types::problems::OwnerName;
+use crate::types::ty::OwnerName;
 
 pub(in crate::types) trait Bindings {
     fn binding_name(&self, binding: BindingId) -> String;

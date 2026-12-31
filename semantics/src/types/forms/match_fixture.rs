@@ -17,8 +17,7 @@ use crate::types::forms::{
     ShallowResolution, SmallCopies, TextViewing, TypeArguments, TypeFitting, TypeUnification,
     UnknownResolution, VariantOwners,
 };
-use crate::types::problems::OwnerName;
-use crate::types::ty::Type;
+use crate::types::ty::{OwnerName, Type};
 use crate::types::typed::{
     TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern,
     TypedPatternKind,

@@ -21,8 +21,7 @@ use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::result_reopening::ResultReopening;
 use crate::types::scheme_environment::SchemeEnvironment;
-use crate::types::ty::{Scheme, Type, TypeVar};
-use crate::types::type_paster::TypePaster;
+use crate::types::ty::{Scheme, Type, TypePaster, TypeVar};
 use crate::types::type_variables::TypeVariables;
 use crate::types::variable_linking::VariableLinking;
 

@@ -1,5 +1,5 @@
 use crate::core::ReferenceKind;
-use crate::types::pasted_type::PastedType;
+use crate::types::ty::PastedType;
 
 pub(in crate::types) struct BorrowedStruct {
     pub(in crate::types) name: String,

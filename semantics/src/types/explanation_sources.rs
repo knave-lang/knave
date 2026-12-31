@@ -1,6 +1,6 @@
 use super::declarations::Declarations;
-use super::display::{NameDisplay, TypeDisplay};
 use super::traits::DeriveRules;
+use super::ty::{NameDisplay, TypeDisplay};
 use crate::core::BindingArena;
 
 pub(super) struct ExplanationSources<'a> {

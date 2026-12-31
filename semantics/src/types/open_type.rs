@@ -1,6 +1,5 @@
 use super::projection::ProjectionTable;
-use super::rebuilt_type::RebuiltType;
-use super::ty::{Type, TypeVar};
+use super::ty::{RebuiltType, Type, TypeVar};
 
 pub struct OpenType<'a> {
     projections: &'a ProjectionTable,

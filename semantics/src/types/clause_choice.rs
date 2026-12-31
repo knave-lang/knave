@@ -2,8 +2,7 @@ use std::rc::Rc;
 
 use super::literal_primitives::LiteralPrimitives;
 use super::program_definitions::ProgramDefinitions;
-use super::scheme_bindings::SchemeBindings;
-use super::ty::{Bound, GenericId, Type};
+use super::ty::{Bound, GenericId, SchemeBindings, Type};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::core::{ParsedTemplate, RustTemplate};
 use crate::types::GenericAnswer;

@@ -1,13 +1,11 @@
 use std::rc::Rc;
 
-use super::owner_name::OwnerName;
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;
 use crate::types::implementor_list::ImplementorList;
-use crate::types::needed_trait::NeededTrait;
 use crate::types::parameter_call::ParameterCall;
-use crate::types::pasted_type::{PastedType, SuggestedType};
+use crate::types::ty::{NeededTrait, OwnerName, PastedType, SuggestedType};
 
 #[derive(Clone)]
 pub enum MismatchContext {

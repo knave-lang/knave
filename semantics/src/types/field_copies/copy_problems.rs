@@ -4,8 +4,7 @@ use super::problem_cause::ProblemCause;
 use crate::core::{BindingArena, Keyword};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
-use crate::types::display::TypeDisplay;
-use crate::types::problems::QuotedNames;
+use crate::types::ty::{QuotedNames, TypeDisplay};
 
 pub(in crate::types) struct CopyProblems<'d> {
     bindings: &'d BindingArena,

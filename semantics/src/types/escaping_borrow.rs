@@ -2,9 +2,8 @@ use rustc_hash::FxHashMap;
 
 use super::fields::{FieldReader, FieldTraitPlan};
 use super::read_kind::ReadKind;
-use super::ty::{GenericId, Type};
+use super::ty::{GenericId, Type, Unborrowed};
 use super::typed::TypedProgram;
-use super::unborrowed::Unborrowed;
 
 pub(super) struct EscapingBorrow<'p> {
     program: &'p TypedProgram,

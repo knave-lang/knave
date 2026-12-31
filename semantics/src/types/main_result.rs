@@ -1,9 +1,8 @@
-use super::display::TypeDisplay;
 use super::problems::TypeProblems;
+use super::ty::TypeDisplay;
 use rustc_hash::FxHashMap;
 
-use super::pasted_type::SuggestedType;
-use super::ty::{GenericId, Type, TypeVar};
+use super::ty::{GenericId, SuggestedType, Type, TypeVar};
 use super::typed::{
     TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedProgram,

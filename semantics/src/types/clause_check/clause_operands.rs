@@ -5,9 +5,8 @@ use crate::diagnostic::Diagnostic;
 use crate::types::changed_operand::{ChangedOperand, OperandChange};
 use crate::types::copy::CopyRules;
 use crate::types::declarations::Declarations;
-use crate::types::display::TypeDisplay;
 use crate::types::problems::ClauseProblems;
-use crate::types::ty::{GenericId, GenericParam, Type};
+use crate::types::ty::{GenericId, GenericParam, Type, TypeDisplay};
 
 pub(super) struct ClauseOperands<'c> {
     copies: CopyRules<'c>,

@@ -1,7 +1,5 @@
-use super::display::TypeDisplay;
 use super::reaching_read::ReachingRead;
-use super::spelled_apart::SpelledApart;
-use super::ty::Type;
+use super::ty::{SpelledApart, Type, TypeDisplay};
 use super::typed::TypedProgram;
 use super::written_refusal::ReadRefusal;
 

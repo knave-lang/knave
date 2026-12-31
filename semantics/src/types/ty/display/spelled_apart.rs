@@ -1,5 +1,5 @@
 use super::display::{TextSpelling, TypeDisplay};
-use super::ty::Type;
+use crate::types::ty::Type;
 
 pub struct SpelledApart<'d> {
     display: TypeDisplay<'d>,

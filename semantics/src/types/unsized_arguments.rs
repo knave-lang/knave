@@ -1,7 +1,6 @@
 use super::declarations::Declarations;
-use super::display::NameDisplay;
 use super::problems::UnsizedArgumentProblems;
-use super::ty::Type;
+use super::ty::{NameDisplay, Type};
 use crate::core::{BindingArena, BindingId, TypeExpr, TypeExprKind};
 use crate::diagnostic::Diagnostic;
 

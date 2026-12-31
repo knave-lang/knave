@@ -3,6 +3,7 @@ use rustc_hash::FxHashMap;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::built_value_walk::BuiltValueWalk;
+use super::call_rules::borrowed_views::BorrowedViews;
 use super::call_rules::coerced_results::CoercedResults;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
@@ -33,8 +34,8 @@ use crate::core::BindingId;
 use crate::ownership::loan_slots::{ElidedLifetimes, Signature, SignatureLinks, SlotLinks};
 use crate::types::owners::NameHome;
 use crate::types::{
-    PassedCall, Type, TypedBinder, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedStructExpr,
+    PassedCall, Type, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
@@ -249,8 +250,8 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         BlockWalk::new(self).walk(block, at)
     }
 
-    fn name(&mut self, binder: &'w TypedBinder, value: &'w TypedExpr) {
-        self.coerced.add_name(binder, value);
+    fn views(&mut self) -> &mut BorrowedViews<'w> {
+        self.coerced.views()
     }
 
     fn builder(&mut self) -> &mut BodyBuilder<'w> {

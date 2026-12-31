@@ -60,6 +60,33 @@
                    (first halves))))
     (g)))
 
+(defn half-of-a-pair-built-in-the-argument (text)
+  (println (shown (do
+                    (local s (->boxed :inner text))
+                    (local p (pair (ref (:inner s)) 1))
+                    (match p ((pair a _) a))))))
+
+(defn field-of-a-loop-name (text)
+  (let (g (hello (loop (p (->sides :left (first (ref (pair text 1)))
+                                   :right 1))
+                   (match p ((sides :left a :right _) a)))))
+    (g)))
+
+(defn field-through-a-borrow (text)
+  (let (g (hello (do
+                   (local p
+                     (->sides :left (first (ref (pair text 1)))
+                              :right 1))
+                   (match (ref p)
+                     ((sides :left a :right _) a)))))
+    (g)))
+
+(defn whole-value-of-a-match (text)
+  (let (g (hello (match (->sides :left (first (ref (pair text 1)))
+                                 :right 1)
+                   (p (match p ((sides :left a :right _) a))))))
+    (g)))
+
 (defn main ()
   (local text (str "leaf"))
   (half-of-a-local (as-str text))
@@ -67,4 +94,8 @@
   (named-half-of-a-temporary (as-str text))
   (named-half-of-a-match (as-str text))
   (named-field-of-a-match (as-str text))
-  (half-of-a-pair-that-holds-a-borrow (as-str text)))
+  (half-of-a-pair-that-holds-a-borrow (as-str text))
+  (half-of-a-pair-built-in-the-argument (as-str text))
+  (field-of-a-loop-name (as-str text))
+  (field-through-a-borrow (as-str text))
+  (whole-value-of-a-match (as-str text)))

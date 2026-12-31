@@ -26,7 +26,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
         if self.walk.rules().drops().binds_apart(matched) {
             return self.bound_apart(matched, at);
         }
-        let value = self.unlifted(&matched.value, at);
+        let value = self.value_of(matched, at);
         let arms: Vec<Walked> = matched
             .arms
             .iter()
@@ -44,8 +44,10 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
         walked
     }
 
-    fn unlifted(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
-        BlockWalk::new(self.walk).unlifted(value, at)
+    fn value_of(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
+        let value = BlockWalk::new(self.walk).unlifted(&matched.value, at);
+        self.walk.views().add_names_of(matched);
+        value
     }
 
     fn enter_arm(&mut self, arm: &'w TypedArm) {
@@ -59,7 +61,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
         let extended = ExtendedTemporaries::of(&matched.value, self.walk.rules());
         self.scopes().note(ScopeNote::Extended(extended));
         self.scopes().enter(ScopeForm::Binding);
-        let value = self.unlifted(&matched.value, at);
+        let value = self.value_of(matched, at);
         let bound = self.bound(arm, &matched.value, &value);
         self.scopes()
             .leave((bound, &Holdings::default()), LeftValue::Unused);

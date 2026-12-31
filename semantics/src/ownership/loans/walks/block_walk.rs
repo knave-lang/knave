@@ -87,7 +87,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         }
         self.scopes().enter(ScopeForm::Binding);
         let read = self.walk.expr(value, at);
-        self.walk.name(binder, value);
+        self.walk.views().add_name(binder, value);
         let moved = self.walk.moved_after(read, value);
         let held = BoundLocal::new(binder, value).holding(moved.held, self.walk.rules());
         self.walk.builder().define(moved.end, binder.into(), &held);

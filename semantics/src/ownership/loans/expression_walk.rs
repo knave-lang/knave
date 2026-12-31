@@ -1,5 +1,6 @@
 use super::access::Move;
 use super::body_builder::BodyBuilder;
+use super::call_rules::borrowed_views::BorrowedViews;
 use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::loan_place::LoanPlace;
@@ -7,7 +8,7 @@ use super::pending::PendingPoints;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::walked::Walked;
-use crate::types::{TypedBinder, TypedBlock, TypedExpr};
+use crate::types::{TypedBlock, TypedExpr};
 
 pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
@@ -16,7 +17,7 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked;
 
-    fn name(&mut self, binder: &'w TypedBinder, value: &'w TypedExpr);
+    fn views(&mut self) -> &mut BorrowedViews<'w>;
 
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
 

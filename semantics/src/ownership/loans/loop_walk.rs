@@ -113,9 +113,10 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let point = builder.join(&[evaluated.end]);
         let passed = values.pass(evaluated.operands, (&mut *builder, point));
         let mut bound = Holdings::default();
-        for ((parameter, _), passed) in changed.into_iter().zip(passed) {
+        for ((parameter, argument), passed) in changed.into_iter().zip(passed) {
+            self.walk.views().add_name(parameter, &argument.value);
             let held = outlived.kept_as(&parameter.ty, passed.all());
-            builder.define(point, parameter.into(), &held);
+            (self.walk.builder()).define(point, parameter.into(), &held);
             bound = bound.merged(held);
         }
         Walked::holding(point, bound)

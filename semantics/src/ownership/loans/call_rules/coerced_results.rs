@@ -6,7 +6,7 @@ use super::borrowed_views::BorrowedViews;
 use super::coerced_arguments::CoercedArgument;
 use crate::ownership::loan_slots::FieldReads;
 use crate::ownership::loans::scopes::value_results::ValueResults;
-use crate::types::{Type, TypedBinder, TypedControl, TypedExpr, TypedExprKind};
+use crate::types::{Type, TypedExpr};
 
 pub struct CoercedResults<'r> {
     kept: FxHashMap<*const TypedExpr, usize>,
@@ -21,8 +21,8 @@ impl<'r> CoercedResults<'r> {
         }
     }
 
-    pub fn add_name(&mut self, name: &TypedBinder, value: &TypedExpr) {
-        self.views.add_name(name, value);
+    pub fn views(&mut self) -> &mut BorrowedViews<'r> {
+        &mut self.views
     }
 
     pub fn add(&mut self, coerced: &CoercedArgument<'_>) {
@@ -43,9 +43,6 @@ impl<'r> CoercedResults<'r> {
     }
 
     fn keep(&mut self, layers: usize, value: &TypedExpr) {
-        if let TypedExprKind::Control(TypedControl::Match(matched)) = &value.kind {
-            self.views.add_halves_of(matched);
-        }
         let results = ValueResults::of(value);
         if results.is_empty() {
             (self.kept.entry(ptr::from_ref(value)))

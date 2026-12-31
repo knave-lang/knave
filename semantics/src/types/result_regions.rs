@@ -39,10 +39,20 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
 
     pub fn untied_references(&self) -> FxHashMap<BindingId, usize> {
         let keys = (self.role(ParameterRole::LookedUpKey).into_iter()).map(|key| (key, 1));
-        let flows = self.role(ParameterRole::FlowsToResult);
-        let store_only_targets = (self.crossed_references_by_target().into_iter())
-            .filter(|(target, crossed)| !flows.contains(target) && *crossed > 0);
-        keys.chain(store_only_targets).collect()
+        let lent = self.lent_whole();
+        let content_lenders =
+            (self.role(ParameterRole::LendsContentAlone).into_iter()).map(|lender| (lender, 1));
+        let targets = (self.crossed_references_by_target().into_iter())
+            .filter(|(target, crossed)| !lent.contains(target) && *crossed > 0);
+        keys.chain(content_lenders).chain(targets).collect()
+    }
+
+    fn lent_whole(&self) -> FxHashSet<BindingId> {
+        let mut lent = self.role(ParameterRole::FlowsToResult);
+        for lender in self.role(ParameterRole::LendsContentAlone) {
+            lent.remove(&lender);
+        }
+        lent
     }
 
     fn crossed_references_by_target(&self) -> FxHashMap<BindingId, usize> {
@@ -133,6 +143,7 @@ mod tests {
         let mut regions = Regions::default();
         for (role, parameters) in [
             (ParameterRole::FlowsToResult, vec![flowing]),
+            (ParameterRole::LendsContentAlone, vec![]),
             (ParameterRole::StoredValue, vec![]),
             (ParameterRole::LookedUpKey, vec![]),
             (ParameterRole::Reassigned, vec![]),
@@ -145,5 +156,23 @@ mod tests {
         let untied = result.untied_references();
         assert_eq!(sharing, FxHashSet::from_iter([1, 2]));
         assert_eq!(untied, FxHashMap::from_iter([(stored, 2)]));
+    }
+
+    #[test]
+    fn a_parameter_that_lends_only_its_content_leaves_its_reference_untied() {
+        let whole = BindingId::from_index(1);
+        let content = BindingId::from_index(2);
+        let lambda = Parameters(vec![whole, content]);
+        let mut regions = Regions::default();
+        for (role, parameters) in [
+            (ParameterRole::FlowsToResult, vec![whole, content]),
+            (ParameterRole::LendsContentAlone, vec![content]),
+            (ParameterRole::LookedUpKey, vec![]),
+        ] {
+            regions.record(role, &lambda, FxHashSet::from_iter(parameters));
+        }
+        regions.record_store_targets(&lambda, &FxHashMap::from_iter([(whole, 1), (content, 1)]));
+        let untied = ResultRegions::of(&regions, &lambda).untied_references();
+        assert_eq!(untied, FxHashMap::from_iter([(content, 1)]));
     }
 }

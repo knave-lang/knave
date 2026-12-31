@@ -1,5 +1,6 @@
 use rustc_hash::FxHashMap;
 
+use super::content_lenders::ContentLenders;
 use super::covered_definition::CoveredDefinition;
 use super::function_lending::FunctionLending;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
@@ -19,6 +20,7 @@ pub(super) struct RegionRecord<'a> {
     lending: FunctionLending<'a>,
     held: ResultHeldParameters<'a>,
     left_out: LeftOutParameters<'a>,
+    content: ContentLenders<'a>,
     regions: Regions,
 }
 
@@ -36,6 +38,7 @@ impl<'a> RegionRecord<'a> {
             lending: FunctionLending::new(flows, definitions),
             held: ResultHeldParameters::new(program, definitions),
             left_out: LeftOutParameters::new(program),
+            content: ContentLenders::new(flows, definitions),
             regions: Regions::default(),
         }
     }
@@ -71,6 +74,9 @@ impl<'a> RegionRecord<'a> {
             lambda,
             self.lending.sharing(function, lambda),
         );
+        let lending_content = self.content.among(&flows.flows, lambda);
+        self.regions
+            .record(ParameterRole::LendsContentAlone, lambda, lending_content);
         self.lambda(lambda, flows);
         let shared = self.flows.analyse_shared_arguments(lambda);
         self.regions
@@ -173,7 +179,8 @@ mod tests {
                 ParameterRole::FlowsToResult => Some(ParameterRole::FlowsThroughSharedArguments),
                 ParameterRole::FlowsThroughSharedArguments => Some(ParameterRole::HeldByResult),
                 ParameterRole::HeldByResult => Some(ParameterRole::LeftOutOfResult),
-                ParameterRole::LeftOutOfResult => Some(ParameterRole::HigherRanked),
+                ParameterRole::LeftOutOfResult => Some(ParameterRole::LendsContentAlone),
+                ParameterRole::LendsContentAlone => Some(ParameterRole::HigherRanked),
                 ParameterRole::HigherRanked => Some(ParameterRole::Reassigned),
                 ParameterRole::Reassigned => Some(ParameterRole::StoredValue),
                 ParameterRole::StoredValue => Some(ParameterRole::LookedUpKey),

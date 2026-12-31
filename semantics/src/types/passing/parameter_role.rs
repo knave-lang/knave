@@ -4,6 +4,7 @@ pub enum ParameterRole {
     FlowsThroughSharedArguments,
     HeldByResult,
     LeftOutOfResult,
+    LendsContentAlone,
     HigherRanked,
     Reassigned,
     StoredValue,

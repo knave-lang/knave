@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/changed_text_returned_by_the_caller.knv
+---
+2
+9
+z
+z
+z
+"z" "z"
+"z" (some "z")
+"z" "z"
+"b" "b"
+"z" "z"
+(pair "z" 1) (pair "z" 1)
+(pair "z" 1) "z"
+"b"
+"z" "z"
+(->tag :label "b" :size 2)
+"z" "z"
+"z" "z"

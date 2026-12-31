@@ -1,0 +1,18 @@
+(defn longer! (best next)
+  (when (> next best) (set! best next)))
+
+(defn longest! (first second)
+  (longer! first second)
+  first)
+
+(defn lend-longest! (first second)
+  (longer! first second)
+  (ref first))
+
+(defn main ()
+  (let (name "z")
+    (println (longest! name "b"))
+    (println (deref (lend-longest! name "c"))))
+  (let (size 9)
+    (longer! size 1)
+    (prn size)))

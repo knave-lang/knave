@@ -1,0 +1,52 @@
+(defn show-again! (place next)
+  (let (old place)
+    (set! place next)
+    (set! place old)))
+
+(defstruct tag
+  :label (ref str)
+  :size int)
+
+(defn label-in ((entry (ref tag)))
+  (:label entry))
+
+(defn shown-label! (entry next)
+  (show-again! entry next)
+  (println (label-in entry))
+  entry)
+
+(defn bound-label! (entry next)
+  (show-again! entry next)
+  (let (label (label-in entry))
+    (println label))
+  entry)
+
+(defn lent-label! (entry next)
+  (show-again! entry next)
+  (label-in entry))
+
+(defn stored-labels! (entry next)
+  (show-again! entry next)
+  (let (labels (vec "none"))
+    (push! labels (label-in entry))
+    labels))
+
+(defn passed-on-label! (entry next)
+  (lent-label! entry next))
+
+(defn main ()
+  (let (size 1)
+    (show-again! size 2)
+    (prn size))
+  (let (entry (->tag "a" 1)
+        kept (shown-label! entry (->tag "b" 2)))
+    (prn (:label entry) (:label kept)))
+  (let (entry (->tag "c" 1)
+        kept (bound-label! entry (->tag "d" 2)))
+    (prn (:label entry) (:label kept)))
+  (let (entry (->tag "e" 1))
+    (prn (lent-label! entry (->tag "f" 2))))
+  (let (entry (->tag "g" 1))
+    (prn (stored-labels! entry (->tag "h" 2))))
+  (let (entry (->tag "i" 1))
+    (prn (passed-on-label! entry (->tag "j" 2)))))

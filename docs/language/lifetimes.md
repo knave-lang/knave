@@ -8,6 +8,14 @@ When its parameters contribute more than one lifetime, the compiler adds one sha
 
 Every other reference parameter stays elided.
 
+A changed parameter whose value holds a borrow lends its own borrow only when the result can borrow the parameter, as `(ref a)` does.
+
+A copy of the value, or a value built from copies, takes only the lifetime of what the value borrows.
+
+With `(defn longer! (p q) (when (> q p) (set! p q)))` called at several types, `(defn longest! (a b) (longer! a b) a)` emits `fn longest<'a>(a: &mut &'a str, b: &'a str) -> &'a str`.
+
+So a caller reads the argument again while it holds the result.
+
 With one, Rust's elision decides.
 
 A function-typed parameter whose call can return the result takes the shared lifetime in every reference position of its type, because Rust's elision does not reach through a function type: `(fn ((fn ((ref str) u16) car)) car)` emits `fn build_with<'a>(constructor: impl FnOnce(&'a str, u16) -> Car<'a>) -> Car<'a>`.

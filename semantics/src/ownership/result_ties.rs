@@ -194,10 +194,21 @@ impl<'p> ResultTies<'p> {
             return TemplateTies::default();
         };
         let mut lent = self.signature_lent(lambda, result);
-        if function_result.written().is_none() {
-            lent.extend(self.sharing_positions(lambda, result));
+        if function_result.written().is_some() {
+            return TemplateTies::new(&lent, &[]);
         }
-        TemplateTies::new(&lent, &[])
+        lent.extend(self.sharing_positions(lambda, result));
+        let untied = ResultRegions::of(self.regions(), lambda).untied_references();
+        let (content, whole): (Vec<usize>, Vec<usize>) = (lent.into_iter())
+            .partition(|position| untied.contains_key(&lambda.params[*position].binding));
+        TemplateTies::new(&whole, &[]) | Self::content_ties(lambda, content)
+    }
+
+    fn content_ties(lambda: &TypedLambda, content: Vec<usize>) -> TemplateTies {
+        let parameters: Vec<Type> = (lambda.params.iter())
+            .map(|parameter| parameter.ty.clone())
+            .collect();
+        TemplateTies::holding(&parameters, content)
     }
 
     fn beneath_stored_lenders(

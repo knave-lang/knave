@@ -54,10 +54,10 @@ impl<'a> OpenParameters<'a> {
         fixed: &FixedTypeArguments,
     ) -> Option<(Rc<OpenFunction>, FxHashSet<GenericId>)> {
         let function = self.function(named)?;
-        let from_literals = function.from_literals().iter().copied();
+        let literal_parameters = function.literal_parameters().iter().copied();
         let mut open: FxHashSet<GenericId> = match place {
-            Place::Open => from_literals.collect(),
-            Place::Passed => from_literals
+            Place::Open => literal_parameters.collect(),
+            Place::Passed => literal_parameters
                 .filter(|parameter| !fixed.include(named, *parameter))
                 .collect(),
             Place::Stated | Place::Coerced | Place::Opaque => FxHashSet::default(),
@@ -91,7 +91,7 @@ impl<'a> OpenParameters<'a> {
     ) -> FixedTypeArguments {
         let passes_a_function =
             (arguments.iter()).any(|argument| argument.value.ty.holds_function());
-        if passes_a_function && self.functions.any_is_from_literals() {
+        if passes_a_function && self.functions.any_has_literal_parameters() {
             self.untyped.type_arguments_fixed_in(expr)
         } else {
             FixedTypeArguments::default()

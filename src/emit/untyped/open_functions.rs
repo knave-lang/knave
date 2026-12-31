@@ -21,7 +21,7 @@ pub(in crate::emit) struct OpenFunction {
     scheme: Scheme,
     in_result_only: FxHashSet<GenericId>,
     in_larger_arguments: FxHashSet<GenericId>,
-    from_literals: FxHashSet<GenericId>,
+    literal_parameters: FxHashSet<GenericId>,
 }
 
 impl OpenFunctions {
@@ -41,8 +41,8 @@ impl OpenFunctions {
         self.functions.get(&function)
     }
 
-    pub(super) fn any_is_from_literals(&self) -> bool {
-        (self.functions.values()).any(|function| !function.from_literals.is_empty())
+    pub(super) fn any_has_literal_parameters(&self) -> bool {
+        (self.functions.values()).any(|function| !function.literal_parameters.is_empty())
     }
 
     pub(in crate::emit) fn is_empty(&self) -> bool {
@@ -69,16 +69,16 @@ impl OpenFunction {
             .filter(|id| result.mentions(*id) && !fixed.contains(id))
             .collect();
         let in_larger_arguments = Self::numbers_in_larger_types(arguments, scheme, traits);
-        let from_literals: FxHashSet<GenericId> = (scheme.params.iter())
+        let literal_parameters: FxHashSet<GenericId> = (scheme.params.iter())
             .map(|param| param.id)
             .filter(|id| program.generic_origins.is_from_a_disputed_literal(*id))
             .collect();
-        let sets = [&in_result_only, &in_larger_arguments, &from_literals];
+        let sets = [&in_result_only, &in_larger_arguments, &literal_parameters];
         sets.iter().any(|set| !set.is_empty()).then(|| Self {
             scheme: scheme.clone(),
             in_result_only,
             in_larger_arguments,
-            from_literals,
+            literal_parameters,
         })
     }
 
@@ -129,8 +129,8 @@ impl OpenFunction {
         &self.in_result_only
     }
 
-    pub(super) fn from_literals(&self) -> &FxHashSet<GenericId> {
-        &self.from_literals
+    pub(super) fn literal_parameters(&self) -> &FxHashSet<GenericId> {
+        &self.literal_parameters
     }
 
     fn left_open_by(

@@ -188,7 +188,7 @@ A list of forms is a `form`.
 
 A `form` is copy, so macro code that uses one twice moves nothing.
 
-`never` is the type of `(fail ...)`. A value of type `never` fits every expected type. An `if` with one `never` branch has the type of the other branch.
+`never` is the type of `(fail ...)`. A value of type `never` fits every expected type. An `if` with one `never` branch has the type of the other branch. A `match` with a `never` arm has the type of its other arms, in every order of the arms. A function that returns `never` fits a function type with any result. An argument of type `never` leaves a type parameter open, so a later argument sets it.
 
 No program can write `form` or `never` as a type. A program can give its own type either name.
 

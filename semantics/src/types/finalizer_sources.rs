@@ -1,5 +1,6 @@
 use super::admissible_types::AdmissibleTypes;
 use super::body_held_types::BodyHeldTypes;
+use super::collected_facts::CollectedFacts;
 use super::declarations::Declarations;
 use super::display::TypeDisplay;
 use super::generic_registry::GenericRegistry;
@@ -22,12 +23,12 @@ impl<'c> FinalizerSources<'c> {
     pub(super) fn new(
         declarations: &'c Declarations,
         bindings: &'c BindingArena,
-        body_held_types: &'c BodyHeldTypes,
+        collected: &'c CollectedFacts,
     ) -> Self {
         Self {
             declarations,
             bindings,
-            body_held_types,
+            body_held_types: &collected.body_held_types,
         }
     }
 

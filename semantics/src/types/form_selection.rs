@@ -90,7 +90,7 @@ impl<'e> FormSelection<'e> {
             Leaf::Literal(literal) => Some(typing.literal(session, literal)),
             Leaf::Quote(datum) => Some(typing.quote(datum)),
             Leaf::Var(binding) => match session.binding_kind(*binding) {
-                BindingKind::CodeBuiltin(builtin) => Some(typing.builtin(builtin)),
+                BindingKind::CodeBuiltin(builtin) => Some(typing.builtin(session, builtin)),
                 _ => None,
             },
             Leaf::Rust(_) => None,

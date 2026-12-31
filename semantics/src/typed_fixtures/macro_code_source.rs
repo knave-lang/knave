@@ -141,7 +141,7 @@ fn a_macro_is_defined_in_the_module_that_writes_it() {
 
 #[test]
 fn well_typed_macro_code_checks() {
-    const ACCEPTED: [&str; 15] = [
+    const ACCEPTED: [&str; 29] = [
         "(def literals (fn (form) (list \"text\" 1 1.5 true (quote name) form)))",
         "(def text-or-form (fn (form) (if (empty? form) \"none\" form)))",
         "(def form-or-text (fn (form) (if (empty? form) form \"none\")))",
@@ -160,16 +160,47 @@ fn well_typed_macro_code_checks() {
          (def named (fn () (string wanted)))",
         "(def size (fn () (rust \"1 + 1\" i64)))",
         "(def unwritten-macro (macro (form) form))",
+        "(def never-first (fn (form)
+           (match (empty? form) (true (fail \"none\" form)) (false form))))",
+        "(def never-last (fn (form)
+           (match (empty? form) (false form) (true (fail \"none\" form)))))",
+        "(def never-first-of-booleans (fn (form)
+           (if (match (empty? form) (true (fail \"none\" form)) (false true)) form form)))",
+        "(def either (fn (form left right) (if (empty? form) (left form) (right form))))
+         (def never-left (fn (form)
+           (either form (fn (part) (fail \"none\" part)) (fn (part) (first part)))))
+         (def never-right (fn (form)
+           (either form (fn (part) (first part)) (fn (part) (fail \"none\" part)))))",
+        "(def only-never (fn (form) (applied-to form (fn (part) (fail \"none\" part)))))
+         (def applied-to (fn (form use) (use form)))",
+        "(def applied-to (fn (form use) (list (use form \"at\"))))
+         (def failing (fn (form) (applied-to form fail)))",
+        "(def reported (fn (form) (fail \"none\" form)))
+         (def reporting (fn (form) (list (if (empty? form) (reported form) form))))",
+        "(def same (fn (form left right) (if (empty? form) left right)))
+         (def parameter-never-first (fn (form) (same form (fail \"none\" form) form)))
+         (def parameter-never-last (fn (form) (same form form (fail \"none\" form))))
+         (def parameter-never-then-text (fn (form) (list (same form (fail \"none\" form) \"text\"))))
+         (def parameter-only-never (fn (form) (same form (fail \"none\" form) (fail \"none\" form))))",
+        "(def same (fn (form left right) (if (empty? form) left right)))
+         (def named-never (fn (form) (let (failed (fail \"none\" form)) (same form failed form))))",
+        "(def discarded (fn (form) (do (fail \"none\" form) form)))",
+        "(def ignored (fn (form) (let (failed (fail \"none\" form)) form)))",
+        "(def reported (fn (form) (fail \"none\" form)))
+         (def reported-first (fn (form) (if (empty? form) (reported form) form)))
+         (def reported-match (fn (form)
+           (match (empty? form) (true (reported form)) (false form))))
+         (def discarded-report (fn (form) (do (reported form) form)))",
+        "(def always-failing (macro (form) (fail \"none\" form)))",
+        "(def discarded-function (fn (form) (do fail form)))",
     ];
-    for accepted in ACCEPTED {
-        let problems = MacroCodeSource::problems_of(accepted);
-        assert!(problems.is_empty(), "{accepted}\n{problems}");
-    }
+    let problems: String = ACCEPTED.map(MacroCodeSource::problems_of).concat();
+    assert!(problems.is_empty(), "{problems}");
 }
 
 #[test]
 fn ill_typed_macro_code_is_reported() {
-    const REFUSED: [(&str, &str); 12] = [
+    const REFUSED: [(&str, &str); 14] = [
         (
             "(def wrong (fn (form) (first (empty? form))))",
             "expected `form`, found `bool`",
@@ -201,6 +232,19 @@ fn ill_typed_macro_code_is_reported() {
         (
             "(def wrong (macro (form) (if 1 form form)))",
             "expected `bool`, found an integer",
+        ),
+        (
+            "(def picked (fn (form left right) (if (empty? form) left right)))
+             (def tested (fn (use) (let (chosen (picked (quote name) fail use))
+               (if (use \"at\" \"here\") \"yes\" \"no\"))))
+             (def applied (fn (value use) (use value)))
+             (def wrong (fn (form) (applied (fn (left right) (list left right)) tested)))",
+            "mismatched types",
+        ),
+        (
+            "(deftrait made (make (fn () self)))
+             (def wrong (fn (form) (do (make) form)))",
+            "type annotations needed",
         ),
         ("(def wrong (fn (form) (first form form)))", "argument"),
         ("(def wrong (fn (form) (fail \"alone\")))", "argument"),

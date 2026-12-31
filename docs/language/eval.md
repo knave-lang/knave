@@ -62,11 +62,12 @@ A `use` in a library that the module loads counts too. `eval` then checks no eva
 
 **A failed macro call writes each name after its head, at any depth,** whether the module, a `use` or the prelude gives the name:
 
-- `(tpye f (fn (float) float))` stops the forms that use `f`.
+- `(tpye f (fn (float) float))` stops the forms that use `f`, and also those that write `fn` or `float`. The name of a kernel form counts, because a module can define a function or a macro of that name.
 - `(defnn f (x) (+ x 1))` also stops the forms that use `+`.
 - A call that writes a trait also writes the methods of the trait. A keyword such as `:x` counts as `x`.
 - A call that writes a type of the module also stops the forms that use only its constructor or its fields.
 - `eval` knows that a malformed `(defn h x (g x))` defines `h`, so that form does not stop the forms that use `g`.
+- A failed call of a prelude macro that defines nothing, such as `(when g)`, and a call of a function at the top level, such as `(f (g 1))`, stop no user of the names that they write.
 
 **A failed `impl` of a type from outside the module, for a trait from outside the module, stops every form that uses a name from any `use`.** Such a form can hold a value of the type without naming it, and the value can print or compare in another way without the `impl`.
 

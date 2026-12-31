@@ -95,6 +95,12 @@ fn each_failed_call_in_a_do_stops_the_users_of_its_own_names() {
 }
 
 #[test]
+fn a_misspelled_definer_stops_the_users_of_a_kernel_form_that_it_could_replace() {
+    FailedCall::beside(HALF, "eval_defnn_if", "(defnn if (x)\n  x)")
+        .assert_stops_only("(if true 1 2)");
+}
+
+#[test]
 fn a_misspelled_definer_stops_the_users_of_a_function_that_its_body_calls() {
     let failed = FailedCall::beside(HALF, "eval_defnn", "(defnn h (x)\n  (g x))");
     failed.assert_stops("(g 1)");

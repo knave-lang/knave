@@ -1,16 +1,16 @@
 use rustc_hash::FxHashSet;
 
-use super::ty::Type;
 use crate::core::{BindingId, CoreModule, Item, ItemKind};
 use crate::modules::ModuleSources;
+use crate::types::ty::Type;
 
 #[derive(Default)]
-pub(super) struct ProgramRustTypes {
+pub(in crate::types) struct ProgramRustTypes {
     declared: FxHashSet<BindingId>,
 }
 
 impl ProgramRustTypes {
-    pub(super) fn record(&mut self, modules: &[CoreModule]) {
+    pub(in crate::types) fn record(&mut self, modules: &[CoreModule]) {
         self.declared = modules
             .iter()
             .filter(|module| !ModuleSources::is_prelude(&module.path))
@@ -27,7 +27,7 @@ impl ProgramRustTypes {
         }
     }
 
-    pub(super) fn occur_in(&self, ty: &Type) -> bool {
+    pub(in crate::types) fn occur_in(&self, ty: &Type) -> bool {
         matches!(ty, Type::Named(binding, _) if self.declared.contains(binding))
             || ty.parts().into_iter().any(|part| self.occur_in(part))
     }

@@ -5,8 +5,8 @@ use crate::core::{
     RustTraitDeclaration,
 };
 use crate::modules::ModuleSources;
-use crate::types::prelude_maps::PreludeMaps;
 use crate::types::reached_traits::ReachedTraits;
+use crate::types::rust_types::PreludeMaps;
 
 pub struct TraitReach<'p> {
     declarations: FxHashMap<BindingId, &'p RustTraitDeclaration>,

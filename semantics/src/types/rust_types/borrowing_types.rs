@@ -1,6 +1,6 @@
 use super::pipelines::Pipelines;
-use super::ty::Type;
-use super::typed::TypedProgram;
+use crate::types::ty::Type;
+use crate::types::typed::TypedProgram;
 
 pub struct BorrowingTypes<'p> {
     program: &'p TypedProgram,

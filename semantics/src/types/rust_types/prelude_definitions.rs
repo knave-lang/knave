@@ -1,17 +1,21 @@
 use rustc_hash::FxHashSet;
 
-use super::template_author::TemplateAuthor;
 use crate::core::{BindingArena, BindingId, CoreModule};
 use crate::expand::PendingDefinitions;
 use crate::modules::ModuleSources;
+use crate::types::template_author::TemplateAuthor;
 
 #[derive(Default)]
-pub(super) struct PreludeDefinitions {
+pub(in crate::types) struct PreludeDefinitions {
     definitions: FxHashSet<BindingId>,
 }
 
 impl PreludeDefinitions {
-    pub(super) fn record_prelude(&mut self, modules: &[CoreModule], saved: &PendingDefinitions) {
+    pub(in crate::types) fn record_prelude(
+        &mut self,
+        modules: &[CoreModule],
+        saved: &PendingDefinitions,
+    ) {
         let defined = modules
             .iter()
             .filter(|module| ModuleSources::is_prelude(&module.path))
@@ -20,13 +24,17 @@ impl PreludeDefinitions {
         self.definitions = defined.chain(saved.saved_bindings()).collect();
     }
 
-    pub(super) fn prelude_defines_value(&self, name: &str, bindings: &BindingArena) -> bool {
+    pub(in crate::types) fn prelude_defines_value(
+        &self,
+        name: &str,
+        bindings: &BindingArena,
+    ) -> bool {
         self.definitions
             .iter()
             .any(|binding| bindings.get(*binding).name() == name)
     }
 
-    pub(super) fn template_author(&self, binding: BindingId) -> TemplateAuthor {
+    pub(in crate::types) fn template_author(&self, binding: BindingId) -> TemplateAuthor {
         TemplateAuthor::of(binding, &self.definitions)
     }
 }

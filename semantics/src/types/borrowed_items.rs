@@ -1,7 +1,6 @@
 use super::borrowed_items_sources::BorrowedItemsSources;
-use super::pipelines::Pipelines;
 use super::problems::TypeProblems;
-use super::rust_types::RustTypeTable;
+use super::rust_types::{Pipelines, RustTypeTable};
 use super::ty::{PastedType, Type, TypeDisplay, TypePaster};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use super::unification::Unifier;

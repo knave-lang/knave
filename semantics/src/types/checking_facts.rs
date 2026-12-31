@@ -1,5 +1,4 @@
-use super::prelude_definitions::PreludeDefinitions;
-use super::program_rust_types::ProgramRustTypes;
+use super::rust_types::{PreludeDefinitions, ProgramRustTypes};
 use super::selfless_methods::SelflessMethods;
 use super::trait_arguments::TraitArguments;
 use super::vector_modes::VectorModes;

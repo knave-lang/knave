@@ -1,4 +1,4 @@
-use super::RustTypeTable;
+use crate::types::rust_types::RustTypeTable;
 use crate::types::ty::Type;
 
 #[derive(Clone, Copy)]

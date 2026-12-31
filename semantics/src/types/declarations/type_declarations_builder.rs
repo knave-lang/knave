@@ -6,7 +6,7 @@ use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::RustType;
 use crate::types::boxes::BoxPlanner;
-use crate::types::prelude_maps::PreludeMaps;
+use crate::types::rust_types::PreludeMaps;
 
 pub(in crate::types) struct TypeDeclarationsBuilder<'a> {
     types: &'a mut TypeDeclarations,

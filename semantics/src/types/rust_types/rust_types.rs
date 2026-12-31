@@ -6,10 +6,10 @@ use std::rc::Rc;
 
 use super::prelude_maps::PreludeMaps;
 use super::template_spelling::TemplateSpelling;
-use super::ty::Type;
 use crate::core::{
     BindingId, ParameterMark, ParameterMarks, ParsedTemplate, PrintFormat, RustDrop,
 };
+use crate::types::ty::Type;
 
 pub use opaque_types::OpaqueTypes;
 pub use rust_defined_types::RustDefinedTypes;

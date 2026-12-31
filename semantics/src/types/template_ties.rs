@@ -1,8 +1,8 @@
 use std::ops::BitOr;
 
 use super::MentionedGenerics;
-use super::pipelines::Pipelines;
 use super::position_tie::PositionTie;
+use super::rust_types::Pipelines;
 use super::template_author::TemplateAuthor;
 use super::tied_positions::TiedPositions;
 use super::ty::{GenericId, Lifetime, LifetimeTies, Scheme, Type, TypeLifetimes};
@@ -236,8 +236,7 @@ mod tests {
     use super::TemplateTies;
     use crate::core::{BindingId, ClosureKind, ParameterMark, PrimitiveType};
     use crate::types::PositionTie;
-    use crate::types::pipelines::Pipelines;
-    use crate::types::rust_types::{RustType, RustTypeTable};
+    use crate::types::rust_types::{Pipelines, RustType, RustTypeTable};
     use crate::types::template_author::TemplateAuthor;
     use crate::types::ty::{GenericId, GenericParam, Lifetime, Scheme, Type};
 

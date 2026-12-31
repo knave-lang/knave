@@ -4,8 +4,7 @@ use crate::types::fields::{AccessPath, AccessStep};
 use crate::types::forms::walked_key::WalkedKey;
 use crate::types::map_type::MapType;
 use crate::types::positional_read::{PairPart, PositionalRead};
-use crate::types::prelude_maps::PreludeMaps;
-use crate::types::rust_types::{RustType, RustTypeTable};
+use crate::types::rust_types::{PreludeMaps, RustType, RustTypeTable};
 use crate::types::ty::Type;
 
 pub(in crate::types) struct CollectionFixtures {

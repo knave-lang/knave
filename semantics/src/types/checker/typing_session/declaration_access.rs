@@ -1,7 +1,7 @@
 use super::TypingSession;
 use crate::types::access::DeclarationAccess;
 use crate::types::declarations::Declarations;
-use crate::types::prelude_types::PreludeTypes;
+use crate::types::rust_types::PreludeTypes;
 
 impl DeclarationAccess for TypingSession<'_> {
     fn declarations(&self) -> &Declarations {

@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::prelude_definitions::PreludeDefinitions;
 use super::problems::TypeProblems;
+use super::rust_types::PreludeDefinitions;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::Diagnostic;

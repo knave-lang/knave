@@ -5,7 +5,7 @@ use crate::types::declarations::{
     CollectedEnum, CollectedImpl, CollectedRustTrait, CollectedStruct, CollectedTrait, DeclaredRow,
 };
 use crate::types::fields::DefiningModule;
-use crate::types::prelude_maps::PreludeMaps;
+use crate::types::rust_types::PreludeMaps;
 use crate::types::traits::StructuralTrait;
 use crate::types::written_bodies::WrittenBodies;
 

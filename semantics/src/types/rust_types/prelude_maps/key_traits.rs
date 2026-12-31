@@ -62,7 +62,7 @@ mod tests {
     use crate::typed_fixtures::TypedSource;
     use crate::types::DefinitionGraph;
     use crate::types::collection_kind::CollectionKind;
-    use crate::types::prelude_maps::PreludeMaps;
+    use crate::types::rust_types::PreludeMaps;
 
     struct KeyTraitsFixture {
         source: TypedSource,

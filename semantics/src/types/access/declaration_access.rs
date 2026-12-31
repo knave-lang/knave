@@ -16,8 +16,8 @@ use crate::types::forms::{
     TraitSatisfaction, TrySources, VectorShapes,
 };
 use crate::types::positional_read::{PairPart, PositionalRead};
-use crate::types::prelude_types::PreludeTypes;
 use crate::types::problems::TypeProblems;
+use crate::types::rust_types::PreludeTypes;
 use crate::types::try_source::TrySource;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedExpr;

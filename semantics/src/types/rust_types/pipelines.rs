@@ -1,5 +1,5 @@
 use super::rust_types::RustTypeTable;
-use super::ty::Type;
+use crate::types::ty::Type;
 
 #[derive(Clone, Copy)]
 pub struct Pipelines<'a> {

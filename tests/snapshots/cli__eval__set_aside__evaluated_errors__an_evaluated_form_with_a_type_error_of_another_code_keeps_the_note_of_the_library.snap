@@ -5,14 +5,6 @@ expression: "evaluation.transcript(\"none\")"
 exit code: Some(1)
 --- stdout
 --- stderr
-note: `eval` set aside `k`, which does not check
- --> session.knv:4:4
-  |
-4 |   (area 5))
-  |    ^^^^ this needs `sized`
-  |
-  = note: error[L0404]: `int` does not implement `sized`
-
 note: `eval` set aside `side`, which does not check
  --> library.knv:7:8
   |

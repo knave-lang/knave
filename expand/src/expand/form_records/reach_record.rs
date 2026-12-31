@@ -1,4 +1,5 @@
 mod attached_links;
+mod attachment;
 mod budget_link;
 mod case_record;
 mod definers;
@@ -7,6 +8,7 @@ mod field_record;
 mod given_names;
 mod import_record;
 mod name_record;
+mod outside_impl;
 mod outside_names;
 mod surveyed_uses;
 mod writers;
@@ -23,6 +25,7 @@ use crate::reader::Form;
 use crate::scope::{BindingTable, LoggedUse, RecordedUses, UseLog};
 use crate::source::{SourceId, Span};
 use attached_links::AttachedLinks;
+pub(in crate::expand) use attachment::Attachment;
 use budget_link::BudgetLink;
 use definers::Definers;
 pub(in crate::expand) use given_names::{ClaimedNames, GivenFields, GivenNames};
@@ -44,7 +47,7 @@ pub(in crate::expand) struct ReachRecord {
     names: NameRecord,
     named: FxHashMap<BudgetId, FxHashSet<LoggedUse>>,
     imports: ImportRecord,
-    attached: Vec<(BindingId, BudgetId)>,
+    attached: Vec<(Attachment, BudgetId)>,
 }
 
 pub(in crate::expand) enum Written {
@@ -124,11 +127,9 @@ impl ReachRecord {
         }
     }
 
-    pub(in crate::expand) fn attach(&mut self, subjects: impl FnOnce() -> Vec<BindingId>) {
+    pub(in crate::expand) fn attach(&mut self, attachment: impl FnOnce() -> Attachment) {
         if self.uses.is_some() {
-            let form = self.current;
-            let attached = subjects().into_iter().map(|subject| (subject, form));
-            self.attached.extend(attached);
+            self.attached.push((attachment(), self.current));
         }
     }
 
@@ -146,13 +147,23 @@ impl ReachRecord {
         let links = AttachedLinks {
             definers: &self.definers,
             writers: &self.writers,
+            names: outside,
+            uses: self.importing_forms(),
         };
-        links.link_subjects(&self.attached, &mut reach);
-        links.link_guesses(self.names.failures(), outside, &mut reach);
+        links.link(&self.attached, &mut reach);
+        links.link_guesses(self.names.failures(), &mut reach);
         SurveyedReach {
             reach,
             uses: self.surveyed_uses(),
         }
+    }
+
+    fn importing_forms(&self) -> Vec<Span> {
+        let importers = self.imports.modules().iter().map(|(importer, _)| *importer);
+        importers
+            .filter(|importer| self.writers.is_watched_form(*importer))
+            .filter_map(|importer| self.writers.form(importer))
+            .collect()
     }
 
     fn surveyed_uses(&self) -> SurveyedUses {

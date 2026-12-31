@@ -9,7 +9,7 @@ use crate::expand::form_records::FormRecords;
 use crate::expand::form_records::evaluated_forms::EvaluatedForms;
 use crate::expand::form_records::kept_forms::{KeptForms, KeptNames};
 use crate::expand::form_records::reach_record::{
-    OutsideNames, ReachRecord, SurveyedReach, SurveyedUses,
+    Attachment, OutsideNames, ReachRecord, SurveyedReach, SurveyedUses,
 };
 use crate::expand::form_records::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
 use crate::expand::form_records::set_aside_forms::SetAsideForms;
@@ -105,7 +105,7 @@ impl<'s> EvaluationSession<'s> {
                 expander.spending(writer, |expander| {
                     let subjects = DocumentedTerms::NAMESPACES
                         .map(|namespace| expander.namespace_binding(&documented.term, namespace));
-                    let subjects = || subjects.into_iter().flatten().collect();
+                    let subjects = || Attachment::Named(subjects.into_iter().flatten().collect());
                     expander.records.reach.attach(subjects);
                 });
             }
@@ -113,11 +113,14 @@ impl<'s> EvaluationSession<'s> {
     }
 
     fn give_kept_names(&mut self) {
+        let entry = self.session.entry;
         let expander = &mut self.session.expander;
         for kept in expander.records.forms.take() {
-            let given = KeptNames::new(&expander.tables).given_by(&kept);
+            let given = KeptNames::new(&expander.tables, entry).given_by(&kept);
             expander.spending(given.writer, |expander| {
-                expander.records.reach.define(given.names);
+                let reach = &mut expander.records.reach;
+                reach.define(given.names);
+                reach.attach(|| given.attachment);
             });
         }
     }

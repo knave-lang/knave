@@ -3,38 +3,56 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::{DeclaredByMacro, Definer, KeptForm};
-use crate::core::{Declaration, DefinitionForm, Keyword, QualifiedName};
+use crate::core::{Declaration, DefinitionForm, Keyword, ModuleId, QualifiedName};
 use crate::expand::ExpansionTables;
 use crate::expand::budget_arena::BudgetId;
+use crate::expand::form_records::attached_subjects::AttachedSubjects;
 use crate::expand::form_records::reach_record::{
-    ClaimedNames, Defined, GivenFields, GivenNames, WrittenNames,
+    Attachment, ClaimedNames, Defined, GivenFields, GivenNames, WrittenNames,
 };
 use crate::expand::form_records::written_symbols::WrittenSymbols;
 use crate::reader::{Form, Symbol};
 
 pub(in crate::expand) struct KeptNames<'t> {
     tables: &'t ExpansionTables,
+    subjects: AttachedSubjects<'t>,
 }
 
 pub(in crate::expand) struct Given {
     pub(in crate::expand) writer: BudgetId,
     pub(in crate::expand) names: Defined<'static>,
+    pub(in crate::expand) attachment: Attachment,
 }
 
 impl<'t> KeptNames<'t> {
-    pub(in crate::expand) fn new(tables: &'t ExpansionTables) -> Self {
-        Self { tables }
+    pub(in crate::expand) fn new(tables: &'t ExpansionTables, module: ModuleId) -> Self {
+        Self {
+            tables,
+            subjects: AttachedSubjects::new(tables, module),
+        }
     }
 
     pub(in crate::expand) fn given_by(&self, kept: &KeptForm) -> Given {
+        let claimed = self.claimed(kept);
+        let attachment = self.attachment(kept, &claimed);
         let names = GivenNames {
-            claimed: self.claimed(kept),
+            claimed,
             fields: Self::fields(kept),
             cases: self.cases(kept),
         };
         Given {
             writer: kept.writer,
             names: Defined::NamesOf(names),
+            attachment,
+        }
+    }
+
+    fn attachment(&self, kept: &KeptForm, claimed: &ClaimedNames) -> Attachment {
+        match claimed {
+            ClaimedNames::Known(_) => Attachment::Named(Vec::new()),
+            ClaimedNames::Guessed(_) => {
+                Attachment::FailedCall(self.subjects.types_written_in(&kept.form))
+            }
         }
     }
 

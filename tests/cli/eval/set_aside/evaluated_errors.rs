@@ -16,29 +16,30 @@ impl EvaluatedError {
 }
 
 #[test]
-fn an_evaluated_form_that_lost_an_impl_reports_the_library_too() {
+fn an_evaluated_form_that_lost_an_impl_stops_for_the_error_of_the_library() {
     let evaluation = EvaluatedError::beside_a_lost_impl("eval_own_lost_impl");
-    assert_snapshot!(evaluation.transcript("(area 5)"));
+    assert_eq!(evaluation.transcript("(area 5)"), evaluation.check());
 }
 
 #[test]
-fn an_evaluated_argument_that_lost_an_impl_reports_the_library_too() {
+fn an_evaluated_argument_that_lost_an_impl_stops_for_the_error_of_the_library() {
     let evaluation = EvaluatedError::beside_a_lost_impl("eval_own_lost_argument");
-    assert_snapshot!(evaluation.transcript("(println (area 5))"));
+    assert_eq!(
+        evaluation.transcript("(println (area 5))"),
+        evaluation.check()
+    );
 }
 
 #[test]
-fn eval_json_gives_the_errors_of_a_lost_impl_the_level_error() {
+fn eval_json_gives_the_error_of_a_library_that_lost_an_impl_the_level_error() {
     let evaluation = EvaluatedError::beside_a_lost_impl("eval_own_lost_json");
     assert_snapshot!(evaluation.json("(area 5)"));
 }
 
 #[test]
-fn a_reached_definition_that_lost_an_impl_reports_the_library_too() {
+fn a_reached_definition_that_lost_an_impl_stops_for_the_error_of_the_library() {
     let evaluation = EvaluatedError::beside_a_lost_impl("eval_own_lost_definition");
-    let refusal = evaluation.transcript("(k)");
-    assert_eq!(refusal.matches("\nerror[L0404]").count(), 2, "{refusal}");
-    assert!(!refusal.contains("set aside"), "{refusal}");
+    assert_eq!(evaluation.transcript("(k)"), evaluation.check());
 }
 
 #[test]

@@ -51,6 +51,7 @@ A `use` in a library that the module loads counts too. `eval` then checks no eva
    - each form that fails and would define or import a name that it uses, whether the name is a value, a macro, a type or a case. The prelude or a sound `use` MAY give the same name: `(inc 1)` reaches a failed `(defn inc)`
    - each macro call that fails before `eval` can tell what it defines, if the call writes a name that the form uses. The next list says which names a call writes
    - each `impl`, `derive`, `type`, `text-view` and `document` of a trait, a type or a name that it uses and that the module defines or imports. Such a form belongs to every name that its text lets `eval` find, even when the form is malformed: `(type f)` belongs to `f`. An `impl` whose trait `eval` does not find belongs to the traits of the methods that it writes
+   - if it uses a name from any `use`, each form that fails and gives, or may give, an `impl`, a `derive` or a `text-view` of a type from outside the module for a trait from outside the module. The paragraph on a failed `impl` below says which forms may give one
    - as a `document`, the definition of the term that it documents
    - the struct that declares a field it reads or sets, unless several forms declare a field of that name. A `defstruct` declares each field it writes, even when it fails, and counts once
    - for a field that nothing declares, each form that fails and could declare fields
@@ -67,6 +68,15 @@ A `use` in a library that the module loads counts too. `eval` then checks no eva
 - A call that writes a type of the module also stops the forms that use only its constructor or its fields.
 - `eval` knows that a malformed `(defn h x (g x))` defines `h`, so that form does not stop the forms that use `g`.
 
+**A failed `impl` of a type from outside the module, for a trait from outside the module, stops every form that uses a name from any `use`.** Such a form can hold a value of the type without naming it, and the value can print or compare in another way without the `impl`.
+
+- With `(use lib point)`, `(use other mk)` and a malformed `(impl show point ...)`, the form `(mk)` stops, even though it names neither `show` nor `point`.
+- An `impl` counts unless it names a trait or a type of the module, and so do a `derive` and a `text-view`. A name that `eval` cannot find counts as one from outside.
+- An `impl` or a `derive` that names no type that `eval` can find, such as `(impl show pont ...)`, also stops the forms that use a type of the module.
+- A failed macro call counts if it writes the name of an imported type or trait: `(imp show point ...)` stops the same forms.
+- A `use` counts if its library fails and gives such an `impl` of a type and a trait that the library does not define.
+- A form that uses no imported name runs. The prelude needs no `use`, so its names do not count.
+
 **A `use` that `eval` sets aside changes nothing about how `eval` treats a later error,** which is an error that `eval` first finds in a later round.
 
 The error belongs to the form that holds it: `eval` reports the error if the evaluated forms reach that form, and prints it as a note otherwise.
@@ -76,8 +86,6 @@ The error belongs to the form that holds it: `eval` reports the error if the eva
 If `eval` reports a later error that a lost `impl` can cause, it reports the error of the library beside it as an error and not as a note. An error of the evaluated forms themselves counts as a later error.
 
 These later errors are `L0401`, `L0404`, `L0423`, `L0446` and `L0472`. Beside any other error, such as an ownership error, the error of the library stays a note.
-
-**An evaluated form does not reach the `impl` of a library type that it gets only from a function of another `use`.** If that `impl` has an error, its error is a note. A form that needs the `impl` then reports `L0404`, which says that the type does not implement the trait.
 
 **Each error that `eval` does not report as an error is a `note` with no code,** such as `` `eval` set aside `f`, which does not check ``. The note marks the error's place and carries the error's title. A form set aside only because it reaches another one gets no note. The program's exit code stands.
 

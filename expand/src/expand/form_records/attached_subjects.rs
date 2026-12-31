@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use crate::core::{BindingId, BindingKind, DefinitionForm, ModuleId, Namespace};
 use crate::expand::ExpansionTables;
 use crate::expand::bindings::Bindings;
+use crate::expand::form_records::reach_record::Attachment;
 use crate::expand::form_records::written_symbols::WrittenSymbols;
 use crate::expand::module_body::PendingItem;
 use crate::reader::{Form, Symbol};
@@ -25,16 +26,21 @@ impl<'t> AttachedSubjects<'t> {
         }
     }
 
-    pub(in crate::expand) fn of(&self, item: &PendingItem) -> Vec<BindingId> {
+    pub(in crate::expand) fn of(&self, item: &PendingItem) -> Attachment {
         match item {
-            PendingItem::Signature(form) => self.signed(Self::parts(form)).into_iter().collect(),
-            PendingItem::Derive(form) => self.deriving(Self::parts(form)),
-            PendingItem::Impl(_, form) => self.implemented(Self::parts(form)),
-            PendingItem::Row(DefinitionForm::TextView, form) => {
-                self.named_types(WrittenSymbols::anywhere_in(Self::parts(form)))
+            PendingItem::Signature(form) => {
+                Attachment::Named(self.signed(Self::parts(form)).into_iter().collect())
             }
-            _ => Vec::new(),
+            PendingItem::Impl(_, form) => Attachment::Impl(self.stated_impl(Self::parts(form))),
+            PendingItem::Derive(form) | PendingItem::Row(DefinitionForm::TextView, form) => {
+                Attachment::TypeRow(self.types_written_in(form))
+            }
+            _ => Attachment::Named(Vec::new()),
         }
+    }
+
+    pub(in crate::expand) fn types_written_in(&self, form: &Form) -> Vec<BindingId> {
+        self.named_types(WrittenSymbols::anywhere_in(Self::parts(form)))
     }
 
     fn parts(form: &Form) -> &[Form] {
@@ -59,35 +65,28 @@ impl<'t> AttachedSubjects<'t> {
         )
     }
 
-    fn deriving(&self, parts: &[Form]) -> Vec<BindingId> {
-        let mut named = self.named_types(WrittenSymbols::anywhere_in(parts));
-        named.retain(|binding| {
-            matches!(
-                self.kind(*binding),
-                BindingKind::Struct(owner) | BindingKind::Enum(owner) if owner == self.module
-            )
-        });
-        named
+    fn stated_impl(&self, parts: &[Form]) -> Vec<Vec<BindingId>> {
+        let mut stated = self.trait_and_implementor(parts);
+        if !stated.iter().flatten().any(|name| self.is_trait(*name)) {
+            stated.push(self.implemented_methods(parts));
+        }
+        stated
     }
 
-    fn implemented(&self, parts: &[Form]) -> Vec<BindingId> {
+    fn trait_and_implementor(&self, parts: &[Form]) -> Vec<Vec<BindingId>> {
         let mut heads = FxHashSet::default();
-        let mut subjects = Vec::new();
+        let mut stated = Vec::new();
         for part in parts {
             let Some(head) = self.type_head(part) else {
                 continue;
             };
             if part.as_symbol().is_some() || heads.len() < Self::TRAIT_AND_IMPLEMENTOR {
-                subjects.extend(
-                    self.named_types(WrittenSymbols::anywhere_in(std::slice::from_ref(part))),
-                );
+                let part = std::slice::from_ref(part);
+                stated.push(self.named_types(WrittenSymbols::anywhere_in(part)));
             }
             heads.insert(head);
         }
-        if !subjects.iter().any(|subject| self.is_trait(*subject)) {
-            subjects.extend(self.implemented_methods(parts));
-        }
-        subjects
+        stated
     }
 
     fn is_trait(&self, binding: BindingId) -> bool {

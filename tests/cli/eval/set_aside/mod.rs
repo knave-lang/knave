@@ -8,6 +8,7 @@ mod failed_uses;
 mod field_readers;
 mod lints;
 mod naming_forms;
+mod outside_impls;
 mod pattern_names;
 mod prelude_names;
 mod written_names;

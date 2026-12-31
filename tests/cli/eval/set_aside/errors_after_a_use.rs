@@ -47,14 +47,12 @@ impl LaterError {
         Self::by_lost_impl(name, "(impl copy square)", form)
     }
 
-    fn assert_reports_library(evaluation: &Evaluation, forms: &str, title: &str) {
-        let outcome = evaluation.outcome(forms);
-        let refusal = outcome.stderr();
-        assert_eq!(outcome.assert_exit_code(1).stdout(), "", "{refusal}");
-        assert!(refusal.contains(title), "{refusal}");
-        assert!(refusal.contains("--> library.knv"), "{refusal}");
-        assert_eq!(refusal.matches("error[").count(), 2, "{refusal}");
-        assert!(!refusal.contains("set aside"), "{refusal}");
+    fn assert_stops_only(evaluation: &Evaluation, forms: &str) {
+        assert_eq!(evaluation.transcript(forms), evaluation.check());
+        let outcome = evaluation.outcome(UNREACHED);
+        let notes = outcome.stderr();
+        assert_eq!(outcome.assert_exit_code(0).stdout(), "2\n");
+        assert_eq!(notes.matches("`eval` set aside").count(), 1, "{notes}");
     }
 }
 
@@ -110,70 +108,60 @@ fn an_unreached_ownership_error_gets_a_note() {
 }
 
 #[test]
-fn a_reached_form_that_lost_an_impl_stands_beside_the_error_of_the_library() {
-    let evaluation = LaterError::by_lost_area("eval_later_impl_error");
-    assert_snapshot!(evaluation.transcript("(k)"));
+fn a_form_that_lost_an_impl_stops_for_the_error_of_the_library() {
+    let evaluation = LaterError::by_lost_area("eval_later_impl");
+    LaterError::assert_stops_only(&evaluation, "(k)");
 }
 
 #[test]
-fn an_unreached_form_that_lost_an_impl_gets_a_note_beside_the_library() {
-    let evaluation = LaterError::by_lost_area("eval_later_impl_note");
-    assert_snapshot!(evaluation.transcript(UNREACHED));
-}
-
-#[test]
-fn an_evaluated_definition_that_lost_an_impl_stands_beside_the_error_of_the_library() {
+fn an_evaluated_definition_that_lost_an_impl_stops_for_the_error_of_the_library() {
     let evaluation = LaterError::by_lost_area("eval_later_impl_definition");
     let transcript = evaluation.transcript_at("3", "1", "(defn k ()\n  (area 5))");
-    assert_eq!(
-        transcript.matches("\nerror[L0404]").count(),
-        2,
-        "{transcript}"
-    );
+    assert_eq!(transcript, evaluation.check());
 }
 
 #[test]
-fn a_type_that_lost_a_supertrait_reports_the_library_too() {
+fn a_type_that_lost_a_supertrait_stops_for_the_error_of_the_library() {
     let evaluation = LaterError::by_lost_impl(
         "eval_later_supertrait",
         "(impl sized int\n  (area (self) 70))",
         "(impl twice-sized int\n  (twice-area (self) 140))\n",
     );
-    LaterError::assert_reports_library(&evaluation, "(twice-area 5)", "error[L0446]");
+    LaterError::assert_stops_only(&evaluation, "(twice-area 5)");
 }
 
 #[test]
-fn a_derive_that_lost_the_impl_of_a_field_reports_the_library_too() {
+fn a_derive_that_lost_the_impl_of_a_field_stops_for_the_error_of_the_library() {
     let form = "(defstruct frame :edge square)\n(derive frame clone copy)\n(defn k ()\n  (->frame (->square 1)))\n";
     let evaluation = LaterError::by_lost_copy("eval_later_derive", form);
-    LaterError::assert_reports_library(&evaluation, "(k)", "error[L0423]");
+    LaterError::assert_stops_only(&evaluation, "(k)");
 }
 
 #[test]
-fn a_result_that_lost_its_copy_reports_the_library_too() {
+fn a_result_that_lost_its_copy_stops_for_the_error_of_the_library() {
     let form = "(type k (fn ((ref square)) square))\n(defn k (shape)\n  shape)\n";
     let evaluation = LaterError::by_lost_copy("eval_later_mismatch", form);
-    LaterError::assert_reports_library(&evaluation, "(k (ref (->square 1)))", "error[L0401]");
+    LaterError::assert_stops_only(&evaluation, "(k (ref (->square 1)))");
 }
 
 #[test]
-fn a_clause_that_lost_its_impl_reports_the_library_too() {
+fn a_clause_that_lost_its_impl_stops_for_the_error_of_the_library() {
     let evaluation = LaterError::by_lost_impl(
         "eval_later_clause",
         "(impl sized int\n  (area (self) 70))",
         "(def pick\n  (rust \"std::cmp::max({0}, {1})\"\n    (where ((a sized)) (fn (a a) a))\n    (int \"std::cmp::min({0}, {1})\")))\n(defn k ()\n  (pick 5 6))\n",
     );
-    LaterError::assert_reports_library(&evaluation, "(k)", "error[L0472]");
+    LaterError::assert_stops_only(&evaluation, "(k)");
 }
 
 #[test]
-fn a_lost_impl_beside_an_error_of_another_code_reports_the_library_too() {
+fn a_lost_impl_beside_an_error_of_another_code_stops_for_the_error_of_the_library() {
     let evaluation = LaterError::by_lost_impl(
         "eval_later_two_codes",
         "(impl sized int\n  (area (self) 70))\n(defn helper (x)\n  (missing x))",
         "(defn k ()\n  (area 5))\n(defn edge ()\n  (:edge (->square 1)))\n",
     );
-    assert_snapshot!(evaluation.transcript("(println (k) (edge))"));
+    LaterError::assert_stops_only(&evaluation, "(println (k) (edge))");
 }
 
 #[test]

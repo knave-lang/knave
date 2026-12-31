@@ -50,8 +50,8 @@ impl DefinitionReach {
         self.link(ReachNode::NameOf(form), definer);
     }
 
-    pub(in crate::expand) fn attach(&mut self, attached: Span, definer: Span) {
-        self.link(ReachNode::NameOf(definer), ReachNode::Form(attached));
+    pub(in crate::expand) fn attach(&mut self, attached: ReachNode, definer: Span) {
+        self.link(ReachNode::NameOf(definer), attached);
     }
 
     fn link(&mut self, user: ReachNode, used: ReachNode) {
@@ -109,7 +109,7 @@ mod tests {
 
         fn reach() -> DefinitionReach {
             let mut reach = DefinitionReach::default();
-            reach.attach(Self::form(Self::IMPL), Self::form(Self::TRAIT));
+            reach.attach(Self::node(Self::IMPL), Self::form(Self::TRAIT));
             reach.add_use(Self::node(Self::CALLER), Self::node(Self::TRAIT));
             reach.add_use(Self::node(Self::OUTER_CALLER), Self::node(Self::CALLER));
             reach.add_use(Self::node(Self::UNRELATED), Self::node(Self::UNRELATED));

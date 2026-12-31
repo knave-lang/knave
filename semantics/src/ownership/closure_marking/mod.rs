@@ -1,11 +1,11 @@
 mod captured_place;
 mod closure_marks;
+mod local_uses;
 mod met_types;
 mod opaque_closures;
 mod owned_copies;
 mod sole_captures;
 mod taking_closures;
-mod written_body;
 
 use rustc_hash::FxHashSet;
 

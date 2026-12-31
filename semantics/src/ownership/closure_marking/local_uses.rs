@@ -5,23 +5,23 @@ use crate::ownership::lambda_address::LambdaAddress;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 #[derive(Default)]
-pub struct WrittenBody {
+pub struct LocalUses {
     parameters: FxHashSet<BindingId>,
     binding_bodies: FxHashMap<BindingId, LambdaAddress>,
     making_bodies: FxHashMap<LambdaAddress, LambdaAddress>,
     mentions: FxHashMap<BindingId, usize>,
 }
 
-impl WrittenBody {
+impl LocalUses {
     pub fn of(function: &TypedLambda) -> Self {
-        let mut body = Self {
+        let mut uses = Self {
             parameters: (function.params.iter())
                 .map(|parameter| parameter.binding)
                 .collect(),
             ..Self::default()
         };
-        body.collect_lambda(function);
-        body
+        uses.collect_lambda(function);
+        uses
     }
 
     pub fn has_parameter(&self, local: BindingId) -> bool {

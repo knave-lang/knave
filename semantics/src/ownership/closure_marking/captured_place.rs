@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
+use super::local_uses::LocalUses;
 use super::owned_copies::OwnedCopies;
-use super::written_body::WrittenBody;
 use crate::core::BindingId;
 use crate::ownership::captured_reads::CapturedRead;
 use crate::ownership::part_types::PartTypes;
@@ -17,17 +17,13 @@ pub struct CapturedPlace<'l> {
 }
 
 impl<'l> CapturedPlace<'l> {
-    pub fn of(
-        captured: &CapturedRead<'l>,
-        function: &WrittenBody,
-        types: &TypeDeclarations,
-    ) -> Self {
+    pub fn of(captured: &CapturedRead<'l>, uses: &LocalUses, types: &TypeDeclarations) -> Self {
         let known_steps = Self::known_steps(captured, types);
         Self {
             local: captured.place.root,
             root_type: captured.place.root_type,
             is_followed: known_steps.len() > captured.place.path.len(),
-            is_a_parameter: function.has_parameter(captured.place.root),
+            is_a_parameter: uses.has_parameter(captured.place.root),
             reaches_a_deftype: (known_steps.iter()).any(|step| Self::is_a_deftype(step, types)),
             known_steps,
         }

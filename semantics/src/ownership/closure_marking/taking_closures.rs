@@ -1,9 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::local_uses::LocalUses;
 use super::opaque_closures::{OpaqueClosure, OpaqueClosures};
 use super::owned_copies::OwnedCopies;
 use super::sole_captures::SoleCaptures;
-use super::written_body::WrittenBody;
 use crate::core::{BindingId, TakenArgument};
 use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::lambda_nesting::LambdaNesting;
@@ -75,11 +75,11 @@ impl<'p> TakingSearch<'p> {
         if opaque.is_empty() {
             return Vec::new();
         }
-        let body = WrittenBody::of(function);
+        let uses = LocalUses::of(function);
         let types = self.program.declarations.types();
         (opaque.iter())
             .filter_map(|held| {
-                let captures = SoleCaptures::of(held.closure, &body, types)?;
+                let captures = SoleCaptures::of(held.closure, &uses, types)?;
                 self.may_take(&captures, held.taken)
                     .then(|| (LambdaAddress::of(held.closure), captures.locals()))
             })

@@ -1,9 +1,9 @@
 use rustc_hash::FxHashSet;
 
 use super::captured_place::CapturedPlace;
+use super::local_uses::LocalUses;
 use super::met_types::MetTypes;
 use super::owned_copies::OwnedCopies;
-use super::written_body::WrittenBody;
 use crate::core::BindingId;
 use crate::ownership::captured_reads::CapturedReads;
 use crate::types::{TypeDeclarations, TypedLambda};
@@ -16,16 +16,15 @@ pub struct SoleCaptures<'l> {
 impl<'l> SoleCaptures<'l> {
     pub fn of(
         closure: &'l TypedLambda,
-        function: &WrittenBody,
+        uses: &LocalUses,
         types: &TypeDeclarations,
     ) -> Option<Self> {
         let places: Vec<_> = (CapturedReads::of(closure).iter())
-            .map(|captured| CapturedPlace::of(captured, function, types))
+            .map(|captured| CapturedPlace::of(captured, uses, types))
             .collect();
-        let inside = WrittenBody::of(closure);
+        let inside = LocalUses::of(closure);
         let is_only_use = places.iter().map(CapturedPlace::local).all(|local| {
-            function.binds_beside(local, closure)
-                && function.mentions(local) == inside.mentions(local)
+            uses.binds_beside(local, closure) && uses.mentions(local) == inside.mentions(local)
         });
         (is_only_use && !places.is_empty()).then_some(Self { closure, places })
     }

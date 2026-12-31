@@ -46,16 +46,27 @@ impl<'l, 't> NameReader<'l, 't> {
 
     pub fn read(mut self) -> Result<Vec<ReadName<'t>>, Unsupported> {
         for (position, token) in self.tokens.iter().enumerate() {
+            if self.is_unclear(position, *token) {
+                return Err(Unsupported);
+            }
             match token {
                 RustToken::Lexeme(Lexeme::Word(word)) => self.read_word(position, word),
                 RustToken::Lexeme(Lexeme::Symbol(symbol)) => self.read_symbol(position, *symbol),
-                RustToken::PathSeparator if !self.follows_a_segment(position) => {
-                    return Err(Unsupported);
-                }
                 _ => {}
             }
         }
         Ok(self.names)
+    }
+
+    fn is_unclear(&self, position: usize, token: RustToken<'t>) -> bool {
+        match token {
+            RustToken::PathSeparator => !self.follows_a_segment(position),
+            RustToken::Lexeme(Lexeme::Symbol(Self::LIFETIME)) => !self.is_word_at(position + 1),
+            RustToken::Lexeme(Lexeme::Text | Lexeme::Character) => {
+                self.may_follow_a_literal_suffix_or_a_raw_name(position)
+            }
+            RustToken::Lexeme(_) => false,
+        }
     }
 
     fn read_word(&mut self, position: usize, word: &'t str) {
@@ -84,6 +95,17 @@ impl<'l, 't> NameReader<'l, 't> {
         self.word_before(position)
             .is_some_and(|word| !TemplatePaths::is_keyword(word))
             && !self.is_a_lifetime(position - 1)
+    }
+
+    fn may_follow_a_literal_suffix_or_a_raw_name(&self, position: usize) -> bool {
+        self.before(position).is_some_and(|token| {
+            matches!(
+                token,
+                RustToken::Lexeme(
+                    Lexeme::Text | Lexeme::Character | Lexeme::Symbol(Self::RAW_NAME)
+                )
+            )
+        })
     }
 
     fn starts_an_import(&self, position: usize, word: &str) -> bool {
@@ -143,6 +165,10 @@ impl<'l, 't> NameReader<'l, 't> {
 
     fn is_separator_at(&self, position: usize) -> bool {
         self.tokens.get(position) == Some(&RustToken::PathSeparator)
+    }
+
+    fn is_word_at(&self, position: usize) -> bool {
+        (self.tokens.get(position)).is_some_and(|token| token.word().is_some())
     }
 
     fn is_symbol_at(&self, position: usize, symbol: char) -> bool {

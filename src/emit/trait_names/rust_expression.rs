@@ -96,6 +96,7 @@ mod tests {
             "{{ use std::fmt; use finder::Marked; {0} }}",
             "{{ use {{std::fmt, finder}}; {0} }}",
             "crate::Marked::mark({0})",
+            "f(['\\x00','\"'], {{ use finder::Marked; {0} }}, ['\\x00','\"'])",
         ] {
             assert!(!RustExpression::of(text).is_surely_standard(), "{text}");
         }

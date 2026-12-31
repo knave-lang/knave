@@ -113,6 +113,7 @@ fn a_trait_method_never_runs_a_method_of_a_crate_with_its_new_name() {
         ("src/guard.knv", "7\n"),
         ("src/import.knv", "8\n"),
         ("src/binder.knv", "7\n"),
+        ("src/escape.knv", "8\n"),
     ] {
         let run = sandbox.compiler_in("finder-app", &["run", file]);
         assert_eq!(run.assert_exit_code(0).stdout(), printed, "{file}");

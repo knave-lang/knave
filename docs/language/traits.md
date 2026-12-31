@@ -181,7 +181,7 @@ A `::` that does not follow the name of a path segment counts too, whatever stan
 
 In a template, a bare name in type arguments does not count, so `"std::mem::size_of::<Parcel>()"` does not.
 
-A string literal or a comment names nothing.
+A string literal or a comment names nothing. A string or a character directly after another literal or a `#`, as in `"concat!(\"a\" \"b\")"`, counts too, because Rust may read its first letters as a part of what comes before it.
 
 A new name whose first word cannot start a Rust identifier, such as that of a module `2048`, starts with `_`, as in `_2048_push_label`.
 

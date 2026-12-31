@@ -109,6 +109,32 @@ mod tests {
     }
 
     #[test]
+    fn a_text_is_refused_when_an_apostrophe_starts_no_literal_and_no_word() {
+        for text in ["['\\x00", "f!('r\"\")", "a '", "' + a"] {
+            assert!(RustNames::of(text).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_text_is_refused_when_a_literal_may_start_in_a_suffix_or_a_raw_name() {
+        for text in [
+            "f!(\"a\"r\"\\\" x\" y \"\\\" z\")",
+            "f!('a'r\"\\\" x\" y \"\\\" z\")",
+            "f!(r#r\"\\\" x\" y \"\\\" z\")",
+            "f!(\"a\"'b')",
+        ] {
+            assert!(RustNames::of(text).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_literal_that_a_symbol_or_a_word_comes_before_is_clear() {
+        for text in ["a(\"b\", 'c')", "return \"a\"", "'a'..='b'", "\"a\""] {
+            assert!(RustNames::of(text).is_ok(), "{text}");
+        }
+    }
+
+    #[test]
     fn an_import_names_each_root_of_its_tree() {
         for (text, roots) in [
             ("{ use a::b; c }", vec!["a"]),

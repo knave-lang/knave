@@ -51,7 +51,7 @@ A `set!` of the whole local ends these loans and does not read the old value. Wi
 
 A template reads all its arguments before it changes one of them. So `(push! words (run-ref (at k 0)))` can store a text that the closure in `k` returns out of `words`, when nothing uses `k` later.
 
-A function takes a `mut` argument before it reads the arguments after it. So `(put! words (run-ref (at k 0)))` is `L0518`, with or without a `mut` written around `words`. An argument that reads `words` itself runs first, as [loans.md](loans.md) says.
+Where a call of a function emits a `&mut` borrow of a place, rustc makes that borrow before it reads the arguments after it. So `(put! words (run-ref (at k 0)))` is `L0518`, with or without a `mut` written around `words`. An argument that reads `words` itself runs first, as [loans.md](loans.md) says. A `mut` parameter that is passed on is a reborrow, which rustc makes at the call. So `(add-count! items (len k))` runs, even if the closure in `k` reads `items`.
 
 [loans.md](loans.md) has stricter rules for the loans that a result's type shows, and for a closure that no generic function returns.
 

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/holder_of_a_generic_closure_read_after_a_mut_argument_of_its_call.knv
+---
+error[L0518]: `bag.items` changes while `held` still borrows it
+  --> check/holder_of_a_generic_closure_read_after_a_mut_argument_of_its_call.knv:13:15
+   |
+12 |     (same (vec (fn () (len (:items bag))))))
+   |                            ------------ `held` borrows `bag.items` here
+13 |   (add-count! (:items bag) (len held))
+   |               ^^^^^^^^^^^^      ---- `held` is used here, after the change
+   |               |
+   |               `bag.items` changes here
+   |
+   = help: finish using `held` before changing `bag.items`, or copy what you need out of `bag.items` first
+   = note: run `knave doc L0518` for an explanation

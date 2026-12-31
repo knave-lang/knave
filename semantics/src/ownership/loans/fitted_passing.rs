@@ -57,7 +57,7 @@ impl<'w> FittedPassing<'w> {
         match claimed {
             ClaimedMuts::None => false,
             ClaimedMuts::Written => self.is_lent_at_the_call(),
-            ClaimedMuts::Every => self.is_lent_at_the_call() || self.passing.changes_the_place(),
+            ClaimedMuts::Every => self.is_lent_at_the_call() || self.passing.writes_a_mut_borrow(),
         }
     }
 

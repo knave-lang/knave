@@ -47,7 +47,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [lifetimes](language/lifetimes.md) | the lifetimes in an emitted signature or type |
 | [borrows-of-locals](language/borrows-of-locals.md) | which returned borrow of a local or a temporary is `L0510` |
 | [loans](language/loans.md) | how long a borrow lasts, and temporaries and `owner` bindings |
-| [outlived-borrows](language/outlived-borrows.md) | borrows that outlive their value, `L0525`, and those that only rustc checks |
+| [outlived-borrows](language/outlived-borrows.md) | borrows that outlive their value, `L0525`, and those only rustc checks |
 | [loans-beneath-references](language/loans-beneath-references.md) | which loans a borrow keeps from behind its reference, and what a reference to a reference lends |
 | [lost-borrows](language/lost-borrows.md) | what a value lends after a call or a store that hides which borrow it takes, and the loans of a replaced field |
 | [moves-and-updates](language/moves-and-updates.md) | moves, field reads, `set!`, `assoc` and `update` |

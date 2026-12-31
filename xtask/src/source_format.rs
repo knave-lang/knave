@@ -100,7 +100,7 @@ mod tests {
     fn the_check_lays_out_each_file_without_rewriting_it() {
         let files = [
             "prelude/core.knv".to_string(),
-            "examples/hello.knv".to_string(),
+            "tests/fixtures/run/loop.knv".to_string(),
         ];
         let command = SourceFormat::command(Path::new("/checkout"), &files);
         assert_eq!(command.get_current_dir(), Some(Path::new("/checkout")));
@@ -113,7 +113,7 @@ mod tests {
                 "fmt",
                 "--check",
                 "prelude/core.knv",
-                "examples/hello.knv"
+                "tests/fixtures/run/loop.knv"
             ]
         );
     }

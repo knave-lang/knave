@@ -1,0 +1,17 @@
+(defstruct (labeled a b)
+  :item a
+  :label b)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn with-seven (_action label)
+  (->labeled :item seven :label label))
+
+(defn main ()
+  (match (with-seven eight "a")
+    ((labeled :item item :label label) (println (item) label)))
+  (match (->labeled (some seven) "b")
+    ((labeled :item item :label label)
+     (println (some? item) label))))

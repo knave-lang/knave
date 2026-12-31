@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/functions_in_two_fields_beside_a_lent_text.knv
+---
+78ada

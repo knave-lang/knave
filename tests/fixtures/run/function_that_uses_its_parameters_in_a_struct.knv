@@ -1,0 +1,41 @@
+(def alike
+  (rust "(std::mem::size_of_val(&{0}) == std::mem::size_of_val(&{1}))"
+    (where (a) (fn (a a) bool))))
+
+(def same
+  (rust "{{ let _ = &{1}; {0} }}"
+    (where (a) (fn (a a) a))))
+
+(defstruct report
+  :alike bool
+  :size int)
+
+(defstruct (solo a)
+  :item a)
+
+(defstruct (couple a)
+  :first a
+  :last (option a))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn compared (x y)
+  (->report :alike (alike x y) :size 1))
+
+(defn former (x y)
+  (->solo :item (same x y)))
+
+(defn former-alone (x y)
+  (->couple :first (same x y) :last none))
+
+(defn main ()
+  (let (year 2024)
+    (match (compared seven eight)
+      ((report :alike alike :size size) (println alike size)))
+    (match (former seven eight)
+      ((solo :item item) (println (item))))
+    (match (former-alone seven (fn () year))
+      ((couple :first first :last last)
+       (println (first) (some? last))))))

@@ -1,0 +1,62 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (solo a)
+  :item a)
+
+(def beside-one
+  (rust "({0}, 1_i64)"
+    (where (a)
+      (fn ((option a)) (pair (option a) int)))))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def turn (len (vec 1)))
+
+(defn show ((held (duo (fn () int))))
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn in-an-option ()
+  (match (some (if (= turn 1)
+                 (->duo seven eight)
+                 (->duo eight seven)))
+    ((some held) (show held))
+    (none (println 0))))
+
+(defn in-a-pair ()
+  (match (pair (if (= turn 1)
+                 (->duo seven eight)
+                 (->duo eight seven))
+               1)
+    ((pair held _) (show held))))
+
+(defn in-a-field-of-any-type ()
+  (match (->solo :item (if (= turn 1)
+                         (->duo seven eight)
+                         (->duo eight seven)))
+    ((solo :item held) (show held))))
+
+(defn in-a-match ()
+  (match (if (= turn 1)
+           (->duo seven eight)
+           (->duo eight seven))
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn in-a-template ()
+  (match (beside-one (if (= turn 1)
+                       (some (->duo seven eight))
+                       (some (->duo eight seven))))
+    ((pair (some held) _) (show held))
+    (_ (println 0))))
+
+(defn main ()
+  (println (:first (->duo 1 2)))
+  (in-an-option)
+  (in-a-pair)
+  (in-a-field-of-any-type)
+  (in-a-match)
+  (in-a-template))

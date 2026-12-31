@@ -1,0 +1,20 @@
+(defstruct (mixed a b)
+  :first a
+  :last a
+  :start b
+  :end b)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn build ()
+  (->mixed seven eight (some seven) (some eight)))
+
+(defn main ()
+  (match (build)
+    ((mixed :first first :last last :start start :end end)
+     (println (first)
+              (last)
+              ((unwrap start))
+              ((unwrap end))))))

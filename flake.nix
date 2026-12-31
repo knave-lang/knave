@@ -860,7 +860,7 @@
       lintClean =
         pkgs: package:
         pkgs.runCommand "lint-clean" { } ''
-          mapfile -t linted_files < <(find ${./prelude/tests} ${./examples} -name '*.knv' | sort)
+          mapfile -t linted_files < <(find ${./prelude/tests} -name '*.knv' | sort)
           warned=0
           for file in "''${linted_files[@]}"; do
             if ! report=$(${pkgs.lib.getExe package} lint "$file" 2>&1) || [[ -n $report ]]; then

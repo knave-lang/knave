@@ -15,7 +15,6 @@ mod context;
 mod conversion_problems;
 mod declared_rows;
 mod declared_trait;
-mod def_parts;
 mod defining_call;
 mod docstring_notes;
 mod documented_terms;
@@ -94,7 +93,6 @@ mod program_entry;
 mod recorded_inputs;
 mod recovered_errors;
 mod recur_check;
-mod rejected_definitions;
 mod rest_of_body;
 mod result_printer;
 mod returned_arguments;
@@ -118,6 +116,7 @@ mod shadowed_names;
 mod shape;
 mod sourced_items;
 mod spliced_forms;
+mod state;
 mod state_before_trial;
 mod structural_path_claim;
 mod structural_path_claims;
@@ -148,14 +147,12 @@ use crate::diagnostic::{DefinitionErrors, Diagnostics};
 use crate::interpret::Value;
 use crate::modules::{ModuleOrigin, ModuleRegistry, ModuleSources};
 use crate::reader::Form;
-use crate::scope::{BindingTable, Phase, ScopeSupply, Scopes};
+use crate::scope::{BindingTable, ScopeSupply, Scopes};
 use crate::source::{SourceId, SourceMap, Span};
 use bindings::Bindings;
-use budget_arena::BudgetArena;
 pub use classified_form::ClassifiedForm;
 use docstring_notes::DocstringNotes;
 use documented_terms::DocumentedTerms;
-use duplicate_definitions::DuplicateDefinitions;
 use evaluated_forms::EvaluatedForms;
 pub use expansion_work::ExpansionWork;
 #[cfg(test)]
@@ -173,17 +170,13 @@ pub use macro_origins::{MacroCalls, MacroOrigins};
 pub use macro_runtime::{MacroRun, MacroRuntime};
 use module_notes::{ModuleNotes, NotesCheckpoint};
 pub use module_survey::ModuleSurvey;
-use names::NameContext;
 use noted_term::NotedTerm;
 use noted_terms::NotedTerms;
 use notes_module::NotesModule;
 pub use prelude_state::{PreludeState, UninstalledPrelude, UnreadablePrelude};
-use problem_report::ProblemReport;
 pub use problems::ExpandProblems;
 pub use program_entry::ProgramEntry;
-use recorded_inputs::RecordedInputs;
 pub use recorded_inputs::{BoundName, LoadedModule};
-use recovered_errors::RecoveredErrors;
 pub use result_printer::{GeneratedFunction, ResultPrinter};
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
 pub use saved_definitions::{DefinitionValues, ExportedDefinitions, PendingDefinitions};
@@ -192,6 +185,7 @@ pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
 pub use shadowed_names::ShadowedNames;
+use state::{ExpansionContext, ExpansionLimits, FailedDefinitions, Reports, SessionRecords};
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
@@ -266,27 +260,17 @@ pub struct Expander<'s> {
     module_sources: ModuleSources,
     modules: ModuleRegistry,
     tables: ExpansionTables,
-    current_module: Option<ModuleId>,
-    problems: ProblemReport,
+    context: ExpansionContext,
+    reports: Reports,
     reported_hidden_modules: Vec<std::path::PathBuf>,
     text_modules: LoadedTextModules,
-    phase: Phase,
-    expansion_depth: usize,
-    nesting_depth: usize,
-    form_budgets: BudgetArena,
-    recovered: RecoveredErrors,
-    name_context: NameContext,
+    limits: ExpansionLimits,
     uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
     macro_code: MacroCode<'s>,
-    expansion: ExpansionWork,
-    evaluated_forms: EvaluatedForms,
-    recorded_inputs: RecordedInputs,
+    records: SessionRecords,
     known_templates: rust_form::KnownTemplates,
-    declared_definitions: Vec<failed_definition::DeclaredName>,
-    rejected_definitions: rejected_definitions::RejectedDefinitions,
-    running_calls: running_calls::RunningCalls,
-    duplicate_definitions: DuplicateDefinitions,
+    failed: FailedDefinitions,
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -345,35 +329,23 @@ impl<'s> Expander<'s> {
             module_sources,
             modules: ModuleRegistry::default(),
             tables: ExpansionTables::default(),
-            current_module: None,
-            problems: ProblemReport::default(),
+            context: ExpansionContext::default(),
+            reports: Reports::default(),
             reported_hidden_modules: Vec::new(),
             text_modules: LoadedTextModules::default(),
-            phase: Phase::Runtime,
-            expansion_depth: 0,
-            nesting_depth: 0,
-            form_budgets: BudgetArena::default(),
-            recovered: RecoveredErrors::default(),
-            name_context: NameContext::default(),
+            limits: ExpansionLimits::default(),
             uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
             macro_code: MacroCode::new(runtime),
-            expansion: ExpansionWork::default(),
-            evaluated_forms: EvaluatedForms::default(),
-            recorded_inputs: RecordedInputs::default(),
+            records: SessionRecords::default(),
             known_templates: Default::default(),
-            declared_definitions: Vec::new(),
-            rejected_definitions: Default::default(),
-            running_calls: running_calls::RunningCalls::default(),
-            duplicate_definitions: DuplicateDefinitions::default(),
+            failed: FailedDefinitions::default(),
         }
     }
 
-    pub fn evaluating(self, spans: impl IntoIterator<Item = Span>) -> Self {
-        Self {
-            evaluated_forms: EvaluatedForms::new(spans),
-            ..self
-        }
+    pub fn evaluating(mut self, spans: impl IntoIterator<Item = Span>) -> Self {
+        self.records.evaluated = EvaluatedForms::new(spans);
+        self
     }
 
     #[cfg(test)]
@@ -433,29 +405,29 @@ impl<'s> Expander<'s> {
             pending_definitions,
             shadowed_names,
             macro_calls: std::mem::take(&mut self.tables.macro_origins).into_calls(),
-            warnings: DefinitionErrors::keep_first_calls(self.problems.take_warnings()),
-            expansion: self.expansion,
+            warnings: DefinitionErrors::keep_first_calls(self.reports.problems.take_warnings()),
+            expansion: self.limits.work,
         };
         program.entry.function = program.written_entry_function();
         diagnostics.into_result(program)
     }
 
     fn take_diagnostics(&mut self) -> Diagnostics {
-        self.recovered.hand_over(&mut self.problems);
-        DefinitionErrors::keep_first_calls(self.problems.take_errors())
+        self.reports.recovered.hand_over(&mut self.reports.problems);
+        DefinitionErrors::keep_first_calls(self.reports.problems.take_errors())
     }
 
     fn structural_traits(&mut self) -> StructuralTraits<'_> {
         StructuralTraits::new(
             &self.tables.bindings,
             &mut self.tables.structural_path_claims,
-            &mut self.problems,
+            &mut self.reports.problems,
         )
     }
 
     fn check_documented_terms(&mut self, module: ModuleId, since: NotesCheckpoint) {
         for undefined in self.documented_terms(module, since).undefined() {
-            self.problems.report(undefined);
+            self.reports.problems.report(undefined);
         }
     }
 
@@ -465,11 +437,15 @@ impl<'s> Expander<'s> {
         since: NotesCheckpoint,
     ) -> DocumentedTerms<'_> {
         let noted = self.noted_terms(module, since);
-        DocumentedTerms::new(self.bindings(), &self.duplicate_definitions, noted)
+        DocumentedTerms::new(self.bindings(), &self.failed.duplicates, noted)
     }
 
     fn bindings(&self) -> Bindings<'_> {
-        Bindings::new(&self.tables.table, &self.tables.bindings, self.phase)
+        Bindings::new(
+            &self.tables.table,
+            &self.tables.bindings,
+            self.context.phase,
+        )
     }
 
     fn noted_terms(&mut self, module: ModuleId, since: NotesCheckpoint) -> NotedTerms {
@@ -508,7 +484,7 @@ impl<'s> Expander<'s> {
 
     fn noted_term(&mut self, accessor: &Value, note: Form) -> Option<NotedTerm> {
         let span = note.span();
-        let steps = self.form_budgets.current().steps();
+        let steps = self.limits.budgets.current().steps();
         let runtime = self.macro_code.runtime();
         let run = MacroRun::new(self, span, steps);
         let term = runtime.call(accessor, vec![Value::Form(note)], run).ok()?;

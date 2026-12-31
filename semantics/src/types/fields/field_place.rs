@@ -53,3 +53,9 @@ impl<'a> FieldPlace<'a> {
         WrittenRoot::borrowed(bindings.get(self.root).name()).with_fields(&self.path)
     }
 }
+
+impl PartialEq for FieldPlace<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.root == other.root && self.names().eq(other.names())
+    }
+}

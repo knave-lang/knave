@@ -78,8 +78,8 @@ impl<'a> OpenParameters<'a> {
     fn states_the_result(place: Place, function: &OpenFunction, named: &TypedExpr) -> bool {
         match place {
             Place::Stated => true,
-            Place::Coerced => !function.are_the_whole_result(),
-            Place::Opaque => !function.hold_a_function(&named.ty),
+            Place::Coerced => !function.returns_a_bare_type_parameter(),
+            Place::Opaque => !function.result_only_arguments_hold_a_function(&named.ty),
             Place::Passed | Place::Open => false,
         }
     }

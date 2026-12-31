@@ -184,13 +184,13 @@ impl OpenFunction {
             .collect()
     }
 
-    pub(super) fn hold_a_function(&self, instantiated: &Type) -> bool {
+    pub(super) fn result_only_arguments_hold_a_function(&self, instantiated: &Type) -> bool {
         let bindings = SchemeBindings::new(&self.scheme).by_generic(instantiated);
         (self.in_result_only.iter())
             .any(|parameter| bindings.get(parameter).is_some_and(Type::holds_function))
     }
 
-    pub(super) fn are_the_whole_result(&self) -> bool {
+    pub(super) fn returns_a_bare_type_parameter(&self) -> bool {
         matches!(&self.scheme.body, Type::Function(_, _, result) if matches!(**result, Type::Generic(_)))
     }
 }

@@ -1,0 +1,22 @@
+mod drop_place;
+mod drop_ranges;
+mod drop_search;
+mod dropped_loans;
+mod fill;
+mod later_uses;
+mod open_values;
+mod path_doubts;
+mod recorded_drops;
+mod replaced_values;
+mod scope_exits;
+mod value_drops;
+mod value_events;
+
+pub use drop_place::DropPlace;
+pub use dropped_loans::DroppedLoans;
+pub use fill::Fill;
+pub use later_uses::LaterUses;
+pub use recorded_drops::RecordedDrops;
+pub use scope_exits::ScopeExits;
+pub use value_drops::ValueDrops;
+pub use value_events::{ValueEvent, ValueEvents};

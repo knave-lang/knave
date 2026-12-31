@@ -46,7 +46,7 @@ impl<'w> ClosureCaptures<'w> {
     ) -> bool {
         captured
             .filter(|captured| captured.kind == ReferenceKind::Mutable)
-            .any(|changed| rules.borrow_holding_types().include(changed.ty))
+            .any(|changed| rules.types().borrow_holding.include(changed.ty))
     }
 
     fn lend_all(builder: &mut BodyBuilder<'_>, point: PointId, lendings: Vec<Lending>) -> Holdings {
@@ -57,6 +57,11 @@ impl<'w> ClosureCaptures<'w> {
                 builder.lender(point).lend(lending)
             })
             .fold(Holdings::default(), Holdings::merged)
+    }
+
+    pub fn taken(&self) -> impl Iterator<Item = BindingId> + 'w {
+        let moved = &self.lambda.facts.moved_captures;
+        moved.iter().map(|(binding, _)| *binding)
     }
 
     fn uses_split_by_result_captures(&self) -> (Vec<CaptureUse<'w>>, Vec<CaptureUse<'w>>) {
@@ -111,8 +116,7 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn moves(&self, capture: BindingId) -> bool {
-        let moved = &self.lambda.facts.moved_captures;
-        moved.iter().any(|(binding, _)| *binding == capture)
+        self.taken().any(|taken| taken == capture)
     }
 
     fn strongest_kind(uses: &[CaptureUse<'_>], place: &LoanPlace) -> &'static dyn LoanKind {

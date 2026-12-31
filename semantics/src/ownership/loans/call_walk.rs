@@ -52,9 +52,13 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let values = ArgumentValues::new(passings);
         let evaluated = self.evaluated(&values, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
-        let passed = values.pass(evaluated.operands, (self.walk.builder(), point));
+        let passed = values.pass(
+            evaluated.operands,
+            (self.walk.builder(), point),
+            rules.owned_types(),
+        );
         self.record_losses(point, &called.held, &passed);
-        let carried = PointRange::new(called.end, point);
+        let carried = PointRange::new(called.end, point).on_every_path();
         (self.walk.builder().locals().pending()).carry(&called.held, carried);
         (Walked::holding(point, called.held), passed)
     }

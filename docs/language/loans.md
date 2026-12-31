@@ -34,6 +34,32 @@ A borrow of an element lends the whole collection, and two different fields of o
 
 A loan lives wherever a value that holds it is still used, and from the loan to every exit when the function returns it.
 
+A name whose value runs a destructor when it is dropped also uses the loans that the destructor can read where the name drops: at the end of its scope, at the `recur` that replaces it or leaves its scope, and at a `rust` template that stops the program or the thread, such as `panic!` or `std::process::exit`.
+
+That covers a value with a destructor inside a `vec`, an `option`, a `pair` or a field.
+
+The drop is no use if the value has moved out of the name on every path by then. A call that takes the value ends its loans, and a `match` that takes only a part does not.
+
+A `recur` leads only to the head of its loop, and a template that stops leads nowhere. So a value that a call takes in the exit branch of a loop has no drop after the loop.
+
+A template stops if a part of its text that always runs is a call of a macro or a function that Rust knows never returns, such as a statement, an operand or an argument, or if every arm of an `if` or a `match` stops. The body of a closure counts for nothing.
+
+A template of the program has an unknown end if it does not stop and its text cannot show whether one of its parts returns: a method call, a call of a value, a call of a function outside `std`, `core` and `alloc`, or text that Knave cannot read.
+
+A call that gives a type that may have no values, such as an enum with no variants or a Rust type that the program declares, also has an unknown end.
+
+A branch of an `if` or a `match` is in doubt if any part of it has an unknown end: a statement, the value of a `local`, an argument, a field or a nested branch. The drop is then no use of the loan after that branch, or after a `recur` that follows the part. Code after the part in the same branch, or outside every branch, keeps the loan.
+
+A `defn` that calls such a template returns, as it does for rustc, unless the type of its result may have no values.
+
+A borrow beside such a value, as in `(pair (->view :shown (ref s)) (ref t))`, ends at its last use, unless a struct or an enum gives both borrows one lifetime, as it does for fields that name no lifetime.
+
+If the compiler cannot tell which part of such a value holds a borrow, the drop is no use of the loan, unless a destructor can read every part. rustc then reports a change before the drop, `E0502` or `E0505`.
+
+A borrow read out of a name after a `set!` of the whole name holds none of the old value's loans at that drop.
+
+If a `let` that a name binds gives out a borrow of one of its own locals, that local drops with the name's block instead of with the `let`.
+
 While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.
 
 A `mut` loan also conflicts with itself when a loop makes it again while a value still holds it from an earlier pass. So a loop that runs `(local t (vec (mut a)))`, then `(println (len k))`, then `(set! k t)` is `L0518`.
@@ -44,36 +70,7 @@ This rule covers only the loans that a `set!` or a `recur` can end.
 
 A pass that ends in `recur` never reaches the code after the loop, so a loan it makes lives there only if a later pass keeps it.
 
-A `set!` of a whole local replaces its value, as Rust's assignment does. The local then holds the loans of the new value, and a loan that only the old value held ends.
-
-So after `(set! x (vec (as-str y)))`, `y` cannot change while `x` is still used, and after `(set! x (vec "q"))` it can.
-
-Three writes do not end the loans of the old value:
-
-- a `set!` of a field or an element
-- a `set!` through a parameter or a local that is itself a `mut` reference
-- a `set!` in a closure that captures the local
-
-A whole `set!` also keeps an old loan of `y` while the old value may still be used in a way that the check does not follow:
-
-- when another local whose value has a destructor, or may have one, holds a loan of `y`
-- when a closure captures a local that holds a loan of `y`
-- when a value loses a borrow of `y` anywhere in the body, even after the `set!`, as a `push!` of the borrow into another local does; [lost-borrows.md](lost-borrows.md) lists each case
-- while a call or a built value waits with a borrow of `y` from an earlier operand, as in `(longer (vec (as-str y)) (do (set! x (vec "q")) (push! y (char "b")) (vec "r")))`
-
-An operand that reads a local keeps the loans of the value it read until the call or the built value takes it, even when a later operand replaces the local with `set!`, as in `(longer (clone x) (do (set! x (vec "q")) (vec "r")))`.
-
-Inside the new value of a whole `set!`, a borrow that an operand takes also lives until the call or the built value takes it. So `(set! x (vec (as-str y) (do (push! y (char "b")) "r")))` is `L0518`.
-
-The `mut` borrow of a call argument is the exception: it begins at the call, by the rule for `(push! v (len v))` below. So `(set! x (bump! (mut v) (len v)))` is allowed.
-
-The check reads the written type of a Rust template and not its text, so a template whose text is done with a borrow before a later argument changes the place is still `L0518`. To correct it, bind the later argument to a `local` first: `(local added (do (push! a 2) 0))`, then `(set! x (size-plus a added))`.
-
-A change in a later operand is `L0518` even on a path that a template such as `panic!()` ends, because the check does not see that the path never returns. The same correction applies: compute the later operand in a `local` first.
-
-A value that one arm of an `if` or a `match` reads is live on that arm and not on the others. So in `(set! x (if long (do (push! y (char "c")) (vec "r")) (clone x)))`, `y` can change on the first arm.
-
-A `set!` of a local whose value has a destructor, or may have one, also uses the old value, because Rust drops the old value there. The check counts this use even when the old value has moved out.
+A `set!` of a whole local ends the loans that only the old value held; [replaced-values.md](replaced-values.md) lists each case that keeps them.
 
 A read by value never moves a parameter that is Copy by the rule for type parameters in `docs/language/closure-kinds.md`.
 

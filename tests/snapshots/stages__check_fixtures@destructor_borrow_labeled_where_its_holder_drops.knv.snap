@@ -1,0 +1,100 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_borrow_labeled_where_its_holder_drops.knv
+---
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_labeled_where_its_holder_drops.knv:21:10
+   |
+20 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+21 |   (push! s 3)
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_labeled_where_its_holder_drops.knv:29:16
+   |
+28 |       (let (v (->view :shown (ref s)))
+   |                                   - `v` borrows `s` here
+29 |         (push! s 3)
+   |                ^ `s` changes here
+30 |         (recur (+ n 1)))
+   |         --------------- this `recur` drops `v`, after the change
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_labeled_where_its_holder_drops.knv:37:10
+   |
+36 |   (local v (->view :shown (ref s)))
+   |                                - `v` borrows `s` here
+37 |   (push! s 3)
+   |          ^ `s` changes here
+38 |   (set! v (->view :shown (ref other)))
+   |         - `set!` drops the old value of `v` here, after the change
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_labeled_where_its_holder_drops.knv:46:10
+   |
+45 |     (pair (->session :id 1) (ref s)))
+   |                                  - `v` borrows `s` here
+46 |   (push! s 3)
+   |          ^ `s` changes here
+47 |   (set! v
+   |         - `v` is used here, after the change
+   |
+   = help: finish using `v` before changing `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_labeled_where_its_holder_drops.knv:55:10
+   |
+54 |   (local v (->view :shown (ref s)))
+   |                                - `v` borrows `s` here
+55 |   (push! s 3)
+   |          ^ `s` changes here
+56 |   (println (len (:shown v)))
+   |                         - `v` is used here, after the change
+   |
+   = help: finish using `v` before changing `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_labeled_where_its_holder_drops.knv:63:10
+   |
+62 |   (local v (->view :shown (ref s)))
+   |                                - `v` borrows `s` here
+63 |   (push! s 3)
+   |          ^ `s` changes here
+64 |   (stop)
+   |   ------ this stops the program and can drop `v`, after the change
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_labeled_where_its_holder_drops.knv:70:10
+   |
+69 |   (local v (->view :shown (ref s)))
+   |                                - `v` borrows `s` here
+70 |   (push! s 3)
+   |          ^ `s` changes here
+71 |   (if early
+72 |     (println (len (take v)))
+   |                         - `v` is used here, after the change
+   |
+   = help: finish using `v` before changing `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation

@@ -1,0 +1,48 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(defstruct (labeled-view item)
+  :view (view item)
+  :label (ref string))
+
+(defn grow (items)
+  (let (grown items)
+    (push! grown 3)
+    (println (len grown))))
+
+(defn changed ()
+  (let (s (vec 1 2)
+        v (->view :shown (ref s)))
+    (println (len (:shown v)))
+    (push! s 3)
+    (println (len s))))
+
+(defn moved ()
+  (let (s (vec 1 2)
+        v (->view :shown (ref s)))
+    (println (len (:shown v)))
+    (grow s)))
+
+(defn inside-a-value ()
+  (local s (vec 1 2))
+  (local label (str "a"))
+  (local views
+    (vec (->view :shown (ref s))))
+  (local found
+    (some (->view :shown (ref s))))
+  (local numbered
+    (pair (->view :shown (ref s)) 7))
+  (local labeled
+    (->labeled-view :view (->view :shown (ref s))
+                    :label (ref label)))
+  (println (len views)
+           (some? found)
+           (second numbered)
+           (:label labeled))
+  (push! s 3)
+  (println (len s)))
+
+(defn main ()
+  (changed)
+  (moved)
+  (inside-a-value))

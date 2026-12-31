@@ -1,10 +1,13 @@
+use super::access::Move;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::loan_place::LoanPlace;
+use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::walked::Walked;
+use super::walks::{PathEnds, ScopeWalk};
 use crate::ownership::loan_slots::PatternLinks;
-use crate::types::{Type, TypedArm, TypedExpr, TypedMatch, TypedPattern};
+use crate::types::{Type, TypedArm, TypedExpr, TypedMatch, TypedPattern, TypedPatternKind};
 
 pub struct MatchWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -23,15 +26,20 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
             .map(|arm| {
                 let bound = self.walk.builder().join(&[value.end]);
                 if let Some(place) = self.moved_by(arm, &matched.value) {
-                    self.walk
-                        .builder()
-                        .lender(bound)
-                        .move_out(place, matched.value.span);
+                    let mut lender = self.walk.builder().lender(bound);
+                    match arm.pattern.kind {
+                        TypedPatternKind::Bind(_) => lender.move_out(place, matched.value.span),
+                        _ => lender.access(PlaceAccess::new(place, &Move, matched.value.span)),
+                    }
                 }
                 self.bind(&arm.pattern, (&matched.value.ty, &value.held), bound);
+                let binders = arm.pattern.binders();
+                ScopeWalk::new(self.walk).open(&binders);
+                PathEnds::new(self.walk).enter_branch();
                 let left = self.walk.block(&arm.body, bound);
-                (self.walk.builder().arms()).leave((arm, matched), &left.held);
-                left
+                (self.walk.builder().exits().arms).leave((arm, matched), &left.held);
+                let ended = ScopeWalk::new(self.walk).ended(left, &binders);
+                PathEnds::new(self.walk).leave_branch(ended)
             })
             .collect();
         Walked::joined(arms, self.walk.builder())
@@ -46,7 +54,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
         if held.is_empty() || !self.binds_a_borrow(pattern) {
             let nothing = Holdings::default();
             for binder in pattern.binders() {
-                self.walk.builder().define(at, binder.into(), &nothing);
+                self.walk.bind(at, binder, &nothing);
             }
             return;
         }
@@ -59,12 +67,12 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
             } else {
                 Holdings::default()
             };
-            self.walk.builder().define(at, binder.into(), &bound);
+            self.walk.bind(at, binder, &bound);
         }
     }
 
     fn binds_a_borrow(&self, pattern: &TypedPattern) -> bool {
-        let holding = self.walk.rules().borrow_holding_types();
+        let holding = &self.walk.rules().types().borrow_holding;
         (pattern.binders().into_iter()).any(|binder| holding.include(&binder.ty))
     }
 

@@ -35,7 +35,7 @@ impl<'p> BodyLoans<'p> {
     }
 
     pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {
-        self.divided.borrow_holding_types()
+        &self.divided.types().borrow_holding
     }
 
     pub fn facts<'w>(&'w self, lambda: &'w TypedLambda) -> BodyFacts<'w> {

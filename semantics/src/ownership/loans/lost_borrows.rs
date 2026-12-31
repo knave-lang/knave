@@ -41,7 +41,7 @@ impl<'c> LostBorrows<'c> {
     }
 
     fn shows_where_it_goes(&self, position: usize, parameter: &Type) -> bool {
-        !self.rules.borrow_holding_types().include(parameter)
+        !self.rules.types().borrow_holding.include(parameter)
             || self.is_tied(position)
             || (self.rules.ties()).leave_out(self.call.callee, position)
     }

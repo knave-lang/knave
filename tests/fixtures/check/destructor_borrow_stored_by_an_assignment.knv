@@ -1,0 +1,92 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defstruct (both a b)
+  :left a
+  :right b)
+
+(defstruct (guard item)
+  :target (mut item))
+
+(impl destructor (guard item)
+  (drop (self) (println "drop guard")))
+
+(defn assigned-whole ()
+  (local s (vec 1 2))
+  (local other (vec 1 2))
+  (local v (->view :shown (ref other)))
+  (println (len (:shown v)))
+  (set! v (->view :shown (ref s)))
+  (push! s 3))
+
+(defn assigned-to-a-field ()
+  (local s (vec 1 2))
+  (local other (vec 1 2))
+  (local r
+    (->both :left (->view :shown (ref other)) :right 1))
+  (println (:right r))
+  (set! (:left r) (->view :shown (ref s)))
+  (push! s 3))
+
+(defn assigned-to-a-field-of-a-field ()
+  (local s (vec 1 2))
+  (local other (vec 1 2))
+  (local r
+    (->both :left (->both :left (->view :shown (ref other)) :right 1)
+            :right (ref other)))
+  (set! (:left (:left r))
+        (->view :shown (ref s)))
+  (println (len (:right r)))
+  (push! s 3))
+
+(defn assigned-to-an-item-of-a-field ()
+  (local s (vec 1 2))
+  (local other (vec 1 2))
+  (local r
+    (->both :left (vec (->view :shown (ref other)))
+            :right (ref other)))
+  (set! (at (:left r) 0)
+        (->view :shown (ref s)))
+  (println (len (:right r)))
+  (push! s 3))
+
+(defn assigned-beside-an-item-that-stays ()
+  (local s (vec 1 2))
+  (local other (vec 1 2))
+  (local views
+    (vec (->view :shown (ref other))
+         (->view :shown (ref s))))
+  (set! (at views 0)
+        (->view :shown (ref other)))
+  (push! s 3))
+
+(defn assigned-through-a-stored-reference ()
+  (local s (vec 1 2))
+  (local other (vec 1 2))
+  (local kept
+    (->both :left 1 :right (some (ref other))))
+  (local r (->guard :target (mut kept)))
+  (set! (:right (:target r))
+        (some (ref s)))
+  (println (some? (:right (:target r))))
+  (push! s 3))
+
+(defn changed-before-the-assignment-drops-the-old-value ()
+  (local s (vec 1 2))
+  (local other (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (println (len (:shown v)))
+  (push! s 3)
+  (set! v (->view :shown (ref other))))
+
+(defn main ()
+  (assigned-whole)
+  (assigned-to-a-field)
+  (assigned-to-a-field-of-a-field)
+  (assigned-to-an-item-of-a-field)
+  (assigned-beside-an-item-that-stays)
+  (assigned-through-a-stored-reference)
+  (changed-before-the-assignment-drops-the-old-value))

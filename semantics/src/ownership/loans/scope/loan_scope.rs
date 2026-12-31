@@ -97,29 +97,35 @@ impl ScopedLoans {
         let mut held: Vec<FactRow> = (ranges.graph().points())
             .map(|_| self.empty_row())
             .collect();
-        for (value, read_at) in Self::reads(ranges.graph()) {
-            let loans = self.placed_by(value, record);
-            for point in ranges.live_before_taking(read_at.into_iter(), value.binding()) {
-                held[point.index()].absorb(&loans);
-            }
+        for (value, read_at) in Self::uses(ranges.graph(), UseKind::Read) {
+            let live = ranges.live_before_taking(read_at.into_iter(), value.binding());
+            Self::hold(&mut held, live, &self.placed_by(value, record));
+        }
+        for (value, dropped_at) in Self::uses(ranges.graph(), UseKind::Dropped) {
+            let live = ranges.live_before_dropping(dropped_at.into_iter(), value.binding());
+            Self::hold(&mut held, live, &self.placed_by(value, record));
         }
         for (value, pending) in record.pending.values_in_transit() {
-            let loans = self.placed_by(*value, record);
-            for point in pending.points() {
-                held[point.index()].absorb(&loans);
-            }
+            let live = ranges.leading_to_the_end_of(*pending);
+            Self::hold(&mut held, live, &self.placed_by(*value, record));
         }
         held
     }
 
-    fn reads(graph: &PointGraph) -> BTreeMap<HeldValue, Vec<PointId>> {
-        let mut reads: BTreeMap<HeldValue, Vec<PointId>> = BTreeMap::new();
-        for (point, _) in graph.points() {
-            for read in (graph.uses(point).iter()).filter(|used| used.kind == UseKind::Read) {
-                reads.entry(read.value).or_default().push(point);
+    fn hold(held: &mut [FactRow], live: FxHashSet<PointId>, loans: &FactRow) {
+        for point in live {
+            held[point.index()].absorb(loans);
+        }
+    }
+
+    fn uses(graph: &PointGraph, kind: UseKind) -> BTreeMap<HeldValue, Vec<PointId>> {
+        let mut uses: BTreeMap<HeldValue, Vec<PointId>> = BTreeMap::new();
+        for (point, facts) in graph.points() {
+            for used in (facts.uses().iter()).filter(|used| used.kind == kind) {
+                uses.entry(used.value).or_default().push(point);
             }
         }
-        reads
+        uses
     }
 
     fn placed_by(&self, value: HeldValue, record: &BodyRecord<'_>) -> FactRow {
@@ -268,7 +274,7 @@ mod tests {
                 kind: DefinitionKind::Bound,
             };
             self.definitions.record(defined, local, held);
-            self.pending.carry(held, PointRange::at(defined));
+            self.pending.carry(held, PointRange::new(defined, defined));
             defined
         }
 
@@ -301,7 +307,7 @@ mod tests {
                 ..BodyRecord::default()
             };
             let ended = (record.definitions).ended_by_a_definition(record.regions.held());
-            LoanScope::of(&LiveRanges::of(&graph), &record, &ended)
+            LoanScope::of(&LiveRanges::of(&graph, &[]), &record, &ended)
         }
     }
 

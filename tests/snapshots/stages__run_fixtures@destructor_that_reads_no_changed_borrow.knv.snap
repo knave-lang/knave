@@ -1,0 +1,32 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_that_reads_no_changed_borrow.knv
+---
+2
+beside 3
+drop session
+2
+passed 3
+drop view
+2
+drop view
+replaced 3
+drop view
+true
+drop view
+released 3
+take
+1
+drop view
+refilled 3
+drop view
+2
+copied 3
+drop owner
+true
+outer false
+drop owner
+true
+apart 2
+drop owner

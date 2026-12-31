@@ -1,0 +1,56 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/lent_value_moved_into_another_value.knv
+---
+error[L0519]: `items` moves while `first-item` still borrows it
+ --> check/lent_value_moved_into_another_value.knv:7:22
+  |
+6 |   (local first-item (at items 0))
+  |                         ----- `first-item` borrows `items` here
+7 |   (local found (some items))
+  |                      ^^^^^ `items` moves here
+8 |   (println first-item (some? found)))
+  |            ---------- `first-item` is used here, after the move
+  |
+  = help: finish using `first-item` before moving `items`, or copy what you need out of `items` first
+  = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `items` moves while `first-item` still borrows it
+  --> check/lent_value_moved_into_another_value.knv:13:33
+   |
+12 |   (local first-item (at items 0))
+   |                         ----- `first-item` borrows `items` here
+13 |   (local packed (->crate :items items))
+   |                                 ^^^^^ `items` moves here
+14 |   (println first-item (len (:items packed))))
+   |            ---------- `first-item` is used here, after the move
+   |
+   = help: finish using `first-item` before moving `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `items` moves while `first-item` still borrows it
+  --> check/lent_value_moved_into_another_value.knv:19:27
+   |
+18 |   (local first-item (at items 0))
+   |                         ----- `first-item` borrows `items` here
+19 |   (local picked (if early items (vec 3)))
+   |                           ^^^^^ `items` moves here
+20 |   (println first-item (len picked)))
+   |            ---------- `first-item` is used here, after the move
+   |
+   = help: finish using `first-item` before moving `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `items` moves while `first-item` still borrows it
+  --> check/lent_value_moved_into_another_value.knv:25:35
+   |
+24 |   (local first-item (at items 0))
+   |                         ----- `first-item` borrows `items` here
+25 |   (local picked (if early (vec 3) items))
+   |                                   ^^^^^ `items` moves here
+26 |   (println first-item (len picked)))
+   |            ---------- `first-item` is used here, after the move
+   |
+   = help: finish using `first-item` before moving `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0519` for an explanation

@@ -1,0 +1,24 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defn take (value) (vec value))
+
+(def impossible
+  (rust "{0}.expect(\"no value\")"
+    (fn ((option infallible)) infallible)))
+
+(defn no-text-names-a-stop (missing)
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (impossible missing) 0)
+      (len (take v))))
+  (println n)
+  (push! s 3)
+  (println (len s)))
+
+(defn main () (no-text-names-a-stop none))

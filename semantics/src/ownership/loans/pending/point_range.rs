@@ -4,18 +4,27 @@ use crate::ownership::loans::point_id::PointId;
 pub struct PointRange {
     first: PointId,
     last: PointId,
+    on_every_path: bool,
 }
 
 impl PointRange {
     pub fn new(first: PointId, last: PointId) -> Self {
-        Self { first, last }
+        Self {
+            first,
+            last,
+            on_every_path: false,
+        }
     }
 
-    pub fn at(point: PointId) -> Self {
+    pub fn on_every_path(self) -> Self {
         Self {
-            first: point,
-            last: point,
+            on_every_path: true,
+            ..self
         }
+    }
+
+    pub fn is_on_every_path(&self) -> bool {
+        self.on_every_path
     }
 
     pub fn after_its_first_point(self) -> Self {
@@ -23,10 +32,6 @@ impl PointRange {
             first: self.first.next(),
             ..self
         }
-    }
-
-    pub fn is_one_point(&self) -> bool {
-        self.first == self.last
     }
 
     pub fn last(&self) -> PointId {

@@ -40,7 +40,7 @@ impl<'w> LocalValues<'w> {
 
     pub fn define(&mut self, point: PointId, local: DefinedLocal<'w>, held: &Holdings) {
         self.definitions.record(point, local, held);
-        self.pending.carry(held, PointRange::at(point));
+        self.pending.carry(held, PointRange::new(point, point));
         match local.kind {
             DefinitionKind::Bound => self.regions.flow_into(local.binding, held),
             DefinitionKind::Replaced if held.is_empty() => {}
@@ -53,6 +53,10 @@ impl<'w> LocalValues<'w> {
         if !lost.is_empty() {
             self.lost.entry(local.binding).or_default().extend(lost);
         }
+    }
+
+    pub fn regions_before_replacements(&self) -> &ValueRegions {
+        &self.regions
     }
 
     pub fn capture(&mut self, captured: BindingId) {

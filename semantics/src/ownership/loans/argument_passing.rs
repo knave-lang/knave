@@ -76,7 +76,7 @@ impl dyn Passing {
         let coerces_back = parameter.is_some_and(|parameter| {
             matches!(parameter, Type::Ref(..)) && Self::takes_no_further_layer(passed, parameter)
         });
-        if coerces_back || rules.borrow_holding_types().is_a_view(passed) {
+        if coerces_back || rules.types().borrow_holding.is_a_view(passed) {
             &Reborrows::SHARED
         } else {
             &Lends::SHARED
@@ -106,7 +106,7 @@ impl dyn Passing {
             Type::Ref(_, referent) | Type::Mut(_, referent) => referent,
             _ => ty,
         });
-        if (rules.values()).follows_a_copy(copied, rules.borrow_holding_types()) {
+        if (rules.values()).follows_a_copy(copied, &rules.types().borrow_holding) {
             &Holds
         } else {
             &Copies
@@ -246,6 +246,7 @@ mod tests {
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loan_slots::SlotMove;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+    use crate::ownership::loans::drops::ValueEvents;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lender::Lender;
@@ -307,7 +308,8 @@ mod tests {
             let passing = <dyn Passing>::of(&argument, None, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
-            let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
+            let mut events = ValueEvents::default();
+            let mut lender = Lender::new((&mut graph, &mut loans, &mut events), PointId::ENTRY);
             let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
             let passed = passing.pass(PassedArgument::new(&argument, 0, held.into()), &mut lender);
             passed.received().known().values().next().is_some()
@@ -319,8 +321,9 @@ mod tests {
             let passing = <dyn Passing>::of(&argument, parameter, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
+            let mut events = ValueEvents::default();
             let passed = {
-                let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
+                let mut lender = Lender::new((&mut graph, &mut loans, &mut events), PointId::ENTRY);
                 let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
                 passing.pass(PassedArgument::new(&argument, 0, held.into()), &mut lender)
             };

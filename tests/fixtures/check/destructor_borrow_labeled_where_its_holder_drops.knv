@@ -1,0 +1,82 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defstruct session
+  :id int)
+
+(impl destructor session
+  (drop (self) (println "drop session")))
+
+(defn take (value) (vec value))
+
+(def stop
+  (rust "panic!(\"no\")" (fn () unit)))
+
+(defn dropped-at-the-end-of-its-scope ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (push! s 3)
+  (println "end"))
+
+(defn dropped-by-a-recur ()
+  (local s (vec 1 2))
+  (loop (n 0)
+    (if (< n 1)
+      (let (v (->view :shown (ref s)))
+        (push! s 3)
+        (recur (+ n 1)))
+      (println n))))
+
+(defn dropped-by-a-set ()
+  (local s (vec 1 2))
+  (local other (vec 1))
+  (local v (->view :shown (ref s)))
+  (push! s 3)
+  (set! v (->view :shown (ref other)))
+  (println (len (:shown v))))
+
+(defn replaced-beside-another-destructor ()
+  (local s (vec 1 2))
+  (local other (vec 1))
+  (local v
+    (pair (->session :id 1) (ref s)))
+  (push! s 3)
+  (set! v
+        (pair (->session :id 2) (ref other)))
+  (println (len (second v))))
+
+(defn read-before-a-set ()
+  (local s (vec 1 2))
+  (local other (vec 1))
+  (local v (->view :shown (ref s)))
+  (push! s 3)
+  (println (len (:shown v)))
+  (set! v (->view :shown (ref other)))
+  (println (len (:shown v))))
+
+(defn dropped-by-a-template-that-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (push! s 3)
+  (stop)
+  (println (len (take v))))
+
+(defn taken-on-the-shorter-path (early)
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (push! s 3)
+  (if early
+    (println (len (take v)))
+    (do (println 1) (println 2) (stop))))
+
+(defn main ()
+  (dropped-at-the-end-of-its-scope)
+  (dropped-by-a-recur)
+  (dropped-by-a-set)
+  (replaced-beside-another-destructor)
+  (read-before-a-set)
+  (dropped-by-a-template-that-stops)
+  (taken-on-the-shorter-path true))

@@ -4,6 +4,8 @@ use super::fitted_passing::FittedPassing;
 use super::outlived_borrows::OutlivedBorrows;
 use super::point_id::PointId;
 use super::walked::Walked;
+use super::walks::{PathEnds, ScopeWalk};
+use crate::source::Span;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
 
 pub struct LoopWalk<'c, 'w> {
@@ -24,19 +26,22 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let started = self.bound(&lambda.params, arguments, at);
         let head = self.walk.builder().join(&[started]);
         self.walk.builder().loops().enter(head, &lambda.params);
+        let parameters: Vec<&TypedBinder> = lambda.params.iter().collect();
+        ScopeWalk::new(self.walk).open(&parameters);
         let body = self.walk.block(&lambda.body, head);
+        let ended = ScopeWalk::new(self.walk).ended(body, &parameters);
         self.walk.builder().loops().leave();
-        body
+        ended
     }
 
-    pub fn recur(mut self, arguments: &'w [TypedArgument], at: PointId) -> Walked {
+    pub fn recur(mut self, (arguments, recur): (&'w [TypedArgument], Span), at: PointId) -> Walked {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
             return Walked::at(at);
         };
         let again = self.bound(parameters, arguments, at);
-        self.walk.builder().loops().return_to_innermost(again);
-        let never_reached = self.walk.builder().join(&[]);
-        Walked::at(never_reached)
+        let left = PathEnds::new(self.walk).before_repeating(again);
+        self.walk.builder().loops().return_to_innermost(left);
+        PathEnds::new(self.walk).repeated(again, recur)
     }
 
     fn bound(
@@ -56,10 +61,14 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let outlived = OutlivedBorrows::new(rules);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
-        let passed = values.pass(evaluated.operands, (&mut *builder, point));
+        let passed = values.pass(
+            evaluated.operands,
+            (&mut *builder, point),
+            rules.owned_types(),
+        );
         for (parameter, passed) in parameters.iter().zip(passed) {
             let held = outlived.kept_as(&parameter.ty, passed.all());
-            builder.define(point, parameter.into(), &held);
+            self.walk.bind(point, parameter, &held);
         }
         point
     }

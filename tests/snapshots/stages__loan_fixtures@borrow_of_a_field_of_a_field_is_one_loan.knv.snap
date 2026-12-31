@@ -1,9 +1,12 @@
 ---
 source: tests/stages.rs
-assertion_line: 107
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/borrow_of_a_field_of_a_field_is_one_loan.knv
 ---
+make-engine
+  2:3 move `name`: no live loan
+make-car
+  6:3 move `engine`: no live loan
 main
   12:17 borrow `c.engine.name`: no live loan
   13:9 change `c.year`: `c.engine.name` lent at 12:17, held by `r`

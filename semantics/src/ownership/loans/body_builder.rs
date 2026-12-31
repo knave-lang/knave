@@ -1,11 +1,11 @@
-use super::arm_exits::ArmExits;
 use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
+use super::drops::ScopeExits;
 use super::finished_body::FinishedBody;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
-use super::locals::{DefinedLocal, LocalValues, OwnedTypes};
+use super::locals::{DefinedLocal, DefinitionKind, LocalValues, OwnedTypes};
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::losses::Losses;
@@ -19,7 +19,7 @@ pub struct BodyBuilder<'w> {
     locals: LocalValues<'w>,
     loops: LoopHeads<'w>,
     losses: Losses<'w>,
-    arms: ArmExits<'w>,
+    exits: ScopeExits<'w>,
 }
 
 impl<'w> BodyBuilder<'w> {
@@ -28,6 +28,10 @@ impl<'w> BodyBuilder<'w> {
     }
 
     pub fn define(&mut self, point: PointId, local: DefinedLocal<'w>, held: &Holdings) {
+        if local.kind == DefinitionKind::Bound {
+            let regions = self.locals.regions_before_replacements();
+            (self.exits.drops.replaced).note_flow(local.binding, held, regions);
+        }
         self.locals.define(point, local, held);
         self.graph.define(point, local.binding);
     }
@@ -37,19 +41,20 @@ impl<'w> BodyBuilder<'w> {
     }
 
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
-        Lender::new(&mut self.graph, &mut self.loans, point)
+        let events = &mut self.exits.drops.events;
+        Lender::new((&mut self.graph, &mut self.loans, events), point)
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {
-        LoopScope::new(&mut self.graph, &mut self.loops)
+        LoopScope::new(&mut self.graph, &mut self.loops, &mut self.exits.drops)
     }
 
     pub fn losses(&mut self) -> &mut Losses<'w> {
         &mut self.losses
     }
 
-    pub fn arms(&mut self) -> &mut ArmExits<'w> {
-        &mut self.arms
+    pub fn exits(&mut self) -> &mut ScopeExits<'w> {
+        &mut self.exits
     }
 }
 
@@ -58,8 +63,9 @@ impl<'w> From<(BodyBuilder<'w>, &OwnedTypes<'_>)> for FinishedBody<'w> {
         let locals = built.locals.resolved(types);
         let mut losses = built.losses;
         losses.defined = locals.lost;
+        let ScopeExits { arms, drops } = built.exits;
         let record = BodyRecord {
-            outlived: built.arms.outlived_binders(&locals.regions, &built.loans),
+            outlived: arms.outlived_binders(&locals.regions, &built.loans),
             loans: built.loans,
             regions: locals.regions,
             definitions: locals.definitions,
@@ -70,7 +76,7 @@ impl<'w> From<(BodyBuilder<'w>, &OwnedTypes<'_>)> for FinishedBody<'w> {
             returned: Holdings::default(),
             closures: Vec::new(),
         };
-        Self::new(built.graph, record, losses)
+        Self::new(built.graph, (record, drops.into()), losses)
     }
 }
 

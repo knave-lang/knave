@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_changed_before_an_inline_template_that_stops.knv
+---
+goes on
+2

@@ -1,7 +1,7 @@
-use super::borrow_holding_types::BorrowHoldingTypes;
 use super::kept_reads::KeptReads;
 use super::locals::OwnedTypes;
 use super::value_detail::ValueDetail;
+use super::walks::LoanTypes;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::update_bases::UpdateBases;
 
@@ -10,7 +10,7 @@ pub struct LoanRules<'p> {
     kept: KeptReads<'p>,
     values: Box<dyn ValueDetail + 'p>,
     owned: OwnedTypes<'p>,
-    borrow_holding: BorrowHoldingTypes<'p>,
+    types: LoanTypes<'p>,
 }
 
 impl<'p> LoanRules<'p> {
@@ -25,7 +25,7 @@ impl<'p> LoanRules<'p> {
             kept,
             values: Box::new(values),
             owned: OwnedTypes::new(program),
-            borrow_holding: BorrowHoldingTypes::new(program),
+            types: LoanTypes::new(program),
         }
     }
 
@@ -53,7 +53,7 @@ impl<'p> LoanRules<'p> {
         self.values.as_ref()
     }
 
-    pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {
-        &self.borrow_holding
+    pub fn types(&self) -> &LoanTypes<'p> {
+        &self.types
     }
 }

@@ -5,7 +5,6 @@ use super::emitted_value::EmittedValue;
 use super::kept_binder::KeptBinder;
 use super::kept_binders::KeptBinders;
 use super::kept_block::KeptBlock;
-use super::lent_locals::LentLocals;
 use super::lift_plan::LiftPlan;
 use super::lifted_temporaries::LiftedTemporaries;
 use super::lifted_temporary::LiftedTemporary;
@@ -13,6 +12,7 @@ use super::lifted_value::LiftedValue;
 use super::plan::EmitPlan;
 use super::temporary_search::TemporarySearch;
 use super::written_type_call::WrittenTypeCall;
+use crate::types::owners::LentLocals;
 use crate::types::{TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct LentTemporaries<'p, 'n> {

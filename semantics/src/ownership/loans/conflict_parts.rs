@@ -1,7 +1,13 @@
+use super::drops::DropPlace;
 use crate::source::Span;
 
 pub enum NamedHolder {
     Value(String),
+    Dropped {
+        name: String,
+        bound: Option<Span>,
+        place: Option<DropPlace>,
+    },
     EarlierPass(String),
     Call,
     Result,

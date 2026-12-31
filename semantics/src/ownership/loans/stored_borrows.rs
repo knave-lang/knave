@@ -31,7 +31,7 @@ impl<'c> StoredBorrows<'c> {
     }
 
     fn is_a_closure(&self, argument: &TypedArgument) -> bool {
-        let holding = self.rules.borrow_holding_types();
+        let holding = &self.rules.types().borrow_holding;
         holding.can_keep_a_closure(&argument.value.ty)
     }
 
@@ -39,7 +39,7 @@ impl<'c> StoredBorrows<'c> {
         let argument = &self.site.arguments()[position];
         let holder = StoredParts::behind_references(&argument.value.ty);
         ChangedRoot::takes_mutably(argument, self.site.parameter(position))
-            && self.rules.borrow_holding_types().include(holder)
+            && self.rules.types().borrow_holding.include(holder)
     }
 
     fn another_holds_a_borrow(passed: &[PassedHoldings], target: usize) -> bool {

@@ -1,0 +1,20 @@
+(defstruct view
+  :shown (ref (vec int)))
+
+(defstruct lent
+  :held (ref (vec int)))
+
+(impl destructor view
+  (drop (self)
+    (println "drop" (len (:shown self)))))
+
+(defn main ()
+  (local a (vec 1))
+  (local b (vec 1 2))
+  (local source (->lent :held (ref a)))
+  (local kept (->view :shown (:held source)))
+  (println (len (:shown kept)))
+  (set! source (->lent :held (ref b)))
+  (println (len (:held source)))
+  (push! b 3)
+  (println (len b)))

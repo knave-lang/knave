@@ -1,5 +1,6 @@
 use super::conflict_parts::{ConflictParts, NamedHolder};
 use super::conflict_wording::ConflictWording;
+use super::drops::DropPlace;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 
 pub struct LoanConflictProblems {
@@ -58,10 +59,12 @@ impl LoanConflictProblems {
     fn help(&self, acting: &str) -> String {
         let finishing = self.finishing_help(acting);
         match &self.parts.holder {
-            NamedHolder::Value(_) | NamedHolder::EarlierPass(_) => format!(
-                "{finishing}, or copy what you need out of `{}` first",
-                self.parts.lent_place
-            ),
+            NamedHolder::Value(_) | NamedHolder::EarlierPass(_) | NamedHolder::Dropped { .. } => {
+                format!(
+                    "{finishing}, or copy what you need out of `{}` first",
+                    self.parts.lent_place
+                )
+            }
             NamedHolder::Call | NamedHolder::Result => finishing,
         }
     }
@@ -72,6 +75,10 @@ impl LoanConflictProblems {
             NamedHolder::Value(_) | NamedHolder::EarlierPass(_) => {
                 format!("finish using {} before {acting} `{place}`", self.holder())
             }
+            NamedHolder::Dropped { .. } => format!(
+                "end the scope of {} before {acting} `{place}`, with a `let` around its uses",
+                self.holder()
+            ),
             NamedHolder::Call => {
                 format!("bind a `clone` of `{lent}` to a local before the call, and pass the local")
             }
@@ -82,7 +89,8 @@ impl LoanConflictProblems {
     }
 
     fn labeled(&self, diagnostic: Diagnostic, conflicting: &str) -> Diagnostic {
-        let diagnostic = diagnostic.with_label(Label::new(self.parts.lent_span, self.lent()));
+        let lent = Label::new(self.parts.lent_span, self.lent());
+        let diagnostic = self.dropped(diagnostic.with_label(lent), conflicting);
         match self.parts.later_use {
             Some(span) => diagnostic.with_label(Label::new(
                 span,
@@ -92,17 +100,54 @@ impl LoanConflictProblems {
         }
     }
 
+    fn dropped(&self, diagnostic: Diagnostic, conflicting: &str) -> Diagnostic {
+        let NamedHolder::Dropped { name, bound, place } = &self.parts.holder else {
+            return diagnostic;
+        };
+        let explained = diagnostic.with_note(format!(
+            "dropping `{name}` runs a destructor, which can still use `{}`",
+            self.parts.lent_place
+        ));
+        let label = match place {
+            Some(DropPlace::Recur(recur)) => Some((
+                *recur,
+                format!("this `recur` drops `{name}`, after {conflicting}"),
+            )),
+            Some(DropPlace::Assignment(assigned)) => Some((
+                *assigned,
+                format!("`set!` drops the old value of `{name}` here, after {conflicting}"),
+            )),
+            Some(DropPlace::Stop(template)) => Some((
+                *template,
+                format!("this stops the program and can drop `{name}`, after {conflicting}"),
+            )),
+            Some(DropPlace::EndOfScope) | None => (*bound).map(|bound| {
+                let wording = "is dropped at the end of its scope";
+                (bound, format!("`{name}` {wording}, after {conflicting}"))
+            }),
+        };
+        match label {
+            Some((span, wording)) => explained.with_label(Label::new(span, wording)),
+            None => explained,
+        }
+    }
+
     fn lent(&self) -> String {
         let lent = format!("{} borrows `{}` here", self.holder(), self.parts.lent_place);
         match &self.parts.holder {
             NamedHolder::EarlierPass(_) => format!("{lent}, on an earlier pass of the loop"),
-            NamedHolder::Value(_) | NamedHolder::Call | NamedHolder::Result => lent,
+            NamedHolder::Value(_)
+            | NamedHolder::Dropped { .. }
+            | NamedHolder::Call
+            | NamedHolder::Result => lent,
         }
     }
 
     fn holder(&self) -> String {
         match &self.parts.holder {
-            NamedHolder::Value(name) | NamedHolder::EarlierPass(name) => format!("`{name}`"),
+            NamedHolder::Value(name)
+            | NamedHolder::EarlierPass(name)
+            | NamedHolder::Dropped { name, .. } => format!("`{name}`"),
             NamedHolder::Call => "the call".to_string(),
             NamedHolder::Result => "the result".to_string(),
         }

@@ -1,6 +1,7 @@
 use super::loan_ranges::LoanRanges;
 use super::point_range::PointRange;
 use crate::ownership::loans::loan_id::LoanId;
+use crate::ownership::loans::point_graph::PointGraph;
 use crate::ownership::loans::point_id::PointId;
 
 #[derive(Default)]
@@ -31,7 +32,8 @@ impl PendingLoans {
         &self.outside_replacements
     }
 
-    pub fn keep_in_a_replacement(&self, loan: LoanId, point: PointId) -> bool {
-        self.in_replacements.hold_at(loan, point)
+    pub fn keep_in_a_replacement(&self, loan: LoanId, at: (PointId, &PointGraph)) -> bool {
+        let (point, graph) = at;
+        self.in_replacements.hold_at(loan, point, graph)
     }
 }

@@ -4,6 +4,7 @@ use super::body_facts::BodyFacts;
 use super::body_record::BodyRecord;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
+use super::drops::RecordedDrops;
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::lent_place::LentPlace;
@@ -20,14 +21,20 @@ pub struct FinishedBody<'w> {
     graph: ControlFlowGraph,
     record: BodyRecord<'w>,
     losses: Losses<'w>,
+    drops: RecordedDrops,
 }
 
 impl<'w> FinishedBody<'w> {
-    pub fn new(graph: ControlFlowGraph, record: BodyRecord<'w>, losses: Losses<'w>) -> Self {
+    pub fn new(
+        graph: ControlFlowGraph,
+        (record, drops): (BodyRecord<'w>, RecordedDrops),
+        losses: Losses<'w>,
+    ) -> Self {
         Self {
             graph,
             record,
             losses,
+            drops,
         }
     }
 
@@ -38,7 +45,7 @@ impl<'w> FinishedBody<'w> {
     }
 
     pub fn facts(self) -> BodyFacts<'w> {
-        BodyFacts::new(self.graph.finished(), self.record)
+        BodyFacts::new(self.graph.finished(), self.record, self.drops)
     }
 
     pub fn lost_lenders(&self) -> Option<LostLenders> {
@@ -106,6 +113,7 @@ mod tests {
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::body_record::BodyRecord;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+    use crate::ownership::loans::drops::ValueDrops;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lending::Lending;
     use crate::ownership::loans::loan_id::LoanId;
@@ -152,7 +160,7 @@ mod tests {
                 loans,
                 ..BodyRecord::default()
             };
-            FinishedBody::new(graph, record, losses)
+            FinishedBody::new(graph, (record, ValueDrops::default().into()), losses)
         }
 
         fn received(divided: FinishedBody<'_>, whole: &FinishedBody<'_>) -> Vec<(PointId, LoanId)> {

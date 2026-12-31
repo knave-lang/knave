@@ -14,13 +14,14 @@ use super::template_clauses::TemplateClauses;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
+use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate, TemplateStops};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
 
 pub struct TemplateRecords {
     pub borrows: TemplateBorrows,
     pub clauses: TemplateClauses,
+    pub stops: TemplateStops,
 }
 
 pub enum TemplateName<'a> {

@@ -1,13 +1,12 @@
 use std::collections::VecDeque;
+use std::ops::ControlFlow;
 
 use rustc_hash::FxHashSet;
 
 use super::indexed_points::IndexedPoints;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
-use super::value_use::ValueUse;
 use crate::core::BindingId;
-use crate::source::Span;
 
 pub struct PointGraph {
     facts: IndexedPoints,
@@ -25,18 +24,22 @@ impl PointGraph {
         })
     }
 
-    pub fn first_use_after(&self, start: PointId, binding: BindingId) -> Option<Span> {
+    pub fn first_met_from<T>(
+        &self,
+        starts: impl IntoIterator<Item = PointId>,
+        meet: impl Fn(PointId) -> ControlFlow<Option<T>>,
+    ) -> Option<T> {
         let mut reached = FxHashSet::default();
-        let mut pending: VecDeque<PointId> = self.facts(start).successors().collect();
+        let mut pending: VecDeque<PointId> = starts.into_iter().collect();
         while let Some(point) = pending.pop_front() {
             if !reached.insert(point) {
                 continue;
             }
-            let facts = self.facts(point);
-            if let Some(span) = facts.use_of(binding) {
-                return Some(span);
+            match meet(point) {
+                ControlFlow::Break(Some(met)) => return Some(met),
+                ControlFlow::Break(None) => {}
+                ControlFlow::Continue(()) => pending.extend(self.facts(point).successors()),
             }
-            pending.extend(facts.successors());
         }
         None
     }
@@ -47,10 +50,6 @@ impl PointGraph {
 
     pub fn defined_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
         self.facts.defined.at(point).iter().copied()
-    }
-
-    pub fn uses(&self, point: PointId) -> &[ValueUse] {
-        self.facts.used.at(point)
     }
 
     pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {
@@ -64,7 +63,7 @@ impl PointGraph {
         reached
     }
 
-    fn facts(&self, point: PointId) -> PointFacts<'_> {
+    pub fn facts(&self, point: PointId) -> PointFacts<'_> {
         PointFacts::new(&self.facts, point)
     }
 }

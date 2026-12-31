@@ -2,6 +2,7 @@ use super::body_builder::BodyBuilder;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
+use super::locals::OwnedTypes;
 use super::passed_holdings::PassedHoldings;
 use super::pending::PendingPoints;
 use super::place_holdings::PlaceHoldings;
@@ -89,13 +90,21 @@ impl<'w> ArgumentValues<'w> {
         &self,
         operands: Vec<WalkedPlace>,
         (builder, point): (&mut BodyBuilder<'_>, PointId),
+        owned: &OwnedTypes<'_>,
     ) -> Vec<PassedHoldings> {
         (self.passings.iter().zip(operands))
             .map(|(passing, operand)| {
                 let passed = passing.pass(operand.held, &mut builder.lender(point));
-                let pending = PendingPoints::until_the_call(operand.end, point);
-                let span = passing.argument().value.span;
-                Self::receive(&passed.received(), pending, (builder, span));
+                let until_the_call = PendingPoints::until_the_call(operand.end, point);
+                let value = &passing.argument().value;
+                let is_dropped_at_a_stop = builder.exits().drops.stop_after(operand.end)
+                    && !owned.drop_plainly_beneath_borrows(&value.ty);
+                let pending = if is_dropped_at_a_stop {
+                    until_the_call.on_every_path()
+                } else {
+                    until_the_call
+                };
+                Self::receive(&passed.received(), pending, (builder, value.span));
                 passed
             })
             .collect()

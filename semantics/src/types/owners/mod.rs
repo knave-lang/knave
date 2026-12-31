@@ -1,6 +1,11 @@
 mod built_parts;
+mod drop_effect;
+mod dropped_part;
+mod dropped_parts;
 mod extended_temporaries;
+mod kept_locals;
 mod lending_expression;
+mod lent_locals;
 mod let_block_literal;
 mod loan;
 mod moving_owners;
@@ -8,8 +13,12 @@ mod plain_drop;
 mod temporary_scope;
 
 pub use built_parts::BuiltParts;
+pub use dropped_part::DroppedPart;
+pub use dropped_parts::DroppedParts;
 pub use extended_temporaries::ExtendedTemporaries;
+pub use kept_locals::KeptLocals;
 pub use lending_expression::LendingExpression;
+pub use lent_locals::LentLocals;
 pub use let_block_literal::LetBlockLiteral;
 pub use loan::Loan;
 pub use moving_owners::{MovingOwner, MovingOwners, PassingCaller, UseKind};

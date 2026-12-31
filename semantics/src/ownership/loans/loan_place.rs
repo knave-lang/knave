@@ -22,6 +22,10 @@ impl LoanPlace {
         self.root
     }
 
+    pub fn whole_value(&self) -> Option<BindingId> {
+        self.fields.is_empty().then_some(self.root)
+    }
+
     pub fn is_part_of(&self, local: &TypedBinder) -> bool {
         let is_reached_through_a_reference = local.ty.is_reference() && !self.fields.is_empty();
         self.root == local.binding && !is_reached_through_a_reference

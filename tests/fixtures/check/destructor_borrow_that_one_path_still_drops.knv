@@ -1,0 +1,135 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defstruct (editor item)
+  :edited (mut item))
+
+(impl destructor (editor item)
+  (drop (self) (println "drop editor")))
+
+(defn take (value)
+  (println "take")
+  (vec value))
+
+(defn open (shown)
+  (some (->view :shown shown)))
+
+(defn moved-on-one-branch (early)
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (if early
+    (println (len (take v)))
+    (println 0))
+  (push! s 3))
+
+(defn part-moved-by-a-match ()
+  (local s (vec 1 2))
+  (local found
+    (some (->view :shown (ref s))))
+  (match found
+    ((some v) (println (len (:shown v))))
+    (none (println 0)))
+  (push! s 3))
+
+(defn bound-by-a-match ()
+  (local s (vec 1 2))
+  (match (some (->view :shown (ref s)))
+    ((some v) (do (println (len (:shown v))) (push! s 3)))
+    (none (println 0))))
+
+(defn replaced-by-a-recur ()
+  (local s (vec 1 2))
+  (local other (vec 1))
+  (loop (v (->view :shown (ref s))
+         turn 0)
+    (if (< turn 1)
+      (do
+        (push! s 3)
+        (recur (->view :shown (ref other))
+               (+ turn 1)))
+      (println (len s)))))
+
+(defn held-to-the-end-of-a-loop ()
+  (local s (vec 1 2))
+  (loop (v (->view :shown (ref s))
+         turn 0)
+    (if (< turn 1)
+      (recur v (+ turn 1))
+      (push! s 3))))
+
+(defn filled-again ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (println (len (take v)))
+  (set! v (->view :shown (ref s)))
+  (push! s 3))
+
+(defn made-by-a-call ()
+  (local s (vec 1 2))
+  (local v (open (ref s)))
+  (println (some? v))
+  (push! s 3))
+
+(defn returned-from-a-branch (early)
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (println (len (:shown v)))
+  (if early s (vec 3)))
+
+(defn returned-in-an-option ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (println (len (:shown v)))
+  (some s))
+
+(defn borrowed-while-an-editor-lives ()
+  (local s (vec 1 2))
+  (local e (->editor :edited (mut s)))
+  (println (len s)))
+
+(type open-beside
+  (where (a)
+    (fn ((ref a) (ref string))
+      (pair (view a) (ref string)))))
+
+(defn open-beside (shown other)
+  (pair (->view :shown shown) other))
+
+(defn made-beside-another-borrow-by-a-call ()
+  (local s (vec 1 2))
+  (local other (str "a"))
+  (local opened
+    (open-beside (ref s) (ref other)))
+  (println (second opened))
+  (push! s 3))
+
+(defn left-beside-a-moved-part ()
+  (local s (vec 1 2))
+  (local parts
+    (pair (vec 1) (->view :shown (ref s))))
+  (match parts
+    ((pair numbers _) (println (len (take numbers)))))
+  (push! s 3))
+
+(defn main ()
+  (moved-on-one-branch true)
+  (part-moved-by-a-match)
+  (bound-by-a-match)
+  (replaced-by-a-recur)
+  (held-to-the-end-of-a-loop)
+  (filled-again)
+  (made-by-a-call)
+  (made-beside-another-borrow-by-a-call)
+  (println (len (returned-from-a-branch true)))
+  (println (some? (returned-in-an-option)))
+  (borrowed-while-an-editor-lives)
+  (let (inside (fn ()
+                 (local s (vec 1 2))
+                 (local v (->view :shown (ref s)))
+                 (println (len (:shown v)))
+                 (push! s 3)))
+    (inside))
+  (left-beside-a-moved-part))

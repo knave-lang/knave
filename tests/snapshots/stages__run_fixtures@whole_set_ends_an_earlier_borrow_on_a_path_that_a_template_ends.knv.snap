@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/whole_set_ends_an_earlier_borrow_on_a_path_that_a_template_ends.knv
+---
+1
+1
+1
+2

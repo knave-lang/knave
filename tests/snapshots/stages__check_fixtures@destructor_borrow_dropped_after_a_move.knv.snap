@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_borrow_dropped_after_a_move.knv
+---
+error[L0519]: `s` moves while `v` still borrows it
+  --> check/destructor_borrow_dropped_after_a_move.knv:16:11
+   |
+14 |         v (->view :shown (ref s)))
+   |         -                     - `v` borrows `s` here
+   |         |
+   |         `v` is dropped at the end of its scope, after the move
+15 |     (println (len (:shown v)))
+16 |     (grow s)))
+   |           ^ `s` moves here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before moving `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation

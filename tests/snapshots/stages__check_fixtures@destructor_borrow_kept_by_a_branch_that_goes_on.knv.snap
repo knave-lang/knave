@@ -1,0 +1,109 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_borrow_kept_by_a_branch_that_goes_on.knv
+---
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_kept_by_a_branch_that_goes_on.knv:28:10
+   |
+22 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+...
+28 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_kept_by_a_branch_that_goes_on.knv:38:10
+   |
+32 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+...
+38 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_kept_by_a_branch_that_goes_on.knv:48:10
+   |
+42 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+...
+48 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_kept_by_a_branch_that_goes_on.knv:58:10
+   |
+52 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+...
+58 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_kept_by_a_branch_that_goes_on.knv:68:10
+   |
+62 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+...
+68 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_kept_by_a_branch_that_goes_on.knv:78:10
+   |
+72 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+...
+78 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_kept_by_a_branch_that_goes_on.knv:84:10
+   |
+82 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+83 |   (bye)
+84 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation

@@ -1,0 +1,54 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_borrow_dropped_before_a_change.knv
+---
+2
+drop view
+scope ends3
+take
+1
+drop view
+a call takes it3
+take
+1
+drop view
+a call takes the option3
+1
+drop view
+a vector takes it3
+2
+drop view
+a match takes it3
+take
+1
+drop view
+a closure takes it3
+true
+drop view
+each branch takes it3
+take
+1
+drop view
+a branch returns it
+drop view
+3
+drop view
+4
+drop view
+each turn drops it
+5
+take
+1
+drop view
+a loop returns it3
+drop view
+an underscore binds nothing3
+1
+a plain part ends early2
+drop view
+b
+another lifetime ends early c
+drop owner
+drop view
+a let around a let ends3

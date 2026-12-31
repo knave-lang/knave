@@ -1,0 +1,123 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_borrow_stored_by_an_assignment.knv
+---
+warning[L0804]: `make-guard` changes an argument, so its name should end with `!`
+  --> check/destructor_borrow_stored_by_an_assignment.knv:11:1
+   |
+11 | / (defstruct (guard item)
+12 | |   :target (mut item))
+   | |_____________________^ this function changes an argument
+   |
+   = help: rename it `make-guard!`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_stored_by_an_assignment.knv:23:10
+   |
+20 |   (local v (->view :shown (ref other)))
+   |          - `v` is dropped at the end of its scope, after the change
+21 |   (println (len (:shown v)))
+22 |   (set! v (->view :shown (ref s)))
+   |                               - `v` borrows `s` here
+23 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `r` still borrows it
+  --> check/destructor_borrow_stored_by_an_assignment.knv:32:10
+   |
+28 |   (local r
+   |          - `r` is dropped at the end of its scope, after the change
+...
+31 |   (set! (:left r) (->view :shown (ref s)))
+   |                                       - `r` borrows `s` here
+32 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `r` runs a destructor, which can still use `s`
+   = help: end the scope of `r` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `r` still borrows it
+  --> check/destructor_borrow_stored_by_an_assignment.knv:43:10
+   |
+37 |   (local r
+   |          - `r` is dropped at the end of its scope, after the change
+...
+41 |         (->view :shown (ref s)))
+   |                             - `r` borrows `s` here
+42 |   (println (len (:right r)))
+43 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `r` runs a destructor, which can still use `s`
+   = help: end the scope of `r` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `r` still borrows it
+  --> check/destructor_borrow_stored_by_an_assignment.knv:54:10
+   |
+48 |   (local r
+   |          - `r` is dropped at the end of its scope, after the change
+...
+52 |         (->view :shown (ref s)))
+   |                             - `r` borrows `s` here
+53 |   (println (len (:right r)))
+54 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `r` runs a destructor, which can still use `s`
+   = help: end the scope of `r` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `views` still borrows it
+  --> check/destructor_borrow_stored_by_an_assignment.knv:64:10
+   |
+59 |   (local views
+   |          ----- `views` is dropped at the end of its scope, after the change
+60 |     (vec (->view :shown (ref other))
+61 |          (->view :shown (ref s))))
+   |                              - `views` borrows `s` here
+...
+64 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `views` runs a destructor, which can still use `s`
+   = help: end the scope of `views` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `r` still borrows it
+  --> check/destructor_borrow_stored_by_an_assignment.knv:75:10
+   |
+71 |   (local r (->guard :target (mut kept)))
+   |          - `r` is dropped at the end of its scope, after the change
+72 |   (set! (:right (:target r))
+73 |         (some (ref s)))
+   |                    - `r` borrows `s` here
+74 |   (println (some? (:right (:target r))))
+75 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `r` runs a destructor, which can still use `s`
+   = help: end the scope of `r` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_borrow_stored_by_an_assignment.knv:82:10
+   |
+80 |   (local v (->view :shown (ref s)))
+   |                                - `v` borrows `s` here
+81 |   (println (len (:shown v)))
+82 |   (push! s 3)
+   |          ^ `s` changes here
+83 |   (set! v (->view :shown (ref other))))
+   |         - `set!` drops the old value of `v` here, after the change
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation

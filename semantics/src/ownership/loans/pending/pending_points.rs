@@ -10,10 +10,10 @@ pub struct PendingPoints {
 impl PendingPoints {
     pub fn until_the_call(operand_end: PointId, call: PointId) -> Self {
         let of_values = PointRange::new(operand_end, call);
-        let after_the_operand = of_values.after_its_first_point();
+        let has_a_later_operand = operand_end.next() != call;
         Self {
             of_values,
-            of_loans: Some(after_the_operand).filter(|range| !range.is_one_point()),
+            of_loans: has_a_later_operand.then(|| of_values.after_its_first_point()),
         }
     }
 
@@ -22,6 +22,13 @@ impl PendingPoints {
         Self {
             of_values: part,
             of_loans: Some(part),
+        }
+    }
+
+    pub fn on_every_path(self) -> Self {
+        Self {
+            of_values: self.of_values.on_every_path(),
+            of_loans: self.of_loans.map(PointRange::on_every_path),
         }
     }
 

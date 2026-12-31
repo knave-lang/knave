@@ -2,96 +2,113 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::core::{BindingId, RustDrop};
-use crate::types::{CopyRules, Declarations, Destructors, EnumDefinition, Type, TypedProgram};
+use super::drop_effect::DropEffect;
+use super::dropped_parts::DroppedParts;
+use crate::core::BindingId;
+use crate::types::{CopyRules, Declarations, Destructors, Type, TypedProgram};
 
 pub struct PlainDrop<'p> {
     declarations: &'p Declarations,
     copy: CopyRules<'p>,
+    parts: DroppedParts<'p>,
     dropping_traits: Vec<BindingId>,
-    answers: RefCell<FxHashMap<Type, bool>>,
+    answers: RefCell<FxHashMap<Type, DropEffect>>,
 }
 
 impl<'p> PlainDrop<'p> {
     const LARGEST_JUDGED_TYPE: usize = 256;
+    const MOST_JUDGED_TYPES: usize = 1024;
 
     pub fn new(program: &'p TypedProgram) -> Self {
         let declarations = &program.declarations;
         Self {
             declarations,
             copy: CopyRules::new(declarations, &program.generics),
+            parts: DroppedParts::new(declarations.types()),
             dropping_traits: Destructors::new(declarations.traits()).implemented_traits(),
             answers: RefCell::default(),
         }
     }
 
     pub fn is_plain(&self, ty: &Type) -> bool {
-        if let Some(known) = self.answers.borrow().get(ty) {
-            return *known;
-        }
-        let plain = self.reaches_only_plain(ty, &mut FxHashSet::default());
-        self.answers.borrow_mut().insert(ty.clone(), plain);
-        plain
+        self.effect(ty) == DropEffect::Plain
     }
 
-    fn reaches_only_plain(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
-        match ty {
-            Type::Primitive(_) | Type::Ref(..) | Type::Mut(..) => true,
-            Type::Function(..) | Type::TraitObject(_) | Type::Var(_) => false,
-            Type::Generic(_) => self.copy.is_copy(ty),
-            Type::Named(..) => {
-                let already_reached = !reached.insert(ty.clone());
-                already_reached
-                    || !self.has_destructor(ty)
-                        && (self.copy.is_copy(ty) || self.drops_only_plain_parts(ty, reached))
-            }
-        }
+    pub fn runs_destructor(&self, ty: &Type) -> bool {
+        self.knows_a_destructor() && self.effect(ty) == DropEffect::RunsDestructor
     }
 
-    fn drops_only_plain_parts(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
-        Self::node_count(ty) <= Self::LARGEST_JUDGED_TYPE
-            && self.dropped_parts(ty).is_some_and(|parts| {
-                parts
-                    .iter()
-                    .all(|part| self.reaches_only_plain(part, reached))
-            })
+    pub fn knows_a_destructor(&self) -> bool {
+        !self.dropping_traits.is_empty()
     }
 
-    fn node_count(ty: &Type) -> usize {
-        1 + ty.parts().into_iter().map(Self::node_count).sum::<usize>()
-    }
-
-    fn has_destructor(&self, ty: &Type) -> bool {
+    pub fn has_destructor(&self, ty: &Type) -> bool {
         let traits = self.declarations.traits().table();
         self.dropping_traits
             .iter()
             .any(|dropping| traits.rows(*dropping).fits_subject(ty))
     }
 
-    fn dropped_parts(&self, ty: &Type) -> Option<Vec<Type>> {
-        let Type::Named(binding, arguments) = ty else {
-            return None;
-        };
-        let types = self.declarations.types();
-        if let Some(definition) = types.structs().get(*binding) {
-            let fields = definition.instantiated_fields(arguments).into_iter();
-            return Some(fields.map(|(_, field)| field).collect());
+    fn effect(&self, ty: &Type) -> DropEffect {
+        if let Some(known) = self.answers.borrow().get(ty) {
+            return *known;
         }
-        let rust_type = types.rust_types().get(*binding);
-        if rust_type.is_some_and(|rust_type| rust_type.drop == RustDrop::Unstated) {
-            return None;
+        let effect = self.reached_effect(ty, &mut FxHashSet::default());
+        self.answers.borrow_mut().insert(ty.clone(), effect);
+        effect
+    }
+
+    fn reached_effect(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> DropEffect {
+        if let Some(known) = self.answers.borrow().get(ty) {
+            return *known;
         }
-        match types.enums().get(*binding) {
-            Some(definition) => Self::payload_types(definition, arguments),
-            None => rust_type.map(|_| arguments.clone()),
+        match ty {
+            Type::Primitive(_) | Type::Ref(..) | Type::Mut(..) => DropEffect::Plain,
+            Type::Function(..) | Type::TraitObject(_) | Type::Var(_) => DropEffect::Unknown,
+            Type::Generic(_) if self.copy.is_copy(ty) => DropEffect::Plain,
+            Type::Generic(_) => DropEffect::Unknown,
+            Type::Named(..) if !reached.insert(ty.clone()) => DropEffect::Plain,
+            Type::Named(..) => self.effect_of_named(ty, reached),
         }
     }
 
-    fn payload_types(definition: &EnumDefinition, arguments: &[Type]) -> Option<Vec<Type>> {
-        let payloads: Option<Vec<Vec<Type>>> = (0..definition.variants.len())
-            .map(|variant| definition.instantiated_payload(variant, arguments))
-            .collect();
-        payloads.map(|payloads| payloads.concat())
+    fn effect_of_named(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> DropEffect {
+        if self.has_destructor(ty) {
+            DropEffect::RunsDestructor
+        } else if self.copy.is_copy(ty) {
+            DropEffect::Plain
+        } else {
+            self.remembered_effect_of_parts(ty, reached)
+        }
+    }
+
+    fn remembered_effect_of_parts(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> DropEffect {
+        let effect = self.effect_of_parts(ty, reached);
+        if effect == DropEffect::RunsDestructor {
+            self.answers.borrow_mut().insert(ty.clone(), effect);
+        }
+        effect
+    }
+
+    fn effect_of_parts(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> DropEffect {
+        if Self::gives_up_on(ty, reached.len()) {
+            return DropEffect::Unknown;
+        }
+        let Some(parts) = self.parts.of(ty) else {
+            return DropEffect::Unknown;
+        };
+        (parts.iter())
+            .map(|part| self.reached_effect(&part.ty, reached))
+            .max()
+            .unwrap_or(DropEffect::Plain)
+    }
+
+    pub fn gives_up_on(ty: &Type, reached: usize) -> bool {
+        reached > Self::MOST_JUDGED_TYPES || Self::node_count(ty) > Self::LARGEST_JUDGED_TYPE
+    }
+
+    fn node_count(ty: &Type) -> usize {
+        1 + ty.parts().into_iter().map(Self::node_count).sum::<usize>()
     }
 }
 
@@ -159,6 +176,11 @@ mod tests {
 
         fn is_plain(&self) -> bool {
             PlainDrop::new(self.typed.program()).is_plain(self.held_type())
+        }
+
+        fn runs_destructor(value_type: &str) -> bool {
+            let fixture = Self::holding(value_type);
+            PlainDrop::new(fixture.typed.program()).runs_destructor(fixture.held_type())
         }
 
         fn plain_types<'t>(value_types: &[&'t str]) -> Vec<&'t str> {
@@ -272,6 +294,49 @@ mod tests {
     #[test]
     fn a_type_that_nests_in_itself_without_end_may_drop() {
         PlainFixture::assert_may_drop(&["(nested int)"]);
+    }
+
+    #[test]
+    fn a_destructor_runs_wherever_a_dropped_part_has_one() {
+        for value_type in [
+            "session",
+            "lease",
+            "(option session)",
+            "(vec (tracked int))",
+            "(pair file session)",
+            "outer",
+        ] {
+            assert!(PlainFixture::runs_destructor(value_type), "{value_type}");
+        }
+    }
+
+    #[test]
+    fn no_destructor_is_known_to_run_behind_a_borrow_or_in_an_unknown_part() {
+        for value_type in [
+            "point",
+            "file",
+            "(ref session)",
+            "(view session)",
+            "(writer session)",
+            "(fn () session)",
+            "(box drawn)",
+            "item",
+            "(nested int)",
+        ] {
+            assert!(!PlainFixture::runs_destructor(value_type), "{value_type}");
+        }
+    }
+
+    #[test]
+    fn a_type_that_nests_in_itself_along_two_paths_is_judged_in_bounded_time() {
+        let declarations = format!(
+            "{} (defenum (forked item)
+                 (left-fork (box (forked (vec item))))
+                 (right-fork (box (forked (option item))))
+                 (leaf item))",
+            PlainFixture::DECLARATIONS
+        );
+        assert!(!PlainFixture::declaring(&declarations, "(forked int)").is_plain());
     }
 
     #[test]

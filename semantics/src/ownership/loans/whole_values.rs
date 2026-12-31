@@ -100,7 +100,7 @@ mod tests {
     fn a_copy_of_a_borrow_is_not_followed() {
         let source = LambdaSource::new(FieldFixture::PROGRAM);
         let rules = LoanSource::whole_rules(source.program());
-        let (borrow, holding) = (&source.bound("literal").ty, rules.borrow_holding_types());
+        let (borrow, holding) = (&source.bound("literal").ty, &rules.types().borrow_holding);
         assert!(holding.include(borrow));
         assert!(!rules.values().follows_a_copy(borrow, holding));
     }

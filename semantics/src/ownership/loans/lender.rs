@@ -1,5 +1,6 @@
 use super::access::Move;
 use super::control_flow_graph::ControlFlowGraph;
+use super::drops::{ValueEvent, ValueEvents};
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::loan_place::LoanPlace;
@@ -13,14 +14,23 @@ use crate::source::Span;
 pub struct Lender<'l> {
     graph: &'l mut ControlFlowGraph,
     loans: &'l mut LoanTable,
+    events: &'l mut ValueEvents,
     point: PointId,
 }
 
 impl<'l> Lender<'l> {
-    pub fn new(graph: &'l mut ControlFlowGraph, loans: &'l mut LoanTable, point: PointId) -> Self {
+    pub fn new(
+        (graph, loans, events): (
+            &'l mut ControlFlowGraph,
+            &'l mut LoanTable,
+            &'l mut ValueEvents,
+        ),
+        point: PointId,
+    ) -> Self {
         Self {
             graph,
             loans,
+            events,
             point,
         }
     }
@@ -37,6 +47,9 @@ impl<'l> Lender<'l> {
     }
 
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
+        if let Some(value) = place.whole_value() {
+            (self.events).record(value, ValueEvent::Emptied, self.point);
+        }
         self.access(PlaceAccess::new(place, &Move, span));
     }
 

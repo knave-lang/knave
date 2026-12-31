@@ -92,6 +92,7 @@ mod template_paths;
 mod template_temporaries;
 mod template_tokens;
 mod template_value;
+mod templates;
 mod text_origin;
 mod text_view;
 mod tuple_template;
@@ -199,6 +200,7 @@ pub use template_expression::{TemplateExpression, TemplateLiteral, VectorTemplat
 pub use template_operation::TemplateOperation;
 pub use template_tokens::Unsupported;
 pub use template_value::TemplateValue;
+pub use templates::{TemplateEnd, TemplateStops};
 pub use text_origin::TextOrigin;
 pub use text_view::TextView;
 pub use tuple_template::TupleTemplate;

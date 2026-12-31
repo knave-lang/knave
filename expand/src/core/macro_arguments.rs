@@ -6,7 +6,7 @@ use super::template_tokens::Unsupported;
 pub(super) struct MacroArguments;
 
 impl MacroArguments {
-    const CRATES: [&'static str; 3] = ["std", "core", "alloc"];
+    pub(super) const CRATES: [&'static str; 3] = ["std", "core", "alloc"];
     const EVALUATING_EACH: [&'static str; 8] = [
         "eprint", "eprintln", "format", "print", "println", "vec", "write", "writeln",
     ];
@@ -29,12 +29,14 @@ impl MacroArguments {
     }
 
     pub(super) fn evaluates_each(path: &[&str]) -> bool {
+        Self::standard_name(path).is_some_and(|name| Self::EVALUATING_EACH.contains(&name))
+    }
+
+    pub(super) fn standard_name<'t>(path: &[&'t str]) -> Option<&'t str> {
         match path {
-            [name] => Self::EVALUATING_EACH.contains(name),
-            [library, name] => {
-                Self::CRATES.contains(library) && Self::EVALUATING_EACH.contains(name)
-            }
-            _ => false,
+            [name] => Some(name),
+            [library, name] => Self::CRATES.contains(library).then_some(name),
+            _ => None,
         }
     }
 

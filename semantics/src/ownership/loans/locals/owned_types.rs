@@ -26,6 +26,11 @@ impl<'p> OwnedTypes<'p> {
         self.drops.is_plain(ty)
     }
 
+    pub fn drop_plainly_beneath_borrows(&self, ty: &Type) -> bool {
+        let mut parts = ty.parts().into_iter();
+        self.drop_plainly(ty) && parts.all(|part| self.drop_plainly_beneath_borrows(part))
+    }
+
     pub fn copy_rules(&self) -> &CopyRules<'p> {
         self.copy.rules()
     }

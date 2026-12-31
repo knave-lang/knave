@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_borrow_taken_beside_a_method_that_gives_no_value.knv
+---
+drop view
+1
+3

@@ -1,0 +1,96 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defn take (value) (vec value))
+
+(def checked
+  (rust "match {0} {{ true => 1, false => panic!(\"no\") }}"
+    (fn (bool) int)))
+
+(def halved
+  (rust "if {0} {{ 1 }} else {{ std::process::exit(1) }}"
+    (fn (bool) int)))
+
+(def greet
+  (rust "println!(\"hello\")" (fn () unit)))
+
+(defn kept-by-a-branch-that-prints ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (println "a") 0)
+      (len (take v))))
+  (println n)
+  (push! s 3))
+
+(defn kept-by-a-branch-that-computes ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (local k (+ (len s) 1)) k)
+      (len (take v))))
+  (println n)
+  (push! s 3))
+
+(defn kept-by-a-template-with-one-arm-that-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (checked true)
+      (len (take v))))
+  (println n)
+  (push! s 3))
+
+(defn kept-by-a-template-with-one-side-that-stops ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (halved true)
+      (len (take v))))
+  (println n)
+  (push! s 3))
+
+(defn kept-by-a-template-that-goes-on ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (greet) 0)
+      (len (take v))))
+  (println n)
+  (push! s 3))
+
+(defn kept-by-a-prelude-method ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local n
+    (if (> (len s) 5)
+      (do (println (len (str "a"))) 0)
+      (len (take v))))
+  (println n)
+  (push! s 3))
+
+(defn kept-by-the-code-after-an-unknown-end ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (bye)
+  (push! s 3))
+
+(def bye
+  (rust "{{ use std::process::exit; exit(1) }}" (fn () unit)))
+
+(defn main ()
+  (kept-by-a-branch-that-prints)
+  (kept-by-a-branch-that-computes)
+  (kept-by-a-template-with-one-arm-that-stops)
+  (kept-by-a-template-with-one-side-that-stops)
+  (kept-by-a-template-that-goes-on)
+  (kept-by-a-prelude-method)
+  (kept-by-the-code-after-an-unknown-end))

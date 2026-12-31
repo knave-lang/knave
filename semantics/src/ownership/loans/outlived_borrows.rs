@@ -65,7 +65,7 @@ impl<'r> OutlivedBorrows<'r> {
     fn nests_a_borrow(&self, ty: &Type) -> bool {
         match ty {
             Type::Ref(_, referent) | Type::Mut(_, referent) => {
-                self.rules.borrow_holding_types().include(referent)
+                self.rules.types().borrow_holding.include(referent)
             }
             Type::Named(_, arguments) => {
                 (arguments.iter()).any(|argument| self.nests_a_borrow(argument))

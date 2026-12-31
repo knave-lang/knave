@@ -1,0 +1,10 @@
+(def stop
+  (rust "panic!(\"no\")" (fn () unit)))
+
+(defn main ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (if (> (len s) 5)
+    (do (push! s 3) (stop))
+    (println "goes on"))
+  (println (len r)))

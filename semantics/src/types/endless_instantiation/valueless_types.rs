@@ -8,14 +8,14 @@ use crate::types::rust_types::RustType;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
 
-pub(super) struct ValuelessTypes<'p> {
+pub struct ValuelessTypes<'p> {
     program: &'p TypedProgram,
     known: FxHashMap<Type, bool>,
     enclosing: Vec<Type>,
 }
 
 impl<'p> ValuelessTypes<'p> {
-    pub(super) fn new(program: &'p TypedProgram) -> Self {
+    pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
             known: FxHashMap::default(),
@@ -23,7 +23,7 @@ impl<'p> ValuelessTypes<'p> {
         }
     }
 
-    pub(super) fn is_valueless(&mut self, ty: &Type) -> bool {
+    pub fn is_valueless(&mut self, ty: &Type) -> bool {
         if let Some(known) = self.known.get(ty) {
             return *known;
         }

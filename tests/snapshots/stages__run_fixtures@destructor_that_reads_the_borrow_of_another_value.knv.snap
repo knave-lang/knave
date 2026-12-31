@@ -1,0 +1,57 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_that_reads_the_borrow_of_another_value.knv
+---
+take
+1
+drop view
+2
+pair 3
+drop session
+2
+drop view
+2
+struct 3
+drop session
+take
+1
+drop view
+2
+record 3
+drop session
+take
+1
+drop view
+2
+copied 3
+drop session
+2
+drop view
+2
+other 3
+drop view
+true
+true
+replaced 3
+drop owner
+take
+1
+drop owner
+taken 3
+take
+1
+drop owner
+closure 3
+true
+beside 3
+drop view
+true
+field 3
+drop view
+1
+item 3
+drop view
+true
+through 3
+drop view

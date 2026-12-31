@@ -1,6 +1,7 @@
 use super::access_facts::AccessFacts;
 use super::body_record::BodyRecord;
 use super::closure::Closure;
+use super::drops::{DroppedLoans, LaterUses, RecordedDrops};
 use super::holders_by_loan::HoldersByLoan;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
@@ -22,11 +23,13 @@ use super::value_origins::ValueOrigins;
 use crate::core::BindingId;
 
 struct LiveLoanFinder<'b> {
+    graph: &'b PointGraph,
     loans: &'b LoanTable,
     values: LiveValues,
     result: ResultLoans,
     lent: LoansByRoot,
     holders: HoldersByLoan,
+    dropped: DroppedLoans<'b>,
     scope: LoanScope,
     lasting: LastingLoans,
     pending: &'b PendingOperands,
@@ -35,11 +38,16 @@ struct LiveLoanFinder<'b> {
 pub struct BodyFacts<'w> {
     graph: PointGraph,
     record: BodyRecord<'w>,
+    drops: RecordedDrops,
 }
 
 impl<'w> BodyFacts<'w> {
-    pub fn new(graph: PointGraph, record: BodyRecord<'w>) -> Self {
-        Self { graph, record }
+    pub fn new(graph: PointGraph, record: BodyRecord<'w>, drops: RecordedDrops) -> Self {
+        Self {
+            graph,
+            record,
+            drops,
+        }
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {
@@ -75,23 +83,25 @@ impl<'w> BodyFacts<'w> {
         if self.record.loans.is_empty() {
             return Vec::new();
         }
-        self.accesses()
+        let finder = self.live_loan_finder();
+        let later = LaterUses::new(&self.graph, self.drops.events(), &finder.dropped);
+        self.accesses(&finder)
             .iter()
-            .flat_map(|access| access.conflicts(&self.graph))
+            .flat_map(|access| access.conflicts(&later))
             .collect()
     }
 
-    fn accesses(&self) -> Vec<AccessFacts<'_>> {
-        let finder = self.live_loan_finder();
-        self.each_access(|facts, access| self.live_loans(facts, access, &finder))
+    fn accesses<'s>(&'s self, finder: &LiveLoanFinder<'s>) -> Vec<AccessFacts<'s>> {
+        self.each_access(|facts, access| self.live_loans(facts, access, finder))
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
         let returned = self.record.regions.of_holdings(&self.record.returned);
         let holders = HoldersByLoan::of(self.record.regions.held());
-        let ranges = LiveRanges::of(&self.graph);
+        let ranges = LiveRanges::of(&self.graph, self.drops.events().doubted());
         let ended = (self.record.definitions).ended_by_a_definition(self.record.regions.held());
         LiveLoanFinder {
+            graph: &self.graph,
             loans: &self.record.loans,
             scope: LoanScope::of(&ranges, &self.record, &ended),
             lasting: LastingLoans::of(&ranges, &self.record, &ended),
@@ -100,7 +110,12 @@ impl<'w> BodyFacts<'w> {
             result: ResultLoans::of(&self.graph, &self.record.loans, &returned),
             lent: LoansByRoot::of(&self.record.loans),
             holders,
+            dropped: self.dropped_loans(),
         }
+    }
+
+    fn dropped_loans(&self) -> DroppedLoans<'_> {
+        self.drops.loans(&self.graph, &self.record.regions)
     }
 
     fn each_access<'s>(
@@ -164,7 +179,7 @@ impl<'b> LiveLoanFinder<'b> {
                 } else {
                     self.holder(loan, facts)
                 };
-                Some(LiveLoan::new(self.loans.loan(loan), holder?))
+                Some(LiveLoan::new(self.loans.loan(loan), (loan, holder?)))
             })
             .collect();
         live.sort_by_key(LiveLoan::source_order);
@@ -188,6 +203,11 @@ impl<'b> LiveLoanFinder<'b> {
                     .holds_at(loan, point)
                     .then_some(LoanHolder::Result)
             })
+            .or_else(|| self.dropped_holder(loan, point))
+    }
+
+    fn dropped_holder(&self, loan: LoanId, point: PointId) -> Option<LoanHolder> {
+        (self.dropped.value_dropped_after(point, loan)).map(LoanHolder::Dropped)
     }
 
     fn live_holder(&self, loan: LoanId, point: PointId) -> Option<BindingId> {
@@ -195,13 +215,15 @@ impl<'b> LiveLoanFinder<'b> {
             .holders(loan)
             .find(|value| self.values.holds_before(point, *value))
             .filter(|_| self.scope.includes(loan, point))
-            .or_else(|| self.lasting.holder(loan, point))
+            .or_else(|| self.lasting.holder(loan, point, self.graph))
     }
 
     fn is_passed(&self, loan: LoanId, facts: &PointFacts<'_>) -> bool {
         let point = facts.point();
         let is_pending = || {
-            self.pending.loans().keep_in_a_replacement(loan, point)
+            self.pending
+                .loans()
+                .keep_in_a_replacement(loan, (point, self.graph))
                 && self.loans.loan(loan).may_be_pending_at(point)
         };
         facts.received().contains(&loan) || is_pending()
@@ -218,7 +240,7 @@ mod tests {
         fn line_of(source: &LoanSource, access: &str) -> String {
             source.read_main(|facts, names| {
                 facts
-                    .accesses()
+                    .accesses(&facts.live_loan_finder())
                     .iter()
                     .map(|met| met.written(names))
                     .find(|line| line.contains(access))

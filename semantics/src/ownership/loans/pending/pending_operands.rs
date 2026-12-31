@@ -49,6 +49,7 @@ impl PendingOperands {
 mod tests {
     use super::PendingOperands;
     use crate::core::BindingId;
+    use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::loan_id::LoanId;
@@ -65,9 +66,12 @@ mod tests {
         }
 
         fn points_that_hold(operands: &PendingOperands) -> Vec<PointId> {
+            let mut graph = ControlFlowGraph::default();
+            (1..5).fold(PointId::ENTRY, |last, _| graph.join(&[last]));
+            let graph = graph.finished();
             (0..5)
                 .map(PointId::new)
-                .filter(|point| operands.loans().keep_in_a_replacement(LOAN, *point))
+                .filter(|point| (operands.loans()).keep_in_a_replacement(LOAN, (*point, &graph)))
                 .collect()
         }
     }
@@ -109,7 +113,10 @@ mod tests {
     fn a_carried_value_is_in_transit_and_not_pending() {
         let value = HeldValue::of(BindingId::from_index(1));
         let mut operands = PendingOperands::default();
-        operands.carry(&Holdings::from(value), PointRange::at(PointId::ENTRY));
+        operands.carry(
+            &Holdings::from(value),
+            PointRange::new(PointId::ENTRY, PointId::ENTRY),
+        );
         assert!(operands.values().is_empty());
         assert_eq!(operands.values_in_transit().count(), 1);
     }

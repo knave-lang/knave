@@ -20,7 +20,7 @@ impl LiveValues {
         let mut live = Self::live(values, |value| ranges.before_reads_of(value));
         for (value, range) in pending.values() {
             if let Some(points) = live.live_before.get_mut(&value.binding()) {
-                points.extend(range.points());
+                points.extend(ranges.leading_to_the_end_of(*range));
             }
         }
         live
@@ -74,6 +74,7 @@ mod tests {
     struct LiveFixture {
         graph: ControlFlowGraph,
         pending: PendingOperands,
+        doubted: Vec<PointId>,
     }
 
     impl LiveFixture {
@@ -88,6 +89,11 @@ mod tests {
             self.graph.using(point, read);
         }
 
+        fn dropped_at(&mut self, point: PointId) {
+            let dropped = ValueUse::dropped(HeldValue::of(VALUE), Self::span());
+            self.graph.using(point, dropped);
+        }
+
         fn received_at(&mut self, point: PointId) {
             let received = ValueUse::received(HeldValue::of(VALUE), Self::span());
             self.graph.using(point, received);
@@ -97,13 +103,28 @@ mod tests {
             self.graph.join(before)
         }
 
+        fn waiting_at_a_stop(waiting: impl Fn(PendingPoints) -> PendingPoints) -> [bool; 2] {
+            let mut fixture = Self::default();
+            let bound = fixture.defined_after(PointId::ENTRY);
+            fixture.read_at(bound);
+            let stopped = fixture.joined(&[bound]);
+            let other = fixture.joined(&[bound]);
+            let call = fixture.joined(&[other]);
+            fixture.received_at(call);
+            let pending = waiting(PendingPoints::until_the_call(bound, call));
+            (fixture.pending).hold(&Holdings::from(HeldValue::of(VALUE)), pending);
+            let live = fixture.live();
+            assert!(!live.holds_before(PointId::ENTRY, VALUE));
+            [other, stopped].map(|point| live.holds_before(point, VALUE))
+        }
+
         fn span() -> Span {
             Span::new(SourceId::new(0), 0..1)
         }
 
         fn live(self) -> LiveValues {
             LiveValues::of(
-                &LiveRanges::of(&self.graph.finished()),
+                &LiveRanges::of(&self.graph.finished(), &self.doubted),
                 &self.pending,
                 [VALUE],
             )
@@ -139,6 +160,54 @@ mod tests {
         let live = fixture.live();
         assert!(live.holds_before(rebound, VALUE));
         assert!(live.holds_before(start, VALUE));
+    }
+
+    #[test]
+    fn a_doubt_ends_the_wait_for_a_drop_and_not_for_a_read() {
+        let mut dropped = LiveFixture::default();
+        let bound = dropped.defined_after(PointId::ENTRY);
+        let before = dropped.joined(&[bound]);
+        let doubted = dropped.joined(&[before]);
+        let end = dropped.joined(&[doubted]);
+        dropped.doubted.push(doubted);
+        dropped.dropped_at(end);
+        let mut read = LiveFixture::default();
+        read.defined_after(PointId::ENTRY);
+        (0..3).fold(bound, |last, _| read.joined(&[last]));
+        read.doubted.push(doubted);
+        read.read_at(end);
+        let (dropped, read) = (dropped.live(), read.live());
+        assert!(dropped.holds_before(end, VALUE));
+        assert!(!dropped.holds_before(before, VALUE));
+        assert!(read.holds_before(before, VALUE));
+    }
+
+    #[test]
+    fn a_drop_reaches_back_only_to_the_last_definition() {
+        let mut fixture = LiveFixture::default();
+        let bound = fixture.defined_after(PointId::ENTRY);
+        let between = fixture.joined(&[bound]);
+        let rebound = fixture.defined_after(between);
+        let after = fixture.joined(&[rebound]);
+        let end = fixture.joined(&[after]);
+        fixture.dropped_at(end);
+        let live = fixture.live();
+        assert!(live.holds_before(after, VALUE));
+        assert!(!live.holds_before(between, VALUE));
+    }
+
+    #[test]
+    fn a_value_waits_for_a_call_only_where_a_path_leads_to_it() {
+        assert_eq!(
+            LiveFixture::waiting_at_a_stop(|pending| pending),
+            [true, false]
+        );
+    }
+
+    #[test]
+    fn a_value_that_waits_on_every_path_waits_where_the_path_stops() {
+        let waiting = LiveFixture::waiting_at_a_stop(PendingPoints::on_every_path);
+        assert_eq!(waiting, [true, true]);
     }
 
     #[test]

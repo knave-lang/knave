@@ -28,6 +28,7 @@ impl RustSchemeContext for TypeChecker {
     }
 
     fn register_template(&mut self, binding: BindingId, text: &Rc<str>, scheme: &Scheme) {
+        self.records.templates.stops.note(text);
         let prelude = &self.collected.checking_facts.prelude_definitions;
         let author = prelude.template_author(binding);
         let methods = self.declarations.traits().methods();

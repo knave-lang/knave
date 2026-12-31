@@ -1,8 +1,11 @@
+use super::assignment_drop::AssignmentDrop;
 use crate::ownership::loans::argument_values::ArgumentValues;
 use crate::ownership::loans::call_site::CallSite;
 use crate::ownership::loans::call_walk::CallWalk;
 use crate::ownership::loans::expression_walk::ExpressionWalk;
 use crate::ownership::loans::fitted_passing::FittedPassing;
+use crate::ownership::loans::held_value::HeldValue;
+use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::lending::Lending;
 use crate::ownership::loans::loan_kind::MutableLoan;
 use crate::ownership::loans::loan_place::LoanPlace;
@@ -12,12 +15,14 @@ use crate::ownership::loans::passed_holdings::PassedHoldings;
 use crate::ownership::loans::pending::PendingLoans;
 use crate::ownership::loans::point_id::PointId;
 use crate::ownership::loans::taken_parameter::TakenParameter;
+use crate::ownership::loans::value_use::ValueUse;
+
+use crate::core::BindingId;
 use crate::types::{PassedCall, TypedAssignment, TypedExpr, WholeWrite};
 
 pub struct AssignmentWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
     assignment: &'w TypedAssignment,
-    site: CallSite<'w>,
 }
 
 struct ReplacedLocal<'w> {
@@ -37,21 +42,22 @@ impl<'w> ReplacedLocal<'w> {
 
 impl<'c, 'w> AssignmentWalk<'c, 'w> {
     pub fn new(walk: &'c mut dyn ExpressionWalk<'w>, assignment: &'w TypedAssignment) -> Self {
-        Self {
-            walk,
-            assignment,
-            site: CallSite::new(PassedCall {
-                callee: &assignment.template,
-                arguments: &assignment.arguments,
-            }),
-        }
+        Self { walk, assignment }
     }
 
     pub fn walk(mut self, at: PointId) -> PointId {
-        match self.replaced_local() {
+        let (assigned, written) = match self.replaced_local() {
             Some(replaced) => self.replaced(replaced, at),
-            None => CallWalk::new(self.walk, self.site).passed(at).0.end,
-        }
+            None => self.called(at),
+        };
+        AssignmentDrop::new(self.walk, self.assignment).after(assigned, written)
+    }
+
+    fn called(&mut self, at: PointId) -> (PointId, Holdings) {
+        let site = self.site();
+        let (called, passed) = CallWalk::new(self.walk, site).passed(at);
+        let written = passed[self.assignment.value_position()].received();
+        (called.end, written.into_owned())
     }
 
     fn replaced_local(&mut self) -> Option<ReplacedLocal<'w>> {
@@ -61,15 +67,16 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
         is_owned.then_some(ReplacedLocal { local, place })
     }
 
-    fn replaced(mut self, replaced: ReplacedLocal<'w>, at: PointId) -> PointId {
+    fn replaced(&mut self, replaced: ReplacedLocal<'w>, at: PointId) -> (PointId, Holdings) {
         let local = replaced.defined();
         let (point, passed) = self.passed_to(replaced, at);
         let losses = self.walk.builder().losses();
         losses.receive((&self.assignment.template, point), &passed);
+        let written = Holdings::from(passed.as_slice());
         for passed in passed {
             self.define(point, local, passed);
         }
-        point
+        (point, written)
     }
 
     fn passed_to(
@@ -81,7 +88,8 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
         self.pending_loans().open_replacement();
         let evaluated = value.evaluate(self.walk, at);
         let point = self.overwritten(replaced, evaluated.end);
-        let passed = value.pass(evaluated.operands, (self.walk.builder(), point));
+        let owned = self.walk.rules().owned_types();
+        let passed = value.pass(evaluated.operands, (self.walk.builder(), point), owned);
         self.pending_loans().close_replacement();
         (point, passed)
     }
@@ -91,7 +99,7 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
     }
 
     fn overwritten(&mut self, replaced: ReplacedLocal<'w>, at: PointId) -> PointId {
-        let dropped = self.dropped(replaced.local, at);
+        let dropped = self.dropped((replaced.place.root(), replaced.local), at);
         let point = self.walk.builder().join(&[dropped]);
         (self.walk.builder().lender(point)).lend(Lending::new(
             replaced.place,
@@ -110,15 +118,26 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
         let rules = self.walk.rules();
         let position = self.assignment.value_position();
         let value = self.assignment.value();
-        let parameter = TakenParameter::of_call(&self.site, position, rules);
+        let site = self.site();
+        let parameter = TakenParameter::of_call(&site, position, rules);
         ArgumentValues::new(vec![FittedPassing::new(value, &parameter, rules)])
     }
 
-    fn dropped(&mut self, local: &'w TypedExpr, at: PointId) -> PointId {
+    fn dropped(&mut self, (root, local): (BindingId, &'w TypedExpr), at: PointId) -> PointId {
         if self.walk.rules().owned_types().drop_plainly(&local.ty) {
-            at
-        } else {
-            self.walk.expr(local, at).end
+            return at;
         }
+        let point = self.walk.builder().join(&[at]);
+        let old = HeldValue::of(root);
+        let dropped = ValueUse::dropped(old, local.span);
+        self.walk.builder().lender(point).use_value(dropped);
+        point
+    }
+
+    fn site(&self) -> CallSite<'w> {
+        CallSite::new(PassedCall {
+            callee: &self.assignment.template,
+            arguments: &self.assignment.arguments,
+        })
     }
 }

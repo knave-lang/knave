@@ -2,7 +2,9 @@ use std::borrow::Cow;
 
 use super::holdings::Holdings;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove};
+use crate::types::PositionTie;
 
+#[derive(Clone)]
 pub struct PassedHoldings {
     held: Holdings,
     lent: Holdings,
@@ -28,8 +30,12 @@ impl PassedHoldings {
         !(self.held.lost().is_empty() && self.lent.lost().is_empty())
     }
 
-    pub fn beneath(self) -> Holdings {
-        self.held.moved(&SlotMove::BENEATH_THE_TOP.into())
+    pub fn tied_by(self, tie: PositionTie) -> Holdings {
+        match tie {
+            PositionTie::HeldBeneath => self.held.moved(&SlotMove::BENEATH_THE_TOP.into()),
+            PositionTie::LentOutermost => self.all().moved(&SlotMove::TOP_ONLY.into()),
+            PositionTie::Lent | PositionTie::Held => self.all(),
+        }
     }
 
     pub fn all(self) -> Holdings {

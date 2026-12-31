@@ -113,8 +113,7 @@ impl<'a> DeriveRules<'a> {
                 .is_none()
                 .then_some(DeriveSource::Inferred),
             DerivedTrait::Written(name)
-                if name == StructDerives::COPY
-                    && self.changed_structs.contains(&struct_binding) =>
+                if name == StructDerives::COPY && self.must_not_copy(struct_binding) =>
             {
                 None
             }
@@ -122,6 +121,10 @@ impl<'a> DeriveRules<'a> {
                 .contains(&name)
                 .then_some(DeriveSource::Inferred),
         }
+    }
+
+    fn must_not_copy(&self, struct_binding: BindingId) -> bool {
+        self.changed_structs.contains(&struct_binding) || self.traits.has_destructor(struct_binding)
     }
 }
 
@@ -138,9 +141,13 @@ mod tests {
     use crate::types::traits::derived_trait::DerivedTrait;
 
     const SOURCE: &str = "
-        (use kernel enum struct)
+        (use kernel enum rust-trait struct)
         (struct point)
         (struct depot)
+        (struct owner)
+        (rust-trait dropping \"Drop\"
+          (method drop (fn ((mut self)) unit)))
+        (impl dropping owner (drop (_self) (do)))
         (struct ticket (id u32) (owner string))
         (enum reading (text string) (number f64))
         (defn main () (do))";
@@ -201,6 +208,13 @@ mod tests {
     fn copy_is_inferred_for_a_struct_nothing_changes() {
         let fixture = RulesFixture::new();
         assert!(fixture.inferred("point", "copy", DerivedTrait::Written("Copy")));
+    }
+
+    #[test]
+    fn copy_is_not_inferred_for_a_struct_with_a_destructor() {
+        let fixture = RulesFixture::new();
+        assert!(!fixture.inferred("owner", "copy", DerivedTrait::Written("Copy")));
+        assert!(fixture.inferred("owner", "clone", DerivedTrait::Written("Clone")));
     }
 
     #[test]

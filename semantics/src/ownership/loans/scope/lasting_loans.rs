@@ -8,6 +8,7 @@ use crate::ownership::loans::holders_by_loan::HoldersByLoan;
 use crate::ownership::loans::live_values::LiveValues;
 use crate::ownership::loans::loan_id::LoanId;
 use crate::ownership::loans::pending::{LoanRanges, PointRange};
+use crate::ownership::loans::point_graph::PointGraph;
 use crate::ownership::loans::point_id::PointId;
 
 #[derive(Default)]
@@ -49,14 +50,14 @@ impl LastingLoans {
         }
     }
 
-    pub fn holder(&self, loan: LoanId, point: PointId) -> Option<BindingId> {
+    pub fn holder(&self, loan: LoanId, point: PointId, graph: &PointGraph) -> Option<BindingId> {
         (self.holders.holders(loan))
-            .filter(|_| self.lasts_at(loan, point))
+            .filter(|_| self.lasts_at(loan, point, graph))
             .find(|value| self.values.holds_before(point, *value))
     }
 
-    fn lasts_at(&self, loan: LoanId, point: PointId) -> bool {
-        self.lasting.contains(&loan) || self.beside_operands.hold_at(loan, point)
+    fn lasts_at(&self, loan: LoanId, point: PointId, graph: &PointGraph) -> bool {
+        self.lasting.contains(&loan) || self.beside_operands.hold_at(loan, point, graph)
     }
 }
 

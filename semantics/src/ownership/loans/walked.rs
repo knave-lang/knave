@@ -35,7 +35,7 @@ impl Walked {
     }
 
     fn carried_to(end: PointId, held: Holdings, builder: &mut BodyBuilder<'_>) -> Self {
-        (builder.locals().pending()).carry(&held, PointRange::at(end));
+        (builder.locals().pending()).carry(&held, PointRange::new(end, end));
         Self { end, held }
     }
 

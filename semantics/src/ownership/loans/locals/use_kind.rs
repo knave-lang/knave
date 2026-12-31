@@ -2,4 +2,5 @@
 pub enum UseKind {
     Read,
     Received,
+    Dropped,
 }

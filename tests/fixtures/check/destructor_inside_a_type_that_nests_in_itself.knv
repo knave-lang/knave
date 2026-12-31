@@ -1,0 +1,17 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defenum (forked item)
+  (deeper (box (forked (vec item))))
+  (other (box (forked (option item))))
+  (leaf item))
+
+(defn main ()
+  (local s (vec 1 2))
+  (local held
+    (forked/leaf (->view :shown (ref s))))
+  (println 1)
+  (push! s 3))

@@ -57,11 +57,11 @@ impl<'w> StructUpdate<'w> {
 
     fn unlisted_borrows(&self, rules: &LoanRules<'_>) -> Vec<(Rc<str>, Type)> {
         let mut unlisted = (rules.update_bases()).unlisted_fields(&self.update.ty, self.fields);
-        unlisted.retain(|(_, field)| rules.borrow_holding_types().include(field));
+        unlisted.retain(|(_, field)| rules.types().borrow_holding.include(field));
         unlisted
     }
 
     fn replaces_a_borrow(&self, rules: &LoanRules<'_>) -> bool {
-        (self.fields.iter()).any(|(_, value)| rules.borrow_holding_types().include(&value.ty))
+        (self.fields.iter()).any(|(_, value)| rules.types().borrow_holding.include(&value.ty))
     }
 }

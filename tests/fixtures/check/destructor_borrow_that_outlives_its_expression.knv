@@ -1,0 +1,95 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defstruct session
+  :id int)
+
+(impl destructor session
+  (drop (self) (println "drop session")))
+
+(defstruct (both a b)
+  :left a
+  :right b)
+
+(type opened-in
+  (where (a b)
+    (fn (session (ref a) (ref b))
+      (both (view a) (ref b)))))
+
+(defn opened-in (owner shown other)
+  (println (:id owner))
+  (->both :left (->view :shown shown) :right other))
+
+(defn made-by-a-call-that-takes-another-destructor ()
+  (local s (vec 1 2))
+  (local other (str "a"))
+  (local r
+    (opened-in (->session :id 1)
+               (ref s)
+               (ref other)))
+  (println (:right r))
+  (push! s 3))
+
+(defn lent-out-of-a-let ()
+  (local s (vec 1 2))
+  (local shown
+    (let (v (->view :shown (ref s)))
+      (:shown v)))
+  (println (len shown))
+  (push! s 3))
+
+(defn lent-out-of-a-let-inside-a-let ()
+  (local s (vec 1 2))
+  (local shown
+    (let (inner (let (v (->view :shown (ref s)))
+                  (:shown v)))
+      inner))
+  (println (len shown))
+  (push! s 3))
+
+(defn bound-to-no-name ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (let (_ v) (println 1))
+  (push! s 3))
+
+(defstruct (owner item)
+  :item item)
+
+(impl destructor (owner item)
+  (drop (self) (println "drop owner")))
+
+(type copied-beside
+  (where ((a clone))
+    (fn ((ref a)) (pair (owner a) (ref a)))))
+
+(defn copied-beside (shown)
+  (pair (->owner :item (clone shown)) shown))
+
+(defn read-beneath-a-reference-passed-to-a-call ()
+  (local s (vec 1 2))
+  (local found (some (ref s)))
+  (local r (copied-beside (ref found)))
+  (println (some? (second r)))
+  (push! s 3))
+
+(defn dropped-at-the-end-of-a-let ()
+  (local s (vec 1 2))
+  (local other (vec 1))
+  (local shown
+    (let (v (->view :shown (ref s)))
+      (println (len (:shown v)))
+      (push! s 3)
+      (ref other)))
+  (println (len shown)))
+
+(defn main ()
+  (made-by-a-call-that-takes-another-destructor)
+  (lent-out-of-a-let)
+  (lent-out-of-a-let-inside-a-let)
+  (bound-to-no-name)
+  (read-beneath-a-reference-passed-to-a-call)
+  (dropped-at-the-end-of-a-let))

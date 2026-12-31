@@ -17,6 +17,14 @@ impl ValueUse {
         }
     }
 
+    pub fn dropped(value: HeldValue, span: Span) -> Self {
+        Self {
+            value,
+            span,
+            kind: UseKind::Dropped,
+        }
+    }
+
     pub fn received(value: HeldValue, span: Span) -> Self {
         Self {
             value,

@@ -126,8 +126,8 @@ impl<'p> EmitPlan<'p> {
         self.definitions.definition(binding)
     }
 
-    pub fn items_of(&self, module: ModuleId) -> &[BindingId] {
-        self.items.in_module(module)
+    pub fn items(&self) -> &PlannedItems {
+        &self.items
     }
 
     pub fn emitted_modules(&self) -> impl Iterator<Item = EmittedModule> + '_ {
@@ -378,7 +378,7 @@ mod tests {
             (self.program.modules.iter())
                 .map(|module| module.id)
                 .filter(|module| *module != self.program.entry)
-                .filter(|module| !plan.items_of(*module).is_empty())
+                .filter(|module| !plan.items().in_module(*module).is_empty())
                 .collect()
         }
 

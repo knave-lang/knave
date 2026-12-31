@@ -1,10 +1,14 @@
+use std::rc::Rc;
+
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::declared_locals::DeclaredLocals;
 use crate::core::BindingId;
 
+#[derive(Default)]
 pub struct LocalNames {
+    items: Rc<FxHashSet<String>>,
     used: FxHashSet<String>,
     assigned: FxHashMap<BindingId, String>,
     declared: DeclaredLocals,
@@ -19,17 +23,10 @@ struct Scope {
 impl LocalNames {
     const FIRST_SUFFIX: usize = 2;
 
-    pub fn new(reserved: impl IntoIterator<Item = String>) -> Self {
-        let names = reserved.into_iter();
-        let (fewest, most) = names.size_hint();
-        let mut used = FxHashSet::default();
-        used.reserve(most.unwrap_or(fewest));
-        used.extend(names);
+    pub fn beside_items(items: Rc<FxHashSet<String>>) -> Self {
         Self {
-            used,
-            assigned: FxHashMap::default(),
-            declared: DeclaredLocals::default(),
-            scopes: Vec::new(),
+            items,
+            ..Self::default()
         }
     }
 
@@ -57,7 +54,7 @@ impl LocalNames {
         let base = NameMangler::local(name);
         let mut candidate = base.clone();
         let mut suffix = Self::FIRST_SUFFIX;
-        while self.used.contains(&candidate) {
+        while self.is_taken(&candidate) {
             candidate = format!("{base}_{suffix}");
             suffix += 1;
         }
@@ -86,7 +83,7 @@ impl LocalNames {
     pub fn temporary(&mut self, base: &str) -> String {
         let mut candidate = base.to_string();
         let mut suffix = Self::FIRST_SUFFIX;
-        while self.used.contains(&candidate) {
+        while self.is_taken(&candidate) {
             candidate = format!("{base}_{suffix}");
             suffix += 1;
         }
@@ -95,6 +92,10 @@ impl LocalNames {
             scope.names.push(candidate.clone());
         }
         candidate
+    }
+
+    fn is_taken(&self, name: &str) -> bool {
+        self.used.contains(name) || self.items.contains(name)
     }
 
     pub fn get(&self, binding: BindingId) -> Option<&str> {
@@ -116,7 +117,7 @@ mod tests {
     #[test]
     fn forgets_the_declarations_of_a_scope_that_it_leaves() {
         let (outer, inner) = (BindingId::from_index(1), BindingId::from_index(2));
-        let mut locals = LocalNames::new([]);
+        let mut locals = LocalNames::default();
         locals.declared().declare(outer);
         locals.enter();
         locals.declared().declare(inner);

@@ -46,12 +46,11 @@
     (+ (x) (x))))
 
 (defn never-called (q)
-  (let (x (fn () (hold (->shop 1) q)))
+  (let (x (fn () (call-twice q)))
     (hold (->shop 1) x)))
 
 (defn never-called-in-place (q)
-  (hold (->shop 1)
-    (fn () (hold (->shop 1) q))))
+  (hold (->shop 1) (fn () (call-twice q))))
 
 (defn main ()
   (println (once-in-each-branch (fn () 3)))

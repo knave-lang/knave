@@ -233,7 +233,9 @@ mod tests {
     use crate::core::ModulePath;
     use crate::expand::FixtureRuntime;
     use crate::modules::ModuleSources;
-    use crate::source::SourceMap;
+    use crate::reader::FormKind;
+    use crate::scope::{ScopeKind, ScopeSet, Scopes};
+    use crate::source::{SourceId, SourceMap, Span};
 
     struct ModulesFixture {
         sources: SourceMap,
@@ -273,6 +275,45 @@ mod tests {
     struct FailureRecord {
         declared: Vec<String>,
         has_failed_definitions: bool,
+    }
+
+    struct DeclaredFixture {
+        introduction: Scope,
+    }
+
+    impl DeclaredFixture {
+        fn new() -> Self {
+            Self {
+                introduction: Scopes::default().fresh(ScopeKind::Introduction),
+            }
+        }
+
+        fn name(&self, scopes: &[Scope]) -> Form {
+            let mut set = ScopeSet::default();
+            scopes.iter().for_each(|scope| set.add(*scope));
+            let symbol = Symbol::with_scopes("area", set);
+            Form::new(FormKind::Symbol(symbol), Span::new(SourceId::new(0), 0..4))
+        }
+
+        fn binder_carries_the_introduction(&self, name: Form) -> bool {
+            let binder = DeclaredName::new(name, Declaration::Value, self.introduction).binder();
+            let symbol = binder.as_symbol().expect("the binder is a name");
+            symbol.scopes().contains(self.introduction)
+        }
+    }
+
+    #[test]
+    fn a_name_the_call_was_given_loses_the_introduction() {
+        let fixture = DeclaredFixture::new();
+        let given = fixture.name(&[fixture.introduction]);
+        assert!(!fixture.binder_carries_the_introduction(given));
+    }
+
+    #[test]
+    fn a_name_the_macro_wrote_gains_the_introduction() {
+        let fixture = DeclaredFixture::new();
+        let written = fixture.name(&[]);
+        assert!(fixture.binder_carries_the_introduction(written));
     }
 
     #[test]

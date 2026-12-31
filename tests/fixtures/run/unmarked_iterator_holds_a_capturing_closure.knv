@@ -1,0 +1,18 @@
+(deftype (lines item)
+  (rust "impl std::iter::Iterator<Item = {0}>"))
+
+(def shift-each
+  (rust "{1}.map({0})"
+    (where (a)
+      (fn ((fn (a) a) (iterator a)) (lines a)))))
+
+(defn shifted (base numbers)
+  (shift-each (fn (n) (+ n base)) numbers))
+
+(def total
+  (rust "{0}.sum::<i64>()"
+    (fn ((lines int)) int)))
+
+(defn main ()
+  (println (total (shifted 2
+                           (map (vec 1 2) (fn (n) (deref n)))))))

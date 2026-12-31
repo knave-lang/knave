@@ -178,7 +178,7 @@ impl ExpansionSession<'_> {
     }
 
     pub fn defines(&self, span: Span) -> bool {
-        self.expander.evaluated_forms.is_definition(span)
+        self.expander.records.evaluated.is_definition(span)
     }
 
     pub fn module_value(&self, module: &str, name: &str) -> Option<BindingId> {
@@ -250,9 +250,9 @@ impl ExpansionSession<'_> {
         module: ModuleId,
         lower: impl FnOnce(&mut Expander) -> Result<T, Diagnostic>,
     ) -> Result<T, Diagnostic> {
-        let outer_module = self.expander.current_module.replace(module);
+        let outer_module = self.expander.context.module.replace(module);
         let lowered = lower(&mut self.expander);
-        self.expander.current_module = outer_module;
+        self.expander.context.module = outer_module;
         lowered
     }
 

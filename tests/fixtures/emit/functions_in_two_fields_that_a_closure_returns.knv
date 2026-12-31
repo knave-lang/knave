@@ -1,0 +1,44 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct host
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def chosen
+  (if (> (len (vec 1)) 0) seven eight))
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(deftrait making
+  (made
+    (fn ((ref self)) (duo (fn () int)))))
+
+(impl making host
+  (made (_self) (->duo seven eight)))
+
+(defn call-made ((make (fn () (duo (fn () int)))))
+  (call (make)))
+
+(defn picked (held change)
+  (do (call (ref held)) (change 1)))
+
+(defn main ()
+  (println (:first (->duo 1 2)))
+  (call-made (fn () (->duo seven eight)))
+  (call (made (->host 1)))
+  (call-made (fn () (->duo :last eight :first seven)))
+  (call (unwrap-or-else (some (->duo chosen chosen))
+          (fn () (->duo seven eight))))
+  (call (reduce (range 0 2) (->duo chosen chosen)
+          (fn (_held _turn) (->duo seven eight))))
+  (call (picked (->duo chosen chosen)
+          (fn (_turn) (->duo seven eight))))
+  (let (make (fn () (->duo chosen eight)))
+    (call (make))))

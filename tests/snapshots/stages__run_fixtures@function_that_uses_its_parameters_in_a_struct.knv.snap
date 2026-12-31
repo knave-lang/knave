@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_uses_its_parameters_in_a_struct.knv
+---
+true1
+7
+7false

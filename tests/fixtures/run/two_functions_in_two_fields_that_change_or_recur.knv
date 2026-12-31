@@ -1,0 +1,50 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (trio a b)
+  :first a
+  :last a
+  :size b)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn pushed ()
+  (let (held (vec))
+    (push! held (->duo seven eight))
+    (push! held (->duo eight seven))
+    (println (len held))))
+
+(defn replaced ()
+  (let (held (->duo seven eight)
+        kept none)
+    (set! held (->duo eight seven))
+    (set! kept (some (->duo :first eight :last seven)))
+    (call held)
+    (println (some? kept))))
+
+(defn repeated ()
+  (loop (held (->duo seven eight)
+         turns 0)
+    (if (= turns 1)
+      (call held)
+      (recur (->duo eight seven) (+ turns 1)))))
+
+(defn repeated-alone ()
+  (loop (held (->trio seven eight 1))
+    (if (= (:size held) 2)
+      (println (:size held))
+      (recur (->trio eight seven 2)))))
+
+(defn main ()
+  (pushed)
+  (replaced)
+  (repeated)
+  (repeated-alone)
+  (println (:first (->duo 1 2))))

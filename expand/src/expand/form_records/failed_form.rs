@@ -29,7 +29,7 @@ impl FailedForm {
         &self,
         definition: DefinitionForm,
     ) -> Defined<'static> {
-        if Self::takes_a_name(definition) && !self.writes_a_name() {
+        if !self.writes_a_name() {
             return Defined::UnknownNames;
         }
         Defined::NamesOf(GivenNames {
@@ -55,18 +55,6 @@ impl FailedForm {
             fields: self.fields(declared),
             cases: declared.iter().filter_map(DeclaredName::case).collect(),
         })
-    }
-
-    fn takes_a_name(definition: DefinitionForm) -> bool {
-        matches!(
-            definition,
-            DefinitionForm::Def
-                | DefinitionForm::Struct
-                | DefinitionForm::Enum
-                | DefinitionForm::RustTrait
-                | DefinitionForm::RustType
-                | DefinitionForm::Trait
-        )
     }
 
     fn writes_a_name(&self) -> bool {

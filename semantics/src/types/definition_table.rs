@@ -81,8 +81,9 @@ impl TypedDefinition {
 
     pub fn template_with_a_type_left_out(&self) -> Option<&RustTemplate> {
         match &self.value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(template.as_ref())
-                .filter(|template| RustTemplate::has_a_type_left_out_of(&template.type_expr)),
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                Some(template.as_ref()).filter(|template| template.type_expr.leaves_a_type_out())
+            }
             _ => None,
         }
     }

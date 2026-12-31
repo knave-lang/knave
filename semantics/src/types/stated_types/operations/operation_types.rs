@@ -97,7 +97,7 @@ impl<'r, R: StatingRules> OperationTypes<'r, R> {
         match template.type_expr.kind() {
             TypeExprKind::Hole => Self::of_method(ty, open),
             TypeExprKind::Where(binders, body) => TemplateInstance::of((binders, body), ty, open),
-            _ if RustTemplate::has_a_type_left_out_of(&template.type_expr) => {
+            _ if template.type_expr.leaves_a_type_out() => {
                 TemplateInstance::of((&[], &template.type_expr), ty, open)
             }
             _ => ty.clone(),

@@ -114,7 +114,7 @@ impl<'a> CertainTypes<'a> {
 
     fn is_generic(template: &RustTemplate) -> bool {
         matches!(template.type_expr.kind(), TypeExprKind::Where(..))
-            || RustTemplate::has_a_type_left_out_of(&template.type_expr)
+            || template.type_expr.leaves_a_type_out()
     }
 
     fn include_result(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> bool {

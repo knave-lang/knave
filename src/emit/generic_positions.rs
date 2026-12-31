@@ -1,6 +1,6 @@
 use super::type_anchor::{Certainty, TypeAnchor};
 use super::untyped::{LiteralContext, NumberTraits};
-use crate::core::{BindingId, RustTemplate, TypeExpr, TypeExprKind};
+use crate::core::{BindingId, TypeExpr, TypeExprKind};
 use crate::types::{GenericParam, Type};
 
 type Generics = Vec<usize>;
@@ -73,7 +73,7 @@ impl GenericPositions {
     pub(super) fn of_template(type_expr: &TypeExpr, traits: &NumberTraits) -> Option<Self> {
         let binders = match type_expr.kind() {
             TypeExprKind::Where(binders, _) => binders.as_slice(),
-            _ if RustTemplate::has_a_type_left_out_of(type_expr) => &[],
+            _ if type_expr.leaves_a_type_out() => &[],
             _ => return None,
         };
         let TypeExprKind::Function(_, written, result) = type_expr.where_body().kind() else {
@@ -114,7 +114,7 @@ impl GenericPositions {
         let types = self.parameters.iter_mut().chain([&mut self.result]);
         for (position, (generics, written)) in types.zip(written.iter().chain([result])).enumerate()
         {
-            if RustTemplate::has_a_type_left_out_of(written) {
+            if written.leaves_a_type_out() {
                 generics.push(generics_written + position);
             }
         }

@@ -1,6 +1,5 @@
 use rustc_hash::FxHashMap;
 
-use super::obligation_pass::ObligationPass;
 use super::obligation_solver::ObligationSolver;
 use super::solver_event::SolverEvent;
 use super::solver_sources::SolverSources;
@@ -9,7 +8,7 @@ use crate::core::PrimitiveType;
 use crate::source::{SourceId, Span};
 use crate::types::bounds::ImpliedBounds;
 use crate::types::declarations::DeclarationsFixture;
-use crate::types::obligations::{Obligation, ObligationSite};
+use crate::types::obligations::{Obligation, ObligationPass, ObligationSite};
 use crate::types::ty::{Bound, GenericId, GenericParam, Type};
 use crate::types::unification::Unifier;
 

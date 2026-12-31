@@ -1,10 +1,10 @@
 use rustc_hash::FxHashMap;
 
-use super::fields::FieldReadSelection;
-use super::obligations::{OpenItemSearch, Selection};
-use super::traits::TraitTable;
-use super::ty::{Bound, Type, TypeVar};
-use super::unification::Unifier;
+use crate::types::fields::FieldReadSelection;
+use crate::types::obligations::{OpenItemSearch, Selection};
+use crate::types::traits::TraitTable;
+use crate::types::ty::{Bound, Type, TypeVar};
+use crate::types::unification::Unifier;
 
 pub struct RowSettlement<'c> {
     unifier: &'c Unifier,

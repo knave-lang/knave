@@ -1,5 +1,5 @@
 use super::obligation::Obligation;
-use super::waiting_obligation::{OpenVariable, WaitingObligation};
+use crate::types::obligations::{OpenVariable, WaitingObligation};
 
 #[derive(Default)]
 pub struct ObligationQueue {
@@ -57,8 +57,7 @@ mod tests {
     use super::ObligationQueue;
     use crate::core::BindingId;
     use crate::types::macros::MacroCallSites;
-    use crate::types::obligations::waiting_obligation::OpenVariable;
-    use crate::types::obligations::{Obligation, ObligationSite};
+    use crate::types::obligations::{Obligation, ObligationSite, OpenVariable};
     use crate::types::ty::{Bound, Type, TypeVar};
 
     struct QueueFixture {

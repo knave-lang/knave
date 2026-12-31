@@ -1,5 +1,4 @@
-use super::implementor::Implementor;
-use super::selection::ImplementorMatch;
+use crate::types::obligations::{Implementor, ImplementorMatch};
 use crate::types::ty::{Bound, Type};
 
 pub struct FittingRow<'t> {

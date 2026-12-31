@@ -1,7 +1,7 @@
 use std::cell::OnceCell;
 
-use super::implementor::Implementor;
 use crate::core::{BindingId, PrimitiveType};
+use crate::types::obligations::Implementor;
 use crate::types::ty::{Scheme, Type};
 
 pub struct IndexedImplementors {

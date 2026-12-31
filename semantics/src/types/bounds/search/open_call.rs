@@ -7,8 +7,9 @@ use super::bound_search::BoundSearch;
 use super::examined_bounds::ExaminedBounds;
 use crate::source::Span;
 use crate::types::declarations::Declarations;
-use crate::types::obligations::{MissingRowDecision, ObligationPass, Requirement, Selection};
-use crate::types::row_settlement::RowSettlement;
+use crate::types::obligations::{
+    MissingRowDecision, ObligationPass, Requirement, RowSettlement, Selection,
+};
 use crate::types::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
 use crate::types::unification::Unifier;
 

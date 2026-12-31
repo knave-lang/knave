@@ -11,8 +11,8 @@ use crate::source::Span;
 use crate::types::declarations::{
     CollectionReports, DeclarationEntries, DeclarationLowerings, TraitDeclarations,
 };
-use crate::types::discharge_context::DischargeContext;
 use crate::types::forms::Bindings;
+use crate::types::obligations::DischargeContext;
 use crate::types::problems::TypeProblems;
 use crate::types::traits::DerivableTraits;
 use crate::types::ty::{Bound, Type};

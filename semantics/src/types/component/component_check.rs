@@ -8,8 +8,7 @@ use crate::types::access::{
 use crate::types::declarations::{CollectionReports, DeclarationLowerings};
 use crate::types::expectation::Expectation;
 use crate::types::forms::{ExpectedChildTyping, UnknownResolution};
-use crate::types::obligation_discharge::ObligationDischarge;
-use crate::types::obligations::{ObligationPass, ObligationScheduler};
+use crate::types::obligations::{ObligationDischarge, ObligationPass, ObligationScheduler};
 use crate::types::passing::DecidedBorrows;
 use crate::types::program::Definition;
 use crate::types::rust_definition::RustDefinition;

@@ -1,10 +1,8 @@
 use rustc_hash::FxHashSet;
 
-use super::obligation::Obligation;
-use super::obligation_pass::ObligationPass;
-use super::obligation_queue::ObligationQueue;
 use super::waiting_obligation::{OpenVariable, WaitingObligation};
 use crate::types::bounds::BoundLinks;
+use crate::types::obligations::{Obligation, ObligationPass, ObligationQueue};
 use crate::types::ty::TypeVar;
 use crate::types::unification::{TypeVariables, Unifier};
 

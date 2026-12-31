@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
+use super::implementor_list::{ImplementorGroup, ImplementorList};
 use crate::core::BindingId;
-use crate::types::implementor_list::{ImplementorGroup, ImplementorList};
 use crate::types::traits::ExplanationSources;
 use crate::types::ty::Type;
 use crate::types::{Implementor, RustTrait, TextSpelling};
@@ -108,7 +108,10 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
         (single_parameter && !argument.is_unknown()).then_some((*binding, argument))
     }
 
-    pub(super) fn show_implementor(&self, implementor: &Implementor) -> String {
+    pub(in crate::types::obligations) fn show_implementor(
+        &self,
+        implementor: &Implementor,
+    ) -> String {
         let display = self.sources.display.with_text(TextSpelling::Representation);
         let body = display.scheme(&implementor.scheme);
         match &implementor.argument {
@@ -122,7 +125,7 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
 mod tests {
     use super::ImplementorListing;
     use crate::types::declarations::DeclarationsFixture;
-    use crate::types::implementor_list::ImplementorList;
+    use crate::types::obligations::explanations::ImplementorList;
 
     const SOURCE: &str = "
         (use kernel rust-trait trait)

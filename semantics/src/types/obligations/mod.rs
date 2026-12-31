@@ -1,39 +1,27 @@
-mod fitting_row;
+mod discharge_context;
+mod discharge_rechecks;
+mod explanations;
 mod implementor;
-mod implementor_listing;
-mod indexed_implementors;
-mod missing_row_decision;
-mod missing_trait;
-mod missing_trait_explanation;
 mod obligation;
+mod obligation_discharge;
 mod obligation_pass;
 mod obligation_queue;
-mod obligation_scheduler;
-mod obligation_solver;
-#[cfg(test)]
-mod obligation_solver_fixture;
-mod open_item_explanation;
-mod open_item_search;
 mod selection;
-mod solver_event;
-mod solver_sources;
-mod solver_state;
-mod waiting_obligation;
+mod solver;
+mod unproven_bound_sources;
 
-pub(super) use fitting_row::FittingRow;
+pub(super) use discharge_context::DischargeContext;
+pub(super) use discharge_rechecks::DischargeRechecks;
+pub(super) use explanations::{ImplementorList, MissingRowDecision, MissingTrait};
+use explanations::{MissingTraitExplanation, OpenItemExplanation, OpenItemSearch};
 pub use implementor::Implementor;
-pub(super) use indexed_implementors::IndexedImplementors;
-pub(super) use missing_row_decision::MissingRowDecision;
-pub(super) use missing_trait::MissingTrait;
-pub(super) use missing_trait_explanation::MissingTraitExplanation;
-pub use obligation::{Obligation, ObligationSite};
+pub(super) use obligation::{Obligation, ObligationSite};
+pub(super) use obligation_discharge::ObligationDischarge;
 pub(super) use obligation_pass::ObligationPass;
-pub use obligation_queue::ObligationQueue;
-pub(super) use obligation_scheduler::ObligationScheduler;
-pub(super) use obligation_solver::ObligationSolver;
-pub(super) use open_item_explanation::OpenItemExplanation;
-pub(super) use open_item_search::OpenItemSearch;
+pub(super) use obligation_queue::ObligationQueue;
 pub(super) use selection::{ImplementorMatch, PatternMatch, Requirement, Selection};
-pub(super) use solver_event::SolverEvent;
-pub(super) use solver_sources::SolverSources;
-pub(super) use solver_state::SolverState;
+pub(super) use solver::{
+    FittingRow, IndexedImplementors, ObligationScheduler, ObligationSolver, RowSettlement,
+    SolverSources, SolverState,
+};
+use solver::{OpenVariable, SolverEvent, WaitingObligation};

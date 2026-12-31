@@ -1,29 +1,32 @@
 use rustc_hash::FxHashSet;
 
-use super::access::{
-    BindingAccess, DeclarationAccess, DeferralAccess, FactAccess, FormContext, GenericAccess,
-    RecordAccess, ReportAccess, SchemeAccess, SubstitutionAccess,
-};
-use super::bounds::{BoundOriginProblems, BoundOrigins, MissingRead};
 use super::discharge_context::DischargeContext;
 use super::discharge_rechecks::DischargeRechecks;
-use super::fields::{FieldBoundProblems, FieldReadSelection};
-use super::forms::{KeyBorrowCheck, MissingTraitReports, TypeUnification, UnknownResolution};
-use super::obligations::{
-    MissingTrait, MissingTraitExplanation, ObligationPass, ObligationQueue, ObligationScheduler,
-    OpenItemExplanation, SolverEvent,
-};
-use super::problems::TypeProblems;
-use super::row_settlement::RowSettlement;
-use super::schemes::{GeneralizedParameters, SignatureNames};
-use super::traits::{AssociatedValueCheck, StructuralTraitPass};
-use super::ty::{Bound, GenericId, Type, TypeVar};
-use super::unification::DeferredEquality;
+use super::obligation_pass::ObligationPass;
+use super::obligation_queue::ObligationQueue;
 use super::unproven_bound_sources::UnprovenBoundSources;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::access::{
+    BindingAccess, DeclarationAccess, DeferralAccess, FactAccess, FormContext, GenericAccess,
+    RecordAccess, ReportAccess, SchemeAccess, SubstitutionAccess,
+};
+use crate::types::bounds::{BoundOriginProblems, BoundOrigins, MissingRead};
+use crate::types::fields::{FieldBoundProblems, FieldReadSelection};
+use crate::types::forms::{
+    KeyBorrowCheck, MissingTraitReports, TypeUnification, UnknownResolution,
+};
+use crate::types::obligations::{
+    MissingTrait, MissingTraitExplanation, ObligationScheduler, OpenItemExplanation, RowSettlement,
+    SolverEvent,
+};
+use crate::types::problems::TypeProblems;
+use crate::types::schemes::{GeneralizedParameters, SignatureNames};
+use crate::types::traits::{AssociatedValueCheck, StructuralTraitPass};
+use crate::types::ty::{Bound, GenericId, Type, TypeVar};
+use crate::types::unification::DeferredEquality;
 
-pub(super) struct ObligationDischarge<'c, C> {
+pub(in crate::types) struct ObligationDischarge<'c, C> {
     context: &'c mut C,
 }
 
@@ -31,17 +34,17 @@ impl<'c, C> ObligationDischarge<'c, C>
 where
     C: DischargeContext + DischargeRechecks + TypeUnification + UnknownResolution,
 {
-    pub(super) fn new(context: &'c mut C) -> Self {
+    pub(in crate::types) fn new(context: &'c mut C) -> Self {
         Self { context }
     }
 
-    pub(super) fn discharge_obligations(&mut self, pass: ObligationPass) {
+    pub(in crate::types) fn discharge_obligations(&mut self, pass: ObligationPass) {
         self.recheck_deferred();
         let events = self.context.solve_obligations(pass);
         self.settle_events(events);
     }
 
-    pub(super) fn discharge_linked(&mut self, open: FxHashSet<TypeVar>) {
+    pub(in crate::types) fn discharge_linked(&mut self, open: FxHashSet<TypeVar>) {
         self.recheck_deferred();
         let events = self.context.solve_linked_obligations(open);
         self.settle_events(events);
@@ -82,7 +85,7 @@ where
         }
     }
 
-    pub(super) fn report_open_items(&mut self, parameters: &GeneralizedParameters<'_>) {
+    pub(in crate::types) fn report_open_items(&mut self, parameters: &GeneralizedParameters<'_>) {
         for obligation in self.context.obligations().take() {
             let explained = (self.context.open_item_explanation()).explain(&obligation, parameters);
             match explained {
@@ -92,7 +95,12 @@ where
         }
     }
 
-    pub(super) fn report_missing_trait(&mut self, bound: &Bound, implementor: &Type, span: Span) {
+    pub(in crate::types) fn report_missing_trait(
+        &mut self,
+        bound: &Bound,
+        implementor: &Type,
+        span: Span,
+    ) {
         let shown_argument = self.context.row_settlement().shown_argument(bound);
         self.report_missing(MissingTrait {
             bound,

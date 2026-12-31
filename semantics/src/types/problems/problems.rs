@@ -3,7 +3,7 @@ use std::rc::Rc;
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;
-use crate::types::implementor_list::ImplementorList;
+use crate::types::obligations::ImplementorList;
 use crate::types::passing::ParameterCall;
 use crate::types::ty::{NeededTrait, OwnerName, PastedType, SuggestedType};
 

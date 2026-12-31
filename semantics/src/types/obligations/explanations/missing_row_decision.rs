@@ -1,5 +1,5 @@
-use super::obligation_pass::ObligationPass;
 use super::open_item_search::OpenItemSearch;
+use crate::types::obligations::ObligationPass;
 use crate::types::ty::{Bound, Type};
 use crate::types::unification::Unifier;
 

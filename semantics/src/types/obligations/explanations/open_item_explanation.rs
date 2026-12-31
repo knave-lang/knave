@@ -1,13 +1,12 @@
 use rustc_hash::FxHashMap;
 
-use super::fitting_row::FittingRow;
 use super::implementor_listing::ImplementorListing;
+use super::open_item_problems::OpenItemProblems;
 use super::open_item_search::OpenItemSearch;
+use super::open_item_site::OpenItemSite;
 use crate::diagnostic::Diagnostic;
 use crate::types::TextSpelling;
-use crate::types::obligations::Obligation;
-use crate::types::open_item_site::OpenItemSite;
-use crate::types::problems::OpenItemProblems;
+use crate::types::obligations::{FittingRow, Obligation};
 use crate::types::schemes::GeneralizedParameters;
 use crate::types::traits::{ExplanationSources, TraitRows};
 use crate::types::ty::{Bound, PastedType, Type, TypePaster, TypeVar};

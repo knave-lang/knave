@@ -3,10 +3,8 @@ use super::projection::AssociatedType;
 use crate::core::{BindingId, CoreModule, ItemKind, RustTraitDeclaration, RustTraitImplementor};
 use crate::diagnostic::Diagnostic;
 use crate::types::declarations::{DeclarationLowerings, DeclaredNames, ProjectionRecords};
-use crate::types::discharge_context::DischargeContext;
-use crate::types::discharge_rechecks::DischargeRechecks;
 use crate::types::forms::{TypeUnification, UnknownResolution};
-use crate::types::obligations::Implementor;
+use crate::types::obligations::{DischargeContext, DischargeRechecks, Implementor};
 use crate::types::problems::TypeProblems;
 use crate::types::unification::DeferredEquality;
 

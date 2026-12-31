@@ -1,6 +1,4 @@
-use super::missing_row_decision::MissingRowDecision;
-use super::obligation_pass::ObligationPass;
-use super::selection::{Requirement, Selection};
+use super::row_settlement::RowSettlement;
 use super::solver_event::SolverEvent;
 use super::solver_sources::SolverSources;
 use super::solver_state::SolverState;
@@ -10,8 +8,9 @@ use crate::types::bounds::{
     ImpliedBounds,
 };
 use crate::types::fields::FieldReadSelection;
-use crate::types::obligations::Obligation;
-use crate::types::row_settlement::RowSettlement;
+use crate::types::obligations::{
+    MissingRowDecision, Obligation, ObligationPass, Requirement, Selection,
+};
 use crate::types::ty::{Bound, GenericId, Type};
 use crate::types::unification::Unifier;
 
@@ -179,7 +178,7 @@ impl<'a> ObligationSolver<'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::obligations::obligation_pass::ObligationPass;
-    use crate::types::obligations::obligation_solver_fixture::ObligationSolverFixture as Fixture;
+    use crate::types::obligations::solver::ObligationSolverFixture as Fixture;
 
     #[test]
     fn an_open_variable_takes_the_bound() {

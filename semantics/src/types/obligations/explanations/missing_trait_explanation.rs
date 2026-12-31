@@ -170,7 +170,7 @@ mod tests {
     use crate::types::Type;
     use crate::types::bounds::BoundOrigin;
     use crate::types::declarations::DeclarationsFixture;
-    use crate::types::obligations::missing_trait::MissingTrait;
+    use crate::types::obligations::explanations::MissingTrait;
     use crate::types::ty::Bound;
 
     const SOURCE: &str = "

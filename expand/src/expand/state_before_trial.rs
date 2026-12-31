@@ -61,7 +61,7 @@ impl StateBeforeTrial {
             problems: ProblemsBeforeTrial::of(expander),
             rejected_definitions: expander.failed.rejected.clone(),
             notes: expander.tables.module_notes.log().checkpoint(),
-            name_context: expander.name_context.clone(),
+            name_context: expander.reports.naming.clone(),
             lowering,
         }
     }
@@ -70,7 +70,7 @@ impl StateBeforeTrial {
         self.problems.restore(expander);
         expander.tables.module_notes.roll_back(self.notes);
         expander.failed.rejected = self.rejected_definitions;
-        expander.name_context = self.name_context;
+        expander.reports.naming = self.name_context;
         self.lowering.restore(expander);
     }
 }

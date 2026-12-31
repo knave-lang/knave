@@ -171,17 +171,14 @@ pub use macro_origins::{MacroCalls, MacroOrigins};
 pub use macro_runtime::{MacroRun, MacroRuntime};
 use module_notes::{ModuleNotes, NotesCheckpoint};
 pub use module_survey::ModuleSurvey;
-use names::NameContext;
 use noted_term::NotedTerm;
 use noted_terms::NotedTerms;
 use notes_module::NotesModule;
 pub use prelude_state::{PreludeState, UninstalledPrelude, UnreadablePrelude};
-use problem_report::ProblemReport;
 pub use problems::ExpandProblems;
 pub use program_entry::ProgramEntry;
 use recorded_inputs::RecordedInputs;
 pub use recorded_inputs::{BoundName, LoadedModule};
-use recovered_errors::RecoveredErrors;
 pub use result_printer::{GeneratedFunction, ResultPrinter};
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
 pub use saved_definitions::{DefinitionValues, ExportedDefinitions, PendingDefinitions};
@@ -190,7 +187,7 @@ pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
 pub use shadowed_names::ShadowedNames;
-use state::{ExpansionContext, FailedDefinitions};
+use state::{ExpansionContext, FailedDefinitions, Reports};
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
@@ -266,12 +263,10 @@ pub struct Expander<'s> {
     modules: ModuleRegistry,
     tables: ExpansionTables,
     context: ExpansionContext,
-    problems: ProblemReport,
+    reports: Reports,
     reported_hidden_modules: Vec<std::path::PathBuf>,
     text_modules: LoadedTextModules,
     form_budgets: BudgetArena,
-    recovered: RecoveredErrors,
-    name_context: NameContext,
     uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
     macro_code: MacroCode<'s>,
@@ -339,12 +334,10 @@ impl<'s> Expander<'s> {
             modules: ModuleRegistry::default(),
             tables: ExpansionTables::default(),
             context: ExpansionContext::default(),
-            problems: ProblemReport::default(),
+            reports: Reports::default(),
             reported_hidden_modules: Vec::new(),
             text_modules: LoadedTextModules::default(),
             form_budgets: BudgetArena::default(),
-            recovered: RecoveredErrors::default(),
-            name_context: NameContext::default(),
             uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
             macro_code: MacroCode::new(runtime),
@@ -420,7 +413,7 @@ impl<'s> Expander<'s> {
             pending_definitions,
             shadowed_names,
             macro_calls: std::mem::take(&mut self.tables.macro_origins).into_calls(),
-            warnings: DefinitionErrors::keep_first_calls(self.problems.take_warnings()),
+            warnings: DefinitionErrors::keep_first_calls(self.reports.problems.take_warnings()),
             expansion: self.expansion,
         };
         program.entry.function = program.written_entry_function();
@@ -428,21 +421,21 @@ impl<'s> Expander<'s> {
     }
 
     fn take_diagnostics(&mut self) -> Diagnostics {
-        self.recovered.hand_over(&mut self.problems);
-        DefinitionErrors::keep_first_calls(self.problems.take_errors())
+        self.reports.recovered.hand_over(&mut self.reports.problems);
+        DefinitionErrors::keep_first_calls(self.reports.problems.take_errors())
     }
 
     fn structural_traits(&mut self) -> StructuralTraits<'_> {
         StructuralTraits::new(
             &self.tables.bindings,
             &mut self.tables.structural_path_claims,
-            &mut self.problems,
+            &mut self.reports.problems,
         )
     }
 
     fn check_documented_terms(&mut self, module: ModuleId, since: NotesCheckpoint) {
         for undefined in self.documented_terms(module, since).undefined() {
-            self.problems.report(undefined);
+            self.reports.problems.report(undefined);
         }
     }
 

@@ -129,7 +129,9 @@ impl Expander<'_> {
                 &BinderSite::new(symbol, span),
             )
         {
-            self.problems.report_warning(hidden.at_import(&reach));
+            self.reports
+                .problems
+                .report_warning(hidden.at_import(&reach));
         }
         Ok(())
     }
@@ -185,7 +187,9 @@ impl Expander<'_> {
                 &BinderSite::new(symbol, span),
             )
         {
-            self.problems.report_warning(hidden.at_definition(&reach));
+            self.reports
+                .problems
+                .report_warning(hidden.at_definition(&reach));
         }
         Ok(binding)
     }

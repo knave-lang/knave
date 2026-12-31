@@ -242,12 +242,12 @@ impl Expander<'_> {
 
     fn lower_global(&mut self, binding: BindingId, form: &Form) -> Result<Rc<Expr>, Diagnostic> {
         let outer_phase = std::mem::replace(&mut self.context.phase, Phase::Runtime);
-        let errors_before = self.recovered.mark();
+        let errors_before = self.reports.recovered.mark();
         let lowered = self.with_fresh_type_note(|expander| expander.lower_expr(form));
         self.context.phase = outer_phase;
         match lowered {
             Ok(expr) => {
-                if let Some(first_error) = self.recovered.take_first_since(errors_before) {
+                if let Some(first_error) = self.reports.recovered.take_first_since(errors_before) {
                     self.tables
                         .globals
                         .states

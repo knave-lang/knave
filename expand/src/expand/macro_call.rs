@@ -210,13 +210,14 @@ impl Expander<'_> {
         self.context.macro_depth.enter();
         self.context.running_calls.enter(introduction);
         let steps = self.form_budgets.current().steps();
-        let reported = self.problems.mark();
+        let reported = self.reports.problems.mark();
         let runtime = self.macro_code.runtime();
         let run = MacroRun::new(self, call_site, steps);
         let result = runtime.call(&Value::Closure(closure), vec![Value::Form(input)], run);
         let located = self.context.running_calls.leave();
         self.context.macro_depth.leave();
-        self.problems
+        self.reports
+            .problems
             .relabel_warnings_since(reported, |warning| Self::point_at_call(warning, call_site));
         let sources = &*self.sources;
         let output = result.map_err(|failure| {
@@ -414,7 +415,7 @@ impl Expander<'_> {
             let compiled =
                 self.within_top_level_form(|expander| expander.compile_macro(binding, &definition));
             if let Err(diagnostic) = compiled {
-                self.problems.report(diagnostic);
+                self.reports.problems.report(diagnostic);
             }
         }
     }

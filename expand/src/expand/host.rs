@@ -69,7 +69,7 @@ impl GlobalValues for Expander<'_> {
 
 impl Warnings for Expander<'_> {
     fn report_warning(&mut self, warning: Diagnostic) {
-        self.problems.report_warning(warning);
+        self.reports.problems.report_warning(warning);
     }
 }
 

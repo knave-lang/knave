@@ -112,20 +112,20 @@ impl Expander<'_> {
             .bindings()
             .resolve(symbol, Namespace::Type)
             .map(|_| symbol);
-        self.name_context.noted_once(unbound, type_name)
+        self.reports.naming.noted_once(unbound, type_name)
     }
 
     fn without_type_note<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
-        let outer = self.name_context.replace_type_note(TypeNote::shown());
+        let outer = self.reports.naming.replace_type_note(TypeNote::shown());
         let lowered = lower(self);
-        self.name_context.replace_type_note(outer);
+        self.reports.naming.replace_type_note(outer);
         lowered
     }
 
     pub(super) fn with_fresh_type_note<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
-        let outer = self.name_context.replace_type_note(TypeNote::default());
+        let outer = self.reports.naming.replace_type_note(TypeNote::default());
         let lowered = lower(self);
-        self.name_context.replace_type_note(outer);
+        self.reports.naming.replace_type_note(outer);
         lowered
     }
 
@@ -209,7 +209,7 @@ impl Expander<'_> {
     }
 
     fn lower_callee(&mut self, call: &Form, head: &Form) -> Result<Expr, Diagnostic> {
-        self.name_context.record_call(call, self.context.phase);
+        self.reports.naming.record_call(call, self.context.phase);
         if self.names_struct(head) {
             return self.without_type_note(|expander| expander.lower_recovered(head));
         }
@@ -323,12 +323,8 @@ impl Expander<'_> {
         }
     }
 
-    pub(super) fn recover(
-        &mut self,
-        diagnostic: Diagnostic,
-        span: Span,
-    ) -> Result<Expr, Diagnostic> {
-        self.recovered.keep(diagnostic, self.context.phase)?;
+    pub(super) fn recover(&mut self, error: Diagnostic, span: Span) -> Result<Expr, Diagnostic> {
+        self.reports.recovered.keep(error, self.context.phase)?;
         Ok(Self::placeholder(span))
     }
 

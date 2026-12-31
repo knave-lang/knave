@@ -13,7 +13,12 @@
 
 (deftrait calm
   (rust "std::panic::RefUnwindSafe")
-  int)
+  i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32
+  f64)
+
+(def zero-for-calm
+  (rust "{{ let _ = {0}; 0 }}"
+    (where ((a calm)) (fn ((ref a)) int))))
 
 (defstruct (tag item)
   :item item
@@ -42,7 +47,14 @@
   (let (held x)
     (caught (fn () (+ size (zero-for (ref held)))))))
 
+(type caught-with-an-implied-bound
+  (where ((a number)) (fn (a) shown)))
+
+(defn caught-with-an-implied-bound (x)
+  (caught (fn () (zero-for-calm (ref x)))))
+
 (defn main ()
   (show (caught-over-a-parameter 3))
   (show (caught-over-a-struct (->tag :item 3 :n 1)))
-  (show (caught-over-a-local 3 4)))
+  (show (caught-over-a-local 3 4))
+  (show (caught-with-an-implied-bound 3)))

@@ -298,6 +298,7 @@ mod tests {
             (def filled-twice? (rust "({0}.is_some() && {0}.is_some())" (where (a) (fn ((option a)) bool))))
             (def record! (rust "{{ {0}.push({1}.is_some()); {0}.len() }}" (where (a) (fn ((mut (vec bool)) (option a)) usize))))
             (def replace! (rust "{{ *{0} = {1}.is_some(); *{0} }}" (where (a) (fn ((mut bool) (option a)) bool))))
+            (def refilled! (rust "{{ *{0} = true; *{0} = false; {1} }}" (where ('a a) (fn ((mut bool) (option (ref 'a a))) (option (ref 'a a))))))
             (def longest (rust "{0}.into_iter().chain({1}).count()" (where (a b) (fn ((option a) (option b)) usize))))
             (type grow! (fn ((mut (vec int)) (option (ref (option (fn () int))))) int))
             (defn grow! (sizes slot) (push! sizes 1) (if (some? slot) (len sizes) 0))
@@ -491,6 +492,14 @@ mod tests {
             (
                 "(local sizes (vec 1)) (println (grow! sizes (front (vec (some seven) (some eight)))))",
                 0,
+            ),
+            (
+                "(println (filled-twice? (some (length (vec (some seven) (some eight))))))",
+                0,
+            ),
+            (
+                "(local filled true) (println (some? (refilled! filled (front (vec (some seven) (some eight))))))",
+                1,
             ),
         ] {
             assert_eq!(CastFixture::cast_count(body), casts, "{body}");

@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use crate::core::{BindingId, RustDrop};
+use crate::core::BindingId;
 use crate::types::declarations::TypeDeclarations;
 use crate::types::{RustType, Type, TypedProgram};
 
@@ -13,7 +13,7 @@ impl<'p> PossibleBorrows<'p> {
     pub fn beside_a_temporary(program: &'p TypedProgram) -> Self {
         Self {
             types: program.declarations.types(),
-            may_hide_in: |rust_type| rust_type.drop == RustDrop::Unstated,
+            may_hide_in: RustType::may_store_a_borrow,
         }
     }
 

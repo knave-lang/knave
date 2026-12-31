@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_stored_in_a_type_that_drops_nothing_keeps_its_lock.knv
+---
+slotfalse7

@@ -177,7 +177,7 @@ impl<'r, 'g> ExpressionRetyping<'r, 'g> {
                     let types = TextTypes::new(self.scope.program);
                     let bound =
                         PatternRetyping::new(types).retype(&mut arm.pattern, &matched.value.ty);
-                    self.bindings.give(bound);
+                    self.bindings.give_matched(bound);
                     self.block(&mut arm.body);
                 }
             }

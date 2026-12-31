@@ -1,6 +1,7 @@
 use crate::core::BindingId;
 use crate::ownership::text::fields::part_types::PartTypes;
 use crate::ownership::text::retyping::layers::reference_layers::ReferenceLayers;
+use crate::ownership::text::text_position::TextPositions;
 use crate::ownership::text::text_types::TextTypes;
 use crate::types::{Type, TypedBinder, TypedPattern, TypedPatternKind};
 
@@ -66,7 +67,9 @@ impl<'p> PatternRetyping<'p> {
     }
 
     fn binder(&mut self, binder: &mut TypedBinder, bound: &Type) {
-        binder.ty = ReferenceLayers::restored(&binder.ty, bound);
-        self.given.push((binder.binding, bound.clone()));
+        if TextPositions::holds_text(bound) {
+            binder.ty = ReferenceLayers::restored(&binder.ty, bound);
+            (self.given).push((binder.binding, bound.without_written_lifetimes()));
+        }
     }
 }

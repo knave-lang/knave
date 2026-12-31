@@ -14,6 +14,7 @@ pub struct RetypedBindings<'r, 'g> {
     slots: SlotTypes<'r, 'g>,
     owners: &'r BindingSlots,
     given: RefCell<FxHashMap<BindingId, Type>>,
+    matched: RefCell<FxHashMap<BindingId, Type>>,
     checked: RefCell<FxHashMap<BindingId, Type>>,
     repeated: RefCell<Vec<RepeatedParameters>>,
 }
@@ -30,6 +31,7 @@ impl<'r, 'g> RetypedBindings<'r, 'g> {
             slots,
             owners,
             given: RefCell::default(),
+            matched: RefCell::default(),
             checked: RefCell::default(),
             repeated: RefCell::default(),
         }
@@ -37,6 +39,10 @@ impl<'r, 'g> RetypedBindings<'r, 'g> {
 
     pub fn give(&self, given: impl IntoIterator<Item = (BindingId, Type)>) {
         self.given.borrow_mut().extend(given);
+    }
+
+    pub fn give_matched(&self, matched: impl IntoIterator<Item = (BindingId, Type)>) {
+        self.matched.borrow_mut().extend(matched);
     }
 
     pub fn enter(&self, lambda: &mut TypedLambda) {
@@ -73,6 +79,9 @@ impl<'r, 'g> RetypedBindings<'r, 'g> {
     fn decided(&self, binding: BindingId, ty: &Type) -> Type {
         if !TextPositions::holds_text(ty) {
             return ty.clone();
+        }
+        if let Some(matched) = self.matched.borrow().get(&binding) {
+            return matched.clone();
         }
         let Some(owner) = self.owners.owner(binding) else {
             return ty.clone();

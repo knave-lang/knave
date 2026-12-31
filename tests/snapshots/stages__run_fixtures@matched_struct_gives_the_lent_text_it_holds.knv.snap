@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/matched_struct_gives_the_lent_text_it_holds.knv
+---
+truefalse
+1

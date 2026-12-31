@@ -1,0 +1,23 @@
+---
+source: tests/cli/check/libraries.rs
+expression: check.assert_exit_code(1).stderr()
+---
+error[L0501]: use of moved value `xs`
+ --> src/main.knv:9:17
+  |
+8 |   (once show xs)
+  |              -- value moved here
+9 |   (println (len xs)))
+  |                 ^^ value used here after it moved
+  |
+ ::: ../lend/src/lib.knv:3:21
+  |
+3 | (defn once (f x) (f x))
+  |                     - `once` owns `x` because of this use
+  |
+help: clone the value if both places need it
+  |
+8 -   (once show xs)
+8 +   (once show (clone xs))
+  |
+  = note: run `knave doc L0501` for an explanation

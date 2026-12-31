@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_changed_beside_another_by_one_edit.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_changed_beside_another_by_one_edit.knv:6:6
+  |
+4 |   (f x)
+  |      - value moved here
+5 |   (f y)
+6 |   (f x)
+  |      ^ value used here after it moved
+  |
+help: write the type of `x` as a borrow, because every function that `a!` passes it to can borrow it
+  |
+3 - (defn a! (f x y)
+3 + (defn a! ((f (fn-mut ((mut _)) _)) (x (mut _)) y)
+  |
+  = note: run `knave doc L0501` for an explanation

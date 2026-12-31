@@ -1,8 +1,10 @@
 mod carried_errors;
 mod changed_copies;
 mod checked_program;
+mod edit_trials;
 mod failing_definitions;
 mod final_errors;
+mod form_results_check;
 mod held_refusals;
 mod ownership_run;
 mod refused;
@@ -19,8 +21,10 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use carried_errors::CarriedErrors;
 use changed_copies::ChangedCopies;
 use checked_program::CheckedProgram;
+use edit_trials::{AnnotatedCopies, EditTrials};
 use failing_definitions::FailingDefinitions;
 use final_errors::FinalErrors;
+pub use form_results_check::FormResultsCheck;
 use ownership_run::OwnershipRun;
 use refused_check::RefusedCheck;
 use refused_program::RefusedProgram;
@@ -32,9 +36,9 @@ use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::OwnershipGate;
 use crate::types::{
-    CheckRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FormResult,
-    FormResults, InferredCopies, InheritedRules, InstantiationReport, LearnedFacts, MainResult,
-    ParameterBorrows, Pinning, RunRules, Type, TypedProgram,
+    CheckRun, DefinitionGraph, EndlessInstantiationCheck, InferredCopies, InheritedRules,
+    InstantiationReport, LearnedFacts, MainResult, ParameterBorrows, Pinning, RunRules, Type,
+    TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -42,6 +46,15 @@ pub struct ProgramChecker;
 impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
+        Self::checked::<Gate>(program).map_err(|found| {
+            let copies = AnnotatedCopies::new(program, |edited| {
+                Self::checked::<Gate>(edited).err().unwrap_or_default()
+            });
+            EditTrials::new(&found, copies).advised()
+        })
+    }
+
+    fn checked<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
         let mut runs = CheckRuns::<Gate>::new(program, LearnedFacts::default());
         let checked = (runs.typed().map_err(RefusedRuns::into_diagnostics))
             .and_then(MainResult::check)
@@ -54,21 +67,6 @@ impl ProgramChecker {
         program: &Program,
     ) -> Result<TypedProgram, RefusedRuns> {
         CheckRuns::<Gate>::new(program, LearnedFacts::with_every_function_reached()).typed()
-    }
-
-    pub fn form_results(
-        program: &Program,
-        printer: BindingId,
-    ) -> Result<Vec<FormResult>, Diagnostics> {
-        let checked = CheckRun::new(program, &DefinitionGraph::of(program), RunRules::default())
-            .check::<DroppedInlineSchemes>(&LearnedFacts::default())
-            .map_err(|refused| Self::errors_only(refused.diagnostics))?;
-        Ok(FormResults::of(&checked.program, printer))
-    }
-
-    fn errors_only(mut diagnostics: Diagnostics) -> Diagnostics {
-        diagnostics.retain(|diagnostic| diagnostic.severity().is_error());
-        diagnostics
     }
 }
 

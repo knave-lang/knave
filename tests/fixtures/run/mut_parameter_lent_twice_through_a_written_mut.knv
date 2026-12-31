@@ -1,0 +1,16 @@
+(defn twice! ((f (fn-mut ((mut _) _) _)) (x (mut _)))
+  (f x 1)
+  (f x 2))
+
+(defn grow! (items)
+  (local total 0)
+  (twice! (fn (values n)
+            (push! values n)
+            (set! total (+ total n)))
+          items)
+  (push! items total))
+
+(defn main ()
+  (local xs (vec 1))
+  (grow! (mut xs))
+  (println (len xs)))

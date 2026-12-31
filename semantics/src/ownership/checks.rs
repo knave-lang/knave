@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use super::callee_parameters::CalleeParameters;
 use super::field_read_use::FieldReadUse;
+use super::lending::OwnershipNeed;
 use super::lent_text::LentText;
 use super::lent_text_origin::LentTextOrigin;
 use super::named_callee::NamedCallee;
@@ -15,7 +16,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
     Borrow, PassedCall, Pipelines, SuggestedType, Type, TypeDisplay, TypedArgument,
-    TypedAssignment, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
+    TypedAssignment, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -55,7 +56,7 @@ pub struct OwnershipNeeds<'a> {
     program: &'a TypedProgram,
     callees: &'a CalleeParameters<'a>,
     pipelines: Pipelines<'a>,
-    diagnostics: Vec<Diagnostic>,
+    found: Vec<OwnershipNeed>,
 }
 
 impl<'a> OwnershipNeeds<'a> {
@@ -68,13 +69,14 @@ impl<'a> OwnershipNeeds<'a> {
             program,
             callees,
             pipelines,
-            diagnostics: Vec::new(),
+            found: Vec::new(),
         }
     }
 
-    pub fn check(mut self, binding: BindingId, value: &TypedExpr) -> Vec<Diagnostic> {
-        let current = (self.callees.types.get(&binding)).map(|parameters| EnclosingFunction {
-            binding,
+    pub fn check(mut self, definition: &TypedDefinition) -> Vec<OwnershipNeed> {
+        let TypedDefinition { binding, value, .. } = definition;
+        let current = (self.callees.types.get(binding)).map(|parameters| EnclosingFunction {
+            binding: *binding,
             parameters,
         });
         match &value.kind {
@@ -84,7 +86,7 @@ impl<'a> OwnershipNeeds<'a> {
                 .for_each(|child| self.value(child, current)),
             _ => self.value(value, current),
         }
-        self.diagnostics
+        self.found
     }
 
     fn value(&mut self, expr: &TypedExpr, current: Option<EnclosingFunction<'_>>) {
@@ -146,14 +148,14 @@ impl<'a> OwnershipNeeds<'a> {
                 .get(position)
                 .is_some_and(|parameter| !parameter.is_reference());
             if argument.borrow == Borrow::Passthrough && owns {
-                let diagnostic = self.needs_ownership(
-                    site,
-                    PassedValue {
-                        position,
-                        value: &argument.value,
-                    },
-                );
-                self.diagnostics.push(diagnostic);
+                let passed = PassedValue {
+                    position,
+                    value: &argument.value,
+                };
+                self.found.push(OwnershipNeed {
+                    parameter: self.owner(site, position).map(|owner| owner.binding),
+                    diagnostic: self.needs_ownership(site, passed),
+                });
             }
         }
     }

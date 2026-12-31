@@ -1,0 +1,36 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn show-next (count)
+  (println (+ count 1)))
+
+(defn once (f x) (f x))
+
+(defn forward (g y) (once g y))
+
+(defn repeat (f x rounds)
+  (f x)
+  (when (> rounds 0)
+    (repeat f x (- rounds 1))))
+
+(defn grow-once! (items)
+  (once show-count items)
+  (push! items 1))
+
+(defn grow-forwarded! (items)
+  (forward show-count items)
+  (push! items 1))
+
+(defn grow-with-a-closure! (items)
+  (local show
+    (fn (values) (println (len values))))
+  (repeat show items 2)
+  (push! items 1))
+
+(defn main ()
+  (local xs (vec 1))
+  (grow-once! (mut xs))
+  (grow-forwarded! (mut xs))
+  (grow-with-a-closure! (mut xs))
+  (once show-next 5)
+  (println (len xs)))

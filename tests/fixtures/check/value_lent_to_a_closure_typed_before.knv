@@ -1,0 +1,34 @@
+(defn read-after-a-call (f x)
+  (f x)
+  (f x))
+
+(defn read-before-a-call (f x)
+  (f x)
+  (f x))
+
+(defn read-after-a-pass (f x)
+  (f x)
+  (f x))
+
+(defn read-as-written (f x)
+  (f x)
+  (f x))
+
+(defn give-a-new-value (g) (g (vec 1)))
+
+(defn main ()
+  (local called
+    (fn (items) (println (len items))))
+  (called (vec 3))
+  (read-after-a-call called (vec 1))
+  (local called-later
+    (fn (items) (println (len items))))
+  (read-before-a-call called-later (vec 1))
+  (called-later (vec 3))
+  (local passed
+    (fn (items) (println (len items))))
+  (give-a-new-value passed)
+  (read-after-a-pass passed (vec 1))
+  (local (written (fn ((vec int)) unit))
+    (fn (items) (println (len items))))
+  (read-as-written written (vec 1)))

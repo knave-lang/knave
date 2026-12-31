@@ -1,0 +1,10 @@
+(defn show (items)
+  (println (len items)))
+
+(defn a (f x y)
+  (f x)
+  (f y)
+  (f x)
+  (f y))
+
+(defn main () (a show (vec 1) (vec 2)))

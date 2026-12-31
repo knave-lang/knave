@@ -1,0 +1,103 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_to_a_closure_with_a_written_type.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_lent_to_a_closure_with_a_written_type.knv:3:6
+  |
+2 |   (f x)
+  |      - value moved here
+3 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+2 -   (f x)
+2 +   (f (clone x))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+ --> check/value_lent_to_a_closure_with_a_written_type.knv:7:6
+  |
+6 |   (f x)
+  |      - value moved here
+7 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+6 -   (f x)
+6 +   (f (clone x))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_to_a_closure_with_a_written_type.knv:11:6
+   |
+10 |   (f x)
+   |      - value moved here
+11 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+10 -   (f x)
+10 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `read`
+  --> check/value_lent_to_a_closure_with_a_written_type.knv:18:17
+   |
+ 2 |   (f x)
+   |      - `read-in-the-call` owns `x` because of this use
+...
+17 |                     read)
+   |                     ---- value moved here
+18 |   (println (len read))
+   |                 ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+17 -                     read)
+17 +                     (clone read))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `shown`
+  --> check/value_lent_to_a_closure_with_a_written_type.knv:24:17
+   |
+ 6 |   (f x)
+   |      - `read-by-a-local` owns `x` because of this use
+...
+23 |   (read-by-a-local show shown)
+   |                         ----- value moved here
+24 |   (println (len shown))
+   |                 ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+23 -   (read-by-a-local show shown)
+23 +   (read-by-a-local show (clone shown))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `changed`
+  --> check/value_lent_to_a_closure_with_a_written_type.knv:28:17
+   |
+10 |   (f x)
+   |      - `change-in-the-call!` owns `x` because of this use
+...
+27 |                        changed)
+   |                        ------- value moved here
+28 |   (println (len changed)))
+   |                 ^^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+27 -                        changed)
+27 +                        (clone changed))
+   |
+   = note: run `knave doc L0501` for an explanation

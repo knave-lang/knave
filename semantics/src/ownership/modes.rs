@@ -48,6 +48,14 @@ impl<'a> ModeInference<'a> {
         inferred
     }
 
+    pub fn owning_uses(
+        &self,
+        function: BindingId,
+        modes: &FxHashMap<BindingId, ParamMode>,
+    ) -> Vec<(BindingId, Span)> {
+        self.usage(function, modes).owning_uses
+    }
+
     fn seed(&self) -> Worklist {
         Worklist::of(self.functions.sorted_definition_bindings().into_iter())
     }

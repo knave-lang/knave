@@ -89,7 +89,7 @@ mod prelude_state;
 mod problem_mark;
 mod problem_report;
 mod problems;
-mod program_entry;
+mod program;
 mod recorded_inputs;
 mod recovered_errors;
 mod recur_check;
@@ -112,7 +112,6 @@ mod second_module_path;
 mod session;
 mod set_aside_input;
 mod set_aside_problems;
-mod shadowed_names;
 mod shape;
 mod sourced_items;
 mod spliced_forms;
@@ -175,7 +174,7 @@ use noted_terms::NotedTerms;
 use notes_module::NotesModule;
 pub use prelude_state::{PreludeState, UninstalledPrelude, UnreadablePrelude};
 pub use problems::ExpandProblems;
-pub use program_entry::ProgramEntry;
+pub use program::{AnnotatedProgram, LoneNames, ProgramEntry, ShadowedNames};
 pub use recorded_inputs::{BoundName, LoadedModule};
 pub use result_printer::{GeneratedFunction, ResultPrinter};
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
@@ -184,13 +183,13 @@ pub use saved_prelude::{RuleEntries, RuleEntry, RuleGlobal, SavedPrelude, SavedR
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
-pub use shadowed_names::ShadowedNames;
 use state::{ExpansionContext, ExpansionLimits, FailedDefinitions, Reports, SessionRecords};
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
 use top_level_lookup::TopLevelLookup;
 
+#[derive(Clone)]
 pub struct Program {
     pub modules: Vec<CoreModule>,
     pub entry: ProgramEntry,

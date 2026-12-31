@@ -1,0 +1,152 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_that_function_values_cannot_change.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_that_function_values_cannot_change.knv:6:29
+  |
+6 | (defn pass-twice (f x) (f x x))
+  |                           - ^ value used here after it moved
+  |                           |
+  |                           value moved here
+  |
+help: clone the value if both places need it
+  |
+6 - (defn pass-twice (f x) (f x x))
+6 + (defn pass-twice (f x) (f (clone x) x))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/value_that_function_values_cannot_change.knv:17:28
+   |
+17 |   (lend-a-borrow push-one! items))
+   |                            ^^^^^ only a borrow is available here
+   |
+   = help: pass a copy with `(clone ...)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_that_function_values_cannot_change.knv:23:15
+   |
+22 |   (f x)
+   |      - value moved here
+23 |   (show-count x))
+   |               ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+22 -   (f x)
+22 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `twice`
+  --> check/value_that_function_values_cannot_change.knv:29:17
+   |
+ 6 | (defn pass-twice (f x) (f x x))
+   |                           - `pass-twice` owns `x` because of this use
+...
+28 |               twice)
+   |               ----- value moved here
+29 |   (println (len twice))
+   |                 ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+28 -               twice)
+28 +               (clone twice))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `first`
+  --> check/value_that_function_values_cannot_change.knv:32:17
+   |
+ 9 |   (f x)
+   |      - `lend-to-both` owns `x` because of this use
+...
+31 |   (lend-to-both push-one! first (vec 2))
+   |                           ----- value moved here
+32 |   (println (len first))
+   |                 ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+31 -   (lend-to-both push-one! first (vec 2))
+31 +   (lend-to-both push-one! (clone first) (vec 2))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `given`
+  --> check/value_that_function_values_cannot_change.knv:36:17
+   |
+12 | (defn lend-a-temporary (f x) (f x))
+   |                                 - `lend-a-temporary` owns `x` because of this use
+...
+34 |   (lend-a-temporary push-one! given)
+   |                               ----- value moved here
+35 |   (lend-a-temporary push-one! (vec 2))
+36 |   (println (len given))
+   |                 ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+34 -   (lend-a-temporary push-one! given)
+34 +   (lend-a-temporary push-one! (clone given))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `borrowed`
+  --> check/value_that_function_values_cannot_change.knv:40:17
+   |
+14 | (defn lend-a-borrow (f x) (f x))
+   |                              - `lend-a-borrow` owns `x` because of this use
+...
+39 |   (lend-a-borrow push-one! borrowed)
+   |                            -------- value moved here
+40 |   (println (len borrowed))
+   |                 ^^^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+39 -   (lend-a-borrow push-one! borrowed)
+39 +   (lend-a-borrow push-one! (clone borrowed))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `beside`
+  --> check/value_that_function_values_cannot_change.knv:43:30
+   |
+19 | (defn lend-beside-itself (f x y) (f x y))
+   |                                     - `lend-beside-itself` owns `x` because of this use
+...
+43 |                       beside beside)
+   |                       ------ ^^^^^^ value used here after it moved
+   |                       |
+   |                       value moved here
+   |
+help: clone the value if both places need it
+   |
+43 -                       beside beside)
+43 +                       (clone beside) beside)
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `shown`
+  --> check/value_that_function_values_cannot_change.knv:47:17
+   |
+22 |   (f x)
+   |      - `lend-and-show` owns `x` because of this use
+...
+46 |   (lend-and-show push-one! shown)
+   |                            ----- value moved here
+47 |   (println (len shown)))
+   |                 ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+46 -   (lend-and-show push-one! shown)
+46 +   (lend-and-show push-one! (clone shown))
+   |
+   = note: run `knave doc L0501` for an explanation

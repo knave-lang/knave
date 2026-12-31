@@ -1,0 +1,44 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn push-one! (items) (push! items 1))
+
+(defn push-typed! ((items (mut (vec int))))
+  (push! items 1))
+
+(defn add-and-show! (f x)
+  (push! x 1)
+  (f x)
+  (f x))
+
+(defn show-and-push! (f g x)
+  (f x)
+  (g x)
+  (push-typed! x))
+
+(defn push-until! (f x)
+  (when (< (len x) 5)
+    (f x)
+    (push-until! f x)))
+
+(defn relay-even! (x rounds)
+  (when (> rounds 0)
+    (relay-odd! x (- rounds 1))))
+
+(defn relay-odd! (x rounds)
+  (change! push-one! x)
+  (relay-even! x (- rounds 1)))
+
+(defn change! (f x) (f x))
+
+(defn main ()
+  (local added (vec 1))
+  (add-and-show! show-count added)
+  (local pushed (vec 1))
+  (show-and-push! show-count push-one! pushed)
+  (local filled (vec 1))
+  (push-until! push-one! filled)
+  (local relayed (vec 1))
+  (relay-even! relayed 2)
+  (change! push-one! relayed)
+  (println (len relayed)))

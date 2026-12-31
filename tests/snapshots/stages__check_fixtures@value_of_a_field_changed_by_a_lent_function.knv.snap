@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_of_a_field_changed_by_a_lent_function.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_of_a_field_changed_by_a_lent_function.knv:8:6
+  |
+7 |   (f x)
+  |      - value moved here
+8 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: write the type of `x` as a borrow, because every function that `twice` passes it to can borrow it
+  |
+6 - (defn twice (f x)
+6 + (defn twice ((f (fn-mut ((mut _)) _)) (x (mut _)))
+  |
+  = note: run `knave doc L0501` for an explanation

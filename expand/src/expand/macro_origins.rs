@@ -1,5 +1,6 @@
 mod form_writers;
 mod macro_calls;
+mod received_forms;
 
 use std::rc::Rc;
 
@@ -15,6 +16,7 @@ use crate::scope::{Scope, Scopes};
 use crate::source::SourceMap;
 pub use form_writers::FormWriters;
 pub use macro_calls::MacroCalls;
+pub use received_forms::ReceivedForms;
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct MacroOrigins {
@@ -48,6 +50,7 @@ impl MacroOrigins {
         MacroCalls {
             origins: Rc::new(self.calls),
             form_writers: self.form_writers,
+            received_forms: self.introducing_macros.forms_received_by_the_program(),
         }
     }
 

@@ -1,0 +1,11 @@
+(defn show (items)
+  (println (len items)))
+
+(defmacro def-twice (name f x)
+  (template (defn (unquote name) ((unquote f) (unquote x))
+              ((unquote f) (unquote x))
+              ((unquote f) (unquote x)))))
+
+(def-twice twice g y)
+
+(defn main () (twice show (vec 1)))

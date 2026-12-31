@@ -56,7 +56,6 @@ mod dropped_value_problems;
 mod escaping_lambdas;
 mod every_borrow_kept;
 mod field_read_use;
-mod found_move;
 mod function_parameters;
 mod function_slot;
 mod function_value;
@@ -90,6 +89,7 @@ mod lambda_parameters;
 #[cfg(test)]
 mod lambda_source;
 mod later_change_reads;
+mod lending;
 mod lent_borrow_problems;
 mod lent_borrows;
 mod lent_temporaries;
@@ -103,7 +103,6 @@ mod marked_lambda_walk;
 mod matched_place;
 mod method_definitions;
 mod modes;
-mod move_causes;
 mod move_problem;
 mod move_reconciliation;
 mod move_report;
@@ -218,7 +217,6 @@ mod view_passing;
 mod whole_value_changes;
 mod worklist;
 mod written_functions;
-mod written_modes;
 mod written_update;
 mod written_updates;
 
@@ -247,9 +245,9 @@ use kept_temporaries::KeptTemporaries;
 use kind_mismatch::KindMismatch;
 use kind_sources::KindSources;
 use kinds::ClosureKinds;
+use lending::{FunctionModes, LendingAdvice, WrittenModes};
 use modes::ModeInference;
-use move_causes::MoveCauses;
-use move_reconciliation::{MoveReconciliation, ReconciledMoves};
+use move_reconciliation::{MoveCauses, MoveReconciliation, ReconciledMoves};
 use move_rules::MoveRules;
 use names::ChangingFunctionNames;
 use ownership_findings::OwnershipFindings;
@@ -264,7 +262,6 @@ use stored::StoredClosures;
 use stored_lending::StoredLending;
 use uncoerced_parameters::UncoercedMethodParameters;
 use values::FunctionValueModes;
-use written_modes::WrittenModes;
 
 pub use block_calls::{
     BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
@@ -323,7 +320,7 @@ impl OwnershipChecker {
         let inferred = ModeInference::new(&functions, copy, &copied).run();
         let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());
-        let mut diagnostics = WrittenModes::new(program, &functions, modes).check();
+        let mode_mismatches = WrittenModes::new(program, &functions, modes).check();
         let slices = ShrinkSelection::of(program, &functions, modes)
             .map(|selection| selection.run())
             .unwrap_or_default();
@@ -342,9 +339,8 @@ impl OwnershipChecker {
             HeldViewArguments::of(program, &functions, &rewrite).borrow_in(program);
         }
         let copy = CopyRules::new(&program.declarations, &program.generics);
-        diagnostics.extend(
-            PlaceArguments::new(program, &functions, rewrite.function_params(), &copy).check(),
-        );
+        let mut diagnostics =
+            PlaceArguments::new(program, &functions, rewrite.function_params(), &copy).check();
         diagnostics.extend(AliasedChanges::new(program, rewrite.function_params()).check());
         diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
         slices.rewrite_declarations(program);
@@ -389,16 +385,20 @@ impl OwnershipChecker {
             owners: &owners,
         };
         let mut local_borrows = LocalBorrowsInRun::default();
+        let mut ownership_needs = Vec::new();
         for definition in ProgramDefinitions::new(program).judged() {
             let returned = returned_borrows.check_definition(definition);
             diagnostics.extend(returned.diagnostics());
             local_borrows.extend(returned.into_local_borrows());
             moves.extend(reconciliation.of(definition, definition_moves.check(definition)));
-            let needs = OwnershipNeeds::new(program, &callees, pipelines)
-                .check(definition.binding, &definition.value);
-            diagnostics.extend(needs.into_iter().collect());
+            let needs = OwnershipNeeds::new(program, &callees, pipelines).check(definition);
+            ownership_needs.extend(needs);
         }
-        diagnostics.extend(moves.refusals);
+        let copy = CopyRules::new(&program.declarations, &program.generics);
+        let inference = ModeInference::new(&functions, copy, &copied);
+        let modes = FunctionModes::new(&functions, &inferred, inference);
+        let lending = LendingAdvice::new(program, modes, &definitions);
+        diagnostics.extend(lending.applied_to(moves.decided, mode_mismatches, ownership_needs));
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
         local_borrows.extend_with_escapes(&loans.problems);
         diagnostics.extend(loans.problems.into_diagnostics());

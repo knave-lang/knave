@@ -1,0 +1,12 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn add-and-show! ((f (fn-mut ((mut _)) _)) (x (mut _)))
+  (push! x 1)
+  (f x)
+  (f x))
+
+(defn main ()
+  (local items (vec 1))
+  (add-and-show! show-count items)
+  (println (len items)))

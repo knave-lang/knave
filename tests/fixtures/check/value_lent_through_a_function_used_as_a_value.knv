@@ -1,0 +1,31 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn take-all (items)
+  (println (len (vec items))))
+
+(defn lend-twice (f x)
+  (f x)
+  (f x))
+
+(defn pass-on (passed) (lend-twice show-count passed))
+
+(defn hold-twice (f x)
+  (f x)
+  (f x))
+
+(defn give-a-new-value (given)
+  (hold-twice given (vec 1)))
+
+(defn main ()
+  (local through (vec 1))
+  (pass-on through)
+  (local renamed-pass pass-on)
+  (renamed-pass (vec 2))
+  (println (len through))
+  (local held (vec 1))
+  (hold-twice show-count held)
+  (give-a-new-value show-count)
+  (local renamed-give give-a-new-value)
+  (renamed-give take-all)
+  (println (len held)))

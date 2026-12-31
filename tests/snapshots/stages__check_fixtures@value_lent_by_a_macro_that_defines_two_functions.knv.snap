@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_by_a_macro_that_defines_two_functions.knv
+---
+error[L0501]: use of moved value `y`
+  --> check/value_lent_by_a_macro_that_defines_two_functions.knv:14:32
+   |
+14 | (def-both twice pass-on g y (g y))
+   |                                ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+14 - (def-both twice pass-on g y (g y))
+14 + (def-both twice pass-on g y (g (clone y)))
+   |
+   = note: run `knave doc L0501` for an explanation

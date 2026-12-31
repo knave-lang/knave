@@ -1,0 +1,36 @@
+(defn change-twice! (f x)
+  (f x)
+  (f x))
+
+(defn show-and-grow! (f x)
+  (f x)
+  (push! x 2)
+  (f x))
+
+(defn read-twice (f x)
+  (f x)
+  (f x))
+
+(defn change-as-written! (f x)
+  (f x)
+  (f x))
+
+(defn main ()
+  (local changed (vec 1))
+  (local add-one!
+    (fn (items) (push! items 1)))
+  (change-twice! add-one! changed)
+  (println (len changed))
+  (local grown (vec 1))
+  (local show
+    (fn (items) (println (len items))))
+  (show-and-grow! show grown)
+  (println (len grown))
+  (local read (vec 1))
+  (read-twice show read)
+  (println (len read))
+  (local written (vec 1))
+  (local add-two!
+    (fn ((items (mut _))) (push! items 2)))
+  (change-as-written! add-two! written)
+  (println (len written)))

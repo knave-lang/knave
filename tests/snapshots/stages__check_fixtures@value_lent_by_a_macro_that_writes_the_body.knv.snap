@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_by_a_macro_that_writes_the_body.knv
+---
+error[L0501]: use of moved value `y`
+ --> check/value_lent_by_a_macro_that_writes_the_body.knv:9:20
+  |
+9 | (def-twice twice g y)
+  |                    ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+9 - (def-twice twice g y)
+9 + (def-twice twice g (clone y))
+  |
+  = note: run `knave doc L0501` for an explanation

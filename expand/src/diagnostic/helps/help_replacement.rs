@@ -1,4 +1,4 @@
-use super::{Diagnostic, Help};
+use crate::diagnostic::{Diagnostic, Help};
 
 pub struct HelpReplacement(Vec<Help>);
 

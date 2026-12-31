@@ -1,0 +1,9 @@
+(use lending once-here)
+
+(defn show (items)
+  (println (len items)))
+
+(defn main ()
+  (local xs (vec 1))
+  (once-here show xs)
+  (println (len xs)))

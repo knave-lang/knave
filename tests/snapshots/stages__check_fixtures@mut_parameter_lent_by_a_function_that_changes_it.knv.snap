@@ -1,0 +1,67 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/mut_parameter_lent_by_a_function_that_changes_it.knv
+---
+error[L0501]: use of moved value `x`
+  --> check/mut_parameter_lent_by_a_function_that_changes_it.knv:12:6
+   |
+11 |   (f x)
+   |      - value moved here
+12 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `add-and-show!` passes it to can borrow it
+   |
+ 9 - (defn add-and-show! (f x)
+ 9 + (defn add-and-show! ((f (fn-mut ((mut _)) _)) (x (mut _)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/mut_parameter_lent_by_a_function_that_changes_it.knv:16:6
+   |
+15 |   (f x)
+   |      - value moved here
+16 |   (g x)
+   |      ^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `show-and-push!` passes it to can borrow it
+   |
+14 - (defn show-and-push! (f g x)
+14 + (defn show-and-push! ((f (fn-once ((mut _)) _)) (g (fn-once ((mut _)) _)) (x (mut _)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/mut_parameter_lent_by_a_function_that_changes_it.knv:22:20
+   |
+21 |     (f x)
+   |        - value moved here
+22 |     (push-until! f x)))
+   |                    ^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `push-until!` passes it to can borrow it
+   |
+19 - (defn push-until! (f x)
+19 + (defn push-until! ((f (fn-mut ((mut _)) _)) (x (mut _)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/mut_parameter_lent_by_a_function_that_changes_it.knv:30:16
+   |
+29 |   (change! push-one! x)
+   |                      - value moved here
+30 |   (relay-even! x (- rounds 1)))
+   |                ^ value used here after it moved
+31 |
+32 | (defn change! (f x) (f x))
+   |                        - `change!` owns `x` because of this use
+   |
+help: write the type of `x` as a borrow, because every function that `change!` passes it to can borrow it
+   |
+32 - (defn change! (f x) (f x))
+32 + (defn change! ((f (fn-once ((mut _)) _)) (x (mut _))) (f x))
+   |
+   = note: run `knave doc L0501` for an explanation

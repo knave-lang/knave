@@ -1,0 +1,16 @@
+(defn show (items)
+  (println (len items)))
+
+(defmacro def-both (first second f x body)
+  (template (do
+              (defn (unquote first) ((unquote f) (unquote x))
+                (unquote body)
+                (unquote body))
+              (defn (unquote second) ((unquote f) (unquote x))
+                ((unquote first)
+                 (unquote f)
+                 (unquote x))))))
+
+(def-both twice pass-on g y (g y))
+
+(defn main () (pass-on show (vec 1)))

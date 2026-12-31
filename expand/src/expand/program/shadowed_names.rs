@@ -1,16 +1,16 @@
 use rustc_hash::FxHashMap;
 
-use super::top_level_lookup::TopLevelLookup;
 use crate::core::{BindingId, CoreModule, ExprKind, Lambda};
+use crate::expand::top_level_lookup::TopLevelLookup;
 use crate::modules::ModuleOrigin;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct ShadowedNames {
     top_level_bindings: FxHashMap<BindingId, BindingId>,
 }
 
 impl ShadowedNames {
-    pub(super) fn of(modules: &[CoreModule], lookup: &TopLevelLookup<'_>) -> Self {
+    pub(in crate::expand) fn of(modules: &[CoreModule], lookup: &TopLevelLookup<'_>) -> Self {
         let mut shadowed = Self::default();
         for module in modules.iter().filter(|module| Self::is_project(module)) {
             for lambda in Self::functions(module) {

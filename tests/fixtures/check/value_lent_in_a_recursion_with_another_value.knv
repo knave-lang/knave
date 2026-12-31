@@ -1,0 +1,35 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn push-one! (items) (push! items 1))
+
+(defn read-new (f x rounds)
+  (when (> rounds 0)
+    (f x)
+    (f x)
+    (read-new f (vec rounds) (- rounds 1))
+    (println rounds)))
+
+(defn change-local! (f x rounds)
+  (when (> rounds 0)
+    (f x)
+    (f x)
+    (local other (vec rounds))
+    (change-local! f other (- rounds 1))
+    (println (len other))))
+
+(defn read-in-turn (f x rounds)
+  (when (> rounds 0)
+    (f x)
+    (f x)
+    (read-back f x rounds)
+    (println rounds)))
+
+(defn read-back (f y rounds)
+  (read-in-turn f y (- rounds 1)))
+
+(defn main ()
+  (read-new show-count (vec 1) 2)
+  (local changed (vec 1))
+  (change-local! push-one! changed 2)
+  (read-in-turn show-count (vec 1) 2))

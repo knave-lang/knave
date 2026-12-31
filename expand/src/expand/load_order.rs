@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use crate::core::{CoreModule, ModuleId};
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct LoadOrder {
     order: Vec<ModuleId>,
     ranks: OnceCell<FxHashMap<ModuleId, usize>>,

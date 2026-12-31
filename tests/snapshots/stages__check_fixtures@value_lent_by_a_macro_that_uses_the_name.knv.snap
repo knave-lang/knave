@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_by_a_macro_that_uses_the_name.knv
+---
+error[L0501]: use of moved value `y`
+  --> check/value_lent_by_a_macro_that_uses_the_name.knv:10:32
+   |
+10 | (def-logged twice g y (g y) (g y))
+   |                          -     ^ value used here after it moved
+   |                          |
+   |                          value moved here
+   |
+help: clone the value if both places need it
+   |
+10 - (def-logged twice g y (g y) (g y))
+10 + (def-logged twice g y (g (clone y)) (g y))
+   |
+   = note: run `knave doc L0501` for an explanation

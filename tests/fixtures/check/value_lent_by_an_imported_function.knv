@@ -1,0 +1,9 @@
+(use value_lent_by_an_imported_function/lending twice)
+
+(defn show-count (items)
+  (println (len items)))
+
+(defn main ()
+  (local counts (vec 1))
+  (twice show-count counts)
+  (println (len counts)))

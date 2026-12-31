@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/written_borrow_into_a_lent_parameter.knv
+---
+error[L0506]: `items` is taken as a copy, so this mutable borrow cannot pass
+  --> check/written_borrow_into_a_lent_parameter.knv:14:10
+   |
+14 |   (grow! (mut xs))
+   |          ^^^^^^^^ this passes a mutable borrow
+   |
+   = note: the callee's body decides whether the parameter takes a borrow
+help: write the type of `x` as a borrow, because every function that `once` passes it to can borrow it
+   |
+ 4 - (defn once (f x) (f x))
+ 4 + (defn once (f (x (ref _))) (f x))
+   |
+   = note: run `knave doc L0506` for an explanation
+
+error[L0506]: `items` is taken as a copy, so this mutable borrow cannot pass
+  --> check/written_borrow_into_a_lent_parameter.knv:15:9
+   |
+15 |   (peek (mut xs))
+   |         ^^^^^^^^ this passes a mutable borrow
+   |
+   = note: the callee's body decides whether the parameter takes a borrow
+   = help: pass the value without `mut`, or write the parameter's type
+   = note: run `knave doc L0506` for an explanation

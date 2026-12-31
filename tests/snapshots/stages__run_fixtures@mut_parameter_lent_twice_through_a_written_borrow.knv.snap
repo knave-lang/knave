@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/mut_parameter_lent_twice_through_a_written_borrow.knv
+---
+2
+2
+3

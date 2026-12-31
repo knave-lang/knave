@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::binder_site::BinderSite;
 use super::expanded_call::ExpandedCall;
-use super::macro_origin::MacroOrigin;
+use super::macro_origins::ReceivedForms;
 use crate::core::{BindingId, TextOrigin};
 use crate::reader::Symbol;
 use crate::scope::Scope;
@@ -39,8 +39,12 @@ impl ProjectWriter {
 }
 
 struct Expansion {
-    origin: MacroOrigin,
+    name: Rc<str>,
+    call_site: Span,
+    through_prelude: bool,
+    in_project: bool,
     call_writer: Option<Scope>,
+    form_writer: Option<Scope>,
     generator: Option<Scope>,
 }
 
@@ -48,7 +52,7 @@ impl IntroducingMacros {
     pub fn define(&mut self, binding: BindingId, definition_writer: Option<Scope>) {
         let mut writer = definition_writer;
         while let Some(expansion) = writer.and_then(|scope| self.expansions.get(&scope))
-            && expansion.origin.through_prelude
+            && expansion.through_prelude
         {
             writer = expansion.call_writer;
         }
@@ -59,8 +63,12 @@ impl IntroducingMacros {
 
     pub fn record(&mut self, introduction: Scope, call: &ExpandedCall<'_>) {
         let expansion = Expansion {
-            origin: call.origin.clone(),
+            name: Rc::clone(&call.origin.name),
+            call_site: call.origin.call_site,
+            through_prelude: call.origin.through_prelude,
+            in_project: call.origin.in_project,
             call_writer: call.head_writer.filter(|writer| *writer < introduction),
+            form_writer: call.written_by,
             generator: self.generators.get(&call.binding).copied(),
         };
         self.expansions.insert(introduction, expansion);
@@ -69,7 +77,7 @@ impl IntroducingMacros {
     pub fn text_origin(&self, mut introductions: impl Iterator<Item = Scope>) -> TextOrigin {
         let all_in_the_prelude = introductions.all(|introduction| {
             let expansion = self.expansions.get(&introduction);
-            expansion.is_some_and(|expansion| expansion.origin.through_prelude)
+            expansion.is_some_and(|expansion| expansion.through_prelude)
         });
         if all_in_the_prelude {
             TextOrigin::Embedded
@@ -80,13 +88,33 @@ impl IntroducingMacros {
 
     pub fn project_writer_of(&self, binder: &Symbol) -> Option<ProjectWriter> {
         let writer = self.writer_of(binder)?;
-        writer.origin.in_project.then(|| ProjectWriter {
-            name: Rc::clone(&writer.origin.name),
+        writer.in_project.then(|| ProjectWriter {
+            name: Rc::clone(&writer.name),
             generator_call: writer
                 .generator
                 .and_then(|generator| self.expansions.get(&generator))
-                .map(|generator| generator.origin.call_site),
+                .map(|generator| generator.call_site),
         })
+    }
+
+    pub fn forms_received_by_the_program(&self) -> ReceivedForms {
+        let mut calls = FxHashMap::default();
+        for (introduction, expansion) in &self.expansions {
+            if !expansion.through_prelude {
+                self.follow_writers(*introduction, &mut calls);
+            }
+        }
+        ReceivedForms::of_calls(calls.into_values())
+    }
+
+    fn follow_writers(&self, introduction: Scope, calls: &mut FxHashMap<Scope, Span>) {
+        let mut writer = Some(introduction);
+        while let Some(scope) = writer
+            && let Some(expansion) = self.expansions.get(&scope)
+            && calls.insert(scope, expansion.call_site).is_none()
+        {
+            writer = expansion.form_writer;
+        }
     }
 
     fn writer_of(&self, binder: &Symbol) -> Option<&Expansion> {
@@ -107,8 +135,10 @@ mod tests {
     use super::IntroducingMacros;
     use crate::core::{BindingId, TextOrigin};
     use crate::expand::expanded_call::ExpandedCall;
+    use crate::expand::macro_origin::MacroOrigin;
     use crate::expand::origins_fixture::OriginsFixture;
     use crate::scope::{Scope, ScopeKind, Scopes};
+    use crate::source::Span;
 
     struct WalkFixture {
         macros: IntroducingMacros,
@@ -138,36 +168,68 @@ mod tests {
             ended.recv_timeout(Self::DEADLINE).is_ok()
         }
 
+        fn program_call() -> Span {
+            OriginsFixture::span(1, 30, 40)
+        }
+
         fn fresh(&mut self) -> Scope {
             self.scopes.fresh(ScopeKind::Introduction)
         }
 
         fn record_program_call(&mut self, introduction: Scope) {
-            let origin = OriginsFixture::origin("program-macro", OriginsFixture::call_site());
-            let call = ExpandedCall {
-                binding: Self::CALLED,
-                calling_module: None,
-                defining_module: None,
-                written_by: None,
-                head_writer: None,
-                origin: &origin,
-            };
-            self.macros.record(introduction, &call);
+            self.record_program_call_written_by(introduction, None);
+        }
+
+        fn record_program_call_written_by(&mut self, introduction: Scope, writer: Option<Scope>) {
+            let origin = OriginsFixture::origin("program-macro", Self::program_call());
+            self.record(introduction, (None, writer), &origin);
         }
 
         fn record_prelude_call(&mut self, introduction: Scope, head_writer: Scope) {
             let origin =
                 OriginsFixture::joined_origin("prelude-macro", OriginsFixture::call_site());
+            self.record(introduction, (Some(head_writer), None), &origin);
+        }
+
+        fn record(
+            &mut self,
+            introduction: Scope,
+            (head_writer, written_by): (Option<Scope>, Option<Scope>),
+            origin: &MacroOrigin,
+        ) {
             let call = ExpandedCall {
                 binding: Self::CALLED,
                 calling_module: None,
                 defining_module: None,
-                written_by: None,
-                head_writer: Some(head_writer),
-                origin: &origin,
+                written_by,
+                head_writer,
+                origin,
             };
             self.macros.record(introduction, &call);
         }
+    }
+
+    #[test]
+    fn a_program_macro_receives_the_forms_of_its_call_and_no_other() {
+        let mut fixture = WalkFixture::new();
+        let program = fixture.fresh();
+        fixture.record_program_call(program);
+        let received = |form| fixture.macros.forms_received_by_the_program().contain(form);
+        assert!(received(WalkFixture::program_call()));
+        assert!(!received(OriginsFixture::call_site()));
+    }
+
+    #[test]
+    fn a_prelude_macro_passes_its_forms_to_the_program_macro_call_it_writes() {
+        let mut fixture = WalkFixture::new();
+        let (prelude, program) = (fixture.fresh(), fixture.fresh());
+        fixture.record_prelude_call(prelude, prelude);
+        let received = |fixture: &WalkFixture| {
+            (fixture.macros.forms_received_by_the_program()).contain(OriginsFixture::call_site())
+        };
+        assert!(!received(&fixture));
+        fixture.record_program_call_written_by(program, Some(prelude));
+        assert!(received(&fixture));
     }
 
     #[test]

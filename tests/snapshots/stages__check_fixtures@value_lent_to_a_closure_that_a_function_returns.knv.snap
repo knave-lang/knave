@@ -1,0 +1,83 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_to_a_closure_that_a_function_returns.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_lent_to_a_closure_that_a_function_returns.knv:9:19
+  |
+9 |   (fn () (f x) (f x)))
+  |             -     ^ value used here after it moved
+  |             |
+  |             value moved here
+  |
+help: clone the value if both places need it
+  |
+9 -   (fn () (f x) (f x)))
+9 +   (fn () (f (clone x)) (f x)))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_to_a_closure_that_a_function_returns.knv:13:6
+   |
+12 |   (f x)
+   |      - value moved here
+13 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+12 -   (f x)
+12 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_to_a_closure_that_a_function_returns.knv:20:6
+   |
+19 |   (f x)
+   |      - value moved here
+20 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `read-here` passes it to can borrow it
+   |
+18 - (defn read-here (f x)
+18 + (defn read-here (f (x (ref _)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_to_a_closure_that_a_function_returns.knv:36:6
+   |
+35 |   (f x)
+   |      - value moved here
+36 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+35 -   (f x)
+35 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `changed`
+  --> check/value_lent_to_a_closure_that_a_function_returns.knv:52:17
+   |
+ 6 | (defn change-later! (f x) (fn () (f x)))
+   |                                     - `change-later!` owns `x` because of this use
+...
+50 |   (local change (change-later! push-one! changed))
+   |                                          ------- value moved here
+51 |   (change)
+52 |   (println (len changed))
+   |                 ^^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+50 -   (local change (change-later! push-one! changed))
+50 +   (local change (change-later! push-one! (clone changed)))
+   |
+   = note: run `knave doc L0501` for an explanation

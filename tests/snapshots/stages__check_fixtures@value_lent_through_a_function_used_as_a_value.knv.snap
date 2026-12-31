@@ -1,0 +1,53 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_through_a_function_used_as_a_value.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_lent_through_a_function_used_as_a_value.knv:9:6
+  |
+8 |   (f x)
+  |      - value moved here
+9 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: write the type of `x` as a borrow, because every function that `lend-twice` passes it to can borrow it
+  |
+7 - (defn lend-twice (f x)
+7 + (defn lend-twice (f (x (ref _)))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_through_a_function_used_as_a_value.knv:15:6
+   |
+14 |   (f x)
+   |      - value moved here
+15 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+14 -   (f x)
+14 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `held`
+  --> check/value_lent_through_a_function_used_as_a_value.knv:31:17
+   |
+14 |   (f x)
+   |      - `hold-twice` owns `x` because of this use
+...
+27 |   (hold-twice show-count held)
+   |                          ---- value moved here
+...
+31 |   (println (len held)))
+   |                 ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+27 -   (hold-twice show-count held)
+27 +   (hold-twice show-count (clone held))
+   |
+   = note: run `knave doc L0501` for an explanation

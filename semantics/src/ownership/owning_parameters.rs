@@ -40,6 +40,7 @@ impl<'p> OwningParameters<'p> {
             OwnershipCause::Declaration(info.lambda.params[position].span)
         };
         Some(OwningParameter {
+            binding: slot.binding,
             function: function_name,
             parameter: self.program.bindings.get(slot.binding).name(),
             cause,

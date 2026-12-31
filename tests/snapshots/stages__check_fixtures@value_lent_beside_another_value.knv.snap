@@ -1,0 +1,133 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_beside_another_value.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_lent_beside_another_value.knv:8:6
+  |
+7 |   (f x)
+  |      - value moved here
+8 |   (f x)
+  |      ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+7 -   (f x)
+7 +   (f (clone x))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_beside_another_value.knv:14:6
+   |
+13 |   (f x)
+   |      - value moved here
+14 |   (f x)
+   |      ^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `read-a-local` passes it to can borrow it
+   |
+11 - (defn read-a-local (f x)
+11 + (defn read-a-local ((f (fn-mut ((mut _)) _)) (x (mut _)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_beside_another_value.knv:20:6
+   |
+19 |   (f x)
+   |      - value moved here
+20 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+19 -   (f x)
+19 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_beside_another_value.knv:24:6
+   |
+23 |   (f x)
+   |      - value moved here
+24 |   (f x)
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+23 -   (f x)
+23 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_beside_another_value.knv:29:6
+   |
+28 |   (f x)
+   |      - value moved here
+29 |   (f x)
+   |      ^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `read-a-second-parameter` passes it to can borrow it
+   |
+27 - (defn read-a-second-parameter (f x y)
+27 + (defn read-a-second-parameter (f (x (ref _)) y)
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `new`
+  --> check/value_lent_beside_another_value.knv:35:17
+   |
+ 7 |   (f x)
+   |      - `read-a-new-value` owns `x` because of this use
+...
+34 |   (read-a-new-value show-count new)
+   |                                --- value moved here
+35 |   (println (len new))
+   |                 ^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+34 -   (read-a-new-value show-count new)
+34 +   (read-a-new-value show-count (clone new))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `title`
+  --> check/value_lent_beside_another_value.knv:42:12
+   |
+19 |   (f x)
+   |      - `read-a-text` owns `x` because of this use
+...
+41 |                title)
+   |                ----- value moved here
+42 |   (println title)
+   |            ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+41 -                title)
+41 +                (clone title))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cloned`
+  --> check/value_lent_beside_another_value.knv:45:17
+   |
+23 |   (f x)
+   |      - `read-a-clone` owns `x` because of this use
+...
+44 |   (read-a-clone show-count cloned)
+   |                            ------ value moved here
+45 |   (println (len cloned))
+   |                 ^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+44 -   (read-a-clone show-count cloned)
+44 +   (read-a-clone show-count (clone cloned))
+   |
+   = note: run `knave doc L0501` for an explanation

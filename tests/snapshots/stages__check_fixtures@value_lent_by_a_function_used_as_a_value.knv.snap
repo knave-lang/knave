@@ -1,0 +1,174 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_by_a_function_used_as_a_value.knv
+---
+error[L0501]: use of moved value `x`
+  --> check/value_lent_by_a_function_used_as_a_value.knv:17:6
+   |
+16 |   (f x)
+   |      - value moved here
+17 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+16 -   (f x)
+16 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_by_a_function_used_as_a_value.knv:21:6
+   |
+20 |   (f x)
+   |      - value moved here
+21 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+20 -   (f x)
+20 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_by_a_function_used_as_a_value.knv:27:6
+   |
+26 |   (f x)
+   |      - value moved here
+27 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+26 -   (f x)
+26 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_by_a_function_used_as_a_value.knv:31:6
+   |
+30 |   (f x)
+   |      - value moved here
+31 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+30 -   (f x)
+30 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_by_a_function_used_as_a_value.knv:37:6
+   |
+36 |   (f x)
+   |      - value moved here
+37 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+36 -   (f x)
+36 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `named`
+  --> check/value_lent_by_a_function_used_as_a_value.knv:44:17
+   |
+16 |   (f x)
+   |      - `twice-in-a-local` owns `x` because of this use
+...
+41 |   (twice-in-a-local show-count named)
+   |                                ----- value moved here
+...
+44 |   (println (len named))
+   |                 ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+41 -   (twice-in-a-local show-count named)
+41 +   (twice-in-a-local show-count (clone named))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `shared`
+  --> check/value_lent_by_a_function_used_as_a_value.knv:48:17
+   |
+20 |   (f x)
+   |      - `twice-in-a-def` owns `x` because of this use
+...
+46 |   (twice-in-a-def show-count shared)
+   |                              ------ value moved here
+47 |   (shared-twice take-all (vec 2))
+48 |   (println (len shared))
+   |                 ^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+46 -   (twice-in-a-def show-count shared)
+46 +   (twice-in-a-def show-count (clone shared))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `given`
+  --> check/value_lent_by_a_function_used_as_a_value.knv:52:17
+   |
+26 |   (f x)
+   |      - `twice-as-an-argument` owns `x` because of this use
+...
+50 |   (twice-as-an-argument show-count given)
+   |                                    ----- value moved here
+51 |   (call-with-an-owner twice-as-an-argument)
+52 |   (println (len given))
+   |                 ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+50 -   (twice-as-an-argument show-count given)
+50 +   (twice-as-an-argument show-count (clone given))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `read`
+  --> check/value_lent_by_a_function_used_as_a_value.knv:56:17
+   |
+30 |   (f x)
+   |      - `twice-for-a-reader` owns `x` because of this use
+...
+54 |   (twice-for-a-reader show-count read)
+   |                                  ---- value moved here
+55 |   (call-with-one twice-for-a-reader)
+56 |   (println (len read))
+   |                 ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+54 -   (twice-for-a-reader show-count read)
+54 +   (twice-for-a-reader show-count (clone read))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `chosen`
+  --> check/value_lent_by_a_function_used_as_a_value.knv:63:17
+   |
+36 |   (f x)
+   |      - `twice-in-a-branch` owns `x` because of this use
+...
+58 |   (twice-in-a-branch show-count chosen)
+   |                                 ------ value moved here
+...
+63 |   (println (len chosen)))
+   |                 ^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+58 -   (twice-in-a-branch show-count chosen)
+58 +   (twice-in-a-branch show-count (clone chosen))
+   |
+   = note: run `knave doc L0501` for an explanation

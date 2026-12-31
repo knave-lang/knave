@@ -1,0 +1,22 @@
+(defn show (items)
+  (println (len items)))
+
+(defn push-one! (items) (push! items 1))
+
+(defn once (f x) (f x))
+
+(defn twice (g y)
+  (g y)
+  (g y))
+
+(defn both (h z)
+  (once h z)
+  (twice h z))
+
+(defn main ()
+  (local changed (vec 1))
+  (local shown (vec 1))
+  (once push-one! changed)
+  (both show shown)
+  (println (len changed))
+  (println (len shown)))

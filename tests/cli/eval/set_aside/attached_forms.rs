@@ -5,6 +5,9 @@ const TRAIT: &str =
     "(deftrait t\n  (go (fn ((ref self)) int)))\n(impl t int\n  (go (s) 1))\n(defn k ()\n  (go 3))";
 const STRUCT: &str = "(defstruct point :x int)\n(defn k ()\n  (:x (->point :x 4)))";
 const DOCUMENTED: &str = "(use prelude/macros document)\n(def f (fn (x) x))";
+const DEFAULTED: &str =
+    "(deftrait sized\n  (area (fn ((ref self)) int) 7))\n(defn k ()\n  (area 5))";
+const SIZED_INT: &str = "(impl sized int)";
 const UNRELATED: &str = "(defn g (x)\n  (* x 2))\n";
 
 struct AttachedForm {
@@ -151,4 +154,37 @@ fn an_impl_of_a_missing_trait_does_not_stop_a_function_it_writes_as_a_method() {
     let attached = AttachedForm::after(FUNCTION, "eval_impl_function", attached);
     let outcome = attached.evaluation.outcome("(f 1)");
     assert_eq!(outcome.assert_exit_code(0).stdout(), "1\n");
+}
+
+#[test]
+fn an_impl_of_a_missing_trait_that_writes_no_method_stops_every_trait_of_the_module() {
+    AttachedForm::after(DEFAULTED, "eval_impl_no_method", "(impl sizd int)")
+        .assert_stops_only("(k)");
+}
+
+#[test]
+fn an_impl_of_a_missing_trait_that_writes_a_missing_method_stops_every_trait_of_the_module() {
+    AttachedForm::after(
+        DEFAULTED,
+        "eval_impl_missing_method",
+        "(impl sizd int\n  (aera (self) 9))",
+    )
+    .assert_stops_only("(k)");
+}
+
+#[test]
+fn an_impl_of_a_missing_trait_that_writes_a_method_stops_no_other_trait() {
+    let subject = format!("(deftrait t\n  (go (fn ((ref self)) int)))\n{DEFAULTED}\n{SIZED_INT}");
+    let attached = "(impl nosuch int\n  (go (s) 1))";
+    let attached = AttachedForm::after(&subject, "eval_impl_one_method", attached);
+    let outcome = attached.evaluation.outcome("(k)");
+    assert_eq!(outcome.assert_exit_code(0).stdout(), "7\n");
+}
+
+#[test]
+fn an_impl_of_a_known_trait_that_writes_no_method_stops_no_other_trait() {
+    let subject = format!("(deftrait t\n  (go (fn ((ref self)) int)))\n{DEFAULTED}\n{SIZED_INT}");
+    let attached = AttachedForm::after(&subject, "eval_impl_known_trait", "(impl t int)");
+    let outcome = attached.evaluation.outcome("(k)");
+    assert_eq!(outcome.assert_exit_code(0).stdout(), "7\n");
 }

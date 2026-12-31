@@ -36,10 +36,21 @@ impl AttachedLinks<'_> {
             }
         }
         if outside.is_of_no_known_type(attachment) {
-            let defined = self.definers.defined();
-            for own_type in defined.filter(|name| outside.is_own_type(*name)) {
-                self.attach(form, own_type, reach);
-            }
+            self.attach_each(form, |name| outside.is_own_type(name), reach);
+        }
+        if matches!(attachment, Attachment::ImplOfNoKnownTrait(_)) {
+            self.attach_each(form, |name| outside.is_own_trait(name), reach);
+        }
+    }
+
+    fn attach_each(
+        &self,
+        form: BudgetId,
+        is_subject: impl Fn(BindingId) -> bool,
+        reach: &mut DefinitionReach,
+    ) {
+        for subject in self.definers.defined().filter(|name| is_subject(*name)) {
+            self.attach(form, subject, reach);
         }
     }
 

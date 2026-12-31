@@ -125,7 +125,7 @@ Three rulings of 2026-12-29 settle what a form reaches when the form that it nee
 
 - **A field** (rm-09e5). A `defstruct` declares each field it writes before any step of it can fail, and counts once for a name that it writes twice. Every use of a field reaches it, such as `(:x p)` and `(assoc p :x 2)`. A name that several forms declare reaches no struct.
 - **A case in a pattern** (rm-dfde). A failed `defenum` of the module gives each case name that it writes, and a pattern that writes one of them reaches the `defenum`.
-- **An attached form** (rm-a9e4). A `type`, `impl`, `derive`, `text-view` (rm-91e2) or `document` belongs to every subject that its text names, in whatever order its parts stand and even if it is malformed. An `impl` with no findable subject belongs to nothing and is a note.
+- **An attached form** (rm-a9e4). A `type`, `impl`, `derive`, `text-view` (rm-91e2) or `document` belongs to every subject that its text names, in whatever order its parts stand and even if it is malformed. An `impl` whose trait `eval` does not find and that writes no method that `eval` finds belongs to every trait of the module (rm-9f77).
 
 Three later rulings complete these rules.
 

@@ -31,7 +31,7 @@ impl<'t> AttachedSubjects<'t> {
             PendingItem::Signature(form) => {
                 Attachment::Named(self.signed(Self::parts(form)).into_iter().collect())
             }
-            PendingItem::Impl(_, form) => Attachment::Impl(self.stated_impl(Self::parts(form))),
+            PendingItem::Impl(_, form) => self.stated_impl(Self::parts(form)),
             PendingItem::Derive(form) | PendingItem::Row(DefinitionForm::TextView, form) => {
                 Attachment::TypeRow(self.types_written_in(form))
             }
@@ -65,12 +65,19 @@ impl<'t> AttachedSubjects<'t> {
         )
     }
 
-    fn stated_impl(&self, parts: &[Form]) -> Vec<Vec<BindingId>> {
+    fn stated_impl(&self, parts: &[Form]) -> Attachment {
         let mut stated = self.trait_and_implementor(parts);
-        if !stated.iter().flatten().any(|name| self.is_trait(*name)) {
-            stated.push(self.implemented_methods(parts));
+        if stated.iter().flatten().any(|name| self.is_trait(*name)) {
+            return Attachment::Impl(stated);
         }
-        stated
+        let methods = self.implemented_methods(parts);
+        let names_no_method = methods.is_empty();
+        stated.push(methods);
+        if names_no_method {
+            Attachment::ImplOfNoKnownTrait(stated)
+        } else {
+            Attachment::Impl(stated)
+        }
     }
 
     fn trait_and_implementor(&self, parts: &[Form]) -> Vec<Vec<BindingId>> {

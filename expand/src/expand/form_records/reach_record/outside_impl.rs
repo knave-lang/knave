@@ -12,7 +12,9 @@ impl OutsideImpl<'_> {
     pub(super) fn may_be_given_by(&self, attachment: &Attachment) -> bool {
         match attachment {
             Attachment::Named(_) => false,
-            Attachment::Impl(parts) => self.may_be_stated_by(parts),
+            Attachment::Impl(parts) | Attachment::ImplOfNoKnownTrait(parts) => {
+                self.may_be_stated_by(parts)
+            }
             Attachment::TypeRow(types) => !self.has_own(types),
         }
     }
@@ -20,7 +22,7 @@ impl OutsideImpl<'_> {
     pub(super) fn is_of_no_known_type(&self, attachment: &Attachment) -> bool {
         match attachment {
             Attachment::Named(_) => false,
-            Attachment::Impl(parts) => {
+            Attachment::Impl(parts) | Attachment::ImplOfNoKnownTrait(parts) => {
                 let subjects = parts.concat();
                 self.has_no_type(&subjects) && !self.has_own(&subjects)
             }
@@ -30,6 +32,10 @@ impl OutsideImpl<'_> {
 
     pub(super) fn is_own_type(&self, name: BindingId) -> bool {
         self.is_own(name) && self.is_type(name)
+    }
+
+    pub(super) fn is_own_trait(&self, name: BindingId) -> bool {
+        self.is_own(name) && matches!(self.bindings.get(name).kind(), BindingKind::Trait(_))
     }
 
     fn has_no_type(&self, names: &[BindingId]) -> bool {

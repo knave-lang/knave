@@ -136,7 +136,7 @@ The same holds for a value of a `deftype` whose Rust type is not a reference:
 (deftype file (rust "std::rc::Rc<i64>"))
 (def handle (rust "**{0}" (fn ((ref file)) int)))
 
-(defn reading (source)
+(defn reading ((source file))
   (keep (fn () (handle (ref source)))))
 ```
 

@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use rustc_hash::FxHashMap;
 
+use super::generic_constructors::GenericConstructors;
 use super::generic_definitions::GenericDefinitions;
 use super::use_collection::UseCollection;
 use crate::core::BindingId;
@@ -21,6 +22,7 @@ pub struct InstantiationReport {
     uses: DefinitionUses,
     substitutions: FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
     impl_arguments: ImplArguments,
+    generic_constructors: GenericConstructors,
     generic_definitions: GenericDefinitions,
 }
 
@@ -28,7 +30,7 @@ impl InstantiationReport {
     pub fn of(program: &Program, graph: &DefinitionGraph, typed: &TypedProgram) -> Self {
         let targets = InstantiationTarget::all_of(typed, &WrittenSignatures::of(program));
         let groups = graph.component_indexes();
-        let uses = UseCollection::new(typed, &targets, &groups).collected();
+        let (uses, generic_constructors) = UseCollection::new(typed, &targets, &groups).collected();
         let entries = Self::entries(targets, uses);
         let ResolvedUses {
             entries,
@@ -36,6 +38,7 @@ impl InstantiationReport {
         } = UseResolution::new(entries).resolve(graph);
         Self {
             uses: DefinitionUses::new(entries),
+            generic_constructors: generic_constructors.unless_refused(&substitutions),
             substitutions,
             impl_arguments: ImplArgumentSearch::new(typed).for_field_readers(),
             generic_definitions: GenericDefinitions::of_reached(typed),
@@ -89,7 +92,9 @@ impl Pinning {
     pub fn of(report: &InstantiationReport) -> Self {
         let mut pinning = Self::default();
         for (binding, entry) in report.uses().iter() {
-            if let Some(substitution) = report.one_type(binding) {
+            if let Some(mut substitution) = report.one_type(binding) {
+                let constructors = &report.generic_constructors;
+                substitution.retain(|param, ty| !constructors.stay_generic(binding, *param, ty));
                 pinning.pin(binding, entry, &substitution);
             }
         }

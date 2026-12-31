@@ -3,6 +3,7 @@ use super::open_instantiation::OpenInstantiation;
 use super::open_instantiations::OpenInstantiations;
 use super::open_literals::OpenLiterals;
 use super::slice_coercions::SliceCoercions;
+use super::struct_functions::StructFunctions;
 use super::type_context::TypeContext;
 use super::untyped::{BareLiterals, LiteralSuffixes};
 use crate::core::RustTemplate;
@@ -14,6 +15,7 @@ pub(super) struct ExpectedTypes<'a> {
     open_instantiations: OpenInstantiations,
     literal_suffixes: LiteralSuffixes,
     slice_coercions: Option<SliceCoercions<'a>>,
+    struct_functions: StructFunctions,
 }
 
 impl<'a> ExpectedTypes<'a> {
@@ -38,7 +40,19 @@ impl<'a> ExpectedTypes<'a> {
             literal_suffixes: chosen.suffixes.with(misread),
             open_instantiations,
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
+            struct_functions: StructFunctions::default(),
         }
+    }
+
+    pub(super) fn with_struct_functions(self, struct_functions: StructFunctions) -> Self {
+        Self {
+            struct_functions,
+            ..self
+        }
+    }
+
+    pub(super) fn need_function_type_at(&self, value: &TypedExpr) -> bool {
+        self.struct_functions.need_type_at(value)
     }
 
     pub(super) fn literal_context(&self, literal: &TypedExpr, context: TypeContext) -> TypeContext {

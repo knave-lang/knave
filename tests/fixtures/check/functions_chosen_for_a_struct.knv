@@ -1,0 +1,58 @@
+(defstruct (solo a)
+  :item a)
+
+(defstruct (pocket a)
+  :item (option a))
+
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (trio a)
+  :x a
+  :y a
+  :z a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn chosen (x y flag)
+  (->solo :item (if flag x y)))
+
+(defn chosen-closure (x y flag)
+  (->solo :item (if flag x y)))
+
+(defn chosen-capture (x y flag)
+  (->solo :item (if flag x y)))
+
+(defn held (x y flag)
+  (->pocket :item (some (if flag x y))))
+
+(defn matched (x y)
+  (->solo :item (match x ((some f) f) (none y))))
+
+(defn chosen-beside (x y flag)
+  (->duo :first (if flag x y) :last y))
+
+(defn stored-twice (x y) (->trio :x x :y y :z y))
+
+(defn main ()
+  (let (year 2024
+        flag (= year 2024))
+    (match (chosen seven eight flag)
+      ((solo :item item) (println (item))))
+    (match (chosen-closure (fn () 7)
+                           (fn () 8)
+                           flag)
+      ((solo :item item) (println (item))))
+    (match (chosen-capture seven (fn () year) flag)
+      ((solo :item item) (println (item))))
+    (match (held seven eight flag)
+      ((pocket :item item) (println (some? item))))
+    (match (matched (some seven) eight)
+      ((solo :item item) (println (item))))
+    (match (chosen-beside seven eight flag)
+      ((duo :first first :last last) (println (first) (last))))
+    (match (stored-twice seven eight)
+      ((trio :x x :y y :z z) (println (x) (y) (z))))))

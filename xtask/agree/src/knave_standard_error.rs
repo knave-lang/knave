@@ -1,3 +1,5 @@
+mod error_heading;
+
 use std::path::{Path, PathBuf};
 
 use knave_expand::diagnostic::DiagnosticCode;
@@ -6,13 +8,11 @@ use crate::subject_program::SubjectProgram;
 use crate::top_level_definitions::TopLevelDefinitions;
 use crate::verdict::{RejectingTool, Rejection};
 
+pub use error_heading::ErrorHeading;
+
 pub struct KnaveStandardError<'a> {
     program: &'a SubjectProgram,
     definitions: TopLevelDefinitions,
-}
-
-struct Heading {
-    code: Option<DiagnosticCode>,
 }
 
 struct Location {
@@ -22,7 +22,6 @@ struct Location {
 }
 
 impl<'a> KnaveStandardError<'a> {
-    const ERROR: &'static str = "error";
     const LOCATION_ARROW: &'static str = "--> ";
 
     pub fn of(program: &'a SubjectProgram) -> Self {
@@ -34,28 +33,16 @@ impl<'a> KnaveStandardError<'a> {
 
     pub fn rejections(&self, standard_error: &str) -> Vec<Rejection> {
         let mut rejections = Vec::new();
-        let mut heading: Option<Heading> = None;
+        let mut heading: Option<ErrorHeading> = None;
         for line in standard_error.lines() {
-            if let Some(found) = Self::heading(line) {
-                heading = Some(found);
+            if let Some(found) = ErrorHeading::read(line) {
+                heading = Some(found).filter(ErrorHeading::refuses_the_program);
             } else if let (Some(open), Some(location)) = (&heading, Self::location(line)) {
-                rejections.push(self.rejection(open.code.clone(), location));
+                rejections.push(self.rejection(open.code().cloned(), location));
                 heading = None;
             }
         }
         rejections
-    }
-
-    fn heading(line: &str) -> Option<Heading> {
-        let rest = line.strip_prefix(Self::ERROR)?;
-        let code = match rest.strip_prefix('[') {
-            Some(bracketed) => Some(DiagnosticCode::from_text(
-                bracketed.split(']').next()?.to_string(),
-            )),
-            None if rest.starts_with(':') => None,
-            None => return None,
-        };
-        Some(Heading { code })
     }
 
     fn location(line: &str) -> Option<Location> {
@@ -152,6 +139,20 @@ mod tests {
             "v"
         );
         assert_eq!(rejections[0].function.as_deref(), Some("main"));
+    }
+
+    #[test]
+    fn skips_a_denied_lint_beside_an_error() {
+        let fixture = StandardErrorFixture::new();
+        let report = format!(
+            "error[L0801]: `w` is never read\n --> moved.knv:3:10\n\n{}",
+            StandardErrorFixture::REPORT
+        );
+        let rejections = KnaveStandardError::of(&fixture.program).rejections(&report);
+        let codes: Vec<_> = (rejections.iter())
+            .map(|rejection| rejection.code.as_ref().map(|code| code.as_str()))
+            .collect();
+        assert_eq!(codes, [Some("L0501")]);
     }
 
     #[test]

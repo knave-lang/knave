@@ -1,9 +1,9 @@
-use super::holder_template::HolderTemplate;
 use crate::core::TextOrigin;
 use crate::emit::called_templates::CalledTemplates;
 use crate::emit::constructed_types::ConstructedTypes;
 use crate::emit::constructor_template::ConstructorTemplate;
 use crate::emit::plan::EmitPlan;
+use crate::emit::written_values::HolderTemplate;
 use crate::types::{AccessStep, PassedCall, Type, TypedExpr, TypedProgram};
 
 pub(super) struct HolderConstructors<'a> {

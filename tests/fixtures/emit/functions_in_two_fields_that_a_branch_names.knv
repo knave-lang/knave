@@ -1,0 +1,160 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (solo a)
+  :item a)
+
+(def stop
+  (rust "panic!()" (where (a) (fn () a))))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn say-seven () (println 7))
+
+(defn say-eight () (println 8))
+
+(def chosen
+  (if (> (len (vec 1)) 0) seven eight))
+
+(defn tied ((_name (ref str)))
+  (->duo seven eight))
+
+(type after-a-parameter
+  (fn (int (duo (fn () int)))
+    (duo (fn () int))))
+
+(defn after-a-parameter (turn held)
+  (if (= turn 1) held (->duo seven eight)))
+
+(defn after-a-stored-function (turn)
+  (if (= turn 1)
+    (->duo chosen seven)
+    (->duo seven eight)))
+
+(defn after-a-call (turn)
+  (if (= turn 1)
+    (tied "a")
+    (->duo seven eight)))
+
+(defn after-a-cast (turn)
+  (match turn
+    (1 (some (->duo seven eight)))
+    (2 none)
+    (_ (some (->duo eight seven)))))
+
+(defn after-an-unwrap (turn (held (option (duo (fn () int)))))
+  (if (= turn 1)
+    (unwrap held)
+    (->duo seven eight)))
+
+(defn at-each-end ()
+  (loop (turn 0)
+    (if (= turn 1)
+      (->duo chosen seven)
+      (if (= turn 2)
+        (->duo seven eight)
+        (recur (+ turn 1))))))
+
+(defn closure-after-a-loop ()
+  (loop (turn 0)
+    (if (> turn 1)
+      (fn () (->duo seven eight))
+      (recur (+ turn 1)))))
+
+(defn closure-after-a-turn ((turn int))
+  (if (= turn 1)
+    (fn () (->duo seven eight))
+    (closure-after-a-turn 1)))
+
+(defn closure-of-a-sure-match (turn)
+  (match (->solo turn)
+    ((solo :item item)
+     (println item)
+     (fn () (->duo seven eight)))))
+
+(defn closure-in-a-pair-of-a-branch (turn)
+  (if (= turn 1)
+    (pair (fn () (->duo say-seven say-eight))
+          1)
+    (stop)))
+
+(defn closure-in-a-pair-of-a-loop (turn)
+  (if (= turn 1)
+    (loop (step 0)
+      (if (> step 1)
+        (pair (fn () (->duo say-seven say-eight))
+              1)
+        (recur (+ step 1))))
+    (stop)))
+
+(defn at-each-end-of-a-local ()
+  (let (built (loop (turn 0)
+                (if (= turn 1)
+                  (->duo chosen seven)
+                  (if (= turn 2)
+                    (->duo seven eight)
+                    (recur (+ turn 1))))))
+    (println 1)
+    built))
+
+(defn at-each-end-of-a-receiver ()
+  (unwrap (loop (turn 0)
+            (if (= turn 1)
+              (some (->duo chosen seven))
+              (if (= turn 2)
+                (some (->duo seven eight))
+                (recur (+ turn 1)))))))
+
+(defn after-a-closure (turn)
+  (if (= turn 1)
+    (->duo (fn () 7) (fn () 8))
+    (->duo (fn () 9) (fn () 6))))
+
+(defn closure-after-a-local (turn)
+  (let (step (+ turn 1))
+    (println step)
+    (fn () (->duo seven eight))))
+
+(defn closure-after-a-local-of-a-side (turn)
+  (pair (let (step (+ turn 1))
+          (println step)
+          (fn () (->duo say-seven say-eight)))
+        1))
+
+(defn main ()
+  (println (:first (->duo 1 2))
+           (:item (->solo 1)))
+  (match (after-a-parameter 1 (->duo seven eight))
+    ((duo :first f :last g) (println (f) (g))))
+  (match (after-a-stored-function 1)
+    ((duo :first f :last g) (println (f) (g))))
+  (match (after-a-call 1)
+    ((duo :first f :last g) (println (f) (g))))
+  (println (some? (after-a-cast 1)))
+  (match (after-an-unwrap 1 (some (->duo seven eight)))
+    ((duo :first f :last g) (println (f) (g))))
+  (match (at-each-end)
+    ((duo :first f :last g) (println (f) (g))))
+  (match ((closure-after-a-loop))
+    ((duo :first f :last g) (println (f) (g))))
+  (match ((closure-after-a-turn 1))
+    ((duo :first f :last g) (println (f) (g))))
+  (match ((closure-of-a-sure-match 1))
+    ((duo :first f :last g) (println (f) (g))))
+  (match ((first (closure-in-a-pair-of-a-branch 1)))
+    ((duo :first f :last g) (f) (g)))
+  (match ((first (closure-in-a-pair-of-a-loop 1)))
+    ((duo :first f :last g) (f) (g)))
+  (match (at-each-end-of-a-local)
+    ((duo :first f :last g) (println (f) (g))))
+  (match (at-each-end-of-a-receiver)
+    ((duo :first f :last g) (println (f) (g))))
+  (match (after-a-closure 1)
+    ((duo :first f :last g) (println (f) (g))))
+  (match ((closure-after-a-local 1))
+    ((duo :first f :last g) (println (f) (g))))
+  (match ((first (closure-after-a-local-of-a-side 1)))
+    ((duo :first f :last g) (f) (g))))

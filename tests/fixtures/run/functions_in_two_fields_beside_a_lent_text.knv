@@ -1,0 +1,16 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn give ((s (ref string)))
+  (pair (->duo seven eight) s))
+
+(defn main ()
+  (let (name (str "ada"))
+    (match (give name)
+      ((pair (duo :first first :last last) lent)
+       (println (first) (last) lent)))))

@@ -1,0 +1,27 @@
+(defstruct (mix a b)
+  :one a
+  :two (pair a b))
+
+(defstruct (blend a b)
+  :one a
+  :two (option (pair a b)))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(defn main ()
+  (match (->mix seven (pair eight nine))
+    ((mix :one one :two two)
+     (println (one)
+              ((first two))
+              ((second two)))))
+  (match (->blend seven (some (pair eight nine)))
+    ((blend :one one :two two) (println (one) (some? two))))
+  (match (->blend eight none)
+    ((blend :one one :two two)
+     (println (one)
+              (some? (the (option (pair (fn () int) int))
+                          two))))))

@@ -12,21 +12,27 @@ use crate::types::constants::ConstantEvaluation;
 use crate::types::literal_ranges::LiteralMisfits;
 use crate::types::{
     CheckedRun, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InheritedRules,
-    InstantiationReport, OriginSearch, RefusedRun, SingleInstantiations, TypedProgram,
+    InstantiationReport, OriginSearch, Pinning, RefusedRun, SingleInstantiations, TypedProgram,
     UndecidedGenerics,
 };
 
 pub(super) struct OwnershipRun<'r, Gate: OwnershipGate> {
     program: &'r Program,
     graph: &'r DefinitionGraph<'r>,
+    pinning: &'r Pinning,
     gate: PhantomData<Gate>,
 }
 
 impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
-    pub(super) fn new(program: &'r Program, graph: &'r DefinitionGraph<'r>) -> Self {
+    pub(super) fn new(
+        program: &'r Program,
+        graph: &'r DefinitionGraph<'r>,
+        pinning: &'r Pinning,
+    ) -> Self {
         Self {
             program,
             graph,
+            pinning,
             gate: PhantomData,
         }
     }
@@ -89,6 +95,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         let mut undecided = UndecidedGenerics::of(report, self.graph);
         undecided.extend((assumed.into_iter()).filter(|generic| !types.contains_key(generic)));
         SingleInstantiations::new(types, undecided)
+            .with_pinned(self.pinning.pins().keys().copied().collect())
     }
 
     fn verdict(

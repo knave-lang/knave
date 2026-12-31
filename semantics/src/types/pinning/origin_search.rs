@@ -26,7 +26,7 @@ impl<'t> OriginSearch<'t> {
 
     pub(in crate::types) fn origins(&self) -> TypeOrigins<'t> {
         let groups = self.graph.component_indexes();
-        let uses = UseCollection::new(self.typed, &self.targets, &groups).collected();
+        let (uses, _) = UseCollection::new(self.typed, &self.targets, &groups).collected();
         let mut origins = TypeOrigins::new(OwnTypes::new(self.typed));
         for component in self.graph.components().iter().rev() {
             let group: Vec<CollectedFunction<'_>> = (component.iter())

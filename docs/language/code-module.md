@@ -38,7 +38,7 @@ The compiler provides the `code` module for macro bodies. Code that uses it exis
 | `(distinct-leading-lines texts)` | Return the strings of the list `texts` in order, without each string that repeats a kept string or a run of its leading lines. A later `"area"` goes when `"area\n    Measures."` was kept. |
 | `(closest-name name names)` | Return a list that holds the symbol of `names` closest to `name`, other than `name` itself, ranked as the compiler ranks a misspelled name, or an empty list when none is close. |
 | `(fail "message" form)`, `(fail "message" form "help")`, `(fail "message" form "help" description)` | Stop expansion with an error at `form`, an optional help line that says how to fix the call, and an optional description of the error. |
-| `(warn "message" form description)`, `(warn "message" form "help" description)` | Report a warning at `form`, with an optional help line, and return unit, so expansion continues. The description names the warning's lint. |
+| `(warn "message" form description)`, `(warn "message" form "help" description)` | Report a warning at `form`, with an optional help line, and return unit, so expansion continues. The description names the warning's lint, whose [level](lints.md#rules-and-levels) says how `knave lint` prints it. |
 | `number-add number-sub number-lt number-le number-gt number-ge` | Count and compare positions in code. They take integers. |
 | `value-eq bool-not` | Compare forms and negate booleans. |
 

@@ -72,7 +72,7 @@ impl Expander<'_> {
 
     pub(super) fn expand_module_body(&mut self, mut core: CoreModule, forms: Vec<Form>) {
         let module = core.id;
-        let outer_module = self.current_module.replace(module);
+        let outer_module = self.context.module.replace(module);
         let (pending, budgets) = self.register_definitions(module, forms);
         let (impls, rest) = pending.partition(|item| matches!(item, PendingItem::Impl(..)));
         let (exports, rest) = rest.partition(|item| matches!(item, PendingItem::Export(..)));
@@ -84,7 +84,7 @@ impl Expander<'_> {
         self.check_documented_terms(module, NotesCheckpoint::START);
         self.tables.order.push(module);
         self.tables.expanded.insert(module, core);
-        self.current_module = outer_module;
+        self.context.module = outer_module;
     }
 
     fn lower_pending_group(
@@ -122,13 +122,13 @@ impl Expander<'_> {
         let mut pending = SourcedItems::new();
         let mut budgets = Vec::with_capacity(forms.len());
         for form in forms {
-            let budget = self.form_budgets.open();
+            let budget = self.limits.budgets.open();
             let mut items = Vec::new();
             let registered = self.within_source_form(budget, |expander| {
                 expander.register_source_form(module, form, &mut context, &mut items)
             });
             if let Err(diagnostic) = registered {
-                self.problems.report(diagnostic);
+                self.reports.problems.report(diagnostic);
             }
             pending.add_source(items);
             budgets.push(budget);
@@ -144,9 +144,9 @@ impl Expander<'_> {
         pending: &mut Vec<PendingItem>,
     ) -> Result<(), Diagnostic> {
         let notes = &self.tables.module_notes;
-        let outer = self.recorded_inputs.enter(form.span(), notes);
+        let outer = self.records.inputs.enter(form.span(), notes);
         let registered = self.register_written_form(module, form, context, pending);
-        self.recorded_inputs.leave(outer, &self.tables.module_notes);
+        self.records.inputs.leave(outer, &self.tables.module_notes);
         registered
     }
 
@@ -167,11 +167,12 @@ impl Expander<'_> {
     }
 
     fn report_misplaced_expressions(&mut self, written_span: Span) {
-        if !self.evaluated_forms.is_definition(written_span) {
+        if !self.records.evaluated.is_definition(written_span) {
             return;
         }
-        for span in self.evaluated_forms.left_out_within(written_span) {
-            self.problems.report(ExpandProblems::not_a_definition(span));
+        for span in self.records.evaluated.left_out_within(written_span) {
+            let misplaced = ExpandProblems::not_a_definition(span);
+            self.reports.problems.report(misplaced);
         }
     }
 
@@ -190,7 +191,7 @@ impl Expander<'_> {
             }
         }
         for diagnostic in errors.into_diagnostics() {
-            self.problems.report(diagnostic);
+            self.reports.problems.report(diagnostic);
         }
     }
 
@@ -218,18 +219,19 @@ impl Expander<'_> {
         let expanded = self.expand_top_level_head(top_level, context)?;
         match self.definition_head(expanded.form()) {
             Ok(KernelForm::Definition(definition)) => {
-                self.evaluated_forms.note_definition(written_span);
+                self.records.evaluated.note_definition(written_span);
                 let register = |form| self.register_definition(definition, module, form, context);
                 expanded.registered_by(register, PendingItem::mark)
             }
             Ok(KernelForm::Expression(ExpressionForm::Control(ControlForm::Do))) => {
-                self.evaluated_forms
+                self.records
+                    .evaluated
                     .splice(written_span, expanded.items().iter().map(Form::span));
                 queue.splice_items_of(&expanded);
                 Ok(None)
             }
-            _ if self.evaluated_forms.holds(written_span) => {
-                self.evaluated_forms.leave_out(written_span);
+            _ if self.records.evaluated.holds(written_span) => {
+                self.records.evaluated.leave_out(written_span);
                 Ok(None)
             }
             _ if self.failed_macro_use(expanded.form()).is_some() => {
@@ -523,7 +525,7 @@ impl Expander<'_> {
         }
         let binding =
             self.define_global(name, Namespace::Value, BindingKind::Global(module), context)?;
-        let budget = self.form_budgets.spending();
+        let budget = self.limits.budgets.spending();
         self.tables
             .globals
             .add_pending(binding, value.clone(), budget);
@@ -1398,24 +1400,21 @@ impl Expander<'_> {
                 continue;
             };
             if !defined.insert(trait_type) {
-                self.problems
-                    .report(ExpandProblems::duplicate_associated_type(
-                        &name,
-                        entry.span(),
-                    ));
+                let duplicate = ExpandProblems::duplicate_associated_type(&name, entry.span());
+                self.reports.problems.report(duplicate);
                 continue;
             }
             associated.push((trait_type, name, value));
         }
         for (trait_type, name) in &trait_methods.associated {
             if !defined.contains(trait_type) {
-                self.problems
-                    .report(ExpandProblems::missing_associated_type(
-                        trait_name,
-                        name,
-                        type_name,
-                        implementor_span,
-                    ));
+                let missing = ExpandProblems::missing_associated_type(
+                    trait_name,
+                    name,
+                    type_name,
+                    implementor_span,
+                );
+                self.reports.problems.report(missing);
             }
         }
         Ok((associated, method_forms))
@@ -1440,12 +1439,9 @@ impl Expander<'_> {
             .iter()
             .find(|(_, declared)| declared.as_ref() == symbol.name())
         else {
-            self.problems
-                .report(ExpandProblems::unknown_associated_type(
-                    trait_name,
-                    symbol.name(),
-                    name.span(),
-                ));
+            let unknown =
+                ExpandProblems::unknown_associated_type(trait_name, symbol.name(), name.span());
+            self.reports.problems.report(unknown);
             return Ok(None);
         };
         let value = self.lower_type(value)?;
@@ -1480,7 +1476,7 @@ impl Expander<'_> {
         for (method, _) in &trait_methods.methods {
             if !implemented.contains(method) && !trait_methods.defaults.contains(method) {
                 let name = self.tables.bindings.get(*method).name().to_string();
-                self.problems.report(ExpandProblems::missing_method(
+                self.reports.problems.report(ExpandProblems::missing_method(
                     &name,
                     lowering.trait_name,
                     type_name,
@@ -1512,15 +1508,16 @@ impl Expander<'_> {
                 self.tables.bindings.get(*binding).name() == method_symbol.name()
             })
         else {
-            self.problems.report(ExpandProblems::undeclared_method(
+            let undeclared = ExpandProblems::undeclared_method(
                 method_symbol.name(),
                 lowering.trait_name,
                 method_name.span(),
-            ));
+            );
+            self.reports.problems.report(undeclared);
             return Ok(None);
         };
         if !implemented.insert(*method_binding) {
-            self.problems.report(ExpandProblems::extra_method(
+            self.reports.problems.report(ExpandProblems::extra_method(
                 method_symbol.name(),
                 method_name.span(),
             ));
@@ -1832,7 +1829,7 @@ impl Expander<'_> {
         let name = self.tables.bindings.get(binding).name().to_string();
         let existing = self.tables.bindings.get(existing).name().to_string();
         let warning = ExpandProblems::second_trait_path(&name, &existing, path, span);
-        self.problems.report_warning(warning);
+        self.reports.problems.report_warning(warning);
     }
 
     fn trait_binding_with_path(
@@ -1843,7 +1840,7 @@ impl Expander<'_> {
     ) -> Option<BindingId> {
         let symbol = name.as_symbol()?;
         let names = self.tables.table.visible_names();
-        let mut visible = names.bindings(symbol.scopes(), Namespace::Type, self.phase);
+        let mut visible = names.bindings(symbol.scopes(), Namespace::Type, self.context.phase);
         visible.sort();
         let path = RustTraitPath::from(path);
         visible.into_iter().find(|existing| {
@@ -1857,7 +1854,7 @@ impl Expander<'_> {
         let shape = Shape::new(KernelForm::Definition(DefinitionForm::Export), form);
         for name in shape.items().iter().skip(1) {
             if let Err(diagnostic) = self.export_name(module, &shape, name, core) {
-                self.problems.report(diagnostic);
+                self.reports.problems.report(diagnostic);
             }
         }
     }

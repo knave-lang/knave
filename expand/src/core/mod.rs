@@ -196,7 +196,7 @@ pub use structural::{
 pub use template::{MalformedPlaceholder, ParsedTemplate};
 pub use template_braces::TemplateBraces;
 pub use template_code::TemplateCode;
-pub use template_expression::{TemplateExpression, TemplateLiteral, VectorTemplate};
+pub use template_expression::{BlockTemplate, TemplateExpression, TemplateLiteral, VectorTemplate};
 pub use template_operation::TemplateOperation;
 pub use template_tokens::Unsupported;
 pub use template_value::TemplateValue;

@@ -28,10 +28,10 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
 
     pub fn warnings(
         &mut self,
-        level: Option<LintLevel>,
+        level: LintLevel,
         programs: &mut [LintedProgram<'_>],
     ) -> Diagnostics {
-        if level == Some(LintLevel::Allow) {
+        if level == LintLevel::Allow {
             return Diagnostics::default();
         }
         let keyed = self.keyed(programs);
@@ -178,19 +178,15 @@ mod tests {
 
     #[test]
     fn an_allowed_level_runs_no_trial() {
-        let (titles, checks) = TrialLintFixture::expand(TWICE).type_warning_titles_at(
-            Some(LintLevel::Allow),
-            ScriptedRun::emitting(Emission::Unchanged),
-        );
+        let (titles, checks) = TrialLintFixture::expand(TWICE)
+            .type_warning_titles_at(LintLevel::Allow, ScriptedRun::emitting(Emission::Unchanged));
         assert_eq!((titles.len(), checks), (0, 0));
     }
 
     #[test]
     fn a_denied_level_runs_the_trials() {
-        let (titles, checks) = TrialLintFixture::expand(TWICE).type_warning_titles_at(
-            Some(LintLevel::Deny),
-            ScriptedRun::emitting(Emission::Unchanged),
-        );
+        let (titles, checks) = TrialLintFixture::expand(TWICE)
+            .type_warning_titles_at(LintLevel::Deny, ScriptedRun::emitting(Emission::Unchanged));
         assert_eq!((titles.len(), checks), (1, 1));
     }
 
@@ -248,10 +244,8 @@ mod tests {
 
     #[test]
     fn a_declaration_that_writes_a_lifetime_runs_no_trial() {
-        let (titles, checks) = TrialLintFixture::expand(FIRST_WORD).type_warning_titles_at(
-            Some(LintLevel::Warn),
-            ScriptedRun::emitting(Emission::Unchanged),
-        );
+        let (titles, checks) = TrialLintFixture::expand(FIRST_WORD)
+            .type_warning_titles_at(LintLevel::Warn, ScriptedRun::emitting(Emission::Unchanged));
         assert_eq!((titles.len(), checks), (0, 0));
     }
 
@@ -284,7 +278,7 @@ mod tests {
     #[test]
     fn declarations_whose_bodies_fail_alone_run_no_trial() {
         let (titles, checks) = TrialLintFixture::failing_alone(20)
-            .type_warning_titles_at(None, ScriptedRun::emitting(Emission::Unchanged));
+            .type_warning_titles_at(LintLevel::Warn, ScriptedRun::emitting(Emission::Unchanged));
         assert_eq!((titles.len(), checks), (0, 0));
     }
 

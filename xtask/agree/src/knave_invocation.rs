@@ -77,9 +77,9 @@ impl<'a> KnaveInvocation<'a> {
     }
 
     fn lint_finished(&self, finished: &Finished) -> bool {
-        let only_warned = finished.status.code() == Some(KnaveProcess::PROGRAM_ERRORS)
+        let only_linted = finished.status.code() == Some(KnaveProcess::PROGRAM_ERRORS)
             && self.process.rejections(finished).is_empty();
-        finished.status.success() || only_warned
+        finished.status.success() || only_linted
     }
 }
 
@@ -108,7 +108,7 @@ mod tests {
     }
 
     #[test]
-    fn a_lint_that_exits_with_warnings_alone_is_no_refusal() {
+    fn a_lint_that_exits_with_denied_lints_alone_is_no_refusal() {
         assert!(LintFixture::needless_types("true").is_ok());
         assert!(LintFixture::needless_types("false").is_ok());
     }

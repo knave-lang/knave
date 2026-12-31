@@ -72,7 +72,7 @@ use design::DesignRules;
 use failure::TaskFailure;
 use footprint::FootprintTask;
 use gate::QualityGate;
-use instrumented_tests::InstrumentedTests;
+use instrumented_tests::CoverageShardsTask;
 use language_rules::LanguageRulesCensus;
 use prepush::PrepushTask;
 use production_lines::ProductionLineCensus;
@@ -80,7 +80,6 @@ use ratchet_gate::RatchetGate;
 use release::{NextReleaseTask, ReleaseNotesTask, SetVersionTask};
 use scaling::ScalingTask;
 use test_lines::TestLineCensus;
-use test_shard::TestShard;
 use test_shards_task::TestShardsTask;
 
 #[derive(Parser)]
@@ -158,8 +157,8 @@ struct CoverageTask {
 
 #[derive(Subcommand)]
 enum CoveragePart {
-    #[command(about = "Run one shard of the tests with coverage and write its report")]
-    Shard { shard: TestShard },
+    #[command(about = "Run shards of the tests with coverage and write a report for each")]
+    Shards(CoverageShardsTask),
     #[command(
         about = "Check the floor, the CRAP limit and the badge against the shards' reports, and refuse a loosened quality limit without its `Limit-Raised:` trailer"
     )]
@@ -197,16 +196,10 @@ impl CoverageTask {
         let gate = QualityGate::new(workspace_root);
         match self.part {
             None => gate.run(&self.base.fork_point(workspace_root)?),
-            Some(CoveragePart::Shard { shard }) => Self::run_shard(workspace_root, shard),
+            Some(CoveragePart::Shards(shards)) => shards.run(workspace_root),
             Some(CoveragePart::Gate(base)) => gate.run_on_shards(&base.fork_point(workspace_root)?),
             Some(CoveragePart::EmittedLints) => gate.run_emitted_lints(),
         }
-    }
-
-    fn run_shard(workspace_root: &Path, shard: TestShard) -> Result<ExitCode, TaskFailure> {
-        let timings = InstrumentedTests::new(workspace_root).run_shard(shard)?;
-        print!("{timings}");
-        Ok(ExitCode::SUCCESS)
     }
 }
 
@@ -247,7 +240,6 @@ mod tests {
 
     use super::{BaseRevision, CoveragePart, CoverageTask, Task, Tasks};
     use crate::temporary_repository::TemporaryRepository;
-    use crate::test_shard::TestShard;
 
     struct CommandLine;
 
@@ -349,13 +341,16 @@ mod tests {
     }
 
     #[test]
-    fn coverage_shard_names_its_shard() {
+    fn coverage_shards_takes_several_shards() {
         assert!(matches!(
-            CommandLine::coverage_part(&["shard", "rest"]),
-            Some(CoveragePart::Shard {
-                shard: TestShard::Rest
-            })
+            CommandLine::coverage_part(&["shards", "expand", "emit"]),
+            Some(CoveragePart::Shards(_))
         ));
+    }
+
+    #[test]
+    fn coverage_shards_refuses_to_run_no_shard() {
+        assert!(Tasks::try_parse_from(["xtask", "coverage", "shards"]).is_err());
     }
 
     #[test]

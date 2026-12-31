@@ -8,6 +8,7 @@ use crate::types::check_round::{CheckRound, RoundGrowth};
 use crate::types::collection::Collection;
 use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::expectation::Expectation;
+use crate::types::function_uses::FunctionUses;
 use crate::types::graph::DefinitionGraph;
 use crate::types::open_write::OpenWrite;
 use crate::types::passing::PassingTables;
@@ -133,7 +134,8 @@ impl UnsettledCollections {
             let Some(owner) = Self::owner(typed, *generic) else {
                 continue;
             };
-            if report.uses().has_none_of(owner) || Self::is_pinned(&report, owner, *generic) {
+            let is_unused = (report.uses().of(owner)).is_none_or(FunctionUses::is_unused);
+            if is_unused || Self::is_pinned(&report, owner, *generic) {
                 continue;
             }
             if SequenceUses::new(&report, typed).reach_only_sequences(owner, *generic) {

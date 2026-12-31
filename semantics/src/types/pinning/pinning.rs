@@ -159,6 +159,7 @@ mod tests {
     use super::{InstantiationReport, Pinning};
     use crate::core::{BindingId, PrimitiveType};
     use crate::typed_fixtures::TypedSource;
+    use crate::types::function_uses::FunctionUses;
     use crate::types::{DefinitionGraph, GenericId, Type};
 
     struct PinFixture;
@@ -251,7 +252,11 @@ mod tests {
         let program = source.program();
         let graph = DefinitionGraph::of(program);
         let report = InstantiationReport::of(program, &graph, &source.check(&graph));
-        assert!(report.uses().has_none_of(source.binding_named("spare")));
-        assert!(!report.uses().has_none_of(source.binding_named("inner")));
+        let is_unused = |function: &str| {
+            let uses = report.uses().of(source.binding_named(function));
+            uses.is_none_or(FunctionUses::is_unused)
+        };
+        assert!(is_unused("spare"));
+        assert!(!is_unused("inner"));
     }
 }

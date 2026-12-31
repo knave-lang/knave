@@ -24,8 +24,8 @@ impl FunctionUses {
         &self.target
     }
 
-    pub(super) fn sites(&self) -> &[UseSite] {
-        &self.sites
+    pub(in crate::types) fn is_unused(&self) -> bool {
+        self.sites.is_empty()
     }
 
     pub(in crate::types) fn resolve(
@@ -76,13 +76,13 @@ mod tests {
     #[test]
     fn a_called_function_is_not_unused() {
         let uses = FunctionUsesFixture::new().called_with(Type::Primitive(PrimitiveType::U8));
-        assert!(!uses.sites().is_empty());
+        assert!(!uses.is_unused());
     }
 
     #[test]
     fn a_function_without_calls_is_unused() {
         let uses = FunctionUsesFixture::new().called_with_each([]);
-        assert!(uses.sites().is_empty());
+        assert!(uses.is_unused());
     }
 
     #[test]

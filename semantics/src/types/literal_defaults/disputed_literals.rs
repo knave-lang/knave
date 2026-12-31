@@ -44,12 +44,7 @@ impl DisputedLiterals {
     }
 
     fn is_disputed(literal: GenericId, uses: &DefinitionUses, typed: &TypedProgram) -> bool {
-        let sharing = (uses.functions_over(literal).iter()).filter_map(|member| uses.of(*member));
-        let mut passed = sharing
-            .flat_map(|function| function.uses_of(literal))
-            .filter_map(|(_, used)| used.traced(literal))
-            .flatten()
-            .filter(|ty| Self::is_known(ty, typed));
+        let mut passed = (uses.types_passed_to(literal)).filter(|ty| Self::is_known(ty, typed));
         passed.next().is_some_and(|first| {
             matches!(first, Type::Generic(_)) || passed.any(|other| other != first)
         })

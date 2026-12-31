@@ -31,13 +31,8 @@ impl<'p> PassedNumbers<'p> {
 
     fn collected(&self, literal: GenericId) -> Vec<PrimitiveType> {
         let mut passed = Vec::new();
-        let sharing = self.uses.functions_over(literal).iter();
-        for function in sharing.filter_map(|function| self.uses.of(*function)) {
-            for (_, used) in function.uses_of(literal) {
-                for ty in used.traced(literal).unwrap_or_default() {
-                    self.include(ty, &mut passed);
-                }
-            }
+        for ty in self.uses.types_passed_to(literal) {
+            self.include(ty, &mut passed);
         }
         passed
     }

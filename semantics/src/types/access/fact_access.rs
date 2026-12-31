@@ -21,10 +21,10 @@ use crate::types::literal_defaults::LiteralDefault;
 use crate::types::literal_parameters::LiteralParameters;
 use crate::types::literal_state::LiteralState;
 use crate::types::passing::{CopyRequirement, PassingFacts, PassingTables};
-use crate::types::string_views::StringViews;
 use crate::types::ty::{PastedType, Type, TypePaster, TypeVar};
 use crate::types::typed::{PlaceTypes, TypedExpr};
 use crate::types::unification::Unifier;
+use crate::types::views::StringViews;
 
 pub(in crate::types) trait FactAccess {
     fn collected(&self) -> &CollectedFacts;

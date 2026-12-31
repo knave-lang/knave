@@ -1,20 +1,20 @@
-use super::ty::Type;
-use super::typed::{PlaceTypes, TypedArgument, TypedExpr, TypedExprKind};
-use super::unification::Unifier;
 use super::view_coercion::ViewCoercion;
 use crate::core::{PrimitiveType, ReferenceKind};
+use crate::types::ty::Type;
+use crate::types::typed::{PlaceTypes, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::unification::Unifier;
 
-pub(super) struct StringViews<'a> {
+pub(in crate::types) struct StringViews<'a> {
     unifier: &'a Unifier,
     places: PlaceTypes<'a>,
 }
 
 impl<'a> StringViews<'a> {
-    pub(super) fn new(unifier: &'a Unifier, places: PlaceTypes<'a>) -> Self {
+    pub(in crate::types) fn new(unifier: &'a Unifier, places: PlaceTypes<'a>) -> Self {
         Self { unifier, places }
     }
 
-    pub(super) fn strings_to_view_beside_views(
+    pub(in crate::types) fn strings_to_view_beside_views(
         &self,
         positions: impl Iterator<Item = usize> + Clone,
         arguments: &[TypedArgument],
@@ -51,7 +51,7 @@ impl<'a> StringViews<'a> {
         Type::Primitive(PrimitiveType::String)
     }
 
-    pub(super) fn closure_result_needs_view(&self, result: &Type, found: &Type) -> bool {
+    pub(in crate::types) fn closure_result_needs_view(&self, result: &Type, found: &Type) -> bool {
         match (self.unifier.resolve(result), self.unifier.resolve(found)) {
             (Type::Ref(_, view), Type::Ref(_, owned)) => {
                 ViewCoercion::new(&view, &owned).views_string()

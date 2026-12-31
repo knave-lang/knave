@@ -3,7 +3,7 @@ use crate::core::BindingId;
 use crate::diagnostic::FallbackHelp;
 use crate::source::Span;
 use crate::types::ty::Type;
-use crate::types::view_coercion::ViewCoercion;
+use crate::types::views::ViewCoercion;
 
 #[derive(Clone, Copy)]
 pub struct DeclaredTypes<'a> {
@@ -65,7 +65,7 @@ mod tests {
     use crate::core::PrimitiveType;
     use crate::types::Type;
     use crate::types::declarations::DeclarationsFixture;
-    use crate::types::view_coercion::ViewCoercion;
+    use crate::types::views::ViewCoercion;
 
     const SOURCE: &str = "
         (use kernel enum struct)

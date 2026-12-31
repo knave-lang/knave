@@ -1,6 +1,6 @@
-use super::rust_types::RustTypeTable;
-use super::ty::Type;
 use crate::core::PrimitiveType;
+use crate::types::rust_types::RustTypeTable;
+use crate::types::ty::Type;
 
 #[derive(Clone, Copy)]
 pub struct ViewCoercion<'a> {

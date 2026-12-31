@@ -5,8 +5,8 @@ use crate::core::BindingId;
 use crate::types::declarations::{BoxedPayload, EnumTable, MismatchHelps};
 use crate::types::fields::PrivateStructs;
 use crate::types::rust_types::RustTypeTable;
-use crate::types::text_views::TextViews;
 use crate::types::ty::Type;
+use crate::types::views::TextViews;
 
 #[derive(Default)]
 pub struct TypeDeclarations {

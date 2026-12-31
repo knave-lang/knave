@@ -1,10 +1,10 @@
-use super::access::FormContext;
-use super::collections::ArgumentSite;
-use super::forms::{ExpressionForm, InlineRust, TextViewing, UnknownResolution};
-use super::passing::CalleePassing;
-use super::ty::Type;
-use super::typed::{TypedArgument, TypedExpr, TypedExprKind};
 use crate::diagnostic::Diagnostic;
+use crate::types::access::FormContext;
+use crate::types::collections::ArgumentSite;
+use crate::types::forms::{ExpressionForm, InlineRust, TextViewing, UnknownResolution};
+use crate::types::passing::CalleePassing;
+use crate::types::ty::Type;
+use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind};
 
 impl<C: FormContext> TextViewing for C {
     fn viewed_text(&mut self, value: TypedExpr) -> Result<TypedExpr, Diagnostic> {

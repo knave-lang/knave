@@ -20,8 +20,8 @@ use crate::types::fields::FieldParameters;
 use crate::types::passing::ParameterUsage;
 use crate::types::problems::TypeProblems;
 use crate::types::signatures::WrittenTypeLowering;
-use crate::types::text_views::TextViewRow;
 use crate::types::ty::{GenericId, GenericParam, Type};
+use crate::types::views::TextViewRow;
 use crate::types::{NameDisplay, RustType, StructDefinition};
 
 type LoweredFields = Vec<(Rc<str>, Type)>;

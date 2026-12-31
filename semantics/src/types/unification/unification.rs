@@ -12,7 +12,7 @@ use crate::types::literal_defaults::LiteralDefaults;
 use crate::types::literal_kind::LiteralKind;
 use crate::types::problems::{MismatchContext, TypeProblems};
 use crate::types::ty::{SpelledApart, Type, TypeDisplay, TypeVar};
-use crate::types::view_coercion::ViewCoercion;
+use crate::types::views::ViewCoercion;
 
 pub(in crate::types) struct Unification<'a> {
     unifier: &'a mut Unifier,

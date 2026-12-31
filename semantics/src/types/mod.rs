@@ -58,7 +58,6 @@ mod generalization;
 mod generalized_parameters;
 mod global_types;
 mod group_recording;
-mod held_view_borrow;
 mod implementor_list;
 mod index_checks;
 mod inferred_at;
@@ -145,8 +144,6 @@ mod shared_definitions;
 mod shown_read_mismatch;
 mod signature_names;
 mod signatures;
-mod string_view_calls;
-mod string_views;
 mod synthetic_signature;
 mod synthetic_template;
 mod template_author;
@@ -154,8 +151,6 @@ mod template_clauses;
 mod template_signature;
 mod template_ties;
 mod templates;
-mod text_viewing;
-mod text_views;
 mod tied_positions;
 mod traits;
 mod try_conversion;
@@ -170,7 +165,7 @@ mod typing_records;
 mod unification;
 mod unproven_bound_sources;
 mod unsettled_reads;
-mod view_coercion;
+mod views;
 mod written_refusal;
 
 pub use crate::core::ClosureKind;
@@ -194,7 +189,6 @@ pub use fields::{
 };
 pub use function_uses::UseKind;
 pub use generalization::MentionedGenerics;
-pub use held_view_borrow::{HeldViewBorrow, PassedReference};
 pub use inherited_rules::InheritedRules;
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use literal_primitives::LiteralPrimitives;
@@ -226,7 +220,6 @@ pub use signatures::ReceiverKind;
 pub use synthetic_template::{SyntheticTemplate, TemplateRead};
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
-pub use text_views::{TextViewRow, TextViews};
 pub use traits::{
     AssociatedType, CandidateAnswer, CloneRules, CopyRules, GenericAnswer, ImplPosition,
     ImplSelection, InferableDerives, InferredCopies, LoweredRows, OpenAnswer, ProjectionTable,
@@ -247,4 +240,4 @@ pub use typed::{
     TypedPatternKind, TypedProgram, TypedStructExpr, TypedTrait, TypedTraitImpl, TypedTraitMethod,
     WholeWrite, WrittenBorrows,
 };
-pub use view_coercion::ViewCoercion;
+pub use views::{HeldViewBorrow, PassedReference, TextViewRow, TextViews, ViewCoercion};

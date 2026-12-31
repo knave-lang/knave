@@ -1,11 +1,11 @@
-use super::forms::{
+use crate::diagnostic::Diagnostic;
+use crate::types::forms::{
     BorrowedStringViews, ClosureResultViewing, FunctionFrames, StringViewRules, TextViewing,
 };
-use super::ty::Type;
-use super::typed::{TypedArgument, TypedBlock, TypedBodyItem};
-use crate::diagnostic::Diagnostic;
+use crate::types::ty::Type;
+use crate::types::typed::{TypedArgument, TypedBlock, TypedBodyItem};
 
-pub(super) struct StringViewCalls<'c, C> {
+pub(in crate::types) struct StringViewCalls<'c, C> {
     context: &'c mut C,
 }
 
@@ -13,11 +13,11 @@ impl<'c, C> StringViewCalls<'c, C>
 where
     C: FunctionFrames + StringViewRules + TextViewing,
 {
-    pub(super) fn new(context: &'c mut C) -> Self {
+    pub(in crate::types) fn new(context: &'c mut C) -> Self {
         Self { context }
     }
 
-    pub(super) fn view_closure_result(
+    pub(in crate::types) fn view_closure_result(
         &mut self,
         mut body: TypedBlock,
         result: &Type,
@@ -35,7 +35,7 @@ where
         Ok(body)
     }
 
-    pub(super) fn view_borrowed_strings_beside_views(
+    pub(in crate::types) fn view_borrowed_strings_beside_views(
         &mut self,
         positions: impl Iterator<Item = usize> + Clone,
         arguments: &mut [TypedArgument],
@@ -81,9 +81,9 @@ mod tests {
     use crate::types::forms::{FunctionFrames, StringViewRules, TextViewing};
     use crate::types::function_frame::FunctionFrame;
     use crate::types::passing::PassingFixture;
-    use crate::types::string_views::StringViews;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedBlock, TypedBodyItem, TypedExpr};
+    use crate::types::views::StringViews;
 
     struct ViewFixture {
         passing: PassingFixture,

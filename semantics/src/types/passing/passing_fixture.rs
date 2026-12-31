@@ -19,12 +19,12 @@ use crate::types::passing::{
 };
 use crate::types::patterns::{PatternTyping, VariantCandidates};
 use crate::types::reopened_positions::ReopenedPositions;
-use crate::types::string_views::StringViews;
 use crate::types::templates::TemplateBorrows;
 use crate::types::try_conversion::TryConversion;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::{Borrow, PlaceTypes, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unification::Unifier;
+use crate::types::views::StringViews;
 
 pub(in crate::types) struct PassingFixture {
     declarations: DeclarationsFixture,

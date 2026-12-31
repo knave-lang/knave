@@ -1,6 +1,6 @@
-use super::declarations::{DeclaredTypes, TypeDeclarations};
-use super::ty::Type;
-use super::typed::{Borrow, TypedArgument};
+use crate::types::declarations::{DeclaredTypes, TypeDeclarations};
+use crate::types::ty::Type;
+use crate::types::typed::{Borrow, TypedArgument};
 
 pub struct PassedReference<'t> {
     pub parameter: &'t Type,

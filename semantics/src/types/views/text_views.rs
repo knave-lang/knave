@@ -2,10 +2,10 @@ mod text_view_problems;
 
 use std::rc::Rc;
 
-use super::ty::Type;
 use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TextView};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::ty::Type;
 use text_view_problems::TextViewProblems;
 
 #[derive(Default)]
@@ -14,16 +14,16 @@ pub struct TextViews {
 }
 
 pub struct TextViewRow {
-    pub(super) lent: Type,
-    pub(super) view: Type,
-    pub(super) template: Rc<RustTemplate>,
-    pub(super) scheme: Type,
-    pub(super) span: Span,
-    pub(super) lent_span: Span,
+    pub(in crate::types) lent: Type,
+    pub(in crate::types) view: Type,
+    pub(in crate::types) template: Rc<RustTemplate>,
+    pub(in crate::types) scheme: Type,
+    pub(in crate::types) span: Span,
+    pub(in crate::types) lent_span: Span,
 }
 
 impl TextViewRow {
-    pub(super) fn new(scheme: Type, view: &TextView, span: Span) -> Self {
+    pub(in crate::types) fn new(scheme: Type, view: &TextView, span: Span) -> Self {
         Self {
             lent_span: view.lent().span(),
             ..Self::of_scheme(scheme, Rc::clone(&view.template), span)
@@ -58,7 +58,7 @@ impl TextViewRow {
 }
 
 impl TextViews {
-    pub(super) fn add(&mut self, mut row: TextViewRow) -> Result<(), Diagnostic> {
+    pub(in crate::types) fn add(&mut self, mut row: TextViewRow) -> Result<(), Diagnostic> {
         row.lent = row.lent.without_written_lifetimes();
         if !Self::is_lent_text(&row.lent) {
             return Err(TextViewProblems::no_lent_text(row.lent_span));
@@ -83,7 +83,7 @@ impl TextViews {
         matches!(lent, Type::Ref(_, text) if **text == Type::Primitive(PrimitiveType::String))
     }
 
-    pub(super) fn template_viewing(&self, lent: &Type) -> Option<&Rc<RustTemplate>> {
+    pub(in crate::types) fn template_viewing(&self, lent: &Type) -> Option<&Rc<RustTemplate>> {
         self.viewing(lent).map(TextViewRow::template)
     }
 

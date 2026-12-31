@@ -4,7 +4,6 @@ use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
 use super::shared_call::SharedCall;
 use super::shared_group::SharedGroup;
-use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::callee_borrows::CalleeBorrows;
 use crate::types::group_depths::GroupDepths;
 use crate::types::place_types::PlaceTypes;
@@ -192,7 +191,7 @@ impl<'a> SharedVariableGroup<'a> {
         self.tables.declarations.traits().table.satisfies(
             &bound,
             implementor,
-            &DeclaredGenericBounds::new(self.unifier),
+            &self.tables.declared_bounds(),
         )
     }
 
@@ -404,9 +403,7 @@ mod tests {
         let mut fixture = PassingFixture::new();
         let parse = Bound::plain(fixture.trait_named("from-str"));
         let generic = GenericId::new(0);
-        fixture
-            .unifier()
-            .register_generic(generic, vec![parse.clone()]);
+        fixture.declare_generic(generic, vec![parse.clone()]);
         let target = fixture.bounded_shared_target(parse, Type::Generic(generic), &[1, 1]);
         assert_eq!(target, ReferenceDepth::VALUE_THROUGH_BORROW);
     }

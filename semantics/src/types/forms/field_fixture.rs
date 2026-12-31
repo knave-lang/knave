@@ -1,11 +1,14 @@
 use std::rc::Rc;
 
+use rustc_hash::FxHashMap;
+
 use crate::core::{
     BindingArena, BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, WritingModule,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::typed_fixtures::TypedProgramFixture;
+use crate::types::collected_facts::CollectedFacts;
 use crate::types::declarations::Declarations;
 use crate::types::expectation::Expectation;
 use crate::types::fields::{FieldBounds, FieldRead, FieldVisibility, OpenFieldReads};
@@ -16,9 +19,10 @@ use crate::types::forms::{
     StructDeclarations, TypeArguments, TypeFitting,
 };
 use crate::types::open_read_facts::OpenReadFacts;
+use crate::types::passing::PassingTables;
 use crate::types::problems::OwnerName;
 use crate::types::read_kind::ReadKind;
-use crate::types::ty::{Type, TypeVar};
+use crate::types::ty::{GenericId, GenericParam, Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::{LiteralKind, Unifier};
 
@@ -31,6 +35,8 @@ pub(in crate::types) struct FieldFixture {
     declarations: Declarations,
     bindings: BindingArena,
     reads: OpenReadFacts,
+    generics: FxHashMap<GenericId, GenericParam>,
+    collected: CollectedFacts,
 }
 
 impl FieldFixture {
@@ -51,6 +57,8 @@ impl FieldFixture {
             declarations: Declarations::default(),
             bindings: BindingArena::default(),
             reads: OpenReadFacts::default(),
+            generics: FxHashMap::default(),
+            collected: CollectedFacts::default(),
         }
     }
 
@@ -193,7 +201,14 @@ impl PlainTypeDisplays for FieldFixture {
 
 impl FieldReadSources for FieldFixture {
     fn field_bounds(&self) -> FieldBounds<'_> {
-        FieldBounds::new(&self.unifier, &self.declarations, &self.bindings)
+        let tables = PassingTables {
+            declarations: &self.declarations,
+            bindings: &self.bindings,
+            generics: &self.generics,
+            collected: &self.collected,
+            enclosing: None,
+        };
+        FieldBounds::new(&self.unifier, tables)
     }
 
     fn open_field_reads(&mut self) -> OpenFieldReads<'_> {

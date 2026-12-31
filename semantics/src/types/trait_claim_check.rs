@@ -4,19 +4,17 @@ use super::problems::TraitClaimProblems;
 use super::program_type::ProgramType;
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
 use super::traits::SupertraitCheck;
-use super::unifier::Unifier;
 use crate::core::{CoreModule, DefinitionForm, KernelForm, StructDerives, TypeExpr, TypeExprKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::modules::ModuleSources;
 
 pub(super) struct TraitClaimCheck<'a> {
     tables: PassingTables<'a>,
-    unifier: &'a Unifier,
 }
 
 impl<'a> TraitClaimCheck<'a> {
-    pub(super) fn new(tables: PassingTables<'a>, unifier: &'a Unifier) -> Self {
-        Self { tables, unifier }
+    pub(super) fn new(tables: PassingTables<'a>) -> Self {
+        Self { tables }
     }
 
     pub(super) fn problems(&self, modules: &[CoreModule], reached: &ReachedTraits) -> Diagnostics {
@@ -26,8 +24,11 @@ impl<'a> TraitClaimCheck<'a> {
     }
 
     fn missing_supertraits(&self) -> Diagnostics {
-        let check =
-            SupertraitCheck::new(self.tables.declarations, self.tables.bindings, self.unifier);
+        let check = SupertraitCheck::new(
+            self.tables.declarations,
+            self.tables.bindings,
+            self.tables.declared_bounds(),
+        );
         check.missing(&self.tables.display())
     }
 

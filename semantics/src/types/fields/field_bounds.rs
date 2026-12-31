@@ -4,11 +4,11 @@ use super::declaring_structs::DeclaringStructs;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_visibility::FieldVisibility;
 use super::shared_fields::SharedFields;
-use crate::core::{BindingArena, FieldLabel};
+use crate::core::FieldLabel;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::declarations::Declarations;
 use crate::types::display::NameDisplay;
+use crate::types::passing::PassingTables;
 use crate::types::problems::{BoundedOwnerProblems, TypeProblems};
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedExpr;
@@ -16,28 +16,24 @@ use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct FieldBounds<'c> {
     unifier: &'c Unifier,
-    declarations: &'c Declarations,
-    bindings: &'c BindingArena,
+    tables: PassingTables<'c>,
 }
 
 impl<'c> FieldBounds<'c> {
-    pub(in crate::types) fn new(
-        unifier: &'c Unifier,
-        declarations: &'c Declarations,
-        bindings: &'c BindingArena,
-    ) -> Self {
-        Self {
-            unifier,
-            declarations,
-            bindings,
-        }
+    pub(in crate::types) fn new(unifier: &'c Unifier, tables: PassingTables<'c>) -> Self {
+        Self { unifier, tables }
     }
 
     pub(in crate::types) fn read(&self, owner: &Type, field: &str) -> Option<Type> {
-        let field_traits = self.declarations.traits().rust_paths().field_traits();
+        let field_traits = self
+            .tables
+            .declarations
+            .traits()
+            .rust_paths()
+            .field_traits();
         let binding = field_traits.bindings().trait_of(field)?;
         let generic = self.generic_owner(owner)?;
-        let bounds = self.unifier.generic_bounds(generic).iter();
+        let bounds = self.tables.declared_bounds().of(generic).iter();
         bounds
             .filter(|bound| bound.binding == binding)
             .find_map(|bound| bound.argument.clone())
@@ -63,17 +59,18 @@ impl<'c> FieldBounds<'c> {
         label: &FieldLabel,
         span: Span,
     ) -> Diagnostic {
-        if (SharedFields::new(self.declarations).trait_for(label)).is_some() {
+        if (SharedFields::new(self.tables.declarations).trait_for(label)).is_some() {
             return problems.unbound_read(label, span);
         }
-        let declaring = DeclaringStructs::of(self.declarations.types(), &[label]).seen();
+        let declaring = DeclaringStructs::of(self.tables.declarations.types(), &[label]).seen();
         match declaring.as_slice() {
             [sole] => {
-                let declarer = NameDisplay::new(self.bindings).show(*sole);
+                let declarer = NameDisplay::new(self.tables.bindings).show(*sole);
                 problems.sole_declarer_read(label, &declarer, span)
             }
             _ => {
-                let visibility = FieldVisibility::new(self.declarations, self.bindings);
+                let visibility =
+                    FieldVisibility::new(self.tables.declarations, self.tables.bindings);
                 FieldOwnerProblems::undeclared(label, visibility.closest_field(label))
             }
         }
@@ -92,9 +89,14 @@ impl<'c> FieldBounds<'c> {
     }
 
     fn bound_fields(&self, owner: &Type) -> Option<Vec<Rc<str>>> {
-        let field_traits = self.declarations.traits().rust_paths().field_traits();
+        let field_traits = self
+            .tables
+            .declarations
+            .traits()
+            .rust_paths()
+            .field_traits();
         let generic = self.generic_owner(owner)?;
-        let fields: Vec<Rc<str>> = (self.unifier.generic_bounds(generic).iter())
+        let fields: Vec<Rc<str>> = (self.tables.declared_bounds().of(generic).iter())
             .filter_map(|bound| field_traits.bindings().field_of(bound.binding).cloned())
             .collect();
         (!fields.is_empty()).then_some(fields)

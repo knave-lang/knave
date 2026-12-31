@@ -19,7 +19,7 @@ use crate::types::traits::DeriveBlockers;
 use crate::types::traits::DeriveCatalog;
 use crate::types::traits::DeriveRules;
 use crate::types::traits::TraitBoxing;
-use crate::types::ty::{GenericId, GenericParam};
+use crate::types::ty::{Bound, GenericId, GenericParam};
 use crate::types::variant_payloads::VariantPayloads;
 use crate::types::{Type, TypedProgram};
 
@@ -45,6 +45,15 @@ impl DeclarationsFixture {
 
     pub(in crate::types) fn declarations(&self) -> &Declarations {
         &self.declarations
+    }
+
+    pub(in crate::types) fn declare_generic(&mut self, generic: GenericId, bounds: Vec<Bound>) {
+        let param = GenericParam {
+            id: generic,
+            name: "T".into(),
+            bounds,
+        };
+        self.program.generics.insert(generic, param);
     }
 
     pub(in crate::types) fn types(&self) -> &TypeDeclarations {

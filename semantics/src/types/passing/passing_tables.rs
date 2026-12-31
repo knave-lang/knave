@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use crate::core::BindingArena;
 use crate::source::Span;
+use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::collected_facts::CollectedFacts;
 use crate::types::copy::CopyRules;
 use crate::types::declarations::Declarations;
@@ -31,6 +32,10 @@ impl<'a> PassingTables<'a> {
 
     pub(in crate::types) fn display(&self) -> TypeDisplay<'a> {
         TypeDisplay::of_declarations(self.bindings, self.generics, self.declarations)
+    }
+
+    pub(in crate::types) fn declared_bounds(&self) -> DeclaredGenericBounds<'a> {
+        DeclaredGenericBounds::new(self.generics)
     }
 
     pub(in crate::types) fn declared_types(&self) -> DeclaredTypes<'a> {

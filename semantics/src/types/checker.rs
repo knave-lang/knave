@@ -12,7 +12,7 @@ use rustc_hash::FxHashMap;
 use super::TypedDefinition;
 use super::access::DeferralAccess;
 use super::body_scope::BodyScope;
-use super::bounds::ImplBounds;
+use super::bounds::{DeclaredGenericBounds, ImplBounds};
 use super::check_round::{CheckRound, EndedRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
 use super::chooser_bounds::ChooserBounds;
@@ -212,7 +212,7 @@ impl TypeChecker {
         let facts = ProjectionFacts {
             bindings: &self.bindings,
             projections: self.declarations.traits().table.projections(),
-            unifier: &self.unifier,
+            declared: DeclaredGenericBounds::new(generics),
             display,
         };
         (&mut self.deferred.projection_check, facts)
@@ -265,7 +265,7 @@ impl TypeChecker {
             collected: &self.collected,
             enclosing: None,
         };
-        TraitClaimCheck::new(tables, &self.unifier)
+        TraitClaimCheck::new(tables)
     }
 }
 

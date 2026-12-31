@@ -194,7 +194,8 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
     }
 
     fn bound_fit(&self) -> BoundFit<'_> {
-        BoundFit::new(self.unifier, &self.tables.declarations.traits().table)
+        let traits = &self.tables.declarations.traits().table;
+        BoundFit::new(self.unifier, traits, self.tables.declared_bounds())
     }
 }
 
@@ -301,14 +302,12 @@ mod tests {
     #[test]
     fn a_bounded_variable_takes_a_borrow_of_a_generic_with_the_bound_through_it() {
         let mut fixture = PassingFixture::new();
-        let number = Bound::plain(fixture.trait_named("number"));
+        let parse = Bound::plain(fixture.trait_named("from-str"));
         let generic = GenericId::new(0);
-        fixture
-            .unifier()
-            .register_generic(generic, vec![number.clone()]);
+        fixture.declare_generic(generic, vec![parse.clone()]);
         let borrowed = Type::shared(Type::Generic(generic));
         assert_eq!(
-            fixture.passed_to_variable_bounded_by(number, &borrowed),
+            fixture.passed_to_variable_bounded_by(parse, &borrowed),
             Borrow::Passthrough
         );
     }
@@ -318,7 +317,7 @@ mod tests {
         let mut fixture = PassingFixture::new();
         let number = Bound::plain(fixture.trait_named("number"));
         let generic = GenericId::new(0);
-        fixture.unifier().register_generic(generic, Vec::new());
+        fixture.declare_generic(generic, Vec::new());
         let borrowed = Type::shared(Type::Generic(generic));
         assert_eq!(
             fixture.passed_to_variable_bounded_by(number, &borrowed),

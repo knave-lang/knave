@@ -1,4 +1,4 @@
-use super::{BindingAccess, DeclarationAccess, FactAccess, RecordAccess, SubstitutionAccess};
+use super::{FactAccess, RecordAccess, SubstitutionAccess};
 use crate::core::{AutoborrowedReceiver, ParsedTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -74,10 +74,10 @@ impl<C: DeferralAccess> TryConversions for C {
 
 impl<C> FieldReadSources for C
 where
-    C: DeferralAccess + BindingAccess + DeclarationAccess + SubstitutionAccess,
+    C: DeferralAccess + FactAccess + SubstitutionAccess,
 {
     fn field_bounds(&self) -> FieldBounds<'_> {
-        FieldBounds::new(self.unifier(), self.declarations(), self.bindings())
+        FieldBounds::new(self.unifier(), self.passing_tables())
     }
 
     fn open_field_reads(&mut self) -> OpenFieldReads<'_> {

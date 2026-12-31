@@ -52,7 +52,6 @@ impl GenericBoundFixture {
 
     pub(in crate::types) fn declare(&mut self, bounds: Vec<Bound>) {
         let generic = Self::generic();
-        self.unifier.register_generic(generic, bounds.clone());
         self.generics.insert(
             generic,
             GenericParam {

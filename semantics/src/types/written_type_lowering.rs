@@ -509,7 +509,7 @@ mod tests {
     }
 
     #[test]
-    fn binder_bounds_reach_the_param_and_the_unifier() {
+    fn binder_bounds_reach_the_param_and_the_registry() {
         let mut fixture = Fixture::new();
         let variable = fixture.type_variable("a");
         let display = fixture.named_trait("display");
@@ -517,10 +517,8 @@ mod tests {
         let lowered = fixture.checker.written_types().lower_binders(&binders);
         let param = lowered.expect("the binders lower").params.remove(0);
         assert_eq!(param.bounds, vec![Bound::plain(display)]);
-        assert_eq!(
-            fixture.checker.unifier.generic_bounds(param.id),
-            [Bound::plain(display)]
-        );
+        let registered = fixture.checker.generics.param(param.id);
+        assert_eq!(registered.map(|known| &known.bounds), Some(&param.bounds));
     }
 
     #[test]

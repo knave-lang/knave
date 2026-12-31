@@ -7,19 +7,28 @@ use crate::types::unifier::Unifier;
 pub(in crate::types) struct BoundFit<'a> {
     unifier: &'a Unifier,
     traits: &'a TraitTable,
+    declared: DeclaredGenericBounds<'a>,
 }
 
 impl<'a> BoundFit<'a> {
-    pub(in crate::types) fn new(unifier: &'a Unifier, traits: &'a TraitTable) -> Self {
-        Self { unifier, traits }
+    pub(in crate::types) fn new(
+        unifier: &'a Unifier,
+        traits: &'a TraitTable,
+        declared: DeclaredGenericBounds<'a>,
+    ) -> Self {
+        Self {
+            unifier,
+            traits,
+            declared,
+        }
     }
 
     pub(in crate::types) fn misses_a_bound(&self, var: TypeVar, value: &Type) -> bool {
-        self.unifier.substitution().bounds(var).iter().any(|bound| {
-            !self
-                .traits
-                .satisfies(bound, value, &DeclaredGenericBounds::new(self.unifier))
-        })
+        self.unifier
+            .substitution()
+            .bounds(var)
+            .iter()
+            .any(|bound| !self.traits.satisfies(bound, value, &self.declared))
     }
 
     pub(in crate::types) fn passes_through(
@@ -41,7 +50,7 @@ impl<'a> BoundFit<'a> {
 
     fn selects_bound(&self, bound: &Bound, value: &Type) -> bool {
         match value {
-            Type::Generic(generic) => self.unifier.generic_bounds(*generic).contains(bound),
+            Type::Generic(generic) => self.declared.of(*generic).contains(bound),
             _ => matches!(
                 self.traits.rows(bound.binding).select(bound, value),
                 Selection::Implemented { .. }
@@ -54,15 +63,17 @@ impl<'a> BoundFit<'a> {
 mod tests {
     use super::BoundFit;
     use crate::core::BindingId;
+    use crate::types::bounds::DeclaredGenericBounds;
+    use crate::types::generic_registry::GenericRegistry;
     use crate::types::traits::TraitTable;
-    use crate::types::ty::{Bound, GenericId, Type};
+    use crate::types::ty::{Bound, Type};
     use crate::types::unifier::Unifier;
 
     struct BoundFitFixture {
         unifier: Unifier,
         traits: TraitTable,
         bound: Bound,
-        generic: GenericId,
+        generics: GenericRegistry,
     }
 
     impl BoundFitFixture {
@@ -71,12 +82,12 @@ mod tests {
                 unifier: Unifier::default(),
                 traits: TraitTable::default(),
                 bound: Bound::plain(BindingId::from_index(0)),
-                generic: GenericId::new(0),
+                generics: GenericRegistry::default(),
             }
         }
 
         fn misses_the_bound_on_a_generic_bounded_by(&mut self, bounds: Vec<Bound>) -> bool {
-            self.unifier.register_generic(self.generic, bounds);
+            let generic = self.generics.declare("a", bounds).id;
             let Type::Var(var) = self.unifier.variables().fresh() else {
                 panic!("a fresh type is a variable");
             };
@@ -85,8 +96,9 @@ mod tests {
                 .state_mut(var)
                 .bounds
                 .add(self.bound.clone());
-            BoundFit::new(&self.unifier, &self.traits)
-                .misses_a_bound(var, &Type::Generic(self.generic))
+            let declared = DeclaredGenericBounds::new(self.generics.params());
+            BoundFit::new(&self.unifier, &self.traits, declared)
+                .misses_a_bound(var, &Type::Generic(generic))
         }
     }
 

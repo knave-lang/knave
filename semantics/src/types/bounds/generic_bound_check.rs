@@ -1,4 +1,5 @@
 use super::bound_proof::BoundProof;
+use super::declared_generic_bounds::DeclaredGenericBounds;
 use super::generic_bound_tables::GenericBoundTables;
 use super::implied_bounds::ImpliedBounds;
 use super::unified_bounds::UnifiedBounds;
@@ -53,20 +54,14 @@ impl<'a> GenericBoundCheck<'a> {
     }
 
     fn declares_bound(&self, generic: GenericId, bound: &Bound) -> bool {
-        self.unifier
-            .generic_bounds(generic)
-            .iter()
-            .any(|declared| declared.meets(bound, generic))
+        (self.declared().of(generic).iter()).any(|declared| declared.meets(bound, generic))
     }
 
     fn apply_declared_bound(&mut self, generic: GenericId, bound: &Bound, span: Span) -> bool {
         let Some(required) = &bound.argument else {
             return false;
         };
-        let declared: Vec<Type> = self
-            .unifier
-            .generic_bounds(generic)
-            .iter()
+        let declared: Vec<Type> = (self.declared().of(generic).iter())
             .filter(|declared| declared.binding == bound.binding)
             .filter_map(|declared| declared.argument.clone())
             .collect();
@@ -86,7 +81,12 @@ impl<'a> GenericBoundCheck<'a> {
     }
 
     fn declared_bound_implies(&self, generic: GenericId, bound: &Bound) -> bool {
-        UnifiedBounds::new(self.unifier, self.tables.traits).declared_bound_implies(generic, bound)
+        UnifiedBounds::new(self.declared(), self.tables.traits)
+            .declared_bound_implies(generic, bound)
+    }
+
+    fn declared(&self) -> DeclaredGenericBounds<'a> {
+        DeclaredGenericBounds::new(self.tables.generics)
     }
 
     fn admissible_types(&self) -> AdmissibleTypes<'a> {

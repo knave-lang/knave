@@ -29,7 +29,7 @@ use crate::types::reopened_positions::ReopenedPositions;
 use crate::types::string_views::StringViews;
 use crate::types::templates::TemplateBorrows;
 use crate::types::try_conversion::TryConversion;
-use crate::types::ty::{Bound, Type};
+use crate::types::ty::{Bound, GenericId, Type};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unifier::{LiteralKind, Unifier};
 use crate::types::variant_candidates::VariantCandidates;
@@ -164,6 +164,10 @@ impl PassingFixture {
     pub(in crate::types) fn facts(&mut self) -> PassingFacts<'_> {
         let (tables, unifier, _) = self.split();
         PassingFacts::new(tables, unifier)
+    }
+
+    pub(in crate::types) fn declare_generic(&mut self, generic: GenericId, bounds: Vec<Bound>) {
+        self.declarations.declare_generic(generic, bounds);
     }
 
     pub(in crate::types) fn unifier(&mut self) -> &mut Unifier {

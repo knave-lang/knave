@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use crate::types::bounds::UnifiedBounds;
+use crate::types::bounds::{DeclaredGenericBounds, UnifiedBounds};
 use crate::types::traits::{CandidateAnswer, TraitTable};
 use crate::types::ty::{Bound, Type, TypeVar};
 use crate::types::unifier::{LiteralKind, Unifier};
@@ -8,11 +8,20 @@ use crate::types::unifier::{LiteralKind, Unifier};
 pub(in crate::types) struct ReferentTraits<'a> {
     unifier: &'a Unifier,
     traits: &'a TraitTable,
+    declared: DeclaredGenericBounds<'a>,
 }
 
 impl<'a> ReferentTraits<'a> {
-    pub(in crate::types) fn new(unifier: &'a Unifier, traits: &'a TraitTable) -> Self {
-        Self { unifier, traits }
+    pub(in crate::types) fn new(
+        unifier: &'a Unifier,
+        traits: &'a TraitTable,
+        declared: DeclaredGenericBounds<'a>,
+    ) -> Self {
+        Self {
+            unifier,
+            traits,
+            declared,
+        }
     }
 
     pub(in crate::types) fn has_every_bound_of(&self, variable: TypeVar, referent: &Type) -> bool {
@@ -59,7 +68,7 @@ impl<'a> ReferentTraits<'a> {
     }
 
     fn unified_bounds(&self) -> UnifiedBounds<'a> {
-        UnifiedBounds::new(self.unifier, self.traits)
+        UnifiedBounds::new(self.declared, self.traits)
     }
 }
 

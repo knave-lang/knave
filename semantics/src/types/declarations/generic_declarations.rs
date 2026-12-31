@@ -19,15 +19,13 @@ impl<'a> GenericDeclarations<'a> {
     }
 
     pub(in crate::types) fn declare(&mut self, name: &str, bounds: Vec<Bound>) -> GenericParam {
-        let param = self.registry.declare(name, bounds.clone());
-        self.unifier.register_generic(param.id, bounds);
-        param
+        self.registry.declare(name, bounds)
     }
 
     pub(in crate::types) fn redeclare(&mut self, param: &mut GenericParam, bounds: Vec<Bound>) {
-        param.bounds = bounds.clone();
+        param.bounds = bounds;
+        param.bounds.shrink_to_fit();
         self.registry.replace(param);
-        self.unifier.register_generic(param.id, bounds);
     }
 
     pub(in crate::types) fn generalize(
@@ -97,24 +95,20 @@ mod tests {
     }
 
     #[test]
-    fn a_declared_generic_registers_its_bounds_with_the_unifier() {
+    fn a_declared_generic_registers_its_bounds() {
         let mut fixture = DeclarationsFixture::new();
         let display = vec![Bound::plain(DeclarationsFixture::DISPLAY)];
         let param = fixture.declarations().declare("a", display.clone());
-        assert_eq!(fixture.unifier.generic_bounds(param.id), display.as_slice());
-        assert!(fixture.registry.param(param.id).is_some());
+        let registered = fixture.registry.param(param.id).expect("a is declared");
+        assert_eq!(registered.bounds, display);
     }
 
     #[test]
-    fn a_redeclared_generic_replaces_its_bounds_in_the_unifier_and_the_registry() {
+    fn a_redeclared_generic_replaces_its_bounds() {
         let mut fixture = DeclarationsFixture::new();
         let mut param = fixture.declarations().declare("a", Vec::new());
         let debug = vec![Bound::plain(DeclarationsFixture::DEBUG)];
         fixture.declarations().redeclare(&mut param, debug);
-        assert_eq!(
-            fixture.unifier.generic_bounds(param.id),
-            param.bounds.as_slice()
-        );
         let registered = fixture.registry.param(param.id).expect("a is declared");
         assert_eq!(registered.bounds, param.bounds);
     }

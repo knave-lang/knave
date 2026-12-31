@@ -75,6 +75,7 @@ impl<'a> WrittenReceiver<'a> {
     }
 
     fn referent_traits(&self) -> ReferentTraits<'_> {
-        ReferentTraits::new(self.unifier, &self.tables.declarations.traits().table)
+        let traits = &self.tables.declarations.traits().table;
+        ReferentTraits::new(self.unifier, traits, self.tables.declared_bounds())
     }
 }

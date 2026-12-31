@@ -80,11 +80,7 @@ impl ProjectionCheck {
         trait_binding: BindingId,
         facts: &ProjectionFacts<'_>,
     ) -> bool {
-        facts
-            .unifier
-            .generic_bounds(generic)
-            .iter()
-            .any(|bound| bound.binding == trait_binding)
+        (facts.declared.of(generic).iter()).any(|bound| bound.binding == trait_binding)
     }
 }
 
@@ -95,17 +91,16 @@ mod tests {
     use super::ProjectionCheck;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
     use crate::source::{SourceId, Span};
+    use crate::types::bounds::DeclaredGenericBounds;
     use crate::types::display::TypeDisplay;
     use crate::types::projection::{AssociatedType, ProjectionTable};
     use crate::types::projection_facts::ProjectionFacts;
     use crate::types::ty::{GenericId, GenericParam, Type};
-    use crate::types::unifier::Unifier;
     use crate::types::written_projection::WrittenProjection;
 
     struct Tables {
         bindings: BindingArena,
         projections: ProjectionTable,
-        unifier: Unifier,
         generics: FxHashMap<GenericId, GenericParam>,
     }
 
@@ -114,7 +109,7 @@ mod tests {
             ProjectionFacts {
                 bindings: &self.bindings,
                 projections: &self.projections,
-                unifier: &self.unifier,
+                declared: DeclaredGenericBounds::new(&self.generics),
                 display: TypeDisplay::new(&self.bindings, &self.generics),
             }
         }
@@ -153,7 +148,6 @@ mod tests {
                 tables: Tables {
                     bindings,
                     projections,
-                    unifier: Unifier::default(),
                     generics: FxHashMap::default(),
                 },
                 check: ProjectionCheck::default(),

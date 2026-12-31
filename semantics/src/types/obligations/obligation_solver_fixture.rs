@@ -115,7 +115,6 @@ impl ObligationSolverFixture {
 
     pub(in crate::types) fn unbounded_generic(&mut self) -> Type {
         let generic = GenericId::new(0);
-        self.unifier.register_generic(generic, Vec::new());
         self.generics.insert(
             generic,
             GenericParam {

@@ -6,24 +6,23 @@ use crate::types::display::TypeDisplay;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed_trait_impl::TypedTraitImpl;
-use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct SupertraitCheck<'c> {
     declarations: &'c Declarations,
     bindings: &'c BindingArena,
-    unifier: &'c Unifier,
+    declared: DeclaredGenericBounds<'c>,
 }
 
 impl<'c> SupertraitCheck<'c> {
     pub(in crate::types) fn new(
         declarations: &'c Declarations,
         bindings: &'c BindingArena,
-        unifier: &'c Unifier,
+        declared: DeclaredGenericBounds<'c>,
     ) -> Self {
         Self {
             declarations,
             bindings,
-            unifier,
+            declared,
         }
     }
 
@@ -49,11 +48,10 @@ impl<'c> SupertraitCheck<'c> {
     }
 
     fn is_met(&self, supertrait: &Bound, implementor: &Type) -> bool {
-        self.declarations.traits().table.satisfies(
-            supertrait,
-            implementor,
-            &DeclaredGenericBounds::new(self.unifier),
-        )
+        self.declarations
+            .traits()
+            .table
+            .satisfies(supertrait, implementor, &self.declared)
     }
 
     fn missing_one(
@@ -76,13 +74,12 @@ impl<'c> SupertraitCheck<'c> {
 
 #[cfg(test)]
 mod tests {
-    use super::SupertraitCheck;
+    use super::{DeclaredGenericBounds, SupertraitCheck};
     use crate::types::Implementor;
     use crate::types::declarations::{CollectedImpl, DeclarationsFixture};
     use crate::types::display::TypeDisplay;
     use crate::types::ty::{Bound, GenericId, Scheme, Type};
     use crate::types::typed_trait_impl::TypedTraitImpl;
-    use crate::types::unifier::Unifier;
 
     const SOURCE: &str = "
         (use kernel trait)
@@ -96,7 +93,6 @@ mod tests {
 
     struct SupertraitFixture {
         declarations: DeclarationsFixture,
-        unifier: Unifier,
         generic: GenericId,
     }
 
@@ -104,7 +100,6 @@ mod tests {
         fn new() -> Self {
             let mut fixture = Self {
                 declarations: DeclarationsFixture::new(SOURCE),
-                unifier: Unifier::default(),
                 generic: GenericId::new(0),
             };
             fixture.enter_impl_for_a_generic_vector();
@@ -136,14 +131,15 @@ mod tests {
 
         fn bound_generic_by_clone(&mut self) {
             let clone = Bound::plain(self.declarations.trait_named("clone"));
-            self.unifier.register_generic(self.generic, vec![clone]);
+            self.declarations.declare_generic(self.generic, vec![clone]);
         }
 
         fn missing_count(&self) -> usize {
             let declarations = self.declarations.declarations();
             let bindings = self.declarations.program_bindings();
             let display = TypeDisplay::new(bindings, self.declarations.generics());
-            SupertraitCheck::new(declarations, bindings, &self.unifier)
+            let declared = DeclaredGenericBounds::new(self.declarations.generics());
+            SupertraitCheck::new(declarations, bindings, declared)
                 .missing(&display)
                 .len()
         }

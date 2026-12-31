@@ -13,13 +13,11 @@ mod variable_table;
 
 use std::rc::Rc;
 
-use rustc_hash::FxHashMap;
-
 use super::link_sources::LinkSources;
 pub use super::literal_kind::LiteralKind;
 use super::projection::ProjectionTable;
 use super::text_meet::TextMeet;
-use super::ty::{Bound, GenericId, Type};
+use super::ty::{Bound, Type};
 use crate::source::Span;
 pub use defaulted_result::DefaultedResult;
 pub use deferred_equality::DeferredEquality;
@@ -35,7 +33,6 @@ pub struct Unifier {
     variables: VariableTable,
     postponed: Postponed,
     projections: Rc<ProjectionTable>,
-    generic_bounds: FxHashMap<GenericId, Vec<Bound>>,
 }
 
 impl Unifier {
@@ -71,17 +68,6 @@ impl Unifier {
         span: Span,
     ) -> Result<TextMeet, UnifyError> {
         self.walk().unify_erasing_text(expected, found, span)
-    }
-
-    pub(super) fn register_generic(&mut self, generic: GenericId, bounds: Vec<Bound>) {
-        self.generic_bounds.insert(generic, bounds);
-    }
-
-    pub(super) fn generic_bounds(&self, generic: GenericId) -> &[Bound] {
-        self.generic_bounds
-            .get(&generic)
-            .map(Vec::as_slice)
-            .unwrap_or_default()
     }
 
     fn walk(&mut self) -> UnificationWalk<'_> {

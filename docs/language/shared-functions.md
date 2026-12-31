@@ -100,7 +100,7 @@ rustc reports a second function in each of these cases, unless another part of t
   - two arguments share a type parameter, as in `(unwrap-or (some nine) seven)`
   - a closure argument returns the function, as in `(reduce (range 0 2) nine (fn (held turn) seven))` or `(let ((x (option (fn () int))) (unwrap-or-else none (fn () (some eight)))) ...)`
   - a `reduce` gives back what its closure receives, as in `(vec (some nine) (reduce (range 0 2) none (fn (held turn) (if (> turn 0) (some seven) held))))`, also with a `vec` in place of the option
-  - the call stands beside another function, as in `(vec (some seven) (identity (some eight)))`
+  - the call stands beside another function, as in `(vec (some seven) (identity (some eight)))`. Two functions inside the argument still follow the rule, as in `(vec (identity (crate/packed seven eight)))`
   - the call gives an argument back as the result of a `defn` or into a place with a written type, as in `(defn chosen-slot (c) (unwrap (some (if c (some seven) (some eight)))))`
 - **A function in a `let` that ends in its own name, beside another function**, as in `(vec (some nine) (let (a (some seven)) a))`. The same holds if that `let` holds no function, as in `(vec (ok nine) (let (v (err 3)) v))`, and for one function in two maps, as in `(vec (let (m (hash-map 1 nine)) m) (hash-map 1 nine))`.
 - **Two functions that a `loop` gives back**, as in `(loop (n 0) (if (> n 1) (some seven) (if (= n 7) (some eight) (recur (+ n 1)))))`.

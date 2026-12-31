@@ -247,6 +247,7 @@ mod tests {
             (defn same (value) value)
             (type total (fn ((pair (ref (slice (fn () int))) int)) int))
             (defn total (counted) (match counted ((pair changes n) (+ n (len changes)))))
+            (defenum (crate a) (packed a a) empty)
             (type applied (where (a b) (fn (a (fn (a) b)) b)))
             (defn applied (one change) (change one))
             (type beside (where (a) (fn ((option a) (option a)) int)))
@@ -277,6 +278,8 @@ mod tests {
         for body in [
             "(println (len (vec (some seven) (some eight))))",
             "(println (len (vec (ref (some seven)) (ref (some eight)))))",
+            "(println (len (vec (same (crate/packed seven eight)) (crate/packed seven eight))))",
+            "(println (len (hash-map 0 (same (crate/packed seven eight)) 1 (crate/packed seven eight))))",
             "(println (len (vec (err 3) (if (= 1 1) (ok seven) (ok eight)))))",
             "(println (len (hash-map 0 (if (= 1 1) seven seven) 1 eight 2 seven)))",
         ] {
@@ -316,6 +319,7 @@ mod tests {
             "(println ((reduce (range 0 2) seven (fn (held turn) eight))))",
             "(println (len (listed (some seven) (some eight))))",
             "(println (len (applied 1 (fn (turn) (hash-map turn seven)))))",
+            "(let ((slot (option (fn () int))) (same (if (= 1 1) (some seven) (some eight)))) (println (some? slot)))",
             "(println (len (vec (hash-map 1 seven) (identity (hash-map 1 eight)))))",
             "(println (apart (unwrap (some (if (= 1 1) (some seven) (some eight)))) 1))",
             "(println (some? (loop (n 0) (if (> n 1) (some seven) (if (= n 7) (some eight) (recur (+ n 1)))))))",

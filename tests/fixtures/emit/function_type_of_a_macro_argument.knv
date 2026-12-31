@@ -1,0 +1,20 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defmacro use-twice (f g)
+  (template (do
+              (println (len (vec (some (unquote f))
+                                 (some (unquote g)))))
+              (println (len (vec (some (unquote f))
+                                 (some (unquote f)))))
+              (println ((unquote f))))))
+
+(defmacro call-the-last-of-twins (f)
+  (template (let (twins (vec (some (unquote f))
+                             (some (unquote f))))
+              (println ((unwrap (unwrap (pop! twins))) 5 2)))))
+
+(defn main ()
+  (use-twice seven eight)
+  (call-the-last-of-twins +))

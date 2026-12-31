@@ -1,0 +1,21 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defenum rota
+  (by-day (hash-map int (fn () int)))
+  (sorted :days (sorted-map int (fn () int)))
+  (weeks (vec (hash-map int (fn () int)))))
+
+(defn count-rota (rota)
+  (match rota
+    ((rota/by-day days) (len days))
+    ((rota/sorted :days days) (len days))
+    ((rota/weeks weeks) (len weeks))))
+
+(defn main ()
+  (println (count-rota (rota/by-day (hash-map 1 seven))))
+  (println (count-rota (rota/sorted :days (sorted-map 1 eight))))
+  (println (count-rota (rota/weeks (vec (hash-map 1 seven)))))
+  (println (count-rota (rota/weeks (vec (hash-map 1 seven)
+                                        (hash-map 1 eight))))))

@@ -1,0 +1,40 @@
+(defenum (crate a) (packed a a))
+
+(defn in-a-vec ()
+  (println (len (vec (some (fn () 1)) (some (fn () 2))))))
+
+(defn in-a-map ()
+  (println (len (hash-map "a" (fn () 1) "b" (fn () 2)))))
+
+(defn in-a-payload ()
+  (match (crate/packed (fn () 1) (fn () 2))
+    ((crate/packed f g) (println (f) (g)))))
+
+(defn in-an-if ()
+  (println ((unwrap (if (= 1 2)
+                      (some (fn () 1))
+                      (some (fn () 2)))))))
+
+(defn in-a-match ()
+  (println ((unwrap (match 1
+                      (1 (some (fn () 1)))
+                      (_ (some (fn () 2))))))))
+
+(defn of-a-result (first?)
+  (if first?
+    (some (fn () 1))
+    (some (fn () 2))))
+
+(defn that-return-text ()
+  (println (len (vec (some (fn () "a"))
+                     (some (fn () "b"))))))
+
+(defn main ()
+  (in-a-vec)
+  (in-a-map)
+  (in-a-payload)
+  (in-an-if)
+  (in-a-match)
+  (println ((unwrap (of-a-result true)))
+           ((unwrap (of-a-result false))))
+  (that-return-text))

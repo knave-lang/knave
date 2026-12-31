@@ -1,4 +1,7 @@
-use crate::types::{Borrow, ReceiverKind, Type, TypedArgument, TypedExpr, TypedExprKind};
+use crate::core::ParsedTemplate;
+use crate::types::{
+    Borrow, OwnedPlace, ReceiverKind, Type, TypedArgument, TypedExpr, TypedExprKind,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::emit) enum ArgumentRole {
@@ -15,6 +18,22 @@ pub(in crate::emit) enum ArgumentRole {
 }
 
 impl ArgumentRole {
+    pub(super) fn unwritten(
+        template: &ParsedTemplate,
+        position: usize,
+        argument: &TypedArgument,
+    ) -> Self {
+        if template.indexes(position) {
+            Self::IndexReceiver
+        } else if template.dereferences(position) && OwnedPlace::of(argument).is_some() {
+            Self::MutPlace
+        } else if template.borrows(position) {
+            Self::Borrowed
+        } else {
+            Self::Ordinary
+        }
+    }
+
     pub(in crate::emit) fn reads_a_member(self) -> bool {
         matches!(
             self,

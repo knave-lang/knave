@@ -29,7 +29,8 @@ impl<'p, 'n> MatchedTemporaries<'p, 'n> {
             return LiftedValue::unlifted(value);
         }
         let search = TemporarySearch::of_plain_temporaries(self.program, self.plan);
-        LiftPlan::new(Vec::new(), search.bound_lifts(value)).lift(value, self.names)
+        LiftPlan::new(Vec::new(), search.bound_lifts(value).into_placements())
+            .lift(value, self.names)
     }
 
     fn binds_a_borrow(&self, matched: &TypedMatch) -> bool {

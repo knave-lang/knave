@@ -1,0 +1,142 @@
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defenum (crate a) (packed a a))
+
+(defenum (row a) (two :first a :last a))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(defn bare-functions-in-a-result ()
+  (chain/link seven (chain/link eight chain/end)))
+
+(defn a-map-in-a-result ()
+  (hash-map 1
+            (crate/packed (some seven) (some eight))))
+
+(defn a-called-literal-in-a-result ()
+  ((fn (size)
+     (if (> size 7)
+       (some seven)
+       (some eight)))
+   (nine)))
+
+(defn a-closure-under-the-first-written-label ()
+  (match (row/two :last (fn () 1) :first eight)
+    ((row/two first last) (println (first) (last)))))
+
+(defn beside-a-typed-function ((chosen (option (fn () int))))
+  (println (len (vec (crate/packed chosen (some seven))
+                     (crate/packed (some eight) (some nine))))))
+
+(type mix
+  (where (a)
+    (fn ((ref (vec (option a)))
+         (option a)
+         (option a))
+      int)))
+
+(defn mix (slots one other) (len slots))
+
+(defn beside-typed-slots ((slots (ref (vec (option (fn () int))))))
+  (println (mix slots (some seven) (some eight))))
+
+(defn after-a-typed-branch ((chosen (option (fn () int))))
+  (if (none? chosen)
+    (vec chosen)
+    (vec (some seven) (some eight))))
+
+(type made
+  (where (a) (fn ((fn () a) a) a)))
+
+(defn made (make other) (make))
+
+(defn typed-by-the-let-around-a-call ((chosen (option (fn () int))))
+  (let ((slot (option (fn () int))) (made (fn () chosen) (some seven)))
+    (println (some? slot))))
+
+(defn beside-slots-that-become-a-slice ()
+  (let ((slots (vec (option (fn () int)))) (vec))
+    (println (mix slots (some seven) (some eight)))))
+
+(defn some-slot? ((slot (option (fn () int))))
+  (some? slot))
+
+(defn typed-by-a-parameter ()
+  (println (some-slot? (if (> (seven) 7)
+                         (some seven)
+                         (some eight)))))
+
+(defstruct holder
+  :slot (option (fn () int)))
+
+(defn typed-by-a-field ()
+  (let (holder (->holder :slot (if (> (seven) 7)
+                                 (some seven)
+                                 (some eight))))
+    (println (some? (:slot holder)))))
+
+(def sum-both
+  (rust "({0}() + {1}())"
+    (where (a) (fn (a a) int))))
+
+(defn in-a-written-template ()
+  (println (sum-both seven eight)))
+
+(defn typed-by-the-value ()
+  (println (some? (the (option (fn () int))
+                       (if (> (seven) 7)
+                         (some seven)
+                         (some eight))))))
+
+(defn typed-by-the-let ((chosen (option (fn () int))))
+  (let ((slots (hash-map int (option (fn () int)))) (hash-map 0
+                                                              chosen
+                                                              1
+                                                              (some seven)))
+    (println (len slots))))
+
+(defn typed-by-the-replaced-element ()
+  (let (slots (vec (the (option (fn () int)) none)))
+    (println (len (assoc slots 0
+                         (if (> (seven) 7)
+                           (some seven)
+                           (some eight)))))))
+
+(defn pushed-after-an-unwrap ()
+  (let (slots (unwrap (some (vec (some seven) (some eight)))))
+    (push! slots (some nine))
+    (println (len slots))))
+
+(defn typed-by-a-replaced-value ()
+  (let ((slot (option (fn () int))) none)
+    (println (some? slot))
+    (set! slot
+          (if (> (seven) 7)
+            (some seven)
+            (some eight)))
+    (println (some? slot))))
+
+(defn main ()
+  (println (len (vec (bare-functions-in-a-result)))
+           (len (a-map-in-a-result))
+           (some? (a-called-literal-in-a-result)))
+  (a-closure-under-the-first-written-label)
+  (beside-a-typed-function (some nine))
+  (beside-typed-slots (vec))
+  (println (len (after-a-typed-branch none)))
+  (typed-by-the-let-around-a-call (some nine))
+  (beside-slots-that-become-a-slice)
+  (typed-by-a-parameter)
+  (typed-by-a-field)
+  (in-a-written-template)
+  (typed-by-the-value)
+  (typed-by-the-let (some nine))
+  (typed-by-the-replaced-element)
+  (pushed-after-an-unwrap)
+  (typed-by-a-replaced-value))

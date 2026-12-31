@@ -3,14 +3,13 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::assemblies::Assemblies;
 use super::assembly::Assembly;
 use super::assembly_form::AssemblyForm;
-use super::field_source::FieldSource;
 use super::field_sources::FieldSources;
-use crate::emit::written_values::HolderTemplate;
+use crate::emit::written_values::{ArrayTemplate, FunctionSource};
 use crate::types::{GenericId, SchemeBindings, Type, TypeVar, TypedExpr};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PlaceSource {
-    One(FieldSource),
+    One(FunctionSource),
     ArrayOfSeveral,
 }
 
@@ -116,12 +115,8 @@ impl<'a> FunctionPlaces<'a> {
     }
 
     fn is_array(&self, value: &TypedExpr) -> bool {
-        (self.assemblies.called_template(value)).is_some_and(|template| {
-            matches!(
-                HolderTemplate::of(&template.template),
-                Some(HolderTemplate::Vector)
-            )
-        })
+        (self.assemblies.called_template(value))
+            .is_some_and(|template| ArrayTemplate::is_written_in(&template))
     }
 
     fn reach(&mut self, place: usize, value: &TypedExpr) {

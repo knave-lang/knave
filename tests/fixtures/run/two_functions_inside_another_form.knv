@@ -1,0 +1,49 @@
+(defstruct tally
+  :size int
+  :limit int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn of-a-field ()
+  (let (tally (->tally :size (len (vec (some seven) (some eight)))
+                       :limit 1))
+    (println (:size tally))))
+
+(defn of-an-assoc ()
+  (let (tally (->tally :size 0 :limit 1))
+    (println (:size (assoc tally
+                           :size (len (vec (some seven) (some eight))))))))
+
+(defn of-an-update ()
+  (let (tally (->tally :size 0 :limit 1))
+    (set! (:size tally)
+          (len (vec (some seven) (some eight))))
+    (println (:size tally))))
+
+(defn of-a-replaced-element ()
+  (println (len (assoc (vec 0 1)
+                       1
+                       (len (vec (some seven) (some eight)))))))
+
+(type of-a-tried-option
+  (fn () (option int)))
+
+(defn of-a-tried-option ()
+  (println (len (try (some (vec (some seven) (some eight))))))
+  (some 0))
+
+(defn of-a-called-literal ()
+  (println ((fn (extra)
+              (+ extra
+                 (len (vec (some seven) (some eight)))))
+            1)))
+
+(defn main ()
+  (of-a-field)
+  (of-an-assoc)
+  (of-an-update)
+  (of-a-replaced-element)
+  (println (some? (of-a-tried-option)))
+  (of-a-called-literal))

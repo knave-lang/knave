@@ -70,10 +70,10 @@ use crate::source::Span;
 use crate::types::closures::CalledClosure;
 use crate::types::{
     AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, CopiedOut, FieldOrder, LentPlaces,
-    OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
-    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
-    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
+    PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay, TypedArgument,
+    TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind, TypedProgram,
+    TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
 mod compound_assignment;
@@ -368,13 +368,9 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn expr_in(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         let code = self.uncast(expr, context);
-        if self.expected_types.need_function_type_at(expr) {
-            TypeCast::of(
-                code,
-                &self.types().show(&expr.ty, TypePosition::SharedField),
-            )
-        } else {
-            code
+        match self.expected_types.function_cast(expr) {
+            Some(cast) => TypeCast::of(code, &self.types().show(&cast.ty, cast.position)),
+            None => code,
         }
     }
 
@@ -383,7 +379,12 @@ impl<'a> ExpressionEmitter<'a> {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),
             TypedExprKind::Fn(lambda) => self.closure(lambda, &expr.ty),
-            _ if let Some(call) = PassedCall::of(expr) => self.call(call, expr.span),
+            _ if let Some(call) = PassedCall::of(expr) => {
+                self.expected_types.skip_cast_search_in(expr, &call);
+                let code = self.call(call, expr.span);
+                self.expected_types.resume_cast_search();
+                code
+            }
             TypedExprKind::Recur(_) => {
                 unreachable!("expansion allows `recur` only in tail position")
             }
@@ -1422,7 +1423,8 @@ impl<'a> ExpressionEmitter<'a> {
             callee.kind,
             TypedExprKind::Struct(TypedStructExpr::Field(..))
         );
-        let callee = self.expr(crate::types::FunctionCopy::called_binder(callee));
+        let callee = crate::types::FunctionCopy::called_binder(callee);
+        let callee = (self.uncast(callee, TypeContext::Known)).spanned(callee.span);
         let callee = if callee.is_atomic() && !reads_field {
             callee
         } else {
@@ -1527,7 +1529,7 @@ impl<'a> ExpressionEmitter<'a> {
         let roles: Vec<ArgumentRole> = arguments
             .iter()
             .enumerate()
-            .map(|(position, argument)| Self::argument_role(&parsed, position, argument))
+            .map(|(position, argument)| parsed.role_of(position, argument))
             .collect();
         let places: Vec<bool> = roles
             .iter()
@@ -1800,24 +1802,6 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             TypeContext::Known
         }
-    }
-
-    fn argument_role(parsed: &Template, position: usize, argument: &TypedArgument) -> ArgumentRole {
-        if let Some(role) = parsed.written_role(position) {
-            role
-        } else if parsed.indexes(position) {
-            ArgumentRole::IndexReceiver
-        } else if Self::is_mut_place(parsed, position, argument) {
-            ArgumentRole::MutPlace
-        } else if parsed.borrows(position) {
-            ArgumentRole::Borrowed
-        } else {
-            ArgumentRole::Ordinary
-        }
-    }
-
-    fn is_mut_place(parsed: &Template, position: usize, argument: &TypedArgument) -> bool {
-        parsed.dereferences(position) && OwnedPlace::of(argument).is_some()
     }
 
     fn argument(

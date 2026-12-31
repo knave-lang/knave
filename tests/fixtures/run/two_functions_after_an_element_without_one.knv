@@ -1,0 +1,22 @@
+(defenum (crate a)
+  (packed a a)
+  empty)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn in-a-payload ()
+  (let (crates (vec (crate/packed none none)
+                    (crate/packed (some seven) (some eight))))
+    (match (unwrap (last crates))
+      ((crate/packed f g) (println (some? f) (some? g)))
+      (crate/empty (println "empty"))))
+  (println (len (vec (crate/packed (vec) (vec))
+                     (crate/packed (vec seven) (vec eight)))))
+  (println (len (hash-map 1
+                          (crate/packed none none)
+                          2
+                          (crate/packed (some seven) (some eight))))))
+
+(defn main () (in-a-payload))

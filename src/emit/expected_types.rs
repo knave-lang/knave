@@ -1,3 +1,4 @@
+use super::function_casts::{FunctionCast, FunctionCasts};
 use super::generic_callees::GenericCallees;
 use super::open_instantiation::OpenInstantiation;
 use super::open_instantiations::OpenInstantiations;
@@ -5,44 +6,40 @@ use super::open_literals::OpenLiterals;
 use super::slice_coercions::SliceCoercions;
 use super::struct_functions::StructFunctions;
 use super::type_context::TypeContext;
+use super::type_position::TypePosition;
 use crate::core::RustTemplate;
 use crate::source::Span;
-use crate::types::{TypedExpr, TypedProgram};
+use crate::types::{PassedCall, TypedDefinition, TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
     open_instantiations: OpenInstantiations,
     open_literals: OpenLiterals,
     slice_coercions: Option<SliceCoercions<'a>>,
-    struct_functions: StructFunctions,
+    function_casts: Option<FunctionCasts<'a>>,
 }
 
 impl<'a> ExpectedTypes<'a> {
     pub(super) fn of<'c>(
-        program: &'a TypedProgram,
-        callees: &GenericCallees<'c>,
-        item: &'a TypedExpr,
+        (program, callees): (&'a TypedProgram, &GenericCallees<'c>),
+        (definition, result_position): (&'a TypedDefinition, TypePosition),
+        struct_functions: StructFunctions,
     ) -> Self
     where
         'c: 'a,
     {
+        let item = &definition.value;
+        let casts = FunctionCasts::of(
+            (program, callees.plan()),
+            (definition, result_position),
+            struct_functions,
+        );
         Self {
             open_instantiations: OpenInstantiations::of(program, callees, item),
             open_literals: OpenLiterals::of(program, callees, item),
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
-            struct_functions: StructFunctions::default(),
+            function_casts: Some(casts),
         }
-    }
-
-    pub(super) fn with_struct_functions(self, struct_functions: StructFunctions) -> Self {
-        Self {
-            struct_functions,
-            ..self
-        }
-    }
-
-    pub(super) fn need_function_type_at(&self, value: &TypedExpr) -> bool {
-        self.struct_functions.need_type_at(value)
     }
 
     pub(super) fn literal_context(&self, literal: &TypedExpr, context: TypeContext) -> TypeContext {
@@ -50,6 +47,22 @@ impl<'a> ExpectedTypes<'a> {
             TypeContext::Unknown
         } else {
             context
+        }
+    }
+
+    pub(super) fn function_cast(&self, function: &TypedExpr) -> Option<FunctionCast> {
+        self.function_casts.as_ref()?.of_function(function)
+    }
+
+    pub(super) fn skip_cast_search_in(&mut self, value: &TypedExpr, call: &PassedCall) {
+        if let Some(casts) = &mut self.function_casts {
+            casts.skip_cast_search_in(value, call);
+        }
+    }
+
+    pub(super) fn resume_cast_search(&mut self) {
+        if let Some(casts) = &mut self.function_casts {
+            casts.resume_cast_search();
         }
     }
 

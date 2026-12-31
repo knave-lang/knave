@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_operator_inside_a_written_option.knv
+---
+3

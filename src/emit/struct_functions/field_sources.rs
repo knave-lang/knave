@@ -1,8 +1,7 @@
-use super::field_source::FieldSource;
 use crate::core::BindingId;
 use crate::emit::plan::EmitPlan;
 use crate::emit::template::Template;
-use crate::emit::written_values::{FunctionSource, FunctionSources};
+use crate::emit::written_values::{ExpressionAddress, FunctionSource, FunctionSources};
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Copy)]
@@ -19,19 +18,18 @@ impl<'a> FieldSources<'a> {
         }
     }
 
-    pub(super) fn written_at(&self, value: &TypedExpr) -> Option<FieldSource> {
+    pub(super) fn written_at(&self, value: &TypedExpr) -> Option<FunctionSource> {
         if Self::returns_a_function(&value.ty) {
             return None;
         }
-        (self.functions.written_at(value).map(FieldSource::Function))
-            .or_else(|| self.template_at(value))
+        (self.functions.written_at(value)).or_else(|| self.template_at(value))
     }
 
     fn returns_a_function(ty: &Type) -> bool {
         matches!(ty, Type::Function(_, _, result) if result.holds_function())
     }
 
-    fn template_at(&self, value: &TypedExpr) -> Option<FieldSource> {
+    fn template_at(&self, value: &TypedExpr) -> Option<FunctionSource> {
         match value.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(template, _))
                 if self.plan.item(template).is_none() =>
@@ -42,11 +40,11 @@ impl<'a> FieldSources<'a> {
         }
     }
 
-    fn of_template(&self, template: BindingId, value: &TypedExpr) -> FieldSource {
+    fn of_template(&self, template: BindingId, value: &TypedExpr) -> FunctionSource {
         if self.is_emitted_as_closure(template) {
-            FieldSource::TemplateClosure(value)
+            FunctionSource::TemplateClosure(ExpressionAddress::of(value))
         } else {
-            FieldSource::Function(FunctionSource::Named(template))
+            FunctionSource::Named(template)
         }
     }
 

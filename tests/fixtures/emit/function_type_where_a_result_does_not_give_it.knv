@@ -1,0 +1,35 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn of-a-map-beside-a-borrow ((name (ref str)))
+  (println name)
+  (hash-map 1 (some seven) 2 (some eight)))
+
+(defn of-a-map-in-a-closure ()
+  (fn ()
+    (hash-map 1 (some seven) 2 (some eight))))
+
+(defn of-a-closure-in-a-some ()
+  (some (fn ()
+          (if (= (seven) 7)
+            (some seven)
+            (some eight)))))
+
+(defn of-a-closure-in-a-vec ()
+  (vec (fn ()
+         (if (= (seven) 7)
+           (some seven)
+           (some eight)))))
+
+(defn of-a-closure-that-a-let-holds ()
+  (let (make (fn () (vec (some seven) (some eight))))
+    (println "made")
+    make))
+
+(defn main ()
+  (println (len (of-a-map-beside-a-borrow "a"))
+           (len ((of-a-map-in-a-closure)))
+           (some? ((unwrap (of-a-closure-in-a-some))))
+           (len (of-a-closure-in-a-vec))
+           (len ((of-a-closure-that-a-let-holds)))))

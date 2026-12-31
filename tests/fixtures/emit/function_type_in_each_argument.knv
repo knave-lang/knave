@@ -1,0 +1,45 @@
+(defenum (crate a)
+  (packed a a)
+  empty)
+
+(defenum (wrap a) (held (option a)))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(type same-option
+  (where (a) (fn ((option a)) (option a))))
+
+(defn same-option (slot) slot)
+
+(defn after-an-element-without-a-function ()
+  (println (len (vec (crate/packed none none)
+                     (crate/packed (some seven) (some eight)))))
+  (println (len (hash-map 1
+                          (crate/packed none none)
+                          2
+                          (crate/packed (some seven) (some eight))))))
+
+(defn after-an-element-that-leaves-the-argument-open ()
+  (println (len (vec crate/empty
+                     (crate/packed (some seven) (some eight)))))
+  (println (len (vec none
+                     (if (> (nine) 7)
+                       (some seven)
+                       (some eight))))))
+
+(defn in-the-first-branch-of-a-declared-option ()
+  (println (len (vec (wrap/held (if (> (nine) 7)
+                                  (some seven)
+                                  (some eight))))))
+  (println (some? (same-option (if (> (nine) 7)
+                                 (some seven)
+                                 (some eight))))))
+
+(defn main ()
+  (after-an-element-without-a-function)
+  (after-an-element-that-leaves-the-argument-open)
+  (in-the-first-branch-of-a-declared-option))

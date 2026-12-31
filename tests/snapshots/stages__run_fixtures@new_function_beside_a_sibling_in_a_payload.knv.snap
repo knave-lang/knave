@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/new_function_beside_a_sibling_in_a_payload.knv
+---
+2

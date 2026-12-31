@@ -1,0 +1,50 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defenum rota
+  (slots (vec (option (fn () int))))
+  (slot (option (fn () int)))
+  (planned :early (vec (option (fn () int)))
+           :late int))
+
+(defenum (shift a)
+  (kept (vec (option (fn () int))) a))
+
+(defenum week (rotas rota))
+
+(defn count-rota (rota)
+  (match rota
+    ((rota/slots slots) (len slots))
+    ((rota/slot slot) (if (some? slot) 1 0))
+    ((rota/planned :early early :late late)
+     (+ (len early) late))))
+
+(defn in-a-vec ()
+  (println (count-rota (rota/slots (vec (some seven) (some eight))))))
+
+(defn in-each-branch (first?)
+  (println (count-rota (rota/slot (if first? (some seven) (some eight)))))
+  (println (count-rota (rota/slot (match (seven)
+                                    (7 (some seven))
+                                    (_ (some eight)))))))
+
+(defn behind-a-label ()
+  (println (count-rota (rota/planned :late 1
+                                     :early (vec (some seven) (some eight))))))
+
+(defn in-a-generic-enum ()
+  (match (shift/kept (vec (some seven) (some eight))
+                     1)
+    ((shift/kept slots more) (println (+ more (len slots))))))
+
+(defn in-a-payload-of-a-payload ()
+  (match (week/rotas (rota/slots (vec (some seven) (some eight))))
+    ((week/rotas rota) (println (count-rota rota)))))
+
+(defn main ()
+  (in-a-vec)
+  (in-each-branch true)
+  (behind-a-label)
+  (in-a-generic-enum)
+  (in-a-payload-of-a-payload))

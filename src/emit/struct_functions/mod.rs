@@ -2,7 +2,6 @@ mod assemblies;
 mod assembly;
 mod assembly_form;
 mod expected_type_search;
-mod field_source;
 mod field_sources;
 mod function_places;
 mod opaque_functions;
@@ -13,6 +12,7 @@ mod untyped_locals;
 mod untyped_positions;
 
 pub(super) use assemblies::Assemblies;
+pub(super) use opaque_functions::OpaqueFunctions;
 pub(super) use sharing_structs::SharingStructs;
 
 use rustc_hash::FxHashSet;

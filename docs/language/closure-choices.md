@@ -185,7 +185,7 @@ The check stays silent for each of these, and where Rust cannot join the two fun
 - two iterators whose closures differ
 - a function that comes out of a `vec`, as in `(match (pop! makers) ((some make) (if flag make g)) (none g))` with `makers` bound to `(vec f)`, and `f` and `g` two closures that capture
 - a function that a call such as `push!` puts into a value
-- two values such as `(some (fn () 1))` and `(some (fn () 2))` that hold different named functions or closures that capture nothing, because a written type can still make those one type
+- two values such as `(some (fn () 1))` and `(some (fn () 2))` that hold different named functions or closures that capture nothing, because [a cast in each branch](shared-functions.md) makes those one type
 - such a value beside one from a call that takes a borrow or from a call of a function value
 - the result of a call of a closure that an earlier choice gives, such as `(make 1)` with `make` bound to `(if flag (fn (k) (adder k)) (fn (k) (adder 4)))`, where `adder` returns a closure
 - two calls that pass different functions to a function that returns a closure, where each passed function captures nothing or is a `fn` pointer, because a binding with a written type can make those one type

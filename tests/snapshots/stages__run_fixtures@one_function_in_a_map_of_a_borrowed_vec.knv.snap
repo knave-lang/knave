@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/one_function_in_a_map_of_a_borrowed_vec.knv
+---
+1
+1

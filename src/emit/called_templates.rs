@@ -2,7 +2,9 @@ use std::rc::Rc;
 
 use super::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
 use crate::core::{BindingId, RustTemplate};
-use crate::types::{ClauseChoice, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{
+    ClauseChoice, PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 
 #[derive(Clone, Copy)]
 pub(super) struct CalledTemplates<'p> {
@@ -17,6 +19,10 @@ impl<'p> CalledTemplates<'p> {
 
     pub(super) fn of(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
         self.with_chosen_clause(CalleeDefinitions::new(self.plan).of(callee), &callee.ty)
+    }
+
+    pub(super) fn called_by(&self, value: &TypedExpr) -> Option<Rc<RustTemplate>> {
+        self.of(PassedCall::of(value)?.callee)
     }
 
     pub(super) fn of_definition(

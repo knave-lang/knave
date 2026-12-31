@@ -49,7 +49,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         } else {
             search.statement_lifts(expression)
         };
-        let plan = LiftPlan::new(self.kept_binders(expression), lifts);
+        let plan = LiftPlan::new(self.kept_binders(expression), lifts.into_placements());
         match kept_value {
             Some(kept) => (plan.after(declarations)).lift_from(kept, value, self.names),
             None => plan.lift(value, self.names),

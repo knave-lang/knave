@@ -1,5 +1,4 @@
-use rustc_hash::FxHashSet;
-
+use self::found_lifts::FoundLifts;
 use self::lent_owners::LentOwners;
 use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
@@ -13,6 +12,7 @@ use super::written_type_call::WrittenTypeCall;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
+mod found_lifts;
 mod lent_owners;
 
 pub struct TemporarySearch<'p, 'e> {
@@ -23,8 +23,7 @@ pub struct TemporarySearch<'p, 'e> {
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
     owners: LentOwners<'p>,
-    lifted: FxHashSet<*const TypedExpr>,
-    lifts: Vec<Box<dyn LiftPlacement>>,
+    lifts: FoundLifts,
 }
 
 impl<'p, 'e> TemporarySearch<'p, 'e> {
@@ -37,8 +36,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             path: Vec::new(),
             root: Some(0),
             owners: LentOwners::Every,
-            lifted: FxHashSet::default(),
-            lifts: Vec::new(),
+            lifts: FoundLifts::default(),
         }
     }
 
@@ -49,7 +47,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         }
     }
 
-    pub fn bound_lifts(mut self, value: &'e TypedExpr) -> Vec<Box<dyn LiftPlacement>> {
+    pub fn bound_lifts(mut self, value: &'e TypedExpr) -> FoundLifts {
         self.path.push(value);
         if LendingExpression::new(value).may_lend() {
             self.visit(value, TemporaryScope::Binding);
@@ -58,14 +56,14 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         self.lifts
     }
 
-    pub fn statement_lifts(mut self, value: &'e TypedExpr) -> Vec<Box<dyn LiftPlacement>> {
+    pub fn statement_lifts(mut self, value: &'e TypedExpr) -> FoundLifts {
         self.path.push(value);
         self.binding_blocks(value);
         self.lifts
     }
 
     fn binding_blocks(&mut self, expr: &'e TypedExpr) {
-        if self.is_lifted(expr) || self.emits_its_own_statements(expr) {
+        if self.lifts.contain(expr) || self.emits_its_own_statements(expr) {
             return;
         }
         let layout = self.template_call_layouts.layout_of(expr);
@@ -102,10 +100,6 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
                 | TypedExprKind::Control(TypedControl::Block(_) | TypedControl::Match(_))
         );
         has_its_own_body && self.written_type_calls.with_fixed_type(expr).is_none()
-    }
-
-    fn is_lifted(&self, expr: &TypedExpr) -> bool {
-        self.lifted.contains(&std::ptr::from_ref(expr))
     }
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
@@ -146,7 +140,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         }
         let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
         self.operand(inner, TemporaryScope::Statement);
-        self.lifts.push(Box::new(in_place));
+        self.lifts.place(Box::new(in_place));
     }
 
     fn borrowed(&mut self, temporary: &'e TypedExpr) {
@@ -174,16 +168,17 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         if !self.owners.admit(&self.path) {
             return self.visit(temporary, TemporaryScope::Statement);
         }
-        if !self.lifted.insert(std::ptr::from_ref(temporary)) {
+        if self.lifts.contain(temporary) {
             return;
         }
+        self.lifts.add_temporary(temporary);
         let placement = self.placement(in_place);
         let inner_scope = placement.inner_scope();
         let inner_root = (inner_scope == TemporaryScope::Binding).then_some(self.path.len() - 1);
         let outer_root = std::mem::replace(&mut self.root, inner_root);
         self.visit(temporary, inner_scope);
         self.root = outer_root;
-        self.lifts.push(placement);
+        self.lifts.place(placement);
     }
 
     fn placement(&self, in_place: AssignedInPlace) -> Box<dyn LiftPlacement> {

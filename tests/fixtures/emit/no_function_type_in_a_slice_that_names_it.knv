@@ -1,0 +1,38 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defstruct clerk
+  :desk int)
+
+(deftrait counter
+  (count-for
+    (fn ((ref self)
+         (ref (vec (option (fn () int)))))
+      int)))
+
+(impl counter clerk
+  (count-for (clerk slots)
+    (+ (:desk clerk) (len slots))))
+
+(defn count-inferred (slots) (len slots))
+
+(type count-vec
+  (fn ((ref (vec (option (fn () int)))))
+    int))
+
+(defn count-vec (slots) (len slots))
+
+(type count-slice
+  (fn ((ref (slice (option (fn () int)))))
+    int))
+
+(defn count-slice (slots) (len slots))
+
+(defn main ()
+  (println (count-inferred (vec (some seven) (some eight))))
+  (println (count-vec (vec (some seven) (some eight))))
+  (println (count-vec (ref (vec (some seven) (some eight)))))
+  (println (count-slice (vec (some seven) (some eight))))
+  (println (count-for (->clerk 1)
+                      (vec (some seven) (some eight)))))

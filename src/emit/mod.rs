@@ -37,6 +37,7 @@ mod field_trait_path;
 mod fragment;
 mod fresh_lifetimes;
 mod function_borrow;
+mod function_casts;
 mod function_types;
 mod function_values;
 mod generic_callees;

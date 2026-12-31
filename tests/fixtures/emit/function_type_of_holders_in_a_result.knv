@@ -1,0 +1,42 @@
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defenum (crate a) (packed a a))
+
+(defenum (row a) (two :first a :last a))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn of-each-option-in-a-result ()
+  (chain/link (some seven)
+              (chain/link (some eight) chain/end)))
+
+(defn of-the-first-element-in-a-result ()
+  (vec (some seven) (some eight)))
+
+(defn of-the-first-label-in-a-result ()
+  (row/two :last (some seven) :first (some eight)))
+
+(defn of-the-first-branch-in-a-result ()
+  (if (> (seven) 7)
+    (some seven)
+    (some eight)))
+
+(defn of-the-first-function-beside-a-branch ()
+  (crate/packed seven
+                (if (> (seven) 7) eight seven)))
+
+(defn left-to-rust ()
+  (some (unwrap-or (some (some (if (> (seven) 7) seven eight)))
+                   (unwrap-or (some none) (some seven)))))
+
+(defn main ()
+  (println (len (vec (of-each-option-in-a-result)))
+           (len (of-the-first-element-in-a-result))
+           (len (vec (of-the-first-label-in-a-result)))
+           (some? (of-the-first-branch-in-a-result))
+           (len (vec (of-the-first-function-beside-a-branch)))
+           (some? (left-to-rust))))

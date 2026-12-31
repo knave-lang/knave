@@ -1,0 +1,13 @@
+(defenum (crate a b)
+  (packed a (pair a b))
+  (empty b))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(defn main ()
+  (println (len (vec (crate/packed seven (pair eight nine))
+                     (crate/packed seven (pair eight seven))))))

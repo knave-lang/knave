@@ -1,0 +1,100 @@
+(defenum (crate a) (packed a a))
+
+(defenum (row a) (two :first a :last a))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn of-two-payloads ((name (ref str)))
+  (println name)
+  (crate/packed seven eight))
+
+(defn of-two-holders ((name str))
+  (println name)
+  (crate/packed (some seven) (some eight)))
+
+(defn of-two-elements! ((sizes (mut (vec int))))
+  (push! sizes 1)
+  (vec (some seven) (some eight)))
+
+(type of-two-closures
+  (where (a)
+    (fn ((ref a))
+      (vec (option (fn () int))))))
+
+(defn of-two-closures (_kept)
+  (vec (some (fn () 1)) (some (fn () 2))))
+
+(defn of-an-if (sizes)
+  (if (> (len sizes) 1)
+    (some seven)
+    (some eight)))
+
+(defn of-a-match ((name (ref str)) choice)
+  (println name)
+  (match choice
+    (1 (some seven))
+    (2 (some eight))
+    (_ none)))
+
+(defn of-a-cond ((name (ref str)) choice)
+  (println name)
+  (cond
+    ((= choice 1) (some seven))
+    (else (some eight))))
+
+(defn of-two-labels ((name (ref str)))
+  (println name)
+  (row/two :last (some seven) :first (some eight)))
+
+(defn of-a-pair ((name (ref str)))
+  (pair (if (= name "f")
+          (some seven)
+          (some eight))
+        name))
+
+(defn of-a-recur ((name (ref str)) turns)
+  (println name)
+  (if (= turns 0)
+    (vec (some seven) (some eight))
+    (recur name (- turns 1))))
+
+(defn of-a-closure ()
+  (fn () (vec (some seven) (some eight))))
+
+(defn of-a-closure-with-payloads ()
+  (fn () (crate/packed seven eight)))
+
+(defn of-a-closure-with-branches (kept)
+  (fn (turn)
+    (if (= turn kept)
+      (some seven)
+      (some eight))))
+
+(defn of-a-closure-beside-a-borrow ((name (ref str)))
+  (println name)
+  (fn () (vec (some seven) (some eight))))
+
+(defn show-results ()
+  (local sizes (vec 1))
+  (println (len (vec (of-two-payloads "a")))
+           (len (vec (of-two-holders "b")))
+           (len (of-two-elements! sizes))
+           (len (of-two-closures 1))
+           (some? (of-an-if (vec 1 2)))
+           (some? (of-a-match "c" 1))
+           (some? (of-a-cond "d" 1))
+           (len (vec (of-two-labels "e")))
+           (some? (first (of-a-pair "f")))
+           (len (of-a-recur "g" 2))))
+
+(defn show-closures ()
+  (println (len ((of-a-closure)))
+           (len (vec ((of-a-closure-with-payloads))))
+           (some? ((of-a-closure-with-branches 1) 1))
+           (len ((of-a-closure-beside-a-borrow "h")))))
+
+(defn main ()
+  (show-results)
+  (show-closures))

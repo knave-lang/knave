@@ -1,0 +1,99 @@
+(defenum (crate a) (packed a a))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(defn of-one-function ()
+  (println (len (vec (some seven) (some seven) none)))
+  (println (len (hash-map "a" seven "b" seven)))
+  (println ((unwrap (if (> (nine) 7) (some nine) none))))
+  (println ((unwrap-or (some nine) nine))))
+
+(def absolute
+  (rust "i64::abs" (fn (int) int)))
+
+(defn of-one-template ()
+  (println (len (vec (some absolute) (some absolute)))))
+
+(defn typed-by-a-written-value ()
+  (let (slots (vec (some (the (fn () int) seven))))
+    (push! slots (some eight))
+    (println (len slots))))
+
+(defn left-to-rust ()
+  (println (len (vec seven eight)))
+  (println (len (vec seven
+                     (match 1 (1 seven) (_ eight)))))
+  (println (len (vec nine (unwrap-or (some seven) seven))))
+  (println (len (vec nine
+                     (unwrap-or-else none
+                       (fn () (if (> (nine) 7) seven eight))))))
+  (println (some? (reduce (range 0 2) none
+                    (fn (held turn)
+                      (some (crate/packed seven eight))))))
+  (println ((if (> (nine) 7) seven eight)))
+  (match (crate/packed (fn () 1)
+                       (if (> (nine) 7) seven eight))
+    ((crate/packed f g) (println (f) (g)))))
+
+(defn of-each-form ()
+  (println (len (vec (some nine)
+                     (some seven)
+                     none
+                     (some eight))))
+  (println (len (hash-map "a" nine "b" seven "c" eight)))
+  (match (crate/packed nine seven)
+    ((crate/packed f g) (println (f) (g)))))
+
+(defn of-each-branch ()
+  (println ((unwrap (if (> (nine) 7)
+                      (some nine)
+                      (some seven)))))
+  (println ((unwrap (match (nine)
+                      (7 (some seven))
+                      (_ (some eight)))))))
+
+(defn of-each-map-in-a-vec ()
+  (println (len (vec (hash-map "a" seven) (hash-map "a" eight)))))
+
+(defn of-a-map-that-a-let-types ()
+  (let ((actions (hash-map int (fn () int))) (hash-map 1 seven))
+    (println (len actions))))
+
+(defn front (actions) (first actions))
+
+(defn of-a-vec-that-a-call-borrows ()
+  (let (action (front (vec (some seven) (some eight))))
+    (println (some? (unwrap action)))))
+
+(defn already-typed ()
+  (let ((slots (vec (option (fn () int)))) (vec (some nine)))
+    (push! slots
+           (if (> (nine) 7)
+             (some seven)
+             (some eight)))
+    (println (len slots))))
+
+(defn typed-by-the-let ()
+  (let (slots (vec (some nine)))
+    (push! slots
+           (if (> (nine) 7)
+             (some seven)
+             (some eight)))
+    (println (len slots))))
+
+(defn main ()
+  (of-one-function)
+  (of-one-template)
+  (typed-by-a-written-value)
+  (left-to-rust)
+  (of-each-form)
+  (of-each-branch)
+  (of-each-map-in-a-vec)
+  (of-a-map-that-a-let-types)
+  (of-a-vec-that-a-call-borrows)
+  (already-typed)
+  (typed-by-the-let))

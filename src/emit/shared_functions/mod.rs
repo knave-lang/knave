@@ -1,6 +1,9 @@
+mod constructions;
+mod function_places;
 mod held_function;
 mod held_functions;
-mod holder_constructors;
+mod held_places;
+mod held_sources;
 mod let_entries;
 mod let_entry_search;
 mod shared_annotations;
@@ -10,4 +13,11 @@ mod shared_places;
 mod type_places;
 mod written_functions;
 
+pub(super) use constructions::{
+    Construction, ConstructionForm, ConstructionPart, ConstructionReader, PartPlaces, Signatures,
+};
+pub(super) use function_places::FunctionPlaces;
+pub(super) use held_functions::HeldFunctions;
+pub(super) use shared_annotations::SharedAnnotations;
 pub(super) use shared_lets::SharedLets;
+pub(super) use written_functions::WrittenFunctions;

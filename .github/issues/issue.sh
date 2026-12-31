@@ -10,15 +10,11 @@ issue_titled() {
 }
 
 create_issue() {
-  gh issue create --title "$1" --body "$2" | jq -R '{number: (split("/") | last | tonumber), state: "open"}'
+  gh issue create --title "$1" --body "$2"
 }
 
 issue_number() {
   jq -r '.number // empty'
-}
-
-issue_body_text() {
-  jq -r '.body // empty' | tr -d '\r'
 }
 
 reopen_if_closed() {

@@ -1,0 +1,11 @@
+(defn main ()
+  (local b (str "b"))
+  (local y (vec "q"))
+  (println (len y))
+  (set! y (vec (as-str b)))
+  (println (len y))
+  (set! y
+        (if (> (len y) 0)
+          (do (push! b (char "c")) (vec "r"))
+          (clone y)))
+  (println (len y)))

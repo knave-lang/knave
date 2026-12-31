@@ -4,10 +4,9 @@ use std::borrow::Cow;
 
 use super::Expander;
 use super::context::DefinitionContext;
-use super::def_parts::DefParts;
 use super::macro_call_lookup::MacroCallLookup;
 use super::rest_of_body::RestOfBody;
-use super::shape::Shape;
+use super::shape::{DefParts, Shape};
 use crate::core::{
     BindingKind, Block, BodyItem, Control, ControlForm, DefinitionForm, Expr, ExprKind,
     ExpressionForm, KernelForm, Namespace,
@@ -42,11 +41,11 @@ impl Expander<'_> {
     ) -> Result<Vec<BodyItem>, Diagnostic> {
         let mut items = Vec::new();
         while let Some(form) = rest_of_body.next() {
-            let enclosing = self.rejected_definitions.open();
+            let enclosing = self.failed.rejected.open();
             let item = self.with_fresh_type_note(|expander| {
                 expander.lower_body_item(form, rest_of_body, context)
             });
-            let rejected = self.rejected_definitions.close(enclosing);
+            let rejected = self.failed.rejected.close(enclosing);
             items.extend(item?);
             items.extend(self.bind_rejected_definitions(rejected, rest_of_body, context));
         }
@@ -60,7 +59,7 @@ impl Expander<'_> {
         context: &mut DefinitionContext,
     ) -> Result<Vec<BodyItem>, Diagnostic> {
         let span = form.span();
-        self.declared_definitions.clear();
+        self.failed.declared.clear();
         match self.expand_body_head(form, context) {
             Ok(form) => Ok(vec![self.lower_body_form(&form, rest_of_body, context)?]),
             Err(diagnostic) => {
@@ -84,7 +83,9 @@ impl Expander<'_> {
                 self.lower_spliced_do(form, rest_of_body, context)
             }
             _ => {
-                self.name_context.record_body_item(form, self.phase);
+                self.reports
+                    .naming
+                    .record_body_item(form, self.context.phase);
                 return Ok(BodyItem::Expr(self.lower_recovered(form)?));
             }
         };
@@ -156,7 +157,7 @@ impl Expander<'_> {
         let Some(DefParts { binder, value }) = DefParts::of(form) else {
             return Err(misplaced);
         };
-        self.recovered.keep(misplaced, self.phase)?;
+        self.reports.recovered.keep(misplaced, self.context.phase)?;
         let scope = self.tables.scopes.fresh_local();
         rest_of_body.add_scope(scope);
         let binder = self.lower_binder(&Self::scoped(binder, scope.into()), Some(context))?;
@@ -195,11 +196,12 @@ impl Expander<'_> {
         else {
             return Err(misplaced);
         };
-        self.recovered.keep(misplaced, self.phase)?;
+        self.reports.recovered.keep(misplaced, self.context.phase)?;
         let scope = self.tables.scopes.fresh_local();
         rest_of_body.add_scope(scope);
         let module = self
-            .current_module
+            .context
+            .module
             .expect("a body expands while a module expands");
         let scoped_name = Self::scoped(name, scope.into());
         self.define_local(

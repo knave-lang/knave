@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
-use super::declared_name::DeclaredName;
 use super::reach_record::{Defined, GivenFields, GivenNames, WrittenNames};
 use crate::core::{DefinitionForm, Keyword};
+use crate::expand::state::DeclaredName;
 use crate::reader::Form;
 
 #[derive(Default)]

@@ -1,35 +1,34 @@
 (use prelude/macros document template)
 
-(use code empty? fail first keyword-field keyword-name
-          keyword-trim-end keyword? len list list? nth
-          number-sub rest string symbol-name symbol? take
-          value-eq)
+(use code empty? fail field-keyword first keyword-field
+          keyword-name keyword-trim-end keyword? len list
+          list? nth number-sub rest string symbol-name
+          symbol? take value-eq)
 
 (export call-signature declared-forms declared-name
         default-pairs defaults-clause? definition
         definition-code definition-name definition-noun
-        definition-spelling signature-defaults
-        signature-name signature-names type-missing?)
+        signature-defaults signature-name signature-names
+        spelled-key type-missing?)
 
 (def definition
-  (fn (name noun spell code)
-    (fn (read) (read name noun spell code))))
+  (fn (name noun spelling code)
+    (list name noun spelling code)))
 
 (def definition-name
-  (fn (owner)
-    (owner (fn (name _noun _spell _code) name))))
+  (fn (owner) (first owner)))
 
 (def definition-noun
-  (fn (owner)
-    (owner (fn (_name noun _spell _code) noun))))
-
-(def definition-spelling
-  (fn (owner)
-    (owner (fn (_name _noun spell _code) spell))))
+  (fn (owner) (nth owner 1)))
 
 (def definition-code
-  (fn (owner)
-    (owner (fn (_name _noun _spell code) code))))
+  (fn (owner) (nth owner 3)))
+
+(def spelled-key
+  (fn (owner name)
+    (if (value-eq (nth owner 2) (quote keyword))
+      (field-keyword name)
+      name)))
 
 (def call-signature
   (fn (name names defaults) (list name names defaults)))
@@ -132,8 +131,14 @@
   A keyword with no name, or one that ends with `:`, is an error that names
   the `noun`, such as `field`.")
 
-(document (definition name noun spell code)
-  "Describes a name that a definer declares, for its error messages.")
+(document (definition name noun spelling code)
+  "Describes a name that a definer declares, for its error messages.
+
+  The `spelling` is `keyword` when a message writes the definition's keys as
+  keywords, and `name` when it writes them as names.")
+
+(document (spelled-key owner name)
+  "Returns the spelling of a key of `owner` in an error message.")
 
 (document (type-missing? more)
   "Returns whether the forms after a field keyword start with no type.")

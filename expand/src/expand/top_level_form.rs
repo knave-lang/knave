@@ -7,10 +7,10 @@ impl Expander<'_> {
         &mut self,
         expand: impl FnOnce(&mut Self) -> Result<T, Diagnostic>,
     ) -> Result<T, Diagnostic> {
-        let budget = self.form_budgets.open();
-        let declared_by_the_caller = std::mem::take(&mut self.declared_definitions);
+        let budget = self.limits.budgets.open();
+        let declared_by_the_caller = std::mem::take(&mut self.failed.declared);
         let expanded = self.within_source_form(budget, expand);
-        self.declared_definitions = declared_by_the_caller;
+        self.failed.declared = declared_by_the_caller;
         expanded
     }
 
@@ -19,9 +19,11 @@ impl Expander<'_> {
         budget: BudgetId,
         expand: impl FnOnce(&mut Self) -> Result<T, Diagnostic>,
     ) -> Result<T, Diagnostic> {
-        let first_recovered = self.recovered.mark();
+        let first_recovered = self.reports.recovered.mark();
         let expanded = self.spending(budget, expand);
-        self.recovered.settle_since(first_recovered, expanded)
+        self.reports
+            .recovered
+            .settle_since(first_recovered, expanded)
     }
 
     pub(super) fn within_source_run(
@@ -29,9 +31,10 @@ impl Expander<'_> {
         budget: BudgetId,
         lower: impl FnOnce(&mut Self) -> Vec<Diagnostic>,
     ) {
-        let first_recovered = self.recovered.mark();
+        let first_recovered = self.reports.recovered.mark();
         let failures = self.spending(budget, lower);
-        self.recovered
+        self.reports
+            .recovered
             .keep_distinct_since(first_recovered, failures);
     }
 
@@ -40,7 +43,7 @@ impl Expander<'_> {
         budget: BudgetId,
         expand: impl FnOnce(&mut Self) -> T,
     ) -> T {
-        let outer = self.form_budgets.spending();
+        let outer = self.limits.budgets.spending();
         self.spend_from(budget);
         let expanded = expand(self);
         self.spend_from(outer);
@@ -48,7 +51,7 @@ impl Expander<'_> {
     }
 
     fn spend_from(&mut self, budget: BudgetId) {
-        self.form_budgets.spend_from(budget);
+        self.limits.budgets.spend_from(budget);
         self.records.reach.switch(budget, &mut self.tables.table);
     }
 }

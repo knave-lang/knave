@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/loop_reads_its_first_values_before_its_body.knv
+---
+3
+3
+3
+6
+3
+3
+5
+3
+5
+6
+true
+4
+12
+3
+0

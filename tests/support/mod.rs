@@ -66,7 +66,7 @@ pub use fixture_queue::FixtureQueue;
 pub use formatting::{FormatFailures, ShapeLookup};
 pub use headers::HeaderAgreement;
 pub use interpreted_runs::InterpretedRuns;
-pub use language_rules::{GuidePage, LanguageRules};
+pub use language_rules::{GuidePage, LanguageRules, LintDefaultLevels};
 pub use lint_fixture::LintFixture;
 pub use noting_program::NotingProgram;
 pub use program_report::ProgramReport;

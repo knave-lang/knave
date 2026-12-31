@@ -41,11 +41,43 @@
     (add-module-note (quote lint-defaults) (rest form))
     (quote (do))))
 
+(lint-default unused-binding deny)
+
+(lint-default unmatched-link deny)
+
+(lint-default unreachable-arm deny)
+
+(lint-default missing-bang deny)
+
+(lint-default rule-skipped deny)
+
+(lint-default unused-parameter deny)
+
+(lint-default unreachable-definition deny)
+
+(lint-default unused-import deny)
+
 (lint-default needless-type allow)
+
+(lint-default test-outside-tests deny)
 
 (lint-default needless-derive allow)
 
+(lint-default exported-for-tests deny)
+
+(lint-default nesting-depth deny)
+
+(lint-default function-arguments deny)
+
+(lint-default module-lines deny)
+
+(lint-default function-lines deny)
+
 (lint-default folder-modules allow 15)
+
+(lint-default unused-value deny)
+
+(lint-default loop-without-recur deny)
 
 (document (unused-binding table binder)
   "Reports a local binding that nothing reads: a name of a `let` or a `local`, or a parameter of a `fn` applied where it is written, as `loop` writes one.
@@ -457,7 +489,7 @@
   ## Described example
 
   A module past the limit is too long to show here. A file of 151 lines gets
-  the warning, and a file of 150 lines does not.
+  the lint, and a file of 150 lines does not.
 
   ## Fixes
 
@@ -885,7 +917,7 @@
         (check-each-function entries function-arguments)
         (if (value-eq rule (quote function-lines))
           (check-each-function entries function-lines)
-          (do))))))
+          entries)))))
 
 (def ignored-prefix "_")
 
@@ -909,7 +941,7 @@
   (fn (table entries check)
     (local remaining (from-next-binder entries))
     (if (empty? remaining)
-      (do)
+      remaining
       (do
         (if (unread? (first remaining))
           (check table (first remaining))

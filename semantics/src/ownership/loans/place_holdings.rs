@@ -8,8 +8,8 @@ pub struct PlaceHoldings {
 }
 
 impl PlaceHoldings {
-    pub fn is_empty(&self) -> bool {
-        self.root.is_empty()
+    pub fn root(&self) -> &Holdings {
+        &self.root
     }
 
     pub fn referent(self, crossed: ReferenceKind) -> Self {
@@ -33,6 +33,10 @@ impl PlaceHoldings {
             part: Some(Box::new(link(place))),
             ..self
         }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.root.is_empty()
     }
 
     pub fn read(self) -> Holdings {

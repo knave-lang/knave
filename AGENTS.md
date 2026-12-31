@@ -194,8 +194,6 @@ cargo test <narrowest test>
 
 **Before every push, run `cargo xtask prepush` and do what its message says for each item it names.**
 
-**Get the CRAP forecast from the `CRAP forecast` workflow on GitHub Actions, as `docs/pull-requests.md` says.**
-
 **A heavy test is a test of `tests/stages.rs` whose name ends in `check_fixtures`, `run_fixtures` or `emit_fixtures`, or starts with `each_explanation_`.**
 
 **A stage test is a run of `cargo test --test stages`. A filter is a test name argument of the run.** A `--skip` argument is no filter. A filter selects a test if the filter is part of the test's name. Under `--exact`, a filter selects a test only if the two are equal.
@@ -255,8 +253,7 @@ cargo test <narrowest test>
 | `.github/ci/choose-commits.sh` or its tests | `bash .github/ci/test.sh` in place of `cargo test <narrowest test>` |
 | `.github/macos/` | `bash .github/macos/test.sh` in place of `cargo test <narrowest test>` |
 | `.github/release/` | `bash .github/release/test.sh` in place of `cargo test <narrowest test>` |
-| the issue reports of `.github/mutation/` | `bash .github/mutation/test.sh` in place of `cargo test <narrowest test>` |
-| `.github/issues/` or `.github/testing/` | `bash .github/ci/test.sh`, `bash .github/macos/test.sh`, `bash .github/mutation/test.sh`, then `bash .github/release/test.sh`, in place of `cargo test <narrowest test>` |
+| `.github/issues/` or `.github/testing/` | `bash .github/ci/test.sh`, `bash .github/macos/test.sh`, then `bash .github/release/test.sh`, in place of `cargo test <narrowest test>` |
 
 - To run named fixtures of a stage locally, prefix the stage's command with `INSTA_GLOB_FILTER='**/<fixture file name>'` and end it with `-- --exact`.
 
@@ -276,7 +273,6 @@ cargo test <narrowest test>
 - `git rebase -x` with a build command, or another loop that builds each commit
 - `cargo xtask coverage`
 - `cargo xtask test-shards`
-- `cargo xtask crap-forecast`
 - a heavy test run
 - `nix flake check`
 - `nix build`, except the command below

@@ -117,7 +117,7 @@
 (def field-definition
   (fn (name)
     (definition name "field"
-                (fn (name) name)
+                (quote name)
                 (quote unknown-field-default))))
 
 (def constructor-call

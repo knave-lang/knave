@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/whole_set_to_a_template_after_a_local_holds_the_later_argument.knv
+---
+2

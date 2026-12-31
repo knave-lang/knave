@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/whole_set_keeps_an_earlier_borrow_on_a_path_that_a_template_ends.knv
+---
+error[L0518]: `a` changes while the call still borrows it
+  --> check/whole_set_keeps_an_earlier_borrow_on_a_path_that_a_template_ends.knv:16:42
+   |
+15 |         (->two :l (ref a)
+   |                        - the call borrows `a` here
+16 |                :r (if (> n 5) (do (push! a 2) (boom)) 1)))
+   |                                          ^ `a` changes here
+   |
+   = help: bind a `clone` of `a` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while the call still borrows it
+  --> check/whole_set_keeps_an_earlier_borrow_on_a_path_that_a_template_ends.knv:27:27
+   |
+25 |         (vec (ref a)
+   |                   - the call borrows `a` here
+26 |              (if (> n 5)
+27 |                (do (push! a 2) (boom))
+   |                           ^ `a` changes here
+   |
+   = help: bind a `clone` of `a` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

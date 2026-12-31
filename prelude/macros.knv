@@ -205,7 +205,8 @@
 
   It takes the arguments of `fail`, but `help` may be left out and
   `description` must name the warning's lint with `:code`, as in
-  `(:code unmatched-link)`. The lint's name and code go with the warning.
+  `(:code unmatched-link)`. The lint's name and code go with the warning,
+  and the lint's level says how `knave lint` prints it.
 
   ```
   (use code nth warn)

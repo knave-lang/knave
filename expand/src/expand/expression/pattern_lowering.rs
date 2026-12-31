@@ -157,7 +157,7 @@ impl<'e, 'x> PatternLowering<'e, 'x> {
     }
 
     fn is_written_in_current_module(&self, symbol: &Symbol) -> bool {
-        let module = self.expander.current_module;
+        let module = self.expander.context.module;
         module.is_some_and(|module| {
             let record = self.expander.modules.get(module);
             record.scopes().are_on(symbol)

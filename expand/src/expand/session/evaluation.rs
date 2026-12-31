@@ -5,7 +5,6 @@ use crate::core::{ModuleId, ModulePath};
 use crate::diagnostic::Diagnostics;
 use crate::expand::budget_arena::BudgetId;
 use crate::expand::documented_terms::DocumentedTerms;
-use crate::expand::form_records::FormRecords;
 use crate::expand::form_records::evaluated_forms::EvaluatedForms;
 use crate::expand::form_records::failed_form::FailedForms;
 use crate::expand::form_records::reach_record::{
@@ -14,6 +13,7 @@ use crate::expand::form_records::reach_record::{
 use crate::expand::form_records::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
 use crate::expand::form_records::set_aside_forms::SetAsideForms;
 use crate::expand::form_records::written_notes::{WrittenNote, WrittenNotes};
+use crate::expand::state::SessionRecords;
 use crate::expand::{DefinitionReach, Expander, Program, ReachNode};
 use crate::reader::Reader;
 use crate::source::{SourceId, Span};
@@ -45,8 +45,8 @@ impl<'s> EvaluationSession<'s> {
         expander.records = Self::records(&module, &forms);
         let entry = expander.load_source_module(module.path, module.sources);
         let module_errors = expander.take_diagnostics();
-        let evaluation = expander.form_budgets.open();
-        expander.form_budgets.spend_from(evaluation);
+        let evaluation = expander.limits.budgets.open();
+        expander.limits.budgets.spend_from(evaluation);
         (expander.records.reach).switch(evaluation, &mut expander.tables.table);
         Self {
             session: ExpansionSession { expander, entry },
@@ -117,15 +117,15 @@ impl<'s> EvaluationSession<'s> {
         expanded.map(|module| (module.source, module.id)).collect()
     }
 
-    fn records(module: &EvaluatedModule<'_>, forms: &[Span]) -> FormRecords {
-        FormRecords {
+    fn records(module: &EvaluatedModule<'_>, forms: &[Span]) -> SessionRecords {
+        SessionRecords {
             evaluated: EvaluatedForms::new(module.evaluated.iter().copied()),
             inputs: RecordedInputs::new(forms.to_vec()),
             reach: ReachRecord::watching(module.sources),
             set_aside: SetAsideForms::new(module.set_aside),
             failed: FailedForms::keeping(),
             notes: WrittenNotes::keeping(),
-            ..FormRecords::default()
+            ..SessionRecords::default()
         }
     }
 

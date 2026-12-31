@@ -8,6 +8,7 @@ use super::refused_run::RefusedRun;
 use super::round_facts::RoundFacts;
 use crate::core::BindingId;
 use crate::expand::Program;
+use crate::scope::Phase;
 use crate::types::checker::TypeChecker;
 use crate::types::checker::probe_round::ProbeRound;
 use crate::types::copy::InferredCopies;
@@ -29,6 +30,7 @@ pub struct RunRules {
     pub inferred_copies: InferredCopies,
     pub pins: FxHashMap<BindingId, Type>,
     pub inherited: InheritedRules,
+    pub phase: Phase,
 }
 
 pub struct CheckRun<'r> {
@@ -109,6 +111,7 @@ impl<'r> CheckRun<'r> {
             learned.sites().private_reads().judged().clone(),
         );
         checker.collected.copies = CopyContext::new(Rc::clone(facts.copies()));
+        checker.collected.checking_facts.phase = self.rules.phase;
         checker.collected.call_origins =
             MacroOrigins::new(Rc::clone(&self.program.macro_calls.origins));
         checker

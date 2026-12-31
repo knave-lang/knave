@@ -31,10 +31,10 @@
                              type-missing?)
 
 (use code bool-not concat declare-definition drop empty?
-          fail field-keyword first keyword-name keyword? len
-          list list? located nth number-sub number?
-          pattern-head? prepend rest same-binding? string
-          string? symbol symbol-name symbol? value-eq)
+          fail first keyword-name keyword? len list list?
+          located nth number-sub number? pattern-head?
+          prepend rest same-binding? string string? symbol
+          symbol-name symbol? value-eq)
 
 (use prelude/internal/code require-module)
 
@@ -376,7 +376,8 @@
 
 (def parameter-definition
   (fn (name)
-    (definition name "parameter" field-keyword
+    (definition name "parameter"
+                (quote keyword)
                 (quote unknown-parameter))))
 
 (def parameter-binders

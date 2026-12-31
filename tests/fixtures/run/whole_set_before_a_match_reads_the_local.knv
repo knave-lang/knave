@@ -1,0 +1,12 @@
+(defn main ()
+  (local a (vec 1))
+  (local b (vec 2 3))
+  (local held (vec (ref a)))
+  (println (len held))
+  (set! held (vec (ref b) (ref b)))
+  (push! a 7)
+  (local kept
+    (match (some (clone held))
+      ((some items) items)
+      (_ (vec (ref b)))))
+  (println (len kept) (len a)))

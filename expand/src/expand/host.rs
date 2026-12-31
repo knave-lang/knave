@@ -4,11 +4,10 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use super::expansion_limit::ExpansionLimit;
-use super::expression::pattern_heads::PatternHeads;
-use super::form_records::declared_name::DeclaredName;
 use super::macro_call_lookup::MacroCallLookup;
 use super::problems::ExpandProblems;
-use super::{Expander, macro_trial::MacroTrial};
+use super::state::DeclaredName;
+use super::{Expander, expression::pattern_heads::PatternHeads, macro_trial::MacroTrial};
 use crate::core::{BindingId, BindingKind, Declaration, ModuleDefinitions, ModulePath, Namespace};
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{
@@ -70,7 +69,7 @@ impl GlobalValues for Expander<'_> {
 
 impl Warnings for Expander<'_> {
     fn report_warning(&mut self, warning: Diagnostic) {
-        self.problems.report_warning(warning);
+        self.reports.problems.report_warning(warning);
     }
 }
 
@@ -121,7 +120,8 @@ impl ModuleQueries for Expander<'_> {
 
     fn current_module(&self) -> Symbol {
         let module = self
-            .current_module
+            .context
+            .module
             .expect("macro code runs while a module expands");
         self.modules.get(module).symbol()
     }
@@ -167,9 +167,10 @@ impl DefinitionQueries for Expander<'_> {
 impl ModuleNotes for Expander<'_> {
     fn add_module_note(&mut self, key: &str, note: Form) -> Result<(), NotesTooLarge> {
         let module = self
-            .current_module
+            .context
+            .module
             .expect("macro code runs while a module expands");
-        let writer = self.form_budgets.spending();
+        let writer = self.limits.budgets.spending();
         self.records.notes.add(writer, key, &note);
         self.tables.module_notes.add(module, key, note)
     }
@@ -204,8 +205,8 @@ impl ExpansionCallbacks for Expander<'_> {
                 .and_then(Form::as_symbol);
             let is_macro = |binding| matches!(self.kind(binding), BindingKind::Macro(_));
             let names = self.tables.table.visible_names();
-            if let Some(head) = head.filter(|head| names.hides_a_macro(head, self.phase, is_macro))
-            {
+            let phase = self.context.phase;
+            if let Some(head) = head.filter(|head| names.hides_a_macro(head, phase, is_macro)) {
                 self.bindings()
                     .lookup(head, Namespace::Value)
                     .mark_bound_winner();
@@ -213,9 +214,10 @@ impl ExpansionCallbacks for Expander<'_> {
             return Ok(None);
         };
         match MacroTrial::new(self, binding).discarded_expansion(call) {
-            Ok(expansion) => Ok(Some(expansion.handed_to(&mut self.running_calls))),
+            Ok(expansion) => Ok(Some(expansion.handed_to(&mut self.context.running_calls))),
             Err(failure) if ExpansionLimit::stopped(&failure) => {
-                self.form_budgets.current_mut().exhaust_if_passed(&failure);
+                let budget = self.limits.budgets.current_mut();
+                budget.exhaust_if_passed(&failure);
                 Err(failure)
             }
             Err(_) => Ok(None),
@@ -223,15 +225,17 @@ impl ExpansionCallbacks for Expander<'_> {
     }
 
     fn set_macro_step_limit(&mut self, limit: u64) {
-        self.form_budgets.current().steps().set_limit(limit);
+        self.limits.budgets.current().steps().set_limit(limit);
     }
 
     fn declare_definition(&mut self, name: Form, declaration: Declaration) {
         let introduction = self
+            .context
             .running_calls
             .introduction()
             .expect("macro code runs inside a macro call");
-        self.declared_definitions
+        self.failed
+            .declared
             .push(DeclaredName::new(name, declaration, introduction));
     }
 
@@ -245,7 +249,7 @@ impl ExpansionCallbacks for Expander<'_> {
     }
 
     fn keep_place(&mut self, place: Span) {
-        self.running_calls.keep_place(place);
+        self.context.running_calls.keep_place(place);
     }
 }
 
@@ -270,12 +274,8 @@ impl SourceQueries for Expander<'_> {
     }
 
     fn introducing_macro(&self, form: &Form) -> Option<Rc<str>> {
-        let origin = self
-            .tables
-            .macro_origins
-            .calls
-            .introducing_macro(form.span())?;
-        Some(origin.name)
+        let calls = &self.tables.macro_origins.calls;
+        Some(calls.introducing_macro(form.span())?.name)
     }
 
     fn read_literal_form(

@@ -24,6 +24,13 @@ impl LintsFixture {
         Self::lint_of("unused-binding", level, UNUSED_BINDING)
     }
 
+    pub fn lint_denying_warnings(level: Option<&str>) -> (Option<i32>, String) {
+        let name = format!("lints_deny_warnings_{}", level.unwrap_or("default"));
+        let sandbox = Self::project(&name, "unused-binding", level, UNUSED_BINDING);
+        let linted = sandbox.compiler(&["lint", "--deny-warnings"]);
+        (linted.output.status.code(), linted.stderr())
+    }
+
     pub fn lint_of_an_unreachable_arm(level: Option<&str>) -> (Option<i32>, String) {
         Self::lint_of("unreachable-arm", level, Self::PICKS)
     }

@@ -51,7 +51,7 @@ impl Expander<'_> {
             .tables
             .table
             .visible_names()
-            .largest_candidates(&candidate, Namespace::Value, self.phase)
+            .largest_candidates(&candidate, Namespace::Value, self.context.phase)
             .resolution()
         {
             Resolution::Bound(resolved) if resolved == function => Some(function),

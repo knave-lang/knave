@@ -105,7 +105,7 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr) -> Type {
         match leaf {
-            TypedLeaf::Literal(_) => expr.ty.clone(),
+            TypedLeaf::Literal(_) | TypedLeaf::MacroCode(_) => expr.ty.clone(),
             TypedLeaf::Local(local) => self.locals.read(*local, &expr.ty),
             TypedLeaf::Global(_, _) | TypedLeaf::Rust(_) => {
                 let held = self.calls.held(expr);

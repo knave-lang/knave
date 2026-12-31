@@ -1,19 +1,22 @@
+mod coverage_shards_task;
+mod shard_result;
+
 use std::collections::BTreeSet;
-use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use clap::ValueEnum;
-use knave_agree::LeftOutFixtures;
 
 use crate::cargo::Cargo;
 use crate::failure::TaskFailure;
 use crate::lcov::LcovReport;
-use crate::test_selection::TestRun;
 use crate::test_shard::TestShard;
 use crate::test_timings::TestTimings;
 use crate::workspace::CargoWorkspace;
+
+pub use coverage_shards_task::CoverageShardsTask;
+use shard_result::ShardResult;
 
 pub struct InstrumentedTests<'a> {
     root: &'a Path,
@@ -25,11 +28,6 @@ impl<'a> InstrumentedTests<'a> {
     const UNMEASURED_PACKAGE: &'static str = "xtask";
     const FORGET_PREVIOUS_RUNS: [&'static str; 3] = ["llvm-cov", "clean", "--workspace"];
     const KEEP_BUILD_ARTIFACTS: &'static str = "--no-clean";
-    const SELECTED_REPORT: &'static str = "target/coverage/selected.info";
-    const RUN_WITHOUT_REPORT: [&'static str; 3] = ["llvm-cov", "test", "--no-report"];
-    const WRITE_REPORT: [&'static str; 3] = ["llvm-cov", "report", "--lcov"];
-    const PACKAGE: &'static str = "--package";
-    const OUTPUT_PATH: &'static str = "--output-path";
     const OPTIMIZATION_VARIABLE: &'static str = "CARGO_PROFILE_DEV_OPT_LEVEL";
     const OPTIMIZATION_LEVEL: &'static str = "1";
 
@@ -39,64 +37,36 @@ impl<'a> InstrumentedTests<'a> {
 
     pub fn run(&self) -> Result<LcovReport, TaskFailure> {
         let report = self.root.join(Self::REPORT);
+        Self::create_parent(&report)?;
+        self.forget_previous_runs()?;
         self.measure(&report, &[])?;
         self.parsed(&report)
-    }
-
-    pub fn run_selected(&self, runs: &[TestRun]) -> Result<LcovReport, TaskFailure> {
-        if runs.is_empty() {
-            return Ok(LcovReport::parse("", self.root));
-        }
-        let report = self.root.join(Self::SELECTED_REPORT);
-        Self::create_parent(&report)?;
-        let packages = CargoWorkspace::read(self.root)?.package_names();
-        for arguments in Self::selected_commands(runs, &packages, &report) {
-            self.cargo(|command| {
-                LeftOutFixtures::leave_out_slow_fixtures(command.args(&arguments))
-            })?;
-        }
-        self.parsed(&report)
-    }
-
-    fn selected_commands(
-        runs: &[TestRun],
-        packages: &BTreeSet<String>,
-        report: &Path,
-    ) -> Vec<Vec<OsString>> {
-        let forget = Self::os_strings(&Self::FORGET_PREVIOUS_RUNS);
-        let tests = runs.iter().map(|run| {
-            let mut arguments = Self::os_strings(&Self::RUN_WITHOUT_REPORT);
-            arguments.extend(run.arguments().iter().map(OsString::from));
-            arguments
-        });
-        let mut write = Self::os_strings(&Self::WRITE_REPORT);
-        for package in packages {
-            write.extend([OsString::from(Self::PACKAGE), OsString::from(package)]);
-        }
-        write.extend([
-            OsString::from(Self::OUTPUT_PATH),
-            report.as_os_str().to_owned(),
-        ]);
-        std::iter::once(forget)
-            .chain(tests)
-            .chain([write])
-            .collect()
-    }
-
-    fn os_strings(arguments: &[&str]) -> Vec<OsString> {
-        arguments.iter().map(OsString::from).collect()
     }
 
     fn parsed(&self, report: &Path) -> Result<LcovReport, TaskFailure> {
         Ok(LcovReport::parse(&Self::read(report)?, self.root))
     }
 
-    pub fn run_shard(&self, shard: TestShard) -> Result<TestTimings, TaskFailure> {
+    fn run_shards(
+        &self,
+        shards: &[TestShard],
+    ) -> Result<impl Iterator<Item = ShardResult>, TaskFailure> {
         let integration_tests = CargoWorkspace::read(self.root)?.integration_test_names();
-        let selection = shard.cargo_arguments(&integration_tests);
-        let output = self.save_shard_report(&self.shard_report(shard), |report| {
-            self.measure(report, &selection)
-        })?;
+        self.forget_previous_runs()?;
+        Ok(shards
+            .iter()
+            .map(move |shard| ShardResult::new(*shard, self.run_shard(*shard, &integration_tests))))
+    }
+
+    fn run_shard(
+        &self,
+        shard: TestShard,
+        integration_tests: &BTreeSet<String>,
+    ) -> Result<TestTimings, TaskFailure> {
+        let selection = shard.cargo_arguments(integration_tests);
+        let report = self.shard_report(shard);
+        Self::create_parent(&report)?;
+        let output = self.save_shard_report(&report, |report| self.measure(report, &selection))?;
         Ok(TestTimings::read(&output))
     }
 
@@ -133,9 +103,11 @@ impl<'a> InstrumentedTests<'a> {
         fs::read_to_string(report).map_err(|error| TaskFailure::unreadable(report, error))
     }
 
+    fn forget_previous_runs(&self) -> Result<Output, TaskFailure> {
+        self.cargo(|command| command.args(Self::FORGET_PREVIOUS_RUNS))
+    }
+
     fn measure(&self, report: &Path, selection: &[String]) -> Result<Output, TaskFailure> {
-        Self::create_parent(report)?;
-        self.cargo(|command| command.args(Self::FORGET_PREVIOUS_RUNS))?;
         self.cargo(|command| Self::instrumented_run(command, report, selection))
     }
 
@@ -184,7 +156,6 @@ impl<'a> InstrumentedTests<'a> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
     use std::ffi::OsStr;
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -192,7 +163,6 @@ mod tests {
 
     use super::InstrumentedTests;
     use crate::failure::TaskFailure;
-    use crate::test_selection::TestRun;
 
     struct ShardCheckout {
         root: PathBuf,
@@ -284,41 +254,6 @@ mod tests {
             arguments[arguments.len() - selection.len()..],
             selection.each_ref().map(OsStr::new)
         );
-    }
-
-    #[test]
-    fn a_selected_run_forgets_earlier_builds_runs_each_test_and_reports_each_package() {
-        let runs = [
-            TestRun::parse("--lib emit::"),
-            TestRun::parse("--test stages emit_fixtures"),
-        ];
-        let packages = BTreeSet::from(["knave".to_string(), "knave-expand".to_string()]);
-        let commands: Vec<String> =
-            InstrumentedTests::selected_commands(&runs, &packages, Path::new("selected.info"))
-                .iter()
-                .map(|arguments| {
-                    arguments
-                        .join(OsStr::new(" "))
-                        .to_string_lossy()
-                        .into_owned()
-                })
-                .collect();
-        assert_eq!(
-            commands,
-            [
-                "llvm-cov clean --workspace",
-                "llvm-cov test --no-report --lib emit::",
-                "llvm-cov test --no-report --test stages emit_fixtures",
-                "llvm-cov report --lcov --package knave --package knave-expand --output-path selected.info"
-            ]
-        );
-    }
-
-    #[test]
-    fn no_selected_runs_measure_nothing_and_run_no_cargo() {
-        let tests = InstrumentedTests::new(Path::new("/nonexistent/workspace"));
-        let report = tests.run_selected(&[]).expect("nothing runs");
-        assert_eq!(report.total().percent(), 0.0);
     }
 
     #[test]

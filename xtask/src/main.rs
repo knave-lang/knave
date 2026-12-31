@@ -6,15 +6,13 @@ mod base_revision;
 mod bench;
 mod cargo;
 mod census;
-mod changed_function;
 mod changed_functions;
 mod changed_lines;
 mod checks;
 mod complexity;
+mod complexity_limit;
 mod coverage;
 mod crap;
-mod crap_forecast;
-mod crap_forecast_task;
 mod design;
 mod emitted_lints;
 mod failure;
@@ -32,7 +30,6 @@ mod limit_approvals;
 mod limit_constants;
 mod limit_guard;
 mod loosened_limit;
-mod outlook;
 mod parsed_source;
 mod prepush;
 mod production_lines;
@@ -56,7 +53,6 @@ mod test_code;
 mod test_line_counter;
 mod test_lines;
 mod test_modules;
-mod test_selection;
 mod test_shard;
 mod test_shards_task;
 mod test_sources;
@@ -72,7 +68,6 @@ use clap::{Args, Parser, Subcommand};
 use agree::AgreeTask;
 use base_revision::BaseRevision;
 use bench::BenchTask;
-use crap_forecast_task::CrapForecastTask;
 use design::DesignRules;
 use failure::TaskFailure;
 use footprint::FootprintTask;
@@ -118,13 +113,9 @@ enum Task {
     )]
     DesignRules(RatchetTask),
     #[command(
-        about = "Before a push, run CI's cheap gates where they judge the changes since the branch forked: the layout of every checked source, file sizes, design rules and quality limits"
+        about = "Before a push, run CI's cheap gates where they judge the changes since the branch forked: the layout of every checked source, file sizes, design rules, quality limits and the complexity of each changed function"
     )]
     Prepush(PrepushTask),
-    #[command(
-        about = "Run the tests that reach the functions changed since the branch forked under coverage, and forecast CI's CRAP gate on them. The `CRAP forecast` workflow runs it"
-    )]
-    CrapForecast(CrapForecastTask),
     #[command(
         subcommand,
         about = "Measure the compiler's front end under callgrind, or compare two measurements"
@@ -236,7 +227,6 @@ impl Task {
                 .check_design_rules(workspace_root)
                 .unwrap_or_else(|failure| failure.report()),
             Task::Prepush(prepush) => prepush.run(workspace_root),
-            Task::CrapForecast(forecast) => forecast.run(workspace_root),
             Task::Bench(task) => task.run(workspace_root),
             Task::Scaling(scaling) => scaling.run(workspace_root),
             Task::Footprint(footprint) => footprint.run(workspace_root),
@@ -335,22 +325,6 @@ mod tests {
         let command_line = ["xtask", "prepush", "--base", "HEAD^1"];
         let parsed = Tasks::try_parse_from(command_line).expect("the command line parses");
         assert!(matches!(parsed.task, Task::Prepush(_)));
-    }
-
-    #[test]
-    fn crap_forecast_takes_a_base_and_repeated_extra_runs() {
-        let command_line = [
-            "xtask",
-            "crap-forecast",
-            "--base",
-            "HEAD^1",
-            "--also",
-            "--test cli fmt",
-            "--also",
-            "--lib",
-        ];
-        let parsed = Tasks::try_parse_from(command_line).expect("the command line parses");
-        assert!(matches!(parsed.task, Task::CrapForecast(_)));
     }
 
     #[test]

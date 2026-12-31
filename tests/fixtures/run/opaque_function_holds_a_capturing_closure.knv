@@ -1,0 +1,23 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def delay
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn adding (base extra)
+  (delay (fn () (+ base extra))))
+
+(defn perhaps-adding (base on)
+  (if on
+    (some (delay (fn () (+ base 1))))
+    none))
+
+(defn main ()
+  (println (force (adding 2 5)))
+  (match (perhaps-adding 3 true)
+    ((some work) (println (force work)))
+    (none (println 0))))

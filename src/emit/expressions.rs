@@ -80,6 +80,9 @@ mod compound_assignment;
 mod compound_operators;
 mod tail_loop;
 mod tied_lets;
+mod type_cast;
+
+use type_cast::TypeCast;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {
@@ -364,6 +367,18 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn expr_in(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
+        let code = self.uncast(expr, context);
+        if self.expected_types.need_function_type_at(expr) {
+            TypeCast::of(
+                code,
+                &self.types().show(&expr.ty, TypePosition::SharedField),
+            )
+        } else {
+            code
+        }
+    }
+
+    fn uncast(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         self.emission.emitted_expressions += 1;
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),
@@ -428,8 +443,9 @@ impl<'a> ExpressionEmitter<'a> {
                 self.variant(*binding, arguments, order)
             }
             TypedExprKind::Assoc(value, path, item) => self.assoc_block(value, path, item),
-            TypedExprKind::TraitObject(value, trait_binding) => {
-                self.trait_object(value, *trait_binding)
+            TypedExprKind::TraitObject(value, _) => {
+                let value = self.expr_in(value, TypeContext::Known);
+                TypeCast::of(value, &self.types().show(&expr.ty, TypePosition::Value))
             }
             _ => unreachable!("the caller matches a value form"),
         }
@@ -1083,26 +1099,6 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             value
         }
-    }
-
-    fn trait_object(&mut self, value: &TypedExpr, trait_binding: BindingId) -> Code {
-        let box_binding = self
-            .types
-            .rust_types()
-            .box_binding()
-            .expect("a trait object names the prelude's box type");
-        let shown = {
-            let types = self.types();
-            types.show(
-                &Type::Named(box_binding, vec![Type::TraitObject(trait_binding)]),
-                TypePosition::Value,
-            )
-        };
-        let value = self.expr_in(value, TypeContext::Known);
-        Code::joined_outside_delimiters(
-            vec![value, Code::atom(format!(" as {shown}"))],
-            Precedence::Operator,
-        )
     }
 
     fn box_new(&self, argument: Code) -> Code {

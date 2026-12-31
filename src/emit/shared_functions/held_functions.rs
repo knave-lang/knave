@@ -1,6 +1,6 @@
-use super::function_source::FunctionSource;
 use super::held_function::HeldFunction;
 use super::shared_places::SharedPlaces;
+use crate::emit::written_values::FunctionSource;
 
 #[derive(Clone, Default)]
 pub(super) struct HeldFunctions {

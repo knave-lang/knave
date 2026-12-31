@@ -1,11 +1,13 @@
 mod built_parts;
 mod extended_temporaries;
+mod known_parts;
 mod lending_expression;
 mod let_block_literal;
 mod loan;
 mod moving_owners;
 mod plain_drop;
 mod possible_borrows;
+mod reached_types;
 mod temporary_scope;
 
 pub use built_parts::BuiltParts;
@@ -16,4 +18,5 @@ pub use loan::Loan;
 pub use moving_owners::{MovingOwner, MovingOwners, PassingCaller, UseKind};
 pub use plain_drop::PlainDrop;
 pub use possible_borrows::PossibleBorrows;
+pub use reached_types::ReachedTypes;
 pub use temporary_scope::TemporaryScope;

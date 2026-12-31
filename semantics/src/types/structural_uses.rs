@@ -45,7 +45,7 @@ impl StructuralUses {
         &self.impl_uses
     }
 
-    pub(super) fn first_report_of(&mut self, clash: StructuralUse) -> bool {
+    pub(super) fn record_path_clash_and_check_if_first(&mut self, clash: StructuralUse) -> bool {
         self.reported_path_clashes.insert(clash)
     }
 

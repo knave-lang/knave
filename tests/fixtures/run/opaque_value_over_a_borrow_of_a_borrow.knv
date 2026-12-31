@@ -1,0 +1,114 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(deftype (lines item)
+  (rust "impl IntoIterator<Item = {0}>"))
+
+(def lazy
+  (rust "[1i64].into_iter().map({0})"
+    (fn ((fn (int) int)) (lines int))))
+
+(def total
+  (rust "{0}.into_iter().sum::<i64>()"
+    (fn ((lines int)) int)))
+
+(def text-size
+  (rust "{0}.len().cast_signed() as i64"
+    (fn ((ref string)) int)))
+
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct (view item)
+  :shown (ref item)
+  :size int)
+
+(defstruct (holder item)
+  :shown item
+  :n int)
+
+(defn year-of ((c (ref car))) (:year c))
+
+(defn kept ((word (ref string)))
+  (let (r (ref word))
+    (keep (fn () (len r)))))
+
+(defn kept-by-a-call ((c (ref car)))
+  (let (r (ref c))
+    (keep (fn () (year-of r)))))
+
+(defn kept-by-a-template ((word (ref string)))
+  (let (r (ref word))
+    (keep (fn () (text-size r)))))
+
+(defn kept-by-a-deref ((word (ref string)))
+  (let (r (ref word))
+    (keep (fn () (len (deref r))))))
+
+(defn kept-by-two-derefs ((n (ref int)))
+  (let (r (ref n))
+    (keep (fn () (deref (deref r))))))
+
+(defn kept-in-a-field ((word (ref string)))
+  (let (v (->view :shown (ref word) :size 1))
+    (keep (fn () (len (:shown v))))))
+
+(defn kept-over-an-untyped-parameter (word)
+  (let (r (ref word))
+    (keep (fn () (len r)))))
+
+(defn kept-through-a-holder-of-text ((word str))
+  (let (h (->holder :shown word :n 1)
+        r (ref h))
+    (keep (fn () (len (:shown r))))))
+
+(defn kept-beside-an-int ((name (ref string)) (k int))
+  (keep (fn () (+ k (len name)))))
+
+(defn passed ((word (ref string)))
+  (let (r (ref word))
+    (lazy (fn (n) (+ n (len r))))))
+
+(defn passed-by-a-call ((c (ref car)))
+  (let (r (ref c))
+    (lazy (fn (n) (+ n (year-of r))))))
+
+(defn passed-in-a-field ((word (ref string)))
+  (let (v (->view :shown (ref word) :size 1))
+    (lazy (fn (n) (+ n (len (:shown v)))))))
+
+(defn passed-over-an-untyped-parameter (word)
+  (let (r (ref word))
+    (lazy (fn (n) (+ n (len r))))))
+
+(defn passed-through-a-holder-of-text ((word str))
+  (let (h (->holder :shown word :n 1)
+        r (ref h))
+    (lazy (fn (n) (+ n (len (:shown r)))))))
+
+(defn main ()
+  (let (s (str "abc")
+        c (->car :make (str "mk") :year 9)
+        n 5)
+    (println (force (kept (ref s))))
+    (println (force (kept-by-a-call (ref c))))
+    (println (force (kept-by-a-template (ref s))))
+    (println (force (kept-by-a-deref (ref s))))
+    (println (force (kept-by-two-derefs (ref n))))
+    (println (force (kept-in-a-field (ref s))))
+    (println (force (kept-over-an-untyped-parameter "abc")))
+    (println (force (kept-through-a-holder-of-text "abc")))
+    (println (force (kept-beside-an-int (ref s) 7)))
+    (println (total (passed (ref s))))
+    (println (total (passed-by-a-call (ref c))))
+    (println (total (passed-in-a-field (ref s))))
+    (println (total (passed-over-an-untyped-parameter "abc")))
+    (println (total (passed-through-a-holder-of-text "abc")))))

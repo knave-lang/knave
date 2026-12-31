@@ -1,0 +1,87 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(deftype (copied-thunk result)
+  (rust "impl Fn() -> {0} + Clone"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def keep-last
+  (rust "{{ let _ = 1; {0} }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def keep-copied
+  (rust "{0}"
+    (where (a)
+      (fn ((fn () a)) (copied-thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(def force-copy
+  (rust "{0}.clone()()"
+    (where (a) (fn ((copied-thunk a)) a))))
+
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct garage
+  :held (mut car)
+  :size int)
+
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defn held-by-a-local (word)
+  (let (name (str word)
+        size (keep (fn () (len name))))
+    (println "made")
+    size))
+
+(defn last-value-of-the-text (word)
+  (let (name (str word))
+    (keep-last (fn () (len name)))))
+
+(defn over-a-field (word)
+  (let (owned (->car :make (str word) :year 3))
+    (keep (fn () (len (:make owned))))))
+
+(defn over-a-destructor (word)
+  (let (value (->noisy :name (str word)))
+    (keep (fn () (len (:name value))))))
+
+(defn over-a-matched-part (word)
+  (match (pair (str word) 4)
+    ((pair name extra) (keep (fn () (+ extra (len name)))))))
+
+(defn made-in-a-loop (word)
+  (loop (pass 2)
+    (if (> pass 0)
+      (recur (- pass 1))
+      (let (name (str word))
+        (keep (fn () (len name)))))))
+
+(defn over-a-mut-borrow! ((c (mut car)))
+  (keep-copied (fn () (:year c))))
+
+(defn over-a-mut-borrow-in-a-field! ((c (mut car)))
+  (let (held (->garage :held c :size 1))
+    (keep-copied (fn () (:year (:held held))))))
+
+(defn main ()
+  (println (force (held-by-a-local "abc")))
+  (println (force (last-value-of-the-text "abc")))
+  (println (force (over-a-field "abc")))
+  (println (force (over-a-destructor "abc")))
+  (println (force (over-a-matched-part "abc")))
+  (println (force (made-in-a-loop "abc")))
+  (let (c (->car :make (str "mk") :year 1998))
+    (println (force-copy (over-a-mut-borrow! (mut c))))
+    (println (force-copy (over-a-mut-borrow-in-a-field! (mut c))))))

@@ -1,0 +1,78 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (crew a)
+  :lead a
+  :others (vec a))
+
+(defstruct (sized a)
+  :first a
+  :last a
+  :size int)
+
+(defstruct (two a b)
+  :left a
+  :right a
+  :rest b)
+
+(defstruct (solo a)
+  :item a)
+
+(defstruct (solos a)
+  :kept (solo a)
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn yes () "yes")
+
+(defn same ((text (ref str))) text)
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn show (held)
+  (match held
+    ((two :left left :right right :rest rest)
+     (println (left) (right) (rest)))))
+
+(defn main ()
+  (let (held (the (duo (fn () int))
+                  (->duo seven eight)))
+    (call held))
+  (match (->duo (if (> (len (vec 1)) 0) eight seven)
+                seven)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo (match (len (vec 1))
+                  (1 eight)
+                  (_ seven))
+                seven)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo same
+           (fn ((text (ref str))) text))
+    ((duo :first first :last last)
+     (println (first "a") (last "b"))))
+  (match (->crew same
+                 (vec (fn ((text (ref str))) text)
+                   (fn ((text (ref str))) text)))
+    ((crew :lead lead :others others)
+     (println (lead "c") (len others))))
+  (match (assoc (->sized seven eight 1) :size 2)
+    ((sized :first first :last last :size size)
+     (println (first) (last) size)))
+  (match (assoc (->duo seven seven) :last seven)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->two seven eight (fn () 3))
+    ((two :left left :right right :rest rest)
+     (println (left) (right) (rest))))
+  (show (->two :left seven :right eight :rest seven))
+  (match (->two :left seven :right eight :rest yes)
+    ((two :left left :right right :rest rest)
+     (println (left) (right) (rest))))
+  (match (->solos (->solo :item seven) eight)
+    ((solos :kept (solo :item item) :last last)
+     (println (item) (last)))))

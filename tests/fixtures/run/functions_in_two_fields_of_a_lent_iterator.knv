@@ -1,0 +1,17 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn give ((turns (ref (vec int))))
+  (map (iter turns)
+    (fn (turn)
+      (println turn)
+      (->duo seven eight))))
+
+(defn main ()
+  (let (turns (vec 1 2))
+    (println (len (collect (give (ref turns)))))))

@@ -1,0 +1,16 @@
+(defstruct (crew a)
+  :others (option a)
+  :lead a)
+
+(def pick
+  (rust "Some({0}).or(Some({1}))"
+    (where (a) (fn (a a) (option a)))))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (match (->crew (pick seven eight) seven)
+    ((crew :others others :lead lead)
+     (println ((unwrap others)) (lead)))))

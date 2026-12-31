@@ -1,0 +1,280 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/functions_in_each_branch_of_an_untyped_place.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Duo<A> {
+    first: A,
+    last: A,
+}
+
+fn make_duo<A>(first: A, last: A) -> Duo<A> {
+    Duo { first, last }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Solo<A> {
+    item: A,
+}
+
+fn seven() -> i64 {
+    7
+}
+
+fn eight() -> i64 {
+    8
+}
+
+static TURN: std::sync::LazyLock<i64> =
+    std::sync::LazyLock::new(|| crate::rt::length(vec![1_i64].len()));
+
+fn show(held: Duo<fn() -> i64>) {
+    let Duo { first, last } = held;
+    println!("{}{}", first(), last())
+}
+
+fn in_an_option() {
+    match Some(if *TURN == 1 {
+        make_duo(seven as fn() -> i64, eight)
+    } else {
+        make_duo(eight as fn() -> i64, seven)
+    }) {
+        Some(held) => show(held),
+        None => println!("{}", 0_i64),
+    }
+}
+
+fn in_a_pair() {
+    let (held, _) = (
+        if *TURN == 1 {
+            make_duo(seven as fn() -> i64, eight)
+        } else {
+            make_duo(eight as fn() -> i64, seven)
+        },
+        1_i64,
+    );
+    show(held)
+}
+
+fn in_a_field_of_any_type() {
+    let Solo { item: held } = Solo {
+        item: if *TURN == 1 {
+            make_duo(seven as fn() -> i64, eight)
+        } else {
+            make_duo(eight as fn() -> i64, seven)
+        },
+    };
+    show(held)
+}
+
+fn in_a_match() {
+    let Duo { first, last } = if *TURN == 1 {
+        make_duo(seven as fn() -> i64, eight)
+    } else {
+        make_duo(eight as fn() -> i64, seven)
+    };
+    println!("{}{}", first(), last())
+}
+
+fn in_a_template() {
+    match (
+        if *TURN == 1 {
+            Some(make_duo(seven as fn() -> i64, eight))
+        } else {
+            Some(make_duo(eight as fn() -> i64, seven))
+        },
+        1_i64,
+    ) {
+        (Some(held), _) => show(held),
+        _ => println!("{}", 0_i64),
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    println!("{}", make_duo(1_i64, 2).first);
+    in_an_option();
+    in_a_pair();
+    in_a_field_of_any_type();
+    in_a_match();
+    in_a_template()
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/functions_in_each_branch_of_an_untyped_place.knv"]; const ENCODED: &'static str = r"'$#$1#$0'$#/0#%-'$#./#&,''#.3#%&'##59#&&'##(;#$$'$%$%#$$'&#$2#(0'$#./#),''#()#03'$%$%#0$'&#()#23'$%$%#2$'&#[$`$#48'##V$a$#43'##D$H%#4.'#$$J%#4$'&#BF$#7-'$#9>#8Q$'##9@#8P$'##BF$#8Y$'##BH$#8X$'##(I$#8G$'$&$%#6$'&#6;#;:'##?@#;?###6@#;7'$#,4#<5'##5I$#<<'##K$P$#<B'##,Q$#<5'%#,4#=5'##5I$#=<'##K$P$#=B'##,Q$#=5'$'3)#;3'#'.*#;-'$#:>#>6'##?C$#>;'##:D$#>5'$#C$H$#?7'##4I$#?.'$*()#;&'$,$%#:$''#/4#B:'##89#B?###/9#B7'$#08#C$5'##9M$#C$<'##O$T$#C$B'##0U$#C$5'%#08#D$5'##9M$#D$<'##O$T$#D$B'##0U$#D$5'$',-#B3'%$,(#E$3'#*8)#B-'$#(,#F$8'##-1#F$='##(2#F$7'$-$%#A$''#5:#I$B'##>?#I$G$###5?#I$?'$#08#J$='##9M$#J$D$'##O$T$#J$J$'##0U$#J$='%#08#K$='##9M$#K$D$'##O$T$#K$J$'##0U$#K$='$'2-#I$;'$)B)#I$-'$#(,#L$<'##-1#L$A'##(2#L$;'$,$%#H$$'&#E$J$#O$4'##N$O$#O$9###E$O$#O$1'$#,4#P$/'##5I$#P$6'##K$P$#P$<'##,Q$#P$/'%#,4#Q$/'##5I$#Q$6'##K$P$#Q$<'##,Q$#Q$/'$'B)#O$-'$#9>#R$Q$'##9@#R$P$'##BF$#R$Y$'##BH$#R$X$'##(I$#R$G$'$*$%#N$$''#/4#U$@'##89#U$E$###/9#U$='$#5=#V$A'##>R$#V$H$'##T$Y$#V$N$'##5Z$#V$A'##0[$#V$;'%#5=#W$A'##>R$#W$H$'##T$Y$#W$N$'##5Z$#W$A'##0[$#W$;'$',-#U$9'%*.)#U$-'$#?C$#X$?'##D$H$#X$D$'##?I$#X$>'$#@E$#Y$4'##1F$#Y$+'$-()#U$&'$/$%#T$$'(#7?#\$7'##@E$#\$>'##G$H$#\$@'##7I$#\$7###7O$#\$/'##(P$#\$&'$#(4#]$''##(6#]$&'$#(1#^$''##(3#^$&'$#(>#_$''##(@#_$&'$#(2#`$''##(4#`$&'$#(5#a$''##(7#a$&'$,$%#[$$"; }

@@ -1,5 +1,7 @@
 mod ended_round;
 mod read_growth;
+mod round_closing;
+mod round_closing_sources;
 
 use std::ops::ControlFlow;
 
@@ -15,6 +17,8 @@ use crate::source::Span;
 
 pub(super) use ended_round::EndedRound;
 pub(super) use read_growth::ReadGrowth;
+pub(super) use round_closing::RoundClosing;
+pub(super) use round_closing_sources::RoundClosingSources;
 
 pub(super) enum CheckRound {
     Checked(Box<TypedProgram>),

@@ -1,0 +1,14 @@
+(export drive!)
+
+(deftrait tally
+  (reset! (fn ((mut self) int) int)))
+
+(impl tally (vec int)
+  (reset! (readings n)
+    (set! (at readings 0) (* n 10))
+    (* n 10)))
+
+(type drive! (fn ((mut (vec int))) int))
+
+(defn drive! (readings)
+  (reset! readings (len readings)))

@@ -10,10 +10,10 @@ pub(super) enum NamedValue<'t> {
 pub(super) struct TemplatePaths;
 
 impl TemplatePaths {
-    const KEYWORDS: [&'static str; 28] = [
-        "as", "async", "await", "break", "const", "continue", "dyn", "else", "enum", "fn", "for",
-        "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "ref", "return",
-        "static", "struct", "unsafe", "use", "while", "yield",
+    const KEYWORDS: [&'static str; 29] = [
+        "as", "async", "await", "break", "const", "continue", "dyn", "else", "enum", "extern",
+        "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "ref",
+        "return", "static", "struct", "unsafe", "use", "while", "yield",
     ];
     const PATH_SEPARATOR: Lexeme<'static> = Lexeme::Symbol(':');
     const GENERICS_START: Lexeme<'static> = Lexeme::Symbol('<');
@@ -23,6 +23,10 @@ impl TemplatePaths {
     const POINTER: Lexeme<'static> = Lexeme::Symbol('*');
     const MUTABLE: Lexeme<'static> = Lexeme::Word("mut");
     const CONSTANT: Lexeme<'static> = Lexeme::Word("const");
+
+    pub fn is_keyword(word: &str) -> bool {
+        Self::KEYWORDS.contains(&word)
+    }
 
     pub fn named_value<'t>(
         tokens: &mut TemplateTokens<'_, 't>,
@@ -81,7 +85,7 @@ impl TemplatePaths {
 
     fn segment<'t>(tokens: &mut TemplateTokens<'_, 't>) -> Result<&'t str, Unsupported> {
         match tokens.peek(0) {
-            Some(Lexeme::Word(word)) if !Self::KEYWORDS.contains(&word) => {
+            Some(Lexeme::Word(word)) if !Self::is_keyword(word) => {
                 tokens.advance(1);
                 Ok(word)
             }

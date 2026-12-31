@@ -7,35 +7,85 @@ pub enum PromotedValue {
     Other,
 }
 
+struct PromotedFunction {
+    name: &'static [&'static str],
+    certain_owners: CertainOwners,
+    value: PromotedValue,
+}
+
+enum CertainOwners {
+    Paths(&'static [&'static [&'static str]]),
+    IntegerTypes,
+    Nothing,
+}
+
+impl PromotedFunction {
+    const MEMORY: CertainOwners =
+        CertainOwners::Paths(&[&[], &["mem"], &["std", "mem"], &["core", "mem"]]);
+    const POINTER: CertainOwners =
+        CertainOwners::Paths(&[&["ptr"], &["std", "ptr"], &["core", "ptr"]]);
+    const OPTION: CertainOwners =
+        CertainOwners::Paths(&[&[], &["Option"], &["std", "option", "Option"]]);
+    const RESULT: CertainOwners =
+        CertainOwners::Paths(&[&[], &["Result"], &["std", "result", "Result"]]);
+
+    const ALL: [Self; 12] = [
+        Self::builtin(&["size_of"], Self::MEMORY),
+        Self::builtin(&["align_of"], Self::MEMORY),
+        Self::builtin(&["max_value"], CertainOwners::IntegerTypes),
+        Self::builtin(&["min_value"], CertainOwners::IntegerTypes),
+        Self::other(&["null"], Self::POINTER),
+        Self::other(&["null_mut"], Self::POINTER),
+        Self::other(&["Some"], Self::OPTION),
+        Self::other(&["Ok"], Self::RESULT),
+        Self::other(&["Err"], Self::RESULT),
+        Self::other(&["RangeInclusive", "new"], CertainOwners::Nothing),
+        Self::other(&["RawWaker", "new"], CertainOwners::Nothing),
+        Self::other(&["RawWakerVTable", "new"], CertainOwners::Nothing),
+    ];
+
+    const fn builtin(name: &'static [&'static str], certain_owners: CertainOwners) -> Self {
+        Self {
+            name,
+            certain_owners,
+            value: PromotedValue::Builtin,
+        }
+    }
+
+    const fn other(name: &'static [&'static str], certain_owners: CertainOwners) -> Self {
+        Self {
+            name,
+            certain_owners,
+            value: PromotedValue::Other,
+        }
+    }
+
+    fn is_certainly(&self, path: &[&str]) -> bool {
+        (path.strip_suffix(self.name)).is_some_and(|owner| self.certain_owners.include(owner))
+    }
+
+    fn may_be(&self, path: &[&str]) -> bool {
+        path.ends_with(self.name)
+    }
+}
+
+impl CertainOwners {
+    fn include(&self, owner: &[&str]) -> bool {
+        match self {
+            Self::Paths(paths) => paths.contains(&owner),
+            Self::IntegerTypes => matches!(owner, [name] if Self::is_integer(name)),
+            Self::Nothing => false,
+        }
+    }
+
+    fn is_integer(name: &str) -> bool {
+        RustPrimitive::named(name).is_some_and(PrimitiveType::is_integer)
+    }
+}
+
 pub struct PromotedCalls;
 
 impl PromotedCalls {
-    const FUNCTIONS: [(&'static str, PromotedValue); 23] = [
-        ("size_of", PromotedValue::Builtin),
-        ("mem::size_of", PromotedValue::Builtin),
-        ("std::mem::size_of", PromotedValue::Builtin),
-        ("core::mem::size_of", PromotedValue::Builtin),
-        ("align_of", PromotedValue::Builtin),
-        ("mem::align_of", PromotedValue::Builtin),
-        ("std::mem::align_of", PromotedValue::Builtin),
-        ("core::mem::align_of", PromotedValue::Builtin),
-        ("ptr::null", PromotedValue::Other),
-        ("std::ptr::null", PromotedValue::Other),
-        ("core::ptr::null", PromotedValue::Other),
-        ("ptr::null_mut", PromotedValue::Other),
-        ("std::ptr::null_mut", PromotedValue::Other),
-        ("core::ptr::null_mut", PromotedValue::Other),
-        ("Some", PromotedValue::Other),
-        ("Option::Some", PromotedValue::Other),
-        ("std::option::Option::Some", PromotedValue::Other),
-        ("Ok", PromotedValue::Other),
-        ("Result::Ok", PromotedValue::Other),
-        ("std::result::Result::Ok", PromotedValue::Other),
-        ("Err", PromotedValue::Other),
-        ("Result::Err", PromotedValue::Other),
-        ("std::result::Result::Err", PromotedValue::Other),
-    ];
-    const BOUNDS: [&'static str; 2] = ["max_value", "min_value"];
     const MACRO_CRATES: [&'static str; 2] = ["std", "core"];
     const LITERAL_MACROS: [(&'static str, PromotedValue); 9] = [
         ("cfg", PromotedValue::Builtin),
@@ -69,21 +119,24 @@ impl PromotedCalls {
         ) && Self::value(expression).is_none()
     }
 
-    fn function(segments: &[&str]) -> Option<PromotedValue> {
-        Self::listed(&Self::FUNCTIONS, &segments.join("::")).or_else(|| Self::bound(segments))
+    pub fn may_include(function: &[&str]) -> bool {
+        PromotedFunction::ALL
+            .iter()
+            .any(|promoted| promoted.may_be(function))
+            || function
+                .last()
+                .is_none_or(|name| Self::is_a_tuple_struct(name))
     }
 
-    fn bound(segments: &[&str]) -> Option<PromotedValue> {
-        match segments {
-            [integer, name] if Self::is_integer(integer) && Self::BOUNDS.contains(name) => {
-                Some(PromotedValue::Builtin)
-            }
-            _ => None,
-        }
+    fn is_a_tuple_struct(name: &str) -> bool {
+        name.starts_with(|first: char| first.is_ascii_uppercase())
     }
 
-    fn is_integer(name: &str) -> bool {
-        RustPrimitive::named(name).is_some_and(PrimitiveType::is_integer)
+    fn function(path: &[&str]) -> Option<PromotedValue> {
+        PromotedFunction::ALL
+            .iter()
+            .find(|promoted| promoted.is_certainly(path))
+            .map(|promoted| promoted.value)
     }
 
     fn literal_macro(path: &[&str]) -> Option<PromotedValue> {
@@ -149,6 +202,9 @@ mod tests {
             "f64::max_value()",
             "bool::min_value()",
             "i64::max()",
+            "RangeInclusive::new({0}, {1})",
+            "RawWaker::new({0}, {1})",
+            "RawWakerVTable::new({0}, {1}, {2}, {3})",
             "crate::line!()",
             "vec![{0}]",
             "{0}.len()",

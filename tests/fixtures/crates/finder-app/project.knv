@@ -1,0 +1,2 @@
+(defproject finder-app
+  (dependencies (finder :path "../finder")))

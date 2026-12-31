@@ -205,10 +205,10 @@ impl<'a> ItemEmitter<'a> {
         let variant_name = NameMangler::variant_name(&variant.name);
         vec![
             Fragment::Text(format!("impl From<{error}> for {} {{", info.name)),
-            Fragment::Indented(vec![
+            Fragment::indented(vec![
                 Fragment::Newline,
                 Fragment::Text(format!("fn from(error: {error}) -> Self {{")),
-                Fragment::Indented(vec![
+                Fragment::indented(vec![
                     Fragment::Newline,
                     Fragment::Text(format!("{}::{variant_name}(error)", info.name)),
                 ]),
@@ -297,7 +297,7 @@ impl<'a> ItemEmitter<'a> {
                 };
                 vec![
                     Fragment::Text(header),
-                    Fragment::Indented(methods),
+                    Fragment::indented(methods),
                     Fragment::Newline,
                     Fragment::Text("}".to_string()),
                 ]
@@ -382,7 +382,7 @@ impl<'a> ItemEmitter<'a> {
                 Self::show_self_type(result, self_generic, &types, result_position, &scope)
             )
         };
-        let name = NameMangler::value(self.program.bindings.get(method.binding).name());
+        let name = self.plan.traits().method_names().of(method.binding);
         declared.extend(opaque_lifetimes.issued());
         let generics = Self::with_lifetimes(&declared, String::new());
         let header = |rendered: &[String]| {
@@ -419,7 +419,7 @@ impl<'a> ItemEmitter<'a> {
         self.absorb(emitter);
         vec![
             Fragment::Text(format!("{header} {{")),
-            Fragment::Indented(body),
+            Fragment::indented(body),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]
@@ -563,7 +563,7 @@ impl<'a> ItemEmitter<'a> {
             }
             items.push(vec![
                 Fragment::Text(format!("impl{generics} {trait_path} for {type_name} {{")),
-                Fragment::Indented(body),
+                Fragment::indented(body),
                 Fragment::Newline,
                 Fragment::Text("}".to_string()),
             ]);
@@ -572,7 +572,7 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn use_lines(&self, module: ModuleId) -> Vec<Fragment> {
-        let scope = self.plan.trait_scope(module);
+        let scope = self.plan.traits().scope(module);
         let mut paths: Vec<String> = (scope.imported())
             .map(|binding| self.plan.trait_path(binding, module))
             .collect();
@@ -685,7 +685,7 @@ impl<'a> ItemEmitter<'a> {
         };
         let body = emitter.function_body(&lambda.body);
         self.absorb(emitter);
-        let name = NameMangler::value(self.program.bindings.get(binding).name());
+        let name = (self.plan.traits().method_names()).of_body(implemented.binding, binding);
         declared.extend(opaque_lifetimes.issued());
         let generics = Self::with_lifetimes(&declared, String::new());
         vec![Fragment::Spanned(
@@ -695,7 +695,7 @@ impl<'a> ItemEmitter<'a> {
                     "fn {name}{generics}({}){result} {{",
                     params.join(", ")
                 )),
-                Fragment::Indented(body),
+                Fragment::indented(body),
                 Fragment::Newline,
                 Fragment::Text("}".to_string()),
             ],
@@ -734,10 +734,10 @@ impl<'a> ItemEmitter<'a> {
             span,
             vec![
                 Fragment::Text(Self::MAIN_HEADER.to_string()),
-                Fragment::Indented(vec![
+                Fragment::indented(vec![
                     Fragment::Newline,
                     Fragment::Text(format!("if let Err(error) = {body}() {{")),
-                    Fragment::Indented(vec![
+                    Fragment::indented(vec![
                         Fragment::Newline,
                         Fragment::Text("eprintln!(\"{}\", error);".to_string()),
                         Fragment::Newline,
@@ -892,7 +892,7 @@ impl<'a> ItemEmitter<'a> {
             definition.span,
             vec![
                 Fragment::Text(header),
-                Fragment::Indented(body),
+                Fragment::indented(body),
                 Fragment::Newline,
                 Fragment::Text("}".to_string()),
             ],
@@ -974,7 +974,7 @@ impl<'a> ItemEmitter<'a> {
         fragments.extend([
             self.spanned_head(binding, format!("{visibility}struct {}{params}", info.name)),
             Fragment::Text(" {".to_string()),
-            Fragment::Indented(fields),
+            Fragment::indented(fields),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]);
@@ -1011,7 +1011,7 @@ impl<'a> ItemEmitter<'a> {
         fragments.extend([
             self.spanned_head(binding, format!("{visibility}enum {}{params}", info.name)),
             Fragment::Text(" {".to_string()),
-            Fragment::Indented(variants),
+            Fragment::indented(variants),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]);
@@ -1278,7 +1278,7 @@ impl<'a> ItemEmitter<'a> {
                 inner.push(Fragment::Text(line.to_string()));
             }
         }
-        lines.push(Fragment::Indented(inner));
+        lines.push(Fragment::indented(inner));
         lines.push(Fragment::Newline);
         lines.push(Fragment::Text("}".to_string()));
         lines

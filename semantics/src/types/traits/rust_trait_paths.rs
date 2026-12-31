@@ -27,6 +27,10 @@ impl RustTraitPaths {
         Some(&self.recorded.get(&binding)?.written)
     }
 
+    pub fn all_written(&self) -> impl Iterator<Item = &Rc<str>> {
+        self.recorded.values().map(|recorded| &recorded.written)
+    }
+
     pub fn is_destructor(&self, binding: BindingId) -> bool {
         self.destructors.contains(&binding)
     }

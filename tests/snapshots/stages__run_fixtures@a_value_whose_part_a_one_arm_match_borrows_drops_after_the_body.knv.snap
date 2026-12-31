@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_value_whose_part_a_one_arm_match_borrows_drops_after_the_body.knv
+---
+opened1
+using1field
+closed1
+opened1
+using1field beside a session
+closed1
+opened1
+using1field of a field
+closed1
+opened1
+using1template around the field
+closed1
+opened1
+using1template around the struct
+closed1
+block
+opened1
+using1block
+closed1
+opened1
+using1if
+closed1
+opened1
+using1match
+closed1
+opened1
+using1first
+closed1
+using1struct literal
+closed1
+opened1
+usingfalseaddress
+closed1

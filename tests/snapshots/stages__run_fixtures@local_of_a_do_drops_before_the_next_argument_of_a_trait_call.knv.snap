@@ -1,0 +1,29 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_of_a_do_drops_before_the_next_argument_of_a_trait_call.knv
+---
+openg
+dropg
+size
+call
+in5
+8
+openg
+dropg
+size
+call
+in5
+5
+openg
+dropg
+size
+call
+in5
+8
+open
+dropg
+size
+call
+in5
+5

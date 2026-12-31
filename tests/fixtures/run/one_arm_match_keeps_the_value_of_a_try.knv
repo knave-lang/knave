@@ -1,0 +1,35 @@
+(type load
+  (fn ((ref str)) (option string)))
+
+(defn load (name)
+  (println "load" name)
+  (if (empty? name)
+    none
+    (some (str name "!"))))
+
+(defn said (n)
+  (println "said" n)
+  n)
+
+(type shown
+  (fn ((ref str)) (option int)))
+
+(defn shown (name)
+  (let-match ((pair t k) (pair (as-str (try (load name))) 2))
+    (println t k)
+    (some k)))
+
+(type shown-after-a-call
+  (fn ((ref str)) (option int)))
+
+(defn shown-after-a-call (name)
+  (let-match ((pair k t) (pair (said 3)
+                               (as-str (try (load name)))))
+    (println t k)
+    (some k)))
+
+(defn main ()
+  (println (unwrap (shown "nm")))
+  (println (none? (shown "")))
+  (println (unwrap (shown-after-a-call "nm")))
+  (println (none? (shown-after-a-call ""))))

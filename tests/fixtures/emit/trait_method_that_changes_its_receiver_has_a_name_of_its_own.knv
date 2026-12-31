@@ -1,0 +1,105 @@
+(deftrait showing
+  (extend!
+    (fn ((mut self) int) unit)))
+
+(impl showing (vec int)
+  (extend! (xs n) (push! xs n)))
+
+(defstruct crate
+  :weight int)
+
+(defenum lamp
+  (lit int)
+  dark)
+
+(deftrait changed
+  (max! (fn ((mut self) int) unit))
+
+  (grow! (fn ((mut self) int) unit)))
+
+(impl changed crate
+  (max! (c n) (set! (:weight c) n))
+
+  (grow! (c n)
+    (set! (:weight c) (+ n (:weight c)))))
+
+(impl changed lamp
+  (max! (l n) (set! l (lamp/lit n)))
+
+  (grow! (l n)
+    (set! l
+          (if (> n 0) (lamp/lit n) lamp/dark))))
+
+(defstruct room
+  :numbers (vec int)
+  :crate crate
+  :lamp lamp)
+
+(def elements
+  (rust "{0}.iter_mut()"
+    (where ('a a)
+      (fn ((mut 'a (vec a)))
+        (iterator (mut 'a a))))))
+
+(type change-parameters!
+  (fn ((mut (vec int)) (mut crate) (mut lamp))
+    unit))
+
+(defn change-parameters! (xs c l)
+  (extend! xs 1)
+  (max! c 2)
+  (grow! c 3)
+  (max! l 4)
+  (grow! l 5))
+
+(type change-any!
+  (where ((a changed))
+    (fn ((mut a)) unit)))
+
+(defn change-any! (item)
+  (max! item 1)
+  (grow! item 2))
+
+(defn main ()
+  (local xs (vec 1))
+  (local c (->crate :weight 1))
+  (local l lamp/dark)
+  (extend! xs (len xs))
+  (max! c 2)
+  (grow! c 3)
+  (max! l 4)
+  (grow! l 5)
+  (local room
+    (->room :numbers (vec 1)
+            :crate (->crate :weight 1)
+            :lamp lamp/dark))
+  (extend! (:numbers room) 1)
+  (max! (:crate room) 2)
+  (grow! (:crate room) 3)
+  (max! (:lamp room) 4)
+  (grow! (:lamp room) 5)
+  (change-parameters! (mut xs)
+                      (mut c)
+                      (mut l))
+  (change-any! (mut c))
+  (local rows (vec (vec 1)))
+  (local crates (vec (->crate :weight 1)))
+  (local lamps (vec lamp/dark))
+  (push! crates (->crate :weight 2))
+  (push! lamps lamp/dark)
+  (for-each (elements (mut rows))
+    (fn ((row (mut (vec int))))
+      (extend! row 1)))
+  (for-each (elements (mut crates))
+    (fn ((item (mut crate)))
+      (max! item 2)
+      (grow! item 3)))
+  (for-each (elements (mut lamps))
+    (fn ((item (mut lamp)))
+      (max! item 4)
+      (grow! item 5)))
+  (match (at lamps 0)
+    ((lamp/lit n) (println n))
+    (lamp/dark (println "dark")))
+  (println (len (at rows 0))
+           (:weight (at crates 0))))

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_function_holds_a_capturing_closure.knv
+---
+7
+4

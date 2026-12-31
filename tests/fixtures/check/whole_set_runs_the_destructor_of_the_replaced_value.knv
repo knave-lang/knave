@@ -1,0 +1,13 @@
+(defstruct noisy
+  :held (ref (vec int)))
+
+(impl destructor noisy
+  (drop (self) (println "dropped")))
+
+(defn main ()
+  (local a (vec 1))
+  (local b (vec 2))
+  (local kept (->noisy :held (ref a)))
+  (set! a (vec 3))
+  (set! kept (->noisy :held (ref b)))
+  (println (len (:held kept))))

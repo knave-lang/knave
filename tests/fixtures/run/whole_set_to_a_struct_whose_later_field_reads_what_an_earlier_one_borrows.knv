@@ -1,0 +1,14 @@
+(defstruct two
+  :left (ref (vec int))
+  :right int)
+
+(defn main ()
+  (local a (vec 1 2))
+  (local x (->two :left (ref a) :right 1))
+  (println (len (:left x)) (:right x))
+  (set! x
+        (->two :left (ref a) :right (at a 1)))
+  (println (len (:left x)) (:right x))
+  (set! x
+        (->two :left (ref a) :right (len a)))
+  (println (len (:left x)) (:right x)))

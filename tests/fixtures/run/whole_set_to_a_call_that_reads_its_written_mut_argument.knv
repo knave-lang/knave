@@ -1,0 +1,72 @@
+(defstruct sack
+  :items (vec int))
+
+(defstruct count
+  :label int
+  :total int)
+
+(deftrait filled
+  (fill! (fn ((mut self) int) int)))
+
+(impl filled sack
+  (fill! (self added)
+    (push! (:items self) added)
+    (len (:items self))))
+
+(defn bump! ((numbers (mut (vec int))) (added int))
+  (push! numbers added)
+  (len numbers))
+
+(defn put! ((first int)
+            (numbers (mut (vec int)))
+            (last int))
+  (push! numbers (+ first last))
+  (len numbers))
+
+(defn both! ((numbers (mut (vec int)))
+             (others (vec int)))
+  (push! numbers (len others))
+  (len numbers))
+
+(defn main ()
+  (local a (vec 1))
+  (local s (->sack :items (vec 1)))
+  (local add!
+    (fn ((numbers (mut (vec int))) (added int))
+      (push! numbers added)
+      (len numbers)))
+  (local x 0)
+  (set! x (bump! (mut a) (len a)))
+  (println "a read" x)
+  (set! x
+        (bump! (mut a) (bump! (mut a) 1)))
+  (println "a nested call" x)
+  (set! x (both! (mut a) (clone a)))
+  (println "a clone" x)
+  (set! x (put! 1 (mut a) (len a)))
+  (println "a middle argument" x)
+  (set! x (+ x (bump! (mut a) (len a))))
+  (println "an operator" x)
+  (set! x
+        (if (> x 0) (bump! (mut a) (len a)) 0))
+  (println "an arm" x)
+  (set! x
+        (bump! (mut (:items s))
+               (len (:items s))))
+  (println "a field" x)
+  (set! x
+        (fill! (mut s) (len (:items s))))
+  (println "a trait method" x)
+  (set! x (add! (mut a) (len a)))
+  (println "a closure" x)
+  (local c (->count :label 0 :total 0))
+  (set! c
+        (->count :label 1
+                 :total (bump! (mut a) (len a))))
+  (println "a later field" (:label c) (:total c))
+  (local n 0)
+  (loop (i 0)
+    (when (< i 3)
+      (set! n (+ n (bump! (mut a) (len a))))
+      (recur (+ i 1))))
+  (println "a loop" n (len a)))

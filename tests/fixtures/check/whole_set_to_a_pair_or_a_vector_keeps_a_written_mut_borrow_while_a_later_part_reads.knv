@@ -1,0 +1,18 @@
+(defn paired ()
+  (local a (vec 1))
+  (local x 0)
+  (set! x (second (pair (mut a) (len a))))
+  (println x))
+
+(defn listed ()
+  (local a (vec 1))
+  (local b (vec 1))
+  (local x 0)
+  (set! x
+        (len (vec (mut a)
+                  (do (println (len a)) (mut b)))))
+  (println x))
+
+(defn main ()
+  (paired)
+  (listed))

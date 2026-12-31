@@ -27,6 +27,7 @@ main() {
   a_scheduled_failure_reopens_the_closed_issue
   a_failed_reopen_fails_the_report
   a_scheduled_pass_closes_the_open_issue
+  a_failed_close_fails_the_report
   a_scheduled_pass_leaves_a_closed_issue
   a_scheduled_pass_needs_no_issue
   a_scheduled_shortage_leaves_the_issue
@@ -124,6 +125,13 @@ a_scheduled_pass_closes_the_open_issue() {
   every_issue_is open
   report $FIXTURES/passed.json schedule 1
   expect_call "gh issue close $ISSUE_NUMBER --comment The macOS checks passed"
+}
+
+a_failed_close_fails_the_report() {
+  every_issue_is open
+  if REFUSED_CALL='issue close' report $FIXTURES/passed.json schedule 1 2> /dev/null; then
+    fail "the report passed although the close failed"
+  fi
 }
 
 a_scheduled_pass_leaves_a_closed_issue() {

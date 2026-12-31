@@ -5,9 +5,7 @@ macro_rules! assert_report_snapshots {
         FixtureGlob::from_environment().assert_kept(&paths);
         let reports = FixtureReports::compute(paths, $report_of);
         insta::glob!($fixtures, |path| {
-            if let Some(report) = reports.report(path) {
-                insta::assert_snapshot!(report);
-            }
+            insta::assert_snapshot!(reports.report(path));
         });
     };
 }

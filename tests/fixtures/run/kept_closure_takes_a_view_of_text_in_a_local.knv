@@ -1,0 +1,21 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn printer ((word str))
+  (let (name word)
+    (keep (fn () (println name)))))
+
+(defn trimmed-printer ((word str))
+  (let (name (trim word))
+    (keep (fn () (println name)))))
+
+(defn main ()
+  (force (printer "plum"))
+  (force (trimmed-printer " fig ")))

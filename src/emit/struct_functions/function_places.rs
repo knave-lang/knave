@@ -147,9 +147,9 @@ impl<'a> FunctionPlaces<'a> {
             Type::Var(place) => {
                 self.with_unknown_function.insert(place.index());
             }
-            _ => {
-                (place.parts().into_iter()).for_each(|part| self.reach_with_unknown_function(part))
-            }
+            _ => place
+                .parts()
+                .for_each(|part| self.reach_with_unknown_function(part)),
         }
     }
 

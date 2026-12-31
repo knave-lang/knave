@@ -1,0 +1,17 @@
+(deftype (lines item) (rust "impl Iterator<Item = {0}>"))
+
+(def label-each
+  (rust "{1}.into_iter().map({0})"
+    (where (a b)
+      (fn ((fn (a) b) (vec a)) (lines b)))))
+
+(def total
+  (rust "{0}.count() as i64"
+    (where (a) (fn ((lines a)) int))))
+
+(defn shifted (k xs)
+  (label-each (fn (n) (+ n k)) xs))
+
+(defn main ()
+  (println (total (shifted 2 (vec 1 2))))
+  (println (total (shifted 2.5 (vec 1.0 2.0)))))

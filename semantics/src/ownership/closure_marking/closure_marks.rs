@@ -1,10 +1,10 @@
 use rustc_hash::FxHashSet;
 
-use super::lambda_address::LambdaAddress;
-use super::marked_lambda_walk::MarkedLambdaWalk;
-use super::result_captures::ResultCaptures;
-use super::returned_closures::ReturnedClosures;
-use super::returned_lambdas::ReturnedLambdas;
+use crate::ownership::lambda_address::LambdaAddress;
+use crate::ownership::marked_lambda_walk::MarkedLambdaWalk;
+use crate::ownership::result_captures::ResultCaptures;
+use crate::ownership::returned_closures::ReturnedClosures;
+use crate::ownership::returned_lambdas::ReturnedLambdas;
 use crate::types::{ClosureFacts, TypedProgram};
 
 pub struct ClosureMarks {
@@ -17,7 +17,7 @@ impl ClosureMarks {
     pub fn of(returned: &ReturnedClosures<'_>, program: &TypedProgram) -> Self {
         let moves = ReturnedLambdas::of(returned, program);
         let result_captures = ResultCaptures::of(returned);
-        let marked: FxHashSet<_> = moves.marked().chain(result_captures.marked()).collect();
+        let marked: FxHashSet<_> = (moves.marked()).chain(result_captures.marked()).collect();
         Self {
             walk: MarkedLambdaWalk::new(marked, returned.nesting()),
             moves,

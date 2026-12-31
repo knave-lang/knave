@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/kept_closure_takes_a_view_of_text_in_a_local.knv
+---
+plum
+fig

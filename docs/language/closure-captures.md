@@ -77,3 +77,108 @@ A local `FnMut` closure emits as `let mut`, because Rust takes such a closure mu
 So does a local that holds an `FnMut` closure in a part of a `pair` that the program calls in place, and a pattern binder of such a value emits as `mut`: `((first held))` in `(let (held (pair (fn () (push! v 2) (len v)) 1)) ...)` emits `let mut held`.
 
 A call in place of an `FnOnce` closure in a `pair` moves that part, so a later use of the part or of the whole pair is `L0501`, and the other part stays usable.
+
+## Closures that an opaque value holds
+
+An opaque value is a value of a `deftype` whose Rust text starts with `impl `. A closure given to a `rust` template that returns one borrows its captures, unless the rules below make it a `move` closure. A type with a `yielded` parameter does not need them: its closure is one that the function returns.
+
+The closure takes its captures only if all of this holds, and only if the rules for the kind of text, further below, hold too:
+
+- The closure is written as an argument of the template.
+- The call of the template is the result of a `defn`, alone or in an option, or a local that is the result holds it.
+- No other form of the `defn` names a captured local, and each captured local is bound in the same body as the closure, with no loop between the two.
+- The text of the template names the argument once, as its last value or as an argument of its outermost call.
+
+`"{0}"` and `"{{ f(); {0} }}"` give the argument back as their last value. `"{1}.map({0})"` and `"std::iter::repeat_with({0})"` pass it to their outermost call.
+
+```lisp
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+(def keep (rust "{0}" (where (a) (fn ((fn () a)) (thunk a)))))
+
+(defn adding (a b)
+  (keep (fn () (+ a b))))
+```
+
+`adding` returns `move || a + b`.
+
+A text such as `"move || {0}()"` takes the captures by its own `move`, so the compiler writes no second one, which would make the outer closure `FnOnce`.
+
+A closure that a text gives back takes its captures only if a `move` changes nothing about how it holds each one, as with one shared borrow that a parameter brings in, or with a value that it owns. If any capture is in this list, the closure borrows all of them:
+
+- It reaches a value of a `deftype`, as a local, as a field or through a borrow. The Rust type can be a reference, as in `(deftype view (rust "&'static str"))`, or a `Box` of one, and then the closure can leave the function without `move`. The prelude's `vec`, `box` and maps are such types too.
+- It reaches a capture through a `mut` borrow, because a closure that holds the borrow is neither `Clone` nor `UnwindSafe`.
+- It reaches a capture through two borrows or more, as in a `(ref (ref string))` or a borrow read from another borrow, because it would hold the outer borrow. That borrow can point to a local of the function, and its type can lack `Send` or `UnwindSafe`.
+- It reaches a capture through a borrow, and the captured local is not a parameter of the `defn`. A borrow that a `let` or a pattern binds can point to a local of the function. A borrow that comes in through a parameter cannot.
+- It reads a field of a value whose type is a type parameter through a borrow, because the compiler does not know what the field holds.
+
+An owned value beside such a capture does not change this. The closure can already leave the function when Rust borrows no owned value into it: Rust moves a value that the body gives away, and captures nothing for a value that only a `_` matches or that the text of a template leaves out.
+
+If the body reads the owned value, rustc refuses the program with `E0373`, as in this one:
+
+```lisp
+(defstruct car :make string :year int)
+
+(defn labeled-year! ((c (mut car)) (name string))
+  (keep (fn () (+ (len name) (:year c)))))
+```
+
+The same holds for an owned value beside a borrow that a `let` binds:
+
+```lisp
+(defn padded-size ((name (ref string)) (padding int))
+  (let (word (ref name))
+    (keep (fn () (+ padding (len word))))))
+```
+
+The same holds for a value of a `deftype` whose Rust type is not a reference:
+
+```lisp
+(deftype file (rust "std::rc::Rc<i64>"))
+(def handle (rust "**{0}" (fn ((ref file)) int)))
+
+(defn reading ((source file))
+  (keep (fn () (handle (ref source)))))
+```
+
+A call can also run the closure at once and keep nothing, and it can need a closure that is `Copy`. The text shows neither. Such a program runs when the closure borrows, so a closure that a text passes to a call takes its captures only if all of this holds:
+
+- Each capture is Copy, so the closure stays `Copy`. A shared borrow is Copy.
+- No captured place is in a value whose type has a destructor, at any depth of the place and through a borrow too. `(set! (:hits t) 9)` in the closure has to change `t` itself, because the destructor of `t` can read `(:hits t)` later. The closure borrows even if it only reads the field.
+- No owned capture has a type that is or holds a type parameter with a bound from outside the prelude, such as a `deftrait` of the program or of a library. `(deftrait calm (rust "std::panic::RefUnwindSafe") int)` lets the closure cross `catch_unwind` with a borrow of the value, but not with the value. This holds for a written and for an inferred bound.
+- The closure reaches no capture through a `mut` borrow, through two borrows or more, through a borrow that is not in a parameter of the `defn`, or as a field of a type parameter.
+- The closure returns no borrow and changes no capture that can hold one. A borrow of a capture could not leave a closure that took the capture.
+- No parameter has a type that holds, at any depth, a `mut` borrow of a value that can hold a borrow. `(mut (vec (ref int)))` is such a type, and so is that type in an option, a pair, a list, a map, a struct, an enum or another borrow.
+- No capture, parameter or result has a type that is or holds a function, a trait object, or a Rust type that a `deftype` of the program names. Such a type can store a borrow unseen, as a `RefCell` or a `std::thread::Scope` does.
+
+So a function that maps with an owned text ends in rustc `E0373`:
+
+```lisp
+(deftype (lines item) (rust "impl Iterator<Item = {0}>"))
+(def label-each
+  (rust "{1}.map({0})"
+    (where (a) (fn ((fn (a) string) (iterator a)) (lines string)))))
+
+(defn labeled (word numbers)
+  (let (name (str word "-"))
+    (label-each (fn (n) (str name n)) numbers)))
+```
+
+With `(deftype (lines (item yielded)) ...)`, the closure is one that the function returns, so it takes `name` and the program runs.
+
+A call that keeps a closure over a field of a value with a destructor ends in a rustc error too, which is `E0713` here:
+
+```lisp
+(deftype (lines item) (rust "impl Iterator<Item = {0}>"))
+(def shift-each
+  (rust "{1}.map({0})"
+    (where (a) (fn ((fn (a) a) (iterator a)) (lines a)))))
+
+(defstruct tally :name string :hits int)
+(impl destructor tally
+  (drop (self) (println (:name self) " " (:hits self))))
+
+(defn shifted ((t tally) (numbers (iterator int)))
+  (shift-each (fn (n) (+ n (:hits t))) numbers))
+```
+
+If a template keeps its closure and the program uses a captured value again, the closure borrows, and rustc refuses the program with an error such as `E0373` or `E0597` (rm-013f).

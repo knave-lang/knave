@@ -9,7 +9,7 @@ use super::globals::GlobalTable;
 use super::macro_call::MacroTable;
 use super::module_notes::NotesCheckpoint;
 use super::names::NameContext;
-use super::rejected_definitions::RejectedDefinitions;
+use super::state::RejectedDefinitions;
 use crate::scope::RecordingMark;
 use modules_before_trial::ModulesBeforeTrial;
 use origins_before_trial::OriginsBeforeTrial;
@@ -39,7 +39,7 @@ struct DefinitionsBeforeTrial {
 
 impl StateBeforeTrial {
     pub(super) fn keeping_lowered_definitions(expander: &Expander<'_>) -> Self {
-        let allowance = AllowanceMark::of(expander.form_budgets.current());
+        let allowance = AllowanceMark::of(expander.limits.budgets.current());
         Self::with(LoweringBeforeTrial::KeptDefinitions(allowance), expander)
     }
 
@@ -50,7 +50,7 @@ impl StateBeforeTrial {
             modules: ModulesBeforeTrial::of(expander),
             origins: OriginsBeforeTrial::of(&expander.tables.macro_origins),
             uses: RecordingMark::of(&expander.tables.table),
-            budgets: expander.form_budgets.mark(),
+            budgets: expander.limits.budgets.mark(),
         };
         let lowering = LoweringBeforeTrial::UndoneDefinitions(Box::new(definitions));
         Self::with(lowering, expander)
@@ -59,9 +59,9 @@ impl StateBeforeTrial {
     fn with(lowering: LoweringBeforeTrial, expander: &Expander<'_>) -> Self {
         Self {
             problems: ProblemsBeforeTrial::of(expander),
-            rejected_definitions: expander.rejected_definitions.clone(),
+            rejected_definitions: expander.failed.rejected.clone(),
             notes: expander.tables.module_notes.log().checkpoint(),
-            name_context: expander.name_context.clone(),
+            name_context: expander.reports.naming.clone(),
             lowering,
         }
     }
@@ -69,8 +69,8 @@ impl StateBeforeTrial {
     pub(super) fn restore(self, expander: &mut Expander<'_>) {
         self.problems.restore(expander);
         expander.tables.module_notes.roll_back(self.notes);
-        expander.rejected_definitions = self.rejected_definitions;
-        expander.name_context = self.name_context;
+        expander.failed.rejected = self.rejected_definitions;
+        expander.reports.naming = self.name_context;
         self.lowering.restore(expander);
     }
 }
@@ -79,7 +79,7 @@ impl LoweringBeforeTrial {
     fn restore(self, expander: &mut Expander<'_>) {
         match self {
             Self::KeptDefinitions(allowance) => {
-                allowance.restore(expander.form_budgets.current_mut());
+                allowance.restore(expander.limits.budgets.current_mut());
             }
             Self::UndoneDefinitions(definitions) => definitions.restore(expander),
         }
@@ -93,7 +93,7 @@ impl DefinitionsBeforeTrial {
         self.modules.restore(expander);
         self.origins.restore(&mut expander.tables.macro_origins);
         self.uses.restore(&mut expander.tables.table);
-        expander.form_budgets.roll_back(self.budgets);
+        expander.limits.budgets.roll_back(self.budgets);
     }
 }
 

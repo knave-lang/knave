@@ -1,0 +1,23 @@
+(defstruct (crew a)
+  :lead a
+  :others (vec a))
+
+(defstruct (shift a b)
+  :early a
+  :late (option a)
+  :break b)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (match (->crew seven (vec eight))
+    ((crew :lead lead :others others)
+     (println (lead) (len others))))
+  (match (->shift seven (some eight)
+           (fn (hours) (+ hours 1)))
+    ((shift :early early :late late :break break)
+     (println (early)
+              ((unwrap late))
+              (break 2)))))

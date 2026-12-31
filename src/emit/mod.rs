@@ -126,6 +126,7 @@ mod slice_coercions;
 mod slice_place;
 mod standalone_text;
 mod stored_functions;
+mod struct_functions;
 mod structural_impls;
 mod template;
 mod template_call_layouts;
@@ -163,6 +164,7 @@ mod written_closures;
 mod written_generics;
 mod written_type_call;
 mod written_types;
+mod written_values;
 
 pub use emission_work::EmissionWork;
 pub use emitted_crate::EmittedCrate;

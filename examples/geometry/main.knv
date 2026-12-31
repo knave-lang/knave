@@ -1,5 +1,0 @@
-(use geometry ->point distance)
-
-(defn main ()
-  (println (str "distance: "
-                (distance (->point 0 0) (->point 3 4)))))

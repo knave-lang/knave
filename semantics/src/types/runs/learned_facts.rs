@@ -71,8 +71,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::diagnostic::Diagnostics;
     use crate::source::{SourceId, Span};
-    use crate::types::settled_read::{PinnedStruct, SettledRead};
-    use crate::types::settlement::PrivateReadVerdict;
+    use crate::types::fields::{PinnedStruct, PrivateReadVerdict, SettledRead};
 
     struct RefusedRuns;
 

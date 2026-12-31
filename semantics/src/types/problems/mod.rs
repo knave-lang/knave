@@ -1,14 +1,8 @@
 mod borrowed_struct;
-mod bounded_owner_problems;
-mod inferred_bound_problems;
 mod path_problems;
-mod private_field_problems;
 #[allow(clippy::module_inception)]
 mod problems;
 
 pub(super) use borrowed_struct::BorrowedStruct;
-pub(super) use bounded_owner_problems::BoundedOwnerProblems;
-pub(super) use inferred_bound_problems::InferredBoundProblems;
 pub(super) use path_problems::PathProblems;
-pub(super) use private_field_problems::PrivateFieldProblems;
 pub(super) use problems::{MismatchContext, ProjectionNames, TypeProblems};

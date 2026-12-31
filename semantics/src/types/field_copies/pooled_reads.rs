@@ -4,11 +4,10 @@ use super::read_generics::ReadGenerics;
 use super::reader_pool::ReaderPool;
 use super::surveyed_reader::SurveyedReads;
 use crate::core::BindingId;
-use crate::types::fields::{FieldRead, FieldReader};
+use crate::types::fields::{
+    FieldRead, FieldReader, ReachedStruct, ReachingRead, ReachingReads, ReachingStructs,
+};
 use crate::types::pinning::InstantiationReport;
-use crate::types::reaching_read::ReachingRead;
-use crate::types::reaching_reads::ReachingReads;
-use crate::types::reaching_structs::{ReachedStruct, ReachingStructs};
 use crate::types::typed::TypedProgram;
 
 type Pools<'f> = FxHashMap<ReaderPool, Vec<&'f FieldReader>>;

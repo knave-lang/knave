@@ -1,79 +1,59 @@
 mod access_path;
-mod changed_field;
-mod changed_labels;
+mod bounded_owner_problems;
 mod declaring_structs;
 mod defining_module;
-mod field_bound_problems;
-mod field_bounds;
-mod field_changes;
 mod field_getter_name;
-mod field_implementor;
-mod field_openness;
 mod field_order;
 mod field_owner;
 mod field_owner_problems;
 mod field_parameters;
 mod field_place;
-mod field_read;
-mod field_read_expr;
-mod field_read_mismatch;
-mod field_read_selection;
-mod field_read_settlement;
-mod field_read_site;
-mod field_reader;
-mod field_readers;
-mod field_rows;
-mod field_trait;
-mod field_trait_bindings;
-mod field_trait_names;
-mod field_traits;
 mod field_visibility;
-mod judged_reads;
-mod open_field_reads;
-mod possibly_private_read;
-mod possibly_private_reads;
+mod private_reads;
 mod private_structs;
-mod read_in_member;
-mod shared_field;
-mod shared_fields;
-mod struct_field_traits;
-mod written_field_bounds;
+mod reaching;
+mod readers;
+mod reads;
+mod settlement;
+mod traits;
 mod written_root;
 
 pub use access_path::{AccessPath, AccessStep};
-pub(super) use changed_labels::ChangedLabels;
+use bounded_owner_problems::BoundedOwnerProblems;
 pub(super) use declaring_structs::DeclaringStructs;
 pub(super) use defining_module::DefiningModule;
-pub(super) use field_bound_problems::FieldBoundProblems;
-pub(super) use field_bounds::FieldBounds;
-pub(super) use field_changes::FieldChanges;
 pub use field_getter_name::FieldGetterName;
 pub use field_order::FieldOrder;
 pub(super) use field_owner::FieldOwner;
 pub(super) use field_owner_problems::FieldOwnerProblems;
 pub(super) use field_parameters::FieldParameters;
 pub use field_place::FieldPlace;
-pub(super) use field_read::FieldRead;
-pub(super) use field_read_expr::FieldReadExpr;
-pub(super) use field_read_mismatch::FieldReadMismatch;
-pub(super) use field_read_selection::FieldReadSelection;
-pub use field_read_settlement::FieldReadSettlement;
-pub(super) use field_reader::FieldReader;
-pub(super) use field_readers::FieldReaders;
-pub(super) use field_rows::FieldRows;
-pub(super) use field_trait::FieldTrait;
-pub(super) use field_trait_bindings::FieldTraitBindings;
-pub(super) use field_trait_names::FieldTraitNames;
-pub use field_traits::{FieldTraitPlan, FieldTraits};
 pub(super) use field_visibility::FieldVisibility;
-pub(super) use judged_reads::JudgedReads;
-pub(super) use open_field_reads::OpenFieldReads;
-pub(super) use possibly_private_read::PossiblyPrivateRead;
-pub(super) use possibly_private_reads::PossiblyPrivateReads;
-pub use private_structs::PrivateStructs;
-pub(super) use read_in_member::ReadInMember;
+pub(super) use private_reads::{JudgedReads, PossiblyPrivateRead};
+use private_reads::{PossiblyPrivateReads, PrivateFieldProblems, ReadInMember};
+pub(super) use private_structs::PrivateStructs;
+use reaching::{PinnedOwners, ReachingReadSet};
+pub(super) use reaching::{ReachedStruct, ReachingRead, ReachingReads, ReachingStructs};
+pub use readers::FieldReadSettlement;
+use readers::{
+    ChangedLabels, InferredBoundProblems, ReadRefusal, ReaderShape, RefusalWording, UseRefusal,
+    WrittenRefusal,
+};
+pub use reads::ReadKind;
+pub(super) use reads::{
+    FieldRead, FieldReadExpr, FieldReadMismatch, FieldReadSelection, FieldReader, FieldReaders,
+    OpenFieldReads, OpenRead, OpenReadFacts, OpenedRead, PinnedStruct, SettledRead,
+};
+use reads::{FieldReadSite, ShownReadMismatch};
+pub(super) use settlement::{
+    FailureKind, OpenReadSettlement, PrivateReadVerdict, RoundFailure, SettlementVerdicts,
+};
 #[cfg(test)]
-pub(super) use shared_field::SharedField;
-pub(super) use struct_field_traits::StructFieldTraits;
-pub(super) use written_field_bounds::WrittenFieldBounds;
+pub(super) use traits::SharedField;
+pub(super) use traits::{
+    FieldBoundProblems, FieldBounds, FieldRows, FieldTrait, FieldTraitBindings, StructFieldTraits,
+    WrittenFieldBounds,
+};
+use traits::{FieldTraitNames, SharedFields};
+pub use traits::{FieldTraitPlan, FieldTraits};
 pub use written_root::WrittenRoot;

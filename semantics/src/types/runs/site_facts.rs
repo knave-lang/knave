@@ -3,8 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::source::Span;
-use crate::types::settled_read::SettledRead;
-use crate::types::settlement::PrivateReadVerdict;
+use crate::types::fields::{PrivateReadVerdict, SettledRead};
 
 #[derive(Clone, Default)]
 pub(in crate::types) struct SiteFacts {

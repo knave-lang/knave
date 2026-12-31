@@ -8,7 +8,9 @@ use crate::source::Span;
 use crate::typed_fixtures::TypedProgramFixture;
 use crate::types::declarations::Declarations;
 use crate::types::expectation::Expectation;
-use crate::types::fields::{FieldBounds, FieldRead, FieldVisibility, OpenFieldReads};
+use crate::types::fields::{
+    FieldBounds, FieldRead, FieldVisibility, OpenFieldReads, OpenReadFacts, ReadKind,
+};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     Bindings, ChildTyping, DeclaredFieldReads, ExpressionForm, FieldAccess, FieldReadSources,
@@ -16,8 +18,6 @@ use crate::types::forms::{
     StructDeclarations, TypeArguments, TypeFitting,
 };
 use crate::types::literals::LiteralKind;
-use crate::types::open_read_facts::OpenReadFacts;
-use crate::types::read_kind::ReadKind;
 use crate::types::ty::{OwnerName, Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::unification::Unifier;

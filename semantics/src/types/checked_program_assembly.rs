@@ -2,9 +2,8 @@ use super::check_round::CheckRound;
 use super::checked_program_owners::CheckedProgramOwners;
 use super::declarations::DeclaredGenerics;
 use super::field_copies::FieldCopies;
-use super::fields::{FieldReaders, PossiblyPrivateRead};
+use super::fields::{FieldReaders, PossiblyPrivateRead, RoundFailure};
 use super::open_round_end::OpenRoundEnd;
-use super::settlement::RoundFailure;
 use super::typed::{OwnershipFacts, PendingChecks, TypedModule, TypedProgram};
 use crate::expand::Program;
 

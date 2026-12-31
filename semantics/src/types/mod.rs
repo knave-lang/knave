@@ -22,7 +22,6 @@ mod endless_instantiation;
 mod error_explanation;
 mod error_reach;
 mod error_sites;
-mod escaping_borrow;
 mod expectation;
 mod expected_call;
 mod field_copies;
@@ -39,7 +38,6 @@ mod function_uses;
 mod group_recording;
 mod inferred_span;
 mod inferred_text;
-mod inherited_refusals;
 mod inherited_rules;
 mod instantiation_target;
 mod key_borrow;
@@ -51,32 +49,18 @@ mod missing_annotations;
 mod obligations;
 mod opaque_positions;
 mod open_annotations;
-mod open_read;
-mod open_read_facts;
-mod open_read_settlement;
 mod open_reports;
 mod open_round_end;
-mod owner_uses;
 pub mod owners;
 mod passing;
 mod patterns;
-mod pinned_owners;
 mod pinning;
 mod problems;
 mod program;
 mod program_end_checks;
 mod program_end_sources;
-mod reaching_read;
-mod reaching_read_set;
-mod reaching_reads;
-mod reaching_structs;
-mod read_kind;
-mod read_settlements;
-mod reader_shape;
 mod recur_target;
 mod recursive_try_warning;
-mod refusal_wording;
-mod refused_read;
 mod reopened_position;
 mod reopened_positions;
 mod reports;
@@ -89,9 +73,6 @@ mod rust_scheme_assignment;
 mod rust_scheme_context;
 mod rust_types;
 mod schemes;
-mod settled_read;
-mod settlement;
-mod shown_read_mismatch;
 mod signatures;
 mod templates;
 mod traits;
@@ -107,7 +88,6 @@ mod typing_records;
 mod unification;
 mod unsettled_reads;
 mod views;
-mod written_refusal;
 
 pub use crate::core::ClosureKind;
 pub use bounds::BoundOrigins;
@@ -126,7 +106,7 @@ pub use endless_instantiation::EndlessInstantiationCheck;
 pub use field_copies::{FieldCopies, JudgedDefinitions, PlacedCopies, PlacedCopy};
 pub use fields::{
     AccessPath, AccessStep, FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement,
-    FieldTraitPlan, FieldTraits, WrittenRoot,
+    FieldTraitPlan, FieldTraits, ReadKind, WrittenRoot,
 };
 pub use function_uses::UseKind;
 pub use inherited_rules::InheritedRules;
@@ -147,7 +127,6 @@ pub use program::{
     FormResult, FormResults, MacroCodeGraph, MainResult, ParameterBounds, PreludeBindings,
     ProgramDefinitions, ProgramReach,
 };
-pub use read_kind::ReadKind;
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
 pub use rust_types::{
     BorrowingTypes, OpaqueTypes, Pipelines, RustDefinedTypes, RustType, RustTypeTable,

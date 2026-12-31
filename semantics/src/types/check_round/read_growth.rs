@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use crate::source::Span;
 use crate::types::field_copies::CopyPlan;
-use crate::types::settled_read::SettledRead;
+use crate::types::fields::SettledRead;
 
 pub(in crate::types) enum ReadGrowth {
     Settled(FxHashMap<Span, SettledRead>),

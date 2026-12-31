@@ -10,9 +10,7 @@ use crate::core::{
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 use crate::types::declarations::{Declarations, GenericDeclarations, TypeArities};
-use crate::types::fields::WrittenFieldBounds;
-use crate::types::open_read::OpenRead;
-use crate::types::open_read_facts::OpenReadFacts;
+use crate::types::fields::{OpenRead, OpenReadFacts, WrittenFieldBounds};
 use crate::types::problems::TypeProblems;
 use crate::types::signatures::LoweredBinders;
 use crate::types::traits::{CopyRules, ProjectionCheck, TraitBoxing, WrittenProjection};

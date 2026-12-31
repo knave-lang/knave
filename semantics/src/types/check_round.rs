@@ -8,9 +8,9 @@ use std::ops::ControlFlow;
 use rustc_hash::FxHashSet;
 
 use super::bounds::ImplBoundSeeds;
+use super::fields::{PrivateReadVerdict, RoundFailure};
 use super::pinning::KnownUnreached;
 use super::runs::CheckWork;
-use super::settlement::{PrivateReadVerdict, RoundFailure};
 use super::typed::TypedProgram;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;

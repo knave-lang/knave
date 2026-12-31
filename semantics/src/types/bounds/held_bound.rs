@@ -4,8 +4,7 @@ use super::missing_read::MissingRead;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 use crate::types::bounds::BoundOriginProblems;
-use crate::types::fields::FieldBoundProblems;
-use crate::types::settlement::{FailureKind, SettlementVerdicts};
+use crate::types::fields::{FailureKind, FieldBoundProblems, SettlementVerdicts};
 
 pub(in crate::types) struct HeldBound {
     problems: FieldBoundProblems,

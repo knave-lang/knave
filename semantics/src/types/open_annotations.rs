@@ -3,13 +3,13 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::bounds::{BoundLinks, BoundOrigins, HeldBound};
-use super::fields::{FieldBoundProblems, JudgedReads, PossiblyPrivateRead};
+use super::fields::{
+    FieldBoundProblems, JudgedReads, OpenReadFacts, PossiblyPrivateRead, SettledRead,
+};
 use super::missing_annotations::MissingAnnotations;
-use super::open_read_facts::OpenReadFacts;
 use super::open_reports::OpenReports;
 use super::open_round_end::OpenRoundEnd;
 use super::round_errors::RoundErrors;
-use super::settled_read::SettledRead;
 use super::ty::TypeVar;
 use super::unification::{TypeVariables, Unifier};
 use super::unsettled_reads::UnsettledReads;

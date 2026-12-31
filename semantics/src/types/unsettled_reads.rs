@@ -1,9 +1,8 @@
 use rustc_hash::FxHashSet;
 
 use super::bounds::BoundLinks;
-use super::fields::FieldOwnerProblems;
+use super::fields::{FieldOwnerProblems, OpenedRead};
 use super::missing_annotations::MissingAnnotations;
-use super::open_read_facts::OpenedRead;
 use super::open_reports::OpenReports;
 use super::ty::TypeVar;
 use super::unification::TypeVariables;

@@ -1,5 +1,5 @@
 use crate::diagnostic::Diagnostics;
-use crate::types::open_read_facts::OpenReadFacts;
+use crate::types::fields::OpenReadFacts;
 use crate::types::traits::ProjectionCheck;
 
 pub(in crate::types) struct WrittenTypeRecords<'l> {

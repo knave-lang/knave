@@ -5,7 +5,7 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::{Diagnostic, SimilarName};
 use crate::source::Span;
 use crate::types::declarations::{Declarations, StructDefinition, TypeDeclarations};
-use crate::types::problems::PrivateFieldProblems;
+use crate::types::fields::PrivateFieldProblems;
 
 pub(in crate::types) struct FieldVisibility<'c> {
     types: &'c TypeDeclarations,

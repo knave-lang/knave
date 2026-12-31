@@ -1,0 +1,23 @@
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(defstruct note
+  :size int
+  :text string)
+
+(defn main ()
+  (println (same 1))
+  (local notes
+    (vec (->note :size 1 :text (str "a"))))
+  (local size
+    (same (ref (:size (at notes 0)))))
+  (local maybe
+    (same (some (ref (:size (at notes 0))))))
+  (push! notes (->note :size 2 :text (str "b")))
+  (println size (unwrap maybe) (len notes))
+  (local words
+    (vec (some "a") (some "b")))
+  (local word (same (at words 0)))
+  (push! words (clone word))
+  (println (len words)))

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/text_matched_beside_a_generic_closure_leaves_its_number_free.knv
+---
+1
+a5

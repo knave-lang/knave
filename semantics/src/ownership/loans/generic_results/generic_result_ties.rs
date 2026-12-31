@@ -78,3 +78,58 @@ impl CallTies for GenericResultTies<'_> {
         self.shown.kept_by_the_result_of(callee)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::GenericResultTies;
+    use crate::ownership::OwnershipChecker;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::result_ties::ResultTies;
+    use crate::types::{InstantiationReport, PassedCall};
+
+    struct GivenBack;
+
+    impl GivenBack {
+        fn keeps_the_loans_of(value: &str) -> bool {
+            let mut source = LambdaSource::new(&format!(
+                "(defn same (a) a)
+                 (defn main ()
+                   (println (same 1))
+                   (local n 1)
+                   (local s (str \"a\"))
+                   (local kept (same {value}))
+                   (println 1))"
+            ));
+            OwnershipChecker::waived(source.program_mut(), &InstantiationReport::default());
+            let ties = GenericResultTies::beside(Rc::new(ResultTies::new(source.program())));
+            let call = PassedCall::of(source.bound("kept")).expect("the value is a call");
+            ties.through_variables(call.callee).is_some()
+        }
+    }
+
+    #[test]
+    fn a_closure_keeps_its_loans_alone_or_as_the_one_part_that_lends() {
+        for value in [
+            "(fn () n)",
+            "(some (fn () n))",
+            "(vec (fn () n))",
+            "(pair (fn () n) 1)",
+        ] {
+            assert!(GivenBack::keeps_the_loans_of(value), "{value}");
+        }
+    }
+
+    #[test]
+    fn a_result_without_a_closure_or_with_another_readable_part_keeps_no_loan() {
+        for value in [
+            "(as-str s)",
+            "(some (as-str s))",
+            "(pair (fn () n) (fn () n))",
+            "(pair (fn () n) (str \"b\"))",
+        ] {
+            assert!(!GivenBack::keeps_the_loans_of(value), "{value}");
+        }
+    }
+}

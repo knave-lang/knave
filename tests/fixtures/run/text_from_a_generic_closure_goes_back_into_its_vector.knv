@@ -25,4 +25,9 @@
     (same (some-of (fn () (at names 0)))))
   (push! names
          (run-ref (held-in (ref maybe))))
-  (println (len names)))
+  (println (len names))
+  (local tags (vec "e" "f"))
+  (local kept
+    (same (vec (fn () (at tags 0)))))
+  (push! (mut tags) (run-ref (at kept 0)))
+  (println (len tags)))

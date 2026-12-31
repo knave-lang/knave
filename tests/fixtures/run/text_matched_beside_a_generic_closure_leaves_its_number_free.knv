@@ -1,0 +1,11 @@
+(defn both (a b) (pair a b))
+
+(defn main ()
+  (println (first (both 1 2)))
+  (local n 1)
+  (local kept (both (str "a") (fn () n)))
+  (local letter
+    (match (ref kept)
+      ((pair letter _) (as-str letter))))
+  (set! n 5)
+  (println letter n))

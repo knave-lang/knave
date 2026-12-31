@@ -1,6 +1,6 @@
-use super::borrow_holding_types::BorrowHoldingTypes;
-use super::matched_temporaries::MatchedTemporaries;
-use super::outlived_binder::OutlivedBinder;
+use crate::ownership::loans::borrow_holding_types::BorrowHoldingTypes;
+use crate::ownership::loans::matched_temporaries::MatchedTemporaries;
+use crate::ownership::loans::outlived_binder::OutlivedBinder;
 use crate::types::TypedProgram;
 use crate::types::owners::PlainDrop;
 

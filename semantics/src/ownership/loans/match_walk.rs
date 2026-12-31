@@ -49,7 +49,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
     }
 
     fn enter_arm(&mut self, arm: &'w TypedArm) {
-        let form = ScopeForm::of_block(&arm.body, self.walk.rules());
+        let form = ScopeForm::Block(&arm.body);
         self.scopes().enter(form);
     }
 

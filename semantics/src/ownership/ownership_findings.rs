@@ -1,10 +1,11 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::FxHashMap;
 
 use super::kept_values::KeptValueReports;
 use super::part_move_reports::PartMoveReports;
 use super::verdict::OwnershipVerdict;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
+use crate::types::owners::NameHome;
 use crate::types::{InferredCopies, TypedProgram, UnreachedBodies};
 
 pub(super) struct OwnershipFindings {
@@ -14,7 +15,7 @@ pub(super) struct OwnershipFindings {
     postponed: Diagnostics,
     part_moves: PartMoveReports,
     warnings: Diagnostics,
-    kept_arm_binders: FxHashSet<BindingId>,
+    kept_arm_binders: FxHashMap<BindingId, NameHome>,
 }
 
 impl OwnershipFindings {
@@ -30,7 +31,7 @@ impl OwnershipFindings {
             postponed: Diagnostics::default(),
             part_moves,
             warnings: Diagnostics::default(),
-            kept_arm_binders: FxHashSet::default(),
+            kept_arm_binders: FxHashMap::default(),
         }
     }
 
@@ -49,7 +50,7 @@ impl OwnershipFindings {
         Self { warnings, ..self }
     }
 
-    pub(super) fn with_kept_arm_binders(self, binders: FxHashSet<BindingId>) -> Self {
+    pub(super) fn with_kept_arm_binders(self, binders: FxHashMap<BindingId, NameHome>) -> Self {
         Self {
             kept_arm_binders: binders,
             ..self

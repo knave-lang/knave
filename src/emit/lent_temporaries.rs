@@ -68,7 +68,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
     }
 
     fn kept_binders(&self, value: &TypedExpr) -> Vec<KeptBinder> {
-        KeptBinders::new(self.program, self.plan).of(value, &self.declared)
+        KeptBinders::new(self.program).of(value, &self.declared)
     }
 
     fn kept_block<T: EmittedValue>(

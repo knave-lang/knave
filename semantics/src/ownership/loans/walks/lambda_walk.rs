@@ -34,7 +34,7 @@ impl<'c, 'w> LambdaWalk<'c, 'w> {
 
     fn enter(&mut self, function: Option<BindingId>) {
         let body = &self.lambda.body;
-        let form = ScopeForm::of_block(body, self.walk.rules());
+        let form = ScopeForm::Block(body);
         let scopes = self.walk.builder().scopes();
         if TailCalls::of(function, self.lambda).repeat() {
             scopes.note(ScopeNote::Repeated(body));

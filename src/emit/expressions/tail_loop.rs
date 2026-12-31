@@ -58,7 +58,7 @@ impl ExpressionEmitter<'_> {
         {
             return None;
         }
-        if KeptBinders::new(self.program, self.plan).any_in(&matched.value) {
+        if KeptBinders::new(self.program).any_in(&matched.value) {
             return None;
         }
         let arm = &matched.arms[repeating];
@@ -143,7 +143,7 @@ impl ExpressionEmitter<'_> {
             return fragments;
         };
         let mut fragments = self.leading_statements(leading);
-        let kept = KeptBinders::new(self.program, self.plan).of(tail, self.locals.declared());
+        let kept = KeptBinders::new(self.program).of(tail, self.locals.declared());
         fragments.extend(KeptDeclarations::new(kept).leading_lines(self));
         fragments.extend(self.loop_tail(tail));
         fragments

@@ -68,6 +68,7 @@ use crate::ownership::{
 };
 use crate::source::Span;
 use crate::types::closures::CalledClosure;
+use crate::types::owners::OpenedTail;
 use crate::types::{
     AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, CopiedOut, FieldOrder, LentPlaces,
     OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
@@ -347,16 +348,13 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn inlined_contents(&mut self, expr: &TypedExpr) -> Option<Vec<Fragment>> {
-        match &expr.kind {
-            TypedExprKind::Control(TypedControl::Block(block)) => Some(self.block_contents(block)),
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
-                let arm = matched.sole_sure_arm(self.program)?;
-                Some(self.sure_arm_contents(matched, arm))
+        Some(match OpenedTail::of(expr, self.program)? {
+            OpenedTail::Block(block) => self.block_contents(block),
+            OpenedTail::SureMatch(matched, arm) => self.sure_arm_contents(matched, arm),
+            OpenedTail::InlineCall(lambda, arguments) => {
+                self.inline_call_contents(lambda, arguments)
             }
-            TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable_literal(callee)
-                .map(|lambda| self.inline_call_contents(lambda, arguments)),
-            _ => None,
-        }
+        })
     }
 
     pub fn expr(&mut self, expr: &TypedExpr) -> Code {
@@ -633,10 +631,9 @@ impl<'a> ExpressionEmitter<'a> {
         let [TypedBodyItem::Expr(only)] = body.items.as_slice() else {
             return None;
         };
-        let TypedExprKind::Control(TypedControl::Match(matched)) = &only.kind else {
+        let OpenedTail::SureMatch(matched, arm) = OpenedTail::of(only, self.program)? else {
             return None;
         };
-        let arm = matched.sole_sure_arm(self.program)?;
         let contents = self.sure_arm_contents(matched, arm);
         Some(Fragment::braced(Self::with_prologue(contents, prologue)))
     }

@@ -1,14 +1,15 @@
 use std::cell::OnceCell;
 use std::rc::Rc;
 
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::body_facts::BodyFacts;
 use super::body_findings::BodyFindings;
 use super::body_loans::BodyLoans;
 use super::body_walk::BodyWalk;
 use super::divided_values::DividedValues;
-use super::kept_names::KeptNames;
+use super::kept::kept_names::KeptNames;
+use super::kept::name_homes::NameHomes;
 use super::kept_reads::KeptReads;
 use super::labeled_spans::LabeledSpans;
 use super::loan_findings::LoanFindings;
@@ -20,7 +21,7 @@ use super::outlived::undivided_ties::UndividedTies;
 use super::walks::checked_body::CheckedBody;
 use crate::core::BindingId;
 use crate::ownership::loans::type_variables::FilledVariables;
-use crate::types::owners::PlainDrop;
+use crate::types::owners::{NameHome, PlainDrop};
 use crate::types::{DefinitionTable, ProgramDefinitions, TypedProgram};
 
 pub struct LoanConflicts<'p> {
@@ -61,9 +62,9 @@ impl<'p> LoanConflicts<'p> {
             .collect();
         problems.extend(body.escaping(&facts, labeled));
         let kept_arm_binders = if body.may_keep_arm_binders() {
-            self.kept_arm_binders(&facts)
+            self.kept_arm_binders(body, &facts)
         } else {
-            FxHashSet::default()
+            FxHashMap::default()
         };
         if !facts.outlived().loans().is_empty()
             || self.names_a_closure_of_one_lifetime(body)
@@ -91,22 +92,30 @@ impl<'p> LoanConflicts<'p> {
         facts.outlived().drop_a_lender() && self.variables.tie_an_argument_in(&body.form().steps())
     }
 
-    fn kept_arm_binders(&self, facts: &BodyFacts<'_>) -> FxHashSet<BindingId> {
+    fn kept_arm_binders(
+        &self,
+        body: &CheckedBody<'_>,
+        facts: &BodyFacts<'_>,
+    ) -> FxHashMap<BindingId, NameHome> {
         let kept_names = KeptNames::new(
             self.program,
             &self.plain_drop,
             self.loans.borrow_holding_types(),
         );
-        (facts.outlived().arm_binders().iter())
+        let kept: FxHashSet<BindingId> = (facts.outlived().arm_binders().iter())
             .filter(|outlived| kept_names.admit(outlived))
             .map(|outlived| outlived.binding())
-            .collect()
+            .collect();
+        if kept.is_empty() {
+            return FxHashMap::default();
+        }
+        NameHomes::of((self.program, self.loans.drops()), &kept, body.form())
     }
 
     fn outlived_borrows(
         &self,
         body: &CheckedBody<'_>,
-        kept: &FxHashSet<BindingId>,
+        kept: &FxHashMap<BindingId, NameHome>,
         labeled: &LabeledSpans,
     ) -> Vec<LoanProblem> {
         let rules = (self.undivided).get_or_init(|| {

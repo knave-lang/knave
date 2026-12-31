@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::open_scope::{OpenScope, ScopeKind, StorageHomes};
-use super::scope_form::{EnteredBlock, ScopeForm};
+use super::scope_form::ScopeForm;
 use super::scope_notes::{BlockForm, ScopeNotes};
 use crate::core::BindingId;
 use crate::types::TypedBlock;
@@ -26,7 +26,7 @@ impl<'s, 'w> NewScope<'s, 'w> {
             ScopeForm::Binding => self.binding(),
             ScopeForm::Statement => self.leading_statement(),
             ScopeForm::Operand => self.statement(),
-            ScopeForm::Block(entered) => self.block_scope(&entered),
+            ScopeForm::Block(block) => self.block_scope(block),
             ScopeForm::Turns => self.turns(),
             ScopeForm::Unlifted => self.unlifted(),
             ScopeForm::BlockOfArguments => self.block_of_arguments(),
@@ -41,25 +41,15 @@ impl<'s, 'w> NewScope<'s, 'w> {
         }
     }
 
-    fn block_scope(&self, entered: &EnteredBlock<'_>) -> OpenScope<'w> {
-        let mut scope = self.noted_block(entered.block);
-        if entered.gives_a_borrow {
-            scope.homes.kept = self.kept_around(&scope);
-        }
-        scope
-    }
-
-    fn kept_around(&self, scope: &OpenScope<'w>) -> usize {
-        if self.around.kind == ScopeKind::Turns {
-            scope.homes.kept
-        } else {
-            self.around.homes.kept
+    fn block_scope(&self, block: &TypedBlock) -> OpenScope<'w> {
+        OpenScope {
+            is_a_block: true,
+            ..self.noted_block(block)
         }
     }
 
     fn leading_statement(&self) -> OpenScope<'w> {
         let mut statement = self.statement();
-        statement.homes.kept = self.own;
         statement.homes.owners = Some(self.around.homes.locals);
         statement
     }

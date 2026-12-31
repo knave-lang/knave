@@ -1,4 +1,4 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::FxHashMap;
 
 use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::new_scope::NewScope;
@@ -11,6 +11,7 @@ use crate::ownership::loans::arm_exit::ArmExit;
 use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::loan_id::LoanId;
 use crate::ownership::loans::point_id::PointId;
+use crate::types::owners::{HomePlace, NameHome};
 use crate::types::{TypedArm, TypedBinder, TypedExpr, TypedMatch};
 
 pub enum LeftValue<'v> {
@@ -33,7 +34,7 @@ pub enum EndedScopes {
 pub struct DropScopes<'w> {
     open: Vec<OpenScope<'w>>,
     notes: ScopeNotes,
-    kept: FxHashSet<BindingId>,
+    kept: FxHashMap<BindingId, NameHome>,
     held: usize,
     left: LeftScopes<'w>,
 }
@@ -49,7 +50,7 @@ impl Default for DropScopes<'_> {
         Self {
             open: vec![OpenScope::default()],
             notes: ScopeNotes::default(),
-            kept: FxHashSet::default(),
+            kept: FxHashMap::default(),
             held: 0,
             left: LeftScopes {
                 endings: Vec::new(),
@@ -59,8 +60,8 @@ impl Default for DropScopes<'_> {
     }
 }
 
-impl From<FxHashSet<BindingId>> for DropScopes<'_> {
-    fn from(kept: FxHashSet<BindingId>) -> Self {
+impl From<FxHashMap<BindingId, NameHome>> for DropScopes<'_> {
+    fn from(kept: FxHashMap<BindingId, NameHome>) -> Self {
         Self {
             kept,
             ..Self::default()
@@ -90,14 +91,26 @@ impl<'w> DropScopes<'w> {
 
     pub fn declare(&mut self, local: &'w TypedBinder) {
         let block = OpenScope::innermost(&self.open).homes.locals;
-        let home = if self.kept.contains(&local.binding) {
-            OpenScope::innermost(&self.open).homes.kept
+        let home = if let Some(home) = self.kept.get(&local.binding) {
+            self.scope_of(*home)
         } else if self.open[block].lent.contains(&local.binding) {
             self.open[block].homes.owners.unwrap_or(block)
         } else {
             block
         };
         self.open[home].dropped.locals.push(local);
+    }
+
+    fn scope_of(&self, home: NameHome) -> usize {
+        const ARM_AND_ITS_MATCH: usize = 1;
+        let blocks = (self.open.iter().enumerate().rev()).filter(|(_, scope)| scope.is_a_block);
+        let block = (blocks.map(|(position, _)| position))
+            .nth(ARM_AND_ITS_MATCH + home.scopes_out)
+            .expect("the declaring block is open");
+        match home.place {
+            HomePlace::Statement => block + 1,
+            HomePlace::Block => self.open[block].homes.locals,
+        }
     }
 
     pub fn hold(&mut self, value: &'w TypedExpr) -> LoanId {

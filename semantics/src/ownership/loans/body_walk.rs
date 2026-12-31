@@ -1,4 +1,4 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::FxHashMap;
 
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
@@ -31,6 +31,7 @@ use super::walks::lambda_walk::LambdaWalk;
 use super::walks::next_turn::NextTurn;
 use crate::core::BindingId;
 use crate::ownership::loan_slots::{ElidedLifetimes, Signature, SignatureLinks, SlotLinks};
+use crate::types::owners::NameHome;
 use crate::types::{
     PassedCall, Type, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedLeaf, TypedStructExpr,
@@ -57,7 +58,7 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    pub fn keeping(self, kept: FxHashSet<BindingId>) -> Self {
+    pub fn keeping(self, kept: FxHashMap<BindingId, NameHome>) -> Self {
         Self {
             builder: BodyBuilder::from(DropScopes::from(kept)),
             ..self

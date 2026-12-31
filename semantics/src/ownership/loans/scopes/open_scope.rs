@@ -9,6 +9,7 @@ pub struct OpenScope<'w> {
     pub lent: FxHashSet<BindingId>,
     pub dropped: DroppedStorage<'w>,
     pub kind: ScopeKind,
+    pub is_a_block: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -16,7 +17,6 @@ pub struct StorageHomes {
     pub locals: usize,
     pub temporaries: usize,
     pub owners: Option<usize>,
-    pub kept: usize,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -49,7 +49,6 @@ impl StorageHomes {
             locals: scope,
             temporaries: scope,
             owners: Some(scope),
-            kept: scope,
         }
     }
 }

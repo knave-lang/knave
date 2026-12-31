@@ -1,0 +1,98 @@
+(type shown (fn ((ref str)) (ref str)))
+
+(defn shown (name) name)
+
+(defn in-a-sure-match ()
+  (match (match (str "tt")
+           (y (shown (as-str y))))
+    (q (println q))))
+
+(defn in-a-loop ()
+  (loop (i 0
+         q (match (str "tt")
+             (y (shown (as-str y)))))
+    (if (< i 1)
+      (recur (+ i 1) q)
+      (println q))))
+
+(defn in-a-called-literal ()
+  ((fn (q) (println q))
+   (match (str "tt")
+     (y (shown (as-str y))))))
+
+(defn in-a-block ()
+  (println "x")
+  (do
+    (println "y")
+    (match (match (str "tt")
+             (y (shown (as-str y))))
+      (q (println q)))))
+
+(defn in-a-branch (n)
+  (when (> n 1)
+    (match (match (str "tt")
+             (y (shown (as-str y))))
+      (q (println q)))))
+
+(defn in-an-arm (n)
+  (match (some n)
+    ((some _)
+     (match (match (str "tt")
+              (y (shown (as-str y))))
+       (q (println q))))
+    (none (println 0))))
+
+(defn in-a-local-block ()
+  (local x
+    (do
+      (println "x")
+      (match (match (str "tt")
+               (y (shown (as-str y))))
+        (q (len q)))))
+  (println x))
+
+(defn in-a-closure ()
+  (local show
+    (fn ()
+      (println "x")
+      (match (match (str "tt")
+               (y (shown (as-str y))))
+        (q (println q)))))
+  (show))
+
+(defn in-the-body-of-a-called-literal ()
+  ((fn (n)
+     (println n)
+     (match (match (str "tt")
+              (y (shown (as-str y))))
+       (q (println q))))
+   1))
+
+(defn into-a-vector ()
+  (local seen (vec "a"))
+  (push! seen
+         (match (str "tt")
+           (y (shown (as-str y)))))
+  (println (len seen)))
+
+(defn into-the-next-turn ()
+  (println (loop (i 0
+                  q "s")
+             (if (< i 1)
+               (recur (+ i 1)
+                      (match (str "tt")
+                        (y (shown (as-str y)))))
+               q))))
+
+(defn main ()
+  (in-a-sure-match)
+  (in-a-loop)
+  (in-a-called-literal)
+  (in-a-block)
+  (in-a-branch 2)
+  (in-an-arm 2)
+  (in-a-local-block)
+  (in-a-closure)
+  (in-the-body-of-a-called-literal)
+  (into-a-vector)
+  (into-the-next-turn))

@@ -5,7 +5,8 @@ use crate::ownership::loans::scopes::drop_scopes::{DropScopes, LeftValue};
 use crate::ownership::loans::scopes::scope_form::ScopeForm;
 use crate::ownership::loans::scopes::scope_notes::ScopeNote;
 use crate::ownership::loans::walked::Walked;
-use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::owners::OpenedTail;
+use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr};
 
 pub struct BlockWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -17,7 +18,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
     }
 
     pub fn walk(mut self, block: &'w TypedBlock, at: PointId) -> Walked {
-        let form = ScopeForm::of_block(block, self.walk.rules());
+        let form = ScopeForm::Block(block);
         self.scopes().enter(form);
         let walked = self.items(block, at);
         self.scopes().leave(walked.exit(), block.tail().into());
@@ -49,16 +50,19 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
     }
 
     fn tail(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
-        if Self::is_written_into_the_block(value) {
+        if self.is_an_opened_call(value) {
             self.unlifted(value, at)
         } else {
             self.tail_statement(value, at)
         }
     }
 
-    fn is_written_into_the_block(value: &TypedExpr) -> bool {
-        matches!(&value.kind, TypedExprKind::Call(callee, _)
-            if TypedLambda::inlinable_literal(callee).is_some())
+    fn is_an_opened_call(&self, value: &TypedExpr) -> bool {
+        let program = self.walk.rules().kept_reads().program();
+        matches!(
+            OpenedTail::of(value, program),
+            Some(OpenedTail::InlineCall(..))
+        )
     }
 
     fn tail_statement(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {

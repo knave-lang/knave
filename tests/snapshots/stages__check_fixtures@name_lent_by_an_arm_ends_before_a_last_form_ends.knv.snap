@@ -1,0 +1,151 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv
+---
+error[L0525]: `y` is dropped while a borrow of it is still in use
+ --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:7:30
+  |
+7 |            (y (shown (as-str y))))
+  |             -        --------^-
+  |             |        |       |
+  |             |        |       this borrows `y`
+  |             |        the result of `shown` borrows from its parameter `name`
+  |             this local is dropped at the end of its block
+  |
+  = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+  = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:13:32
+   |
+13 |              (y (shown (as-str y)))))
+   |               -        --------^-
+   |               |        |       |
+   |               |        |       this borrows `y`
+   |               |        the result of `shown` borrows from its parameter `name`
+   |               this local is dropped at the end of its block
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:21:24
+   |
+21 |      (y (shown (as-str y))))))
+   |       -        --------^-
+   |       |        |       |
+   |       |        |       this borrows `y`
+   |       |        the result of `shown` borrows from its parameter `name`
+   |       this local is dropped at the end of its block
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:28:32
+   |
+28 |              (y (shown (as-str y))))
+   |               -        --------^-
+   |               |        |       |
+   |               |        |       this borrows `y`
+   |               |        the result of `shown` borrows from its parameter `name`
+   |               this local is dropped at the end of its block
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:34:32
+   |
+34 |              (y (shown (as-str y))))
+   |               -        --------^-
+   |               |        |       |
+   |               |        |       this borrows `y`
+   |               |        the result of `shown` borrows from its parameter `name`
+   |               this local is dropped at the end of its block
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:41:33
+   |
+41 |               (y (shown (as-str y))))
+   |                -        --------^-
+   |                |        |       |
+   |                |        |       this borrows `y`
+   |                |        the result of `shown` borrows from its parameter `name`
+   |                this local is dropped at the end of its block
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:50:34
+   |
+50 |                (y (shown (as-str y))))
+   |                 -        --------^-
+   |                 |        |       |
+   |                 |        |       this borrows `y`
+   |                 |        the result of `shown` borrows from its parameter `name`
+   |                 this local is dropped at the end of its block
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:59:34
+   |
+59 |                (y (shown (as-str y))))
+   |                 -        --------^-
+   |                 |        |       |
+   |                 |        |       this borrows `y`
+   |                 |        the result of `shown` borrows from its parameter `name`
+   |                 this local is dropped at the end of its block
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:67:33
+   |
+67 |               (y (shown (as-str y))))
+   |                -        --------^-
+   |                |        |       |
+   |                |        |       this borrows `y`
+   |                |        the result of `shown` borrows from its parameter `name`
+   |                this local is dropped at the end of its block
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:75:30
+   |
+75 |            (y (shown (as-str y)))))
+   |             -        --------^-
+   |             |        |       |
+   |             |        |       this borrows `y`
+   |             |        the result of `shown` borrows from its parameter `name`
+   |             this local is dropped at the end of its block
+76 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/name_lent_by_an_arm_ends_before_a_last_form_ends.knv:84:43
+   |
+84 |                         (y (shown (as-str y)))))
+   |                          -        --------^-
+   |                          |        |       |
+   |                          |        |       this borrows `y`
+   |                          |        the result of `shown` borrows from its parameter `name`
+   |                          this local is dropped at the end of its block
+85 |                q))))
+   |                - `q` still holds the borrow here
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

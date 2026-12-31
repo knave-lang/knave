@@ -1,13 +1,14 @@
 use rustc_hash::FxHashMap;
 
 use super::embedded_prelude::EmbeddedPrelude;
-use super::lint_setting::LintSetting;
+use super::warned_lints::WarnedLints;
 use crate::diagnostic::{CodeStage, Diagnostic, DiagnosticCode};
 use crate::project::{LintLevel, LintTable, LintThreshold, RuleSetting};
 
 #[derive(Clone, Default)]
 pub struct LintLevels {
     settings: FxHashMap<DiagnosticCode, RuleSetting>,
+    warned: WarnedLints,
 }
 
 impl LintLevels {
@@ -18,24 +19,26 @@ impl LintLevels {
             .collect()
     }
 
-    pub(super) fn is_empty(&self) -> bool {
-        self.settings.is_empty()
+    pub(super) fn treating_warned(&self, warned: WarnedLints) -> Self {
+        Self {
+            settings: self.settings.clone(),
+            warned,
+        }
     }
 
-    pub(super) fn setting_of(&self, diagnostic: &Diagnostic) -> Option<LintSetting> {
-        let code = diagnostic
+    pub(super) fn level_of_lint(&self, diagnostic: &Diagnostic) -> Option<LintLevel> {
+        diagnostic
             .code()
-            .filter(|code| CodeStage::LINTS.contains(code))?;
-        Some(
-            self.level_of(code)
-                .map_or(LintSetting::Unset, LintSetting::Level),
-        )
+            .filter(|code| CodeStage::LINTS.contains(code))
+            .map(|code| self.level_of(code))
     }
 
-    pub(super) fn level_of(&self, code: &DiagnosticCode) -> Option<LintLevel> {
-        EmbeddedPrelude::project_vocabulary()
+    pub(super) fn level_of(&self, code: &DiagnosticCode) -> LintLevel {
+        let written = self.written(code).map(|setting| setting.level);
+        let level = EmbeddedPrelude::project_vocabulary()
             .lints()
-            .level_of(code, self.written(code).map(|setting| setting.level))
+            .level_of(code, written);
+        self.warned.applied_to(level)
     }
 
     pub(super) fn threshold_of(&self, code: &DiagnosticCode) -> Option<LintThreshold> {
@@ -59,6 +62,7 @@ impl<Setting: Into<RuleSetting>> FromIterator<(DiagnosticCode, Setting)> for Lin
                 .into_iter()
                 .map(|(code, setting)| (code, setting.into()))
                 .collect(),
+            warned: WarnedLints::default(),
         }
     }
 }
@@ -66,6 +70,7 @@ impl<Setting: Into<RuleSetting>> FromIterator<(DiagnosticCode, Setting)> for Lin
 #[cfg(test)]
 mod tests {
     use super::LintLevels;
+    use crate::cli::warned_lints::WarnedLints;
     use crate::diagnostic::DiagnosticCode;
     use crate::project::LintLevel;
 
@@ -74,7 +79,20 @@ mod tests {
         let levels = LintLevels::default();
         assert_eq!(
             levels.level_of(&DiagnosticCode::NEEDLESS_TYPE),
-            Some(LintLevel::Allow)
+            LintLevel::Allow
+        );
+    }
+
+    #[test]
+    fn a_written_warn_is_denied_when_warned_lints_fail() {
+        let levels: LintLevels = [(DiagnosticCode::UNUSED_BINDING, LintLevel::Warn)]
+            .into_iter()
+            .collect();
+        assert_eq!(
+            levels
+                .treating_warned(WarnedLints::Fail)
+                .level_of(&DiagnosticCode::UNUSED_BINDING),
+            LintLevel::Deny
         );
     }
 
@@ -85,13 +103,7 @@ mod tests {
             .collect();
         assert_eq!(
             levels.level_of(&DiagnosticCode::NEEDLESS_TYPE),
-            Some(LintLevel::Deny)
+            LintLevel::Deny
         );
-    }
-
-    #[test]
-    fn a_lint_with_no_default_and_no_written_level_has_none() {
-        let levels = LintLevels::default();
-        assert_eq!(levels.level_of(&DiagnosticCode::UNUSED_BINDING), None);
     }
 }

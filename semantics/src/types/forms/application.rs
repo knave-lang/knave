@@ -8,6 +8,7 @@ use crate::source::Span;
 use crate::types::expectation::Expectation;
 use crate::types::expected_call::ExpectedCall;
 use crate::types::function_shape::FunctionShape;
+use crate::types::macros::BuiltinFunctions;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{CallArguments, TypedExpr, TypedExprKind};
@@ -86,6 +87,7 @@ where
         let expected = hint.map(|hint| hint.expected);
         let callee = context.type_child(self.callee)?;
         let callee = context.copy_bound_function(callee);
+        let callee = BuiltinFunctions::fit_call(callee, self.arguments.len());
         let FunctionShape { parameters, result } = self.function_shape(context, &callee)?;
         let coercion = BoxObjectCoercion::between(context, expected, &result);
         if coercion.is_none() {

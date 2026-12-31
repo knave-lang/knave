@@ -38,7 +38,7 @@ The compiler provides the `code` module for macro bodies. Code that uses it exis
 | `(distinct-leading-lines texts)` | Return the strings of the list `texts` in order, without each string that repeats a kept string or a run of its leading lines. A later `"area"` goes when `"area\n    Measures."` was kept. |
 | `(closest-name name names)` | Return a list that holds the symbol of `names` closest to `name`, other than `name` itself, ranked as the compiler ranks a misspelled name, or an empty list when none is close. |
 | `(fail "message" form)`, `(fail "message" form "help")`, `(fail "message" form "help" description)` | Stop expansion with an error at `form`, an optional help line that says how to fix the call, and an optional description of the error. |
-| `(warn "message" form description)`, `(warn "message" form "help" description)` | Report a warning at `form`, with an optional help line, and return unit, so expansion continues. The description names the warning's lint. |
+| `(warn "message" form description)`, `(warn "message" form "help" description)` | Report a warning at `form`, with an optional help line, and return unit, so expansion continues. The description names the warning's lint, whose [level](lints.md#rules-and-levels) says how `knave lint` prints it. |
 | `number-add number-sub number-lt number-le number-gt number-ge` | Count and compare positions in code. They take integers. |
 | `value-eq bool-not` | Compare forms and negate booleans. |
 
@@ -175,3 +175,27 @@ A warning that a discarded trial reports, such as one inside `expand-call`, goes
 A program with an error prints its errors alone.
 
 Macro code that maps a function over a list of forms imports `map-list` with `(use prelude/macros map-list)`, and calls it as `(map-list items function)`.
+
+## The types
+
+`BuiltinSignature` in `expand/src/core/builtin/builtin_signature.rs` states the type of each built-in.
+
+A test checks all macro code of the prelude against these types. The compiler does not check a program's macro code against them. A mistake there is an error when the macro runs.
+
+`form` is the type of every compile-time datum: a symbol, a keyword, a string, a number and a list.
+
+A list of forms is a `form`.
+
+A `form` is copy, so macro code that uses one twice moves nothing.
+
+`never` is the type of `(fail ...)`. A value of type `never` fits every expected type. An `if` with one `never` branch has the type of the other branch.
+
+No program can write `form` or `never` as a type. A program can give its own type either name.
+
+`(quote x)` and `(template x)` are `form`s.
+
+In macro code, a string, number or boolean literal is a `form` where a `form` is expected. Elsewhere it has the type that it has in a program. A built-in that takes code, such as `list`, still refuses a boolean when the macro runs.
+
+Some built-ins take optional arguments or any number of arguments, such as `fail` and `list`. A direct call of one takes the type that fits its arguments. A built-in passed as an argument takes the number of parameters that the call expects. Anywhere else, such as in a `def` or a `local`, a built-in takes only its required arguments.
+
+`bool-not` takes a `bool`. Every other built-in takes only `form`s.

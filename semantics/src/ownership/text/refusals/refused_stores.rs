@@ -30,7 +30,7 @@ impl RefusedStores {
         let mut kept = reported;
         kept.retain(|report| {
             !Self::refused_span(report).is_some_and(|refused| mismatched.labels(refused))
-                && !(needs.into_iter()).any(|need| Self::repeats(need, report))
+                && !(&needs).into_iter().any(|need| Self::repeats(need, report))
                 && !Self::is_explained_by_a_macro(report, &needs, program)
                 && !self.explains_mode_of(report)
         });
@@ -39,7 +39,8 @@ impl RefusedStores {
     }
 
     fn explains_better(&self, need: &Diagnostic) -> bool {
-        (self.diagnostics.into_iter())
+        (&self.diagnostics)
+            .into_iter()
             .filter(|refusal| Self::repeats(need, refusal))
             .any(|refusal| refusal.labels().count() >= need.labels().count())
     }
@@ -54,7 +55,8 @@ impl RefusedStores {
     }
 
     fn refuses_part_of(&self, whole: Span) -> bool {
-        (self.diagnostics.into_iter())
+        (&self.diagnostics)
+            .into_iter()
             .filter_map(Self::refused_span)
             .any(|part| part != whole && whole.contains(part))
     }

@@ -1,15 +1,14 @@
-use crate::core::PrimitiveType;
 use crate::source::Span;
 use crate::types::finalizer_state::FinalizerState;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::type_variables::TypeVariables;
 use crate::types::unifier::LiteralKind;
 
-pub(in crate::types) struct NumberLiterals<'s, 'c> {
+pub(in crate::types) struct OpenLiterals<'s, 'c> {
     state: &'s mut FinalizerState<'c>,
 }
 
-impl<'s, 'c> NumberLiterals<'s, 'c> {
+impl<'s, 'c> OpenLiterals<'s, 'c> {
     pub(in crate::types) fn new(state: &'s mut FinalizerState<'c>) -> Self {
         Self { state }
     }
@@ -42,14 +41,10 @@ impl<'s, 'c> NumberLiterals<'s, 'c> {
         kind: LiteralKind,
         span: Span,
     ) {
-        let default = match kind {
-            LiteralKind::Integer => PrimitiveType::I64,
-            LiteralKind::Float => PrimitiveType::F64,
-        };
         let defaulted = self
             .state
             .unifier
-            .unify(&Type::Var(var), &Type::Primitive(default), span);
+            .unify(&Type::Var(var), &kind.default_type(), span);
         debug_assert!(
             defaulted.is_ok(),
             "a literal variable accepts its default type"

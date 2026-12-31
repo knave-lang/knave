@@ -68,7 +68,7 @@ impl<'c> RowSettlement<'c> {
         if let Type::Var(var) = value
             && let Some(literal) = self.unifier.literal_kind(*var)
         {
-            defaults.insert(*var, Type::Primitive(literal.default_type()));
+            defaults.insert(*var, literal.default_type());
         }
         for part in value.parts() {
             self.collect_defaults(part, defaults);

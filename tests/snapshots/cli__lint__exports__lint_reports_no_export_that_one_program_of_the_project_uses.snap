@@ -1,8 +1,8 @@
 ---
-source: tests/cli.rs
+source: tests/cli/lint/exports.rs
 expression: lint.assert_exit_code(1).stderr()
 ---
-warning[L0812]: `spare` is used only by tests
+error[L0812]: `spare` is used only by tests
  --> src/price.knv:3:7
   |
 3 | (defn spare (n) (+ n 41))

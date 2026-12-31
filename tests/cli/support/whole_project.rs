@@ -8,7 +8,7 @@ pub struct WholeProject;
 
 impl WholeProject {
     pub const UNUSED_FUNCTION: &str = "(defn spare () (let (unused 1) (println \"spare\")))\n";
-    const UNUSED_AT: &str = "warning[L0801]: `unused` is never read\n --> ";
+    const UNUSED_AT: &str = "error[L0801]: `unused` is never read\n --> ";
 
     pub fn lint_gaps(name: &str) -> Sandbox {
         Sandbox::admitted(name)

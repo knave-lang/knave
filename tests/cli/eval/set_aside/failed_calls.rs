@@ -193,6 +193,22 @@ fn a_call_with_a_part_too_many_in_a_library_stops_every_form() {
 }
 
 #[test]
+fn a_call_of_a_malformed_macro_beside_another_failed_call_reports_both_causes() {
+    let calls = "(mk inc)\n(mk-icn)";
+    FailedCall::beside("(defmacro mk (name)\n  (let))", "eval_two_causes", calls)
+        .assert_stops_every_form("(inc 5)");
+}
+
+#[test]
+fn a_call_of_a_malformed_macro_beside_a_failed_library_reports_both_causes() {
+    let module = "(use makers side)\n(defmacro mk (name)\n  (let))";
+    let library = "(export side)\n(def side 3)\n(mk-icn)\n";
+    let failed = FailedCall::beside(module, "eval_library_cause", "(mk inc)");
+    let evaluation = failed.evaluation.with_file("makers.knv", library);
+    FailedCall { evaluation }.assert_stops_every_form("(inc 5)");
+}
+
+#[test]
 fn a_definer_that_eval_can_read_no_name_of_stops_every_form() {
     for (name, call) in [
         ("eval_nameless_defn", "(defn)"),

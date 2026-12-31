@@ -14,7 +14,7 @@ impl HiddenNames {
         self.unread.contains(&place.source()) || self.hiding.iter().any(|form| form.contains(place))
     }
 
-    pub fn causes_in(&self, reach: &DefinitionReach) -> Option<FxHashSet<ReachNode>> {
-        (!self.unknown.is_empty()).then(|| reach.reached_from(self.unknown.clone()))
+    pub fn causes_in(&self, reach: &DefinitionReach) -> FxHashSet<ReachNode> {
+        reach.reached_from(self.unknown.clone())
     }
 }

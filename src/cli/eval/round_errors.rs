@@ -39,12 +39,13 @@ impl RoundErrors {
         let mut entered = self.entered.clone();
         entered.retain(hides_names);
         let failed = self.forms_with(hides_names);
-        if !entered.is_empty() || !failed.is_empty() {
-            let is_blamed = |broken: &BrokenForm| failed.contains(&broken.form());
-            return Some(self.refusal(entered, is_blamed, survey));
+        let causes = survey.hidden_names().causes_in(survey.reach());
+        if failed.is_empty() && causes.is_empty() {
+            return None;
         }
-        let causes = survey.hidden_names().causes_in(survey.reach())?;
-        let is_blamed = |broken: &BrokenForm| causes.contains(&broken.reach_node(survey));
+        let is_blamed = |broken: &BrokenForm| {
+            failed.contains(&broken.form()) || causes.contains(&broken.reach_node(survey))
+        };
         Some(self.refusal(entered, is_blamed, survey))
     }
 

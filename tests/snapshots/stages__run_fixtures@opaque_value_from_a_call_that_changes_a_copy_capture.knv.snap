@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_from_a_call_that_changes_a_copy_capture.knv
+---
+Some(6)
+Some(6)

@@ -12,6 +12,13 @@ fn run_builds_a_program_with_a_path_crate_through_cargo() {
 }
 
 #[test]
+fn a_crate_function_that_copies_its_closure_gets_one_that_borrows_text() {
+    let sandbox = Sandbox::admitted("crate_copied_closure").with_fixture_tree("crates");
+    let run = sandbox.compiler_in("copying-app", &["run"]);
+    assert_eq!(run.assert_exit_code(0).stdout(), "6\n");
+}
+
+#[test]
 fn a_program_behaves_the_same_built_by_rustc_and_by_cargo() {
     let sandbox = Sandbox::admitted("crate_compare").with_fixture_tree("crates");
     for scenario in ["overflow", "zero", "leave"] {

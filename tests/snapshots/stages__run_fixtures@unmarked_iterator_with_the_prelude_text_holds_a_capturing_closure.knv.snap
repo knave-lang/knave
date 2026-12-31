@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/unmarked_iterator_with_the_prelude_text_holds_a_capturing_closure.knv
+---
+7

@@ -1,0 +1,14 @@
+(deftype shown (rust "impl std::fmt::Debug"))
+
+(def twice
+  (rust "twicer::twice({0})"
+    (fn ((fn () int)) shown)))
+
+(def show
+  (rust "println!(\"{{:?}}\", {0})" (fn (shown) unit)))
+
+(defn doubled (word)
+  (let (name (str word))
+    (twice (fn () (len name)))))
+
+(defn main () (show (doubled "abc")))

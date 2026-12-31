@@ -39,9 +39,9 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [type-arguments](language/type-arguments.md) | when a call writes the type argument of a type parameter that only its result names |
 | [growing-types](language/growing-types.md) | generic code whose types grow without end, `L0473` |
 | [closure-kinds](language/closure-kinds.md) | whether a closure is `Fn`, `FnMut` or `FnOnce`, and the type that a `let` writes for a value that holds one |
-| [shared-functions](language/shared-functions.md) | the `fn` type that a `let` gets when `set!`, `push!` or `assoc` puts a second function into it, the cast that two functions get beside each other in a `vec`, a map, an enum payload, an `if` or a `match`, and the shapes that get neither |
-| [shared-struct-functions](language/shared-struct-functions.md) | the `fn` cast in a struct value of two functions, the constructor that takes them, and the shapes that rustc refuses |
-| [closure-captures](language/closure-captures.md) | what a returned closure moves, copies or borrows |
+| [shared-functions](language/shared-functions.md) | the `fn` type of a `let` that a second function enters, the cast that two functions get beside each other in one expression, and the shapes that get neither |
+| [shared-struct-functions](language/shared-struct-functions.md) | the `fn` cast in a struct value of two functions, and its limits |
+| [closure-captures](language/closure-captures.md) | what a returned closure, or one that an opaque value holds, moves, copies or borrows |
 | [closure-results](language/closure-results.md) | the form of a `local` closure whose result borrows from its parameters, and the calls it refuses, `L0512` |
 | [closure-parameters](language/closure-parameters.md) | how a function-typed parameter is emitted, and the closures it accepts, `L0509`, `L0511` and `L0512` |
 | [closure-choices](language/closure-choices.md) | which functions the branches of an `if` or the arms of a `match` can give together, `L0523` |

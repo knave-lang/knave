@@ -66,7 +66,7 @@ In these places, the first branch of an `if` or a `match` takes the cast alone.
 
 A map also takes the cast for one function, if the place or the `let` of the map has a written `fn` type, because that type does not reach the inserts: `(let ((h (hash-map int (fn () int))) (hash-map 1 seven)) ...)` casts `seven`.
 
-No cast goes where rustc joins the functions without one, as in `(vec seven eight)` and `(if c seven eight)`. Apart from the map above, no cast goes where only one function reaches the place.
+No cast goes where rustc joins the functions without one, as in `(vec seven eight)` and `(if c seven eight)`. An `if` that ends a `defn` with a `recur` is the exception: rustc does not join its functions, and [the rule does not cover them](#what-the-rule-does-not-cover). Apart from the map above, no cast goes where only one function reaches the place.
 
 If one element of a `vec` is an `if`, a `match` or a `do`, rustc needs the cast on the first element: `(vec nine (if c seven eight))` emits `vec![nine as fn() -> i64, if c { seven } else { eight }]`.
 
@@ -104,6 +104,8 @@ rustc reports a second function in each of these cases, unless another part of t
   - the call gives an argument back as the result of a `defn` or into a place with a written type, as in `(defn chosen-slot (c) (unwrap (some (if c (some seven) (some eight)))))`
 - **A function in a `let` that ends in its own name, beside another function**, as in `(vec (some nine) (let (a (some seven)) a))`. The same holds if that `let` holds no function, as in `(vec (ok nine) (let (v (err 3)) v))`, and for one function in two maps, as in `(vec (let (m (hash-map 1 nine)) m) (hash-map 1 nine))`.
 - **Two functions that a `loop` gives back**, as in `(loop (n 0) (if (> n 1) (some seven) (if (= n 7) (some eight) (recur (+ n 1)))))`.
+- **Two functions that a `defn` with a `recur` gives back**, as in `(defn chosen (n) (if (= n 0) seven (if (= n 1) eight (recur (- n 1)))))`, also from a `cond` or with two closures, because the emitted Rust returns each function on its own. Inside a `some` or another value, as in `(some seven)` and `(some eight)`, the rule covers them.
+- **Two functions behind a `ref`**, as in `(vec (ref seven) (ref eight))`, because a cast on the first one does not reach the second.
 - **A function that is not written directly, beside or after one that is**, as in `(push! h (some seven))` and then `(push! h (some chosen))`, or in `(vec (some seven) (some chosen))`. Such a function comes out of a `the`, a `def`, another local or a parameter.
 - **A function in a struct**, as in `(push! h (->shelf seven 1))` and `(push! h (->shelf eight 1))`, or in a field that `set!` replaces.
 - **A function that enters through a part of the `let`**, as in `(set! (first h) (some seven))` or `(push! (second h) seven)`.

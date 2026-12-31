@@ -51,7 +51,7 @@ impl<'a> CastSearch<'a> {
                 self.block(&lambda.body, &expected.within(lambda.params.len()));
             }
             TypedExprKind::Control(control) => self.control(value, control, expected),
-            TypedExprKind::Borrow(_, inner) => self.expr(inner, &expected.within(0)),
+            TypedExprKind::Borrow(_, inner) => self.expr(inner, &expected.behind_a_borrow()),
             TypedExprKind::Call(..) | TypedExprKind::Variant(..) => self.applied(value, expected),
             _ => self.stored(value),
         }
@@ -290,6 +290,12 @@ mod tests {
         ] {
             assert_eq!(CastFixture::cast_count(body), 1, "{body}");
         }
+    }
+
+    #[test]
+    fn a_function_behind_a_borrow_takes_no_cast() {
+        let body = "(println (len (vec (ref seven) (ref eight))))";
+        assert_eq!(CastFixture::cast_count(body), 0);
     }
 
     #[test]

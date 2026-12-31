@@ -141,6 +141,12 @@ impl ExpectedPlaces {
         })
     }
 
+    pub(super) fn behind_a_borrow(&self) -> Self {
+        let mut behind = self.within(0);
+        behind.retain_casts(|place| !place.is_empty());
+        behind
+    }
+
     fn before_inserts(&self) -> Self {
         let typed_from_within =
             (self.places.iter()).filter(|expected| match expected.expectation {

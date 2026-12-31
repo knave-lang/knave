@@ -7,7 +7,6 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::arm_coverage::ArmCoverage;
 use crate::types::bounds::BoundOrigins;
 use crate::types::expectation::Expectation;
 use crate::types::forms::form_fixtures::FormFixtures;
@@ -19,8 +18,8 @@ use crate::types::forms::{
 };
 use crate::types::ty::{OwnerName, Type};
 use crate::types::typed::{
-    TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern,
-    TypedPatternKind,
+    ArmCoverage, TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
+    TypedPattern, TypedPatternKind,
 };
 use crate::types::unification::{Unifier, UnifyError};
 use crate::types::written_parameters::WrittenExtent;

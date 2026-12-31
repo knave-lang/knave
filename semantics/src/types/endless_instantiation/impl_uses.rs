@@ -4,8 +4,7 @@ use super::{ImplArguments, Implementations, Instance, PassedInstance, RequiredIn
 use crate::core::BindingId;
 use crate::types::function_uses::StructPassage;
 use crate::types::ty::{GenericId, GenericParam, Type};
-use crate::types::typed::TypedProgram;
-use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::typed::{TypedProgram, TypedTraitImpl};
 
 pub(super) struct ImplUses<'p> {
     program: &'p TypedProgram,

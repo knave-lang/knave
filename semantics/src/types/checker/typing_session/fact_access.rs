@@ -4,8 +4,8 @@ use crate::types::collected_facts::CollectedFacts;
 use crate::types::field_copies::CopyContext;
 use crate::types::literal_state::LiteralState;
 use crate::types::passing::{PassingFacts, PassingTables};
-use crate::types::place_types::PlaceTypes;
 use crate::types::type_arities::TypeArities;
+use crate::types::typed::PlaceTypes;
 use crate::types::unification::Unifier;
 
 impl FactAccess for TypingSession<'_> {

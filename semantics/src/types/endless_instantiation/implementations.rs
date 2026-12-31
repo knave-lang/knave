@@ -3,10 +3,9 @@ use crate::core::BindingId;
 use crate::types::definition_table::DefinitionTable;
 use crate::types::impls::ImplSearch;
 use crate::types::ty::{Bound, Type};
-use crate::types::typed::{TypedDefinition, TypedProgram};
-use crate::types::typed_trait::TypedTrait;
-use crate::types::typed_trait_impl::TypedTraitImpl;
-use crate::types::typed_trait_method::TypedTraitMethod;
+use crate::types::typed::{
+    TypedDefinition, TypedProgram, TypedTrait, TypedTraitImpl, TypedTraitMethod,
+};
 
 pub(super) struct Implementations<'p> {
     program: &'p TypedProgram,

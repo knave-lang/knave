@@ -1,7 +1,6 @@
 use crate::core::BindingId;
 use crate::types::ty::Type;
-use crate::types::typed::TypedProgram;
-use crate::types::typed_trait_method::TypedTraitMethod;
+use crate::types::typed::{TypedProgram, TypedTraitMethod};
 
 pub(super) struct DeclaredMethod<'p> {
     trait_binding: BindingId,

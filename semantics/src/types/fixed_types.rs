@@ -78,9 +78,9 @@ mod tests {
     use crate::types::named_functions::WrappedFunction;
     use crate::types::templates::TemplateBorrows;
     use crate::types::ty::{Scheme, TypeVar};
-    use crate::types::type_text::TypeTextOperand;
     use crate::types::typed::{
-        ClosureType, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+        ClosureType, TypeTextOperand, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind,
+        TypedLambda, TypedLeaf,
     };
     use crate::types::typing_records::TypingRecords;
     use crate::types::unification::Unifier;

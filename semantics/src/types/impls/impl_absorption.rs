@@ -5,7 +5,7 @@ use crate::core::BindingId;
 use crate::types::bounds::ImplBoundSeeds;
 use crate::types::structural_uses::ImplBoundUse;
 use crate::types::ty::{Bound, GenericParam};
-use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::typed::TypedTraitImpl;
 use crate::types::unification::Unifier;
 
 pub(in crate::types) struct ImplAbsorption {

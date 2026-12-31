@@ -2,8 +2,8 @@ use super::exhaustiveness::Exhaustiveness;
 use super::unreachable_arm::UnreachableArm;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
-use crate::types::arm_coverage::ArmCoverage;
 use crate::types::problems::TypeProblems;
+use crate::types::typed::ArmCoverage;
 
 pub(in crate::types) struct CoverageVerdict {
     unreachable_arms: Vec<UnreachableArm>,

@@ -1,0 +1,614 @@
+use std::rc::Rc;
+
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::arm_coverage::ArmCoverage;
+use super::call_arguments::CallArguments;
+use super::closure_type::ClosureType;
+pub use super::try_error_conversion::TryErrorConversion;
+use super::typed_conversion::TypedConversion;
+use super::typed_leaf::TypedLeaf;
+use crate::core::{
+    BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
+    ModuleId, ModulePath, ReferenceKind,
+};
+use crate::diagnostic::Diagnostics;
+use crate::scope::Scope;
+use crate::source::Span;
+use crate::types::closures::ClosureFacts;
+use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
+use crate::types::fields::{AccessPath, FieldOrder, FieldPlace};
+use crate::types::named_functions::{NamedFunction, WrappedFunction};
+use crate::types::runs::CheckWork;
+use crate::types::templates::TemplateRecords;
+use crate::types::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
+use crate::types::ty::{TextSpelling, TypeDisplay};
+use crate::types::typed::OwnershipFacts;
+use crate::types::typed::PendingChecks;
+use crate::types::typed::TypedTraitMethod;
+use crate::types::{Declarations, StructuralUses};
+
+#[derive(Clone, Debug)]
+pub struct TypedExpr {
+    pub kind: TypedExprKind,
+    pub ty: Type,
+    pub span: Span,
+}
+
+impl TypedExpr {
+    pub fn is_place(&self) -> bool {
+        self.place_root().is_some()
+    }
+
+    pub fn function_value(&self) -> Option<NamedFunction<'_>> {
+        match &self.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, selected)) => Some(NamedFunction {
+                binding: *binding,
+                selected: *selected,
+                ty: &self.ty,
+            }),
+            TypedExprKind::Fn(lambda) => lambda.wraps.as_ref().map(WrappedFunction::named),
+            _ => None,
+        }
+    }
+
+    pub fn is_written_form(&self) -> bool {
+        matches!(
+            self.kind,
+            TypedExprKind::Borrow(..) | TypedExprKind::Deref(_)
+        )
+    }
+
+    pub fn place_root(&self) -> Option<BindingId> {
+        self.field_place().map(|place| place.root)
+    }
+
+    pub fn field_place(&self) -> Option<FieldPlace<'_>> {
+        match &self.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(FieldPlace {
+                root: *binding,
+                root_type: &self.ty,
+                path: Vec::new(),
+            }),
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                let mut place = owner.field_place()?;
+                place.path.push(label);
+                Some(place)
+            }
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum TypedExprKind {
+    Leaf(TypedLeaf),
+    Fn(Rc<TypedLambda>),
+    Call(Box<TypedExpr>, CallArguments<TypedArgument>),
+    Recur(Vec<TypedArgument>),
+    Try {
+        value: Box<TypedExpr>,
+        conversion: TryErrorConversion,
+    },
+    Infer(Box<TypedExpr>),
+    Borrow(ReferenceKind, Box<TypedExpr>),
+    Deref(Box<TypedExpr>),
+    Control(TypedControl),
+    Struct(TypedStructExpr),
+    Variant(BindingId, Vec<TypedExpr>, FieldOrder),
+    Assoc(Box<TypedExpr>, Box<AccessPath<TypedExpr>>, Box<TypedExpr>),
+    Assign(Box<TypedAssignment>),
+    TraitObject(Box<TypedExpr>, BindingId),
+}
+
+#[derive(Clone, Debug)]
+pub enum TypedControl {
+    Block(TypedBlock),
+    If(Box<TypedExpr>, Box<TypedExpr>, Box<TypedExpr>),
+    Match(TypedMatch),
+}
+
+#[derive(Clone, Debug)]
+pub struct TypedMatch {
+    pub value: Box<TypedExpr>,
+    pub arms: Vec<TypedArm>,
+    pub coverage: Box<ArmCoverage>,
+}
+
+#[derive(Clone, Debug)]
+pub struct TypedArm {
+    pub pattern: TypedPattern,
+    pub body: TypedBlock,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug)]
+pub struct TypedPattern {
+    pub kind: TypedPatternKind,
+    pub boxed: bool,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug)]
+pub enum TypedPatternKind {
+    Wildcard,
+    Bind(TypedBinder),
+    Variant(BindingId, Vec<TypedPattern>),
+    Struct(BindingId, Vec<TypedPattern>),
+    Literal(Literal, Type),
+}
+
+#[derive(Clone, Debug)]
+pub enum TypedStructExpr {
+    New(BindingId, Vec<(FieldLabel, TypedExpr)>),
+    Update(BindingId, Box<TypedExpr>, Vec<(FieldLabel, TypedExpr)>),
+    Field(Box<TypedExpr>, FieldLabel),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Borrow {
+    None,
+    Shared,
+    Mutable,
+    Passthrough,
+    Reborrow,
+    Deref(usize),
+    Collapse(usize),
+    Pending(usize),
+}
+
+#[derive(Clone, Debug)]
+pub struct TypedAssignment {
+    pub path: AccessPath<usize>,
+    pub template: TypedExpr,
+    pub arguments: Vec<TypedArgument>,
+}
+
+#[derive(Clone, Debug)]
+pub struct TypedArgument {
+    pub value: TypedExpr,
+    pub borrow: Borrow,
+}
+
+#[derive(Clone, Debug)]
+pub struct TypedBinder {
+    pub binding: BindingId,
+    pub ty: Type,
+    pub span: Span,
+    pub annotated: bool,
+    pub written_view: bool,
+    pub bound_by: Option<Scope>,
+}
+
+#[derive(Clone, Debug)]
+pub struct TypedLambda {
+    pub params: Vec<TypedBinder>,
+    pub body: TypedBlock,
+    pub wraps: Option<WrappedFunction>,
+    pub kind: ClosureKind,
+    pub facts: ClosureFacts,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct TypedBlock {
+    pub items: Vec<TypedBodyItem>,
+}
+
+#[derive(Clone, Debug)]
+pub enum TypedBodyItem {
+    Let(TypedBinder, TypedExpr),
+    Expr(TypedExpr),
+}
+
+#[derive(Clone, Copy)]
+pub struct LetValue {
+    pub binder_span: Span,
+    pub annotated: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct TypedDefinition {
+    pub binding: BindingId,
+    pub scheme: Scheme,
+    pub value: TypedExpr,
+    pub span: Span,
+    pub written_result: bool,
+}
+
+#[derive(Clone)]
+pub struct TypedModule {
+    pub id: ModuleId,
+    pub path: ModulePath,
+    pub library: Option<Rc<str>>,
+    pub definitions: Vec<TypedDefinition>,
+    pub structs: Vec<BindingId>,
+    pub enums: Vec<BindingId>,
+    pub exports: Vec<BindingId>,
+}
+
+pub struct TypedProgram {
+    pub modules: Vec<TypedModule>,
+    pub entry: ModuleId,
+    pub entry_function: Option<BindingId>,
+    pub bindings: BindingArena,
+    pub macros: crate::types::macros::MacroFacts,
+    pub coercions: crate::types::typed::Coercions,
+    pub declarations: Declarations,
+    pub structural_uses: StructuralUses,
+    pub conversions: Vec<TypedConversion>,
+    pub synthetic_bindings: FxHashSet<BindingId>,
+    pub generics: FxHashMap<GenericId, GenericParam>,
+    pub generic_origins: crate::types::generic_registry::GenericOrigins,
+    pub associated_types: crate::types::generic_registry::AssociatedTypeNames,
+    pub implied_bounds: FxHashMap<GenericId, Vec<Bound>>,
+    pub templates: TemplateRecords,
+    pub pending_checks: PendingChecks,
+    pub ownership: OwnershipFacts,
+    pub unnameable_types: Diagnostics,
+    pub closure_types: Vec<ClosureType>,
+    pub type_texts: crate::types::typed::TypeTexts,
+    pub warnings: Diagnostics,
+    pub checking: CheckWork,
+}
+
+impl TypedProgram {
+    pub fn declared_trait_method(
+        &self,
+        trait_binding: BindingId,
+        name: &str,
+    ) -> Option<&TypedTraitMethod> {
+        self.declarations
+            .traits()
+            .definitions()
+            .iter()
+            .filter(|definition| definition.binding == trait_binding)
+            .flat_map(|definition| &definition.methods)
+            .find(|declared| self.bindings.get(declared.binding).name() == name)
+    }
+
+    pub fn trait_method_bodies(&self, trait_binding: BindingId, name: &str) -> Vec<BindingId> {
+        let default = self
+            .declared_trait_method(trait_binding, name)
+            .and_then(|declared| declared.default);
+        self.declarations
+            .traits()
+            .impls()
+            .iter()
+            .filter(|implementation| implementation.trait_binding == trait_binding)
+            .flat_map(|implementation| &implementation.methods)
+            .map(|implemented| implemented.binding)
+            .filter(|binding| self.bindings.get(*binding).name() == name)
+            .chain(default)
+            .collect()
+    }
+
+    pub fn is_box(&self, ty: &Type) -> bool {
+        self.declarations.types().is_box(ty)
+    }
+
+    pub fn entry_module(&self) -> &TypedModule {
+        self.modules
+            .iter()
+            .find(|module| module.id == self.entry)
+            .expect("the entry module is checked")
+    }
+
+    pub fn implementor_holds_lifetime(&self, implementor: &Type) -> bool {
+        matches!(implementor, Type::Named(binding, _) if self.has_lifetime_parameter(*binding))
+    }
+
+    pub fn has_lifetime_parameter(&self, binding: BindingId) -> bool {
+        self.has_lifetime_parameter_with(binding, &mut FxHashSet::default())
+    }
+
+    fn has_lifetime_parameter_with(
+        &self,
+        binding: BindingId,
+        visiting: &mut FxHashSet<BindingId>,
+    ) -> bool {
+        if let Some(definition) = self.declarations.types().structs().get(binding) {
+            return !definition.lifetimes.is_empty()
+                || self.definition_holds_borrow_with(binding, visiting);
+        }
+        if let Some(definition) = self.declarations.types().enums().get(binding) {
+            return definition.rust.is_none()
+                && (!definition.lifetimes.is_empty()
+                    || self.definition_holds_borrow_with(binding, visiting));
+        }
+        false
+    }
+
+    pub fn function_type_needs_shared_lifetime(&self, parameters: &[Type], result: &Type) -> bool {
+        self.function_type_returns_borrow(result) && self.parameter_lifetimes(parameters) > 1
+    }
+
+    pub fn function_type_needs_outer_lifetime(&self, parameters: &[Type], result: &Type) -> bool {
+        self.function_type_needs_outer_lifetime_with(parameters, result, &mut FxHashSet::default())
+    }
+
+    fn function_type_needs_outer_lifetime_with(
+        &self,
+        parameters: &[Type],
+        result: &Type,
+        visiting: &mut FxHashSet<BindingId>,
+    ) -> bool {
+        self.function_type_returns_borrow_with(result, visiting)
+            && self.parameter_lifetimes_with(parameters, visiting) == 0
+    }
+
+    fn parameter_lifetimes(&self, parameters: &[Type]) -> usize {
+        self.parameter_lifetimes_with(parameters, &mut FxHashSet::default())
+    }
+
+    fn parameter_lifetimes_with(
+        &self,
+        parameters: &[Type],
+        visiting: &mut FxHashSet<BindingId>,
+    ) -> usize {
+        parameters
+            .iter()
+            .map(|parameter| self.borrow_lifetimes_with(parameter, visiting))
+            .sum()
+    }
+
+    pub fn function_type_returns_borrow(&self, result: &Type) -> bool {
+        self.function_type_returns_borrow_with(result, &mut FxHashSet::default())
+    }
+
+    fn function_type_returns_borrow_with(
+        &self,
+        result: &Type,
+        visiting: &mut FxHashSet<BindingId>,
+    ) -> bool {
+        self.borrow_lifetimes_with(result, visiting) > 0
+            || self.type_needs_outer_lifetime_with(result, visiting)
+    }
+
+    pub fn is_function_returning_borrow(&self, ty: &Type) -> bool {
+        matches!(ty, Type::Function(_, _, result) if self.function_type_returns_borrow(result))
+    }
+
+    pub fn borrow_lifetimes(&self, ty: &Type) -> usize {
+        self.borrow_lifetimes_with(ty, &mut FxHashSet::default())
+    }
+
+    fn borrow_lifetimes_with(&self, ty: &Type, visiting: &mut FxHashSet<BindingId>) -> usize {
+        match ty {
+            Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => {
+                usize::from(*lifetime == Lifetime::Elided)
+                    + self.borrow_lifetimes_with(inner, visiting)
+            }
+            Type::Named(binding, arguments) => {
+                usize::from(self.has_lifetime_parameter_with(*binding, visiting))
+                    + arguments
+                        .iter()
+                        .map(|argument| self.borrow_lifetimes_with(argument, visiting))
+                        .sum::<usize>()
+            }
+            Type::TraitObject(_) => 0,
+            Type::Function(..) | Type::Var(_) | Type::Generic(_) | Type::Primitive(_) => 0,
+        }
+    }
+
+    pub fn type_holds_borrow(&self, ty: &Type) -> bool {
+        self.type_holds_borrow_with(ty, &mut FxHashSet::default())
+    }
+
+    fn type_holds_borrow_with(&self, ty: &Type, visiting: &mut FxHashSet<BindingId>) -> bool {
+        match ty {
+            Type::Ref(..) | Type::Mut(..) => true,
+            Type::Function(_, parameters, result) => {
+                self.function_type_needs_outer_lifetime_with(parameters, result, visiting)
+            }
+            Type::Named(binding, arguments) => {
+                arguments
+                    .iter()
+                    .any(|argument| self.type_holds_borrow_with(argument, visiting))
+                    || self.definition_holds_borrow_with(*binding, visiting)
+            }
+            Type::Var(_) | Type::Generic(_) | Type::Primitive(_) | Type::TraitObject(_) => false,
+        }
+    }
+
+    pub fn definition_holds_borrow(&self, binding: BindingId) -> bool {
+        self.definition_holds_borrow_with(binding, &mut FxHashSet::default())
+    }
+
+    fn definition_holds_borrow_with(
+        &self,
+        binding: BindingId,
+        visiting: &mut FxHashSet<BindingId>,
+    ) -> bool {
+        if !visiting.insert(binding) {
+            return false;
+        }
+        let holds = if let Some(definition) = self.declarations.types().structs().get(binding) {
+            definition
+                .fields
+                .iter()
+                .any(|(_, field)| self.type_holds_borrow_with(field, visiting))
+        } else if let Some(definition) = self.declarations.types().enums().get(binding) {
+            definition.rust.is_none()
+                && definition
+                    .payload_types()
+                    .any(|payload| self.type_holds_borrow_with(payload, visiting))
+        } else {
+            false
+        };
+        visiting.remove(&binding);
+        holds
+    }
+
+    fn type_needs_outer_lifetime_with(
+        &self,
+        ty: &Type,
+        visiting: &mut FxHashSet<BindingId>,
+    ) -> bool {
+        match ty {
+            Type::Function(_, parameters, result) => {
+                self.function_type_needs_outer_lifetime_with(parameters, result, visiting)
+            }
+            Type::Named(_, arguments) => arguments
+                .iter()
+                .any(|argument| self.type_needs_outer_lifetime_with(argument, visiting)),
+            Type::Ref(..)
+            | Type::Mut(..)
+            | Type::Var(_)
+            | Type::Generic(_)
+            | Type::Primitive(_)
+            | Type::TraitObject(_) => false,
+        }
+    }
+
+    pub fn entry_signatures(&self) -> String {
+        let display = self.type_display();
+        let entry = self.entry_module();
+        let structs = (entry.structs.iter())
+            .filter_map(|binding| self.inferred_derive_line(*binding))
+            .chain(
+                (entry.enums.iter()).filter_map(|binding| self.inferred_enum_derive_line(*binding)),
+            )
+            .chain((entry.enums.iter()).filter_map(|binding| self.inferred_enum_box_line(*binding)))
+            .collect::<String>();
+        let definitions: String = (entry.definitions.iter())
+            .filter_map(|definition| self.signature_line(&display, definition))
+            .map(|line| format!("{line}\n"))
+            .collect();
+        format!("{structs}{definitions}")
+    }
+
+    pub fn signature(&self, binding: BindingId, text: TextSpelling) -> Option<String> {
+        let answers = |answering: BindingId| {
+            answering == binding
+                || self.bindings.origins().answering_macro(answering) == Some(binding)
+        };
+        let definition = (self.modules.iter().flat_map(|module| &module.definitions))
+            .find(|definition| answers(definition.binding))?;
+        self.signature_line(&self.type_display().with_text(text), definition)
+    }
+
+    fn signature_line(
+        &self,
+        display: &TypeDisplay<'_>,
+        definition: &TypedDefinition,
+    ) -> Option<String> {
+        if self.synthetic_bindings.contains(&definition.binding) {
+            return None;
+        }
+        let name = self.writable_name(definition.binding)?;
+        Some(format!(
+            "(type {name} {})",
+            display.scheme(&definition.scheme)
+        ))
+    }
+
+    fn type_display(&self) -> TypeDisplay<'_> {
+        TypeDisplay::of_declarations(&self.bindings, &self.generics, &self.declarations)
+            .outside_messages()
+    }
+
+    fn writable_name(&self, binding: BindingId) -> Option<&str> {
+        if !self.bindings.origins().of(binding).is_introduced() {
+            return Some(self.bindings.get(binding).name());
+        }
+        let answering = self.bindings.origins().answering_macro(binding)?;
+        Some(self.bindings.get(answering).name())
+    }
+
+    fn inferred_enum_box_line(&self, binding: BindingId) -> Option<String> {
+        let definition = self.declarations.types().enums().get(binding)?;
+        if !definition
+            .payload_types()
+            .any(|payload| self.is_box(payload))
+        {
+            return None;
+        }
+        let display = self.type_display();
+        let name = self.bindings.get(binding).name();
+        let head = if definition.params.is_empty() {
+            name.to_string()
+        } else {
+            let params: Vec<&str> = definition
+                .params
+                .iter()
+                .map(|param| param.name.as_ref())
+                .collect();
+            format!("({name} {})", params.join(" "))
+        };
+        let rust = definition
+            .rust
+            .as_ref()
+            .map(|rust| {
+                let bare = if rust.bare { " bare" } else { "" };
+                format!(" (rust {:?}{bare})", rust.path)
+            })
+            .unwrap_or_default();
+        let variants: Vec<String> = definition
+            .variants
+            .iter()
+            .map(|variant| Self::show_variant(&display, definition, variant))
+            .collect();
+        let form = definition.definer.as_ref().map_or(
+            KernelForm::Definition(DefinitionForm::Enum).name(),
+            |definer| &definer.name,
+        );
+        Some(format!("({form} {head}{rust} {})\n", variants.join(" ")))
+    }
+
+    fn show_variant(
+        display: &TypeDisplay<'_>,
+        definition: &EnumDefinition,
+        variant: &VariantDefinition,
+    ) -> String {
+        let name = &variant.name;
+        match &variant.payload {
+            VariantPayload::None => name.to_string(),
+            VariantPayload::Positional(types) => {
+                let types: Vec<String> = types.iter().map(|ty| display.show(ty)).collect();
+                format!("({name} {})", types.join(" "))
+            }
+            VariantPayload::Named(fields) if definition.writes_flat_fields() => {
+                let fields: Vec<String> = fields
+                    .iter()
+                    .map(|(label, ty)| format!(":{label} {}", display.show(ty)))
+                    .collect();
+                format!("({name} {})", fields.join(" "))
+            }
+            VariantPayload::Named(fields) => {
+                let fields: Vec<String> = fields
+                    .iter()
+                    .map(|(label, ty)| format!("({label} {})", display.show(ty)))
+                    .collect();
+                format!("({name} (struct {}))", fields.join(" "))
+            }
+        }
+    }
+
+    fn inferred_enum_derive_line(&self, binding: BindingId) -> Option<String> {
+        let definition = self.declarations.types().enums().get(binding)?;
+        if definition.rust.is_some() || definition.written_derive.is_some() {
+            return None;
+        }
+        let name = self.bindings.get(binding).name();
+        let derives: Vec<&str> = definition
+            .derived_traits
+            .iter()
+            .map(|binding| self.bindings.get(*binding).name())
+            .collect();
+        Some(format!("(derive {name} {})\n", derives.join(" ")))
+    }
+
+    fn inferred_derive_line(&self, binding: BindingId) -> Option<String> {
+        let definition = self.declarations.types().structs().get(binding)?;
+        if definition.written_derive.is_some() {
+            return None;
+        }
+        let name = self.bindings.get(binding).name();
+        let derives: Vec<&str> = definition
+            .derived_traits
+            .iter()
+            .map(|binding| self.bindings.get(*binding).name())
+            .collect();
+        Some(format!("(derive {name} {})\n", derives.join(" ")))
+    }
+}

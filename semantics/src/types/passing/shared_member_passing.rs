@@ -2,10 +2,9 @@ use super::shared_group::SharedGroup;
 use crate::core::ReferenceKind;
 use crate::types::callee_borrows::CalleeBorrows;
 use crate::types::literal_kind::LiteralKind;
-use crate::types::place_types::PlaceTypes;
 use crate::types::reference_depth::ReferenceDepth;
 use crate::types::ty::Type;
-use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::typed::{Borrow, PlaceTypes, TypedArgument, TypedExpr, TypedExprKind};
 use crate::types::unification::Unifier;
 
 pub(in crate::types) struct SharedMemberPassing<'a> {

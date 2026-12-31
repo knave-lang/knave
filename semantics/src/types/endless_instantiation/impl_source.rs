@@ -1,6 +1,5 @@
 use crate::core::BindingArena;
-use crate::types::typed_trait::TypedTrait;
-use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::typed::{TypedTrait, TypedTraitImpl};
 
 #[derive(Clone, Copy)]
 pub(super) struct ImplSource<'p> {

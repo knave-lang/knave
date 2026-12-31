@@ -8,8 +8,7 @@ use super::{
 };
 use crate::core::BindingId;
 use crate::types::function_uses::StructPassage;
-use crate::types::lent_places::LentPlaces;
-use crate::types::typed::{TypedDefinition, TypedProgram};
+use crate::types::typed::{LentPlaces, TypedDefinition, TypedProgram};
 
 pub(super) struct InstantiationSearch<'p> {
     program: &'p TypedProgram,

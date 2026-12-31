@@ -52,7 +52,7 @@ use super::scheme_environment::SchemeEnvironment;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources};
 use super::ty::TypeDisplay;
-use super::typed_module_builder::TypedModuleBuilder;
+use super::typed::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unifier;
 use super::vector_parameters::VectorParameters;

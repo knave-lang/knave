@@ -7,10 +7,9 @@ use super::shared_group::SharedGroup;
 use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::callee_borrows::CalleeBorrows;
 use crate::types::group_depths::GroupDepths;
-use crate::types::place_types::PlaceTypes;
 use crate::types::reference_depth::ReferenceDepth;
 use crate::types::ty::{Bound, Type, TypeVar};
-use crate::types::typed::TypedArgument;
+use crate::types::typed::{PlaceTypes, TypedArgument};
 use crate::types::unification::Unifier;
 use crate::types::written_argument::WrittenArgument;
 

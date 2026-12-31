@@ -4,8 +4,7 @@ use super::copy_bound::CopyBound;
 use crate::types::definition_table::DefinitionTable;
 use crate::types::impls::ImplPosition;
 use crate::types::ty::{GenericId, GenericParam};
-use crate::types::typed::TypedProgram;
-use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::typed::{TypedProgram, TypedTraitImpl};
 
 pub(super) struct CopiedImplParams<'p> {
     program: &'p TypedProgram,

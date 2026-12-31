@@ -3,11 +3,10 @@ use rustc_hash::FxHashMap;
 use super::argument_context::ArgumentContext;
 use super::mode_demands::ModeDemands;
 use super::passing::{ParamMode, PassedCall};
-use super::tail_recurrence::TailRecurrence;
 use super::ty::Type;
 use super::typed::{
-    TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedMatch, TypedStructExpr,
+    TailRecurrence, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;

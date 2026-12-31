@@ -1,9 +1,7 @@
 use super::{ImplSource, Instance};
 use crate::core::BindingId;
 use crate::types::ty::Type;
-use crate::types::typed_trait::TypedTrait;
-use crate::types::typed_trait_impl::TypedTraitImpl;
-use crate::types::typed_trait_method::TypedTraitMethod;
+use crate::types::typed::{TypedTrait, TypedTraitImpl, TypedTraitMethod};
 
 pub(super) struct AppliedImpl<'p> {
     source: ImplSource<'p>,

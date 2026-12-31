@@ -2,7 +2,6 @@ use super::DeferralAccess;
 use crate::core::{BindingId, Pattern};
 use crate::diagnostic::Diagnostic;
 use crate::types::body_scope::BodyScope;
-use crate::types::copied_out::FunctionCopy;
 use crate::types::forms::{
     FunctionCopying, FunctionFrames, LocalScope, LocalTypes, PatternLowering, RecurTargets,
     TryTargets, VariantArms,
@@ -14,7 +13,7 @@ use crate::types::patterns::{PatternTyping, VariantArmReference};
 use crate::types::recur_target::RecurTarget;
 use crate::types::try_target::TryTarget;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedPattern};
+use crate::types::typed::{FunctionCopy, TypedExpr, TypedExprKind, TypedLeaf, TypedPattern};
 use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) trait ScopeAccess {

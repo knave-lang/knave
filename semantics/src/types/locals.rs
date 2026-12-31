@@ -1,8 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::copied_out::FunctionCopy;
 use super::patterns::VariantArmReference;
 use super::ty::Type;
+use super::typed::FunctionCopy;
 use super::written_parameters::WrittenExtent;
 use crate::core::BindingId;
 

@@ -1,6 +1,5 @@
 use super::ty::Type;
-use super::type_text::TypeTextOperand;
-use super::typed::{ClosureType, TypedExpr, TypedExprKind};
+use super::typed::{ClosureType, TypeTextOperand, TypedExpr, TypedExprKind};
 use crate::core::BindingId;
 use crate::source::Span;
 

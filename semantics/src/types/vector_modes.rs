@@ -3,11 +3,10 @@ use rustc_hash::FxHashMap;
 use super::mode_demands::ModeDemands;
 use super::mode_walk::ModeWalk;
 use super::passing::ParamMode;
-use super::tail_calls::TailCalls;
-use super::tail_recurrence::TailRecurrence;
 use super::ty::Type;
 use super::typed::{
-    TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TailCalls, TailRecurrence, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf,
 };
 use super::vector_parameters::VectorParameters;
 use crate::core::BindingId;

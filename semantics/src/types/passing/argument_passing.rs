@@ -9,10 +9,9 @@ use crate::types::borrow_rules::BorrowRules;
 use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::pending::PendingBorrow;
 use crate::types::pending_borrow_decision::PendingBorrowDecision;
-use crate::types::place_types::PlaceTypes;
 use crate::types::problems::MutBorrowProblems;
 use crate::types::ty::{Type, TypeVar};
-use crate::types::typed::{Borrow, TypedExpr};
+use crate::types::typed::{Borrow, PlaceTypes, TypedExpr};
 use crate::types::unification::Unifier;
 
 pub(in crate::types) struct ArgumentPassing<'a> {

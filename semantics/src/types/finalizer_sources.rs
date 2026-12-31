@@ -1,5 +1,4 @@
 use super::admissible_types::AdmissibleTypes;
-use super::body_held_types::BodyHeldTypes;
 use super::declarations::Declarations;
 use super::generic_registry::GenericRegistry;
 use super::impls::ImplSelector;
@@ -7,6 +6,7 @@ use super::index_checks::IndexChecks;
 use super::passing::ViewArgumentBorrows;
 use super::templates::TemplateBorrows;
 use super::ty::{Bound, TypeDisplay};
+use super::typed::BodyHeldTypes;
 use super::unification::Unifier;
 use crate::core::BindingArena;
 

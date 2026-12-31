@@ -4,10 +4,8 @@ use super::declarations::DeclaredGenerics;
 use super::field_copies::FieldCopies;
 use super::fields::{FieldReaders, PossiblyPrivateRead};
 use super::open_round_end::OpenRoundEnd;
-use super::ownership_facts::OwnershipFacts;
 use super::settlement::RoundFailure;
-use super::typed::PendingChecks;
-use super::typed::{TypedModule, TypedProgram};
+use super::typed::{OwnershipFacts, PendingChecks, TypedModule, TypedProgram};
 use crate::expand::Program;
 
 pub(super) struct CheckedProgramAssembly {

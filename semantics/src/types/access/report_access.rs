@@ -4,13 +4,12 @@ use super::{BindingAccess, DeclarationAccess, SubstitutionAccess};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::arm_coverage::ArmCoverage;
 use crate::types::forms::{MatchJudging, RecursiveTryWarnings};
 use crate::types::patterns::{ConstructorCatalog, MatchCoverage, WitnessText};
 use crate::types::recursive_try_warning::RecursiveTryWarning;
 use crate::types::reports::Reports;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedArm, TypedExpr};
+use crate::types::typed::{ArmCoverage, TypedArm, TypedExpr};
 use crate::types::unification::ReferencePeeling;
 use crate::types::variant_payloads::VariantPayloads;
 

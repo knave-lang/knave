@@ -1,8 +1,7 @@
-use crate::types::body_held_types::BodyHeldTypes;
 use crate::types::declarations::TypeDeclarations;
 use crate::types::held_view_borrow::{HeldViewBorrow, PassedReference};
 use crate::types::ty::Type;
-use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::typed::{BodyHeldTypes, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unification::Unifier;
 
 pub(in crate::types) struct ViewArgumentBorrows<'a> {

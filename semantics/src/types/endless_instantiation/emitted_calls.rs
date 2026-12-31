@@ -3,11 +3,10 @@ use super::{
     LambdaParameters, PassedType, TypeShape,
 };
 use crate::core::{AutoborrowedReceiver, ParsedTemplate};
-use crate::types::borrowed_index::BorrowedIndex;
 use crate::types::clause_choice::ClauseChoice;
 use crate::types::ty::Type;
 use crate::types::typed::{
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    BorrowedIndex, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]

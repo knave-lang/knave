@@ -1,13 +1,9 @@
 use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
-use crate::types::traits::RustTraitPaths;
-use crate::types::traits::StructuralTrait;
-use crate::types::traits::TraitMethods;
-use crate::types::traits::TraitTable;
+use crate::types::traits::{RustTraitPaths, StructuralTrait, TraitMethods, TraitTable};
 use crate::types::ty::{GenericParam, Scheme};
-use crate::types::typed_trait::TypedTrait;
-use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::typed::{TypedTrait, TypedTraitImpl};
 
 #[derive(Default)]
 pub struct TraitDeclarations {

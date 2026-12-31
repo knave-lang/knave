@@ -3,7 +3,7 @@ use crate::core::BindingId;
 use crate::types::declarations::TraitDeclarations;
 use crate::types::obligations::{Implementor, ImplementorMatch, PatternMatch};
 use crate::types::ty::{Scheme, Type};
-use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::typed::TypedTraitImpl;
 
 pub(in crate::types) struct FoundImpl {
     pub(in crate::types) position: ImplPosition,

@@ -5,9 +5,8 @@ use crate::diagnostic::Diagnostic;
 use crate::reader::Number;
 use crate::source::Span;
 use crate::types::bounds::Admissible;
-use crate::types::finalizer_sources::FinalizerSources;
-use crate::types::finalizer_state::FinalizerState;
 use crate::types::problems::TypeProblems;
+use crate::types::rounds::{FinalizerSources, FinalizerState};
 use crate::types::ty::{GenericId, Type};
 
 pub(in crate::types) struct LiteralRange<'a, 'c> {

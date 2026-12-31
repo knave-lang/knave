@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::types::facts::MacroFacts;
-use crate::types::runs::CheckWork;
+use crate::types::rounds::CheckWork;
 use crate::types::templates::{TemplateBorrows, TemplateClauses, TemplateRecords};
 use crate::types::traits::StructuralUses;
 use crate::types::typed::{ClosureType, Coercions, TypeTexts};

@@ -11,7 +11,6 @@ use super::settlement_verdicts::SettlementVerdicts;
 use crate::core::BindingId;
 use crate::expand::Program;
 use crate::source::Span;
-use crate::types::check_round::{CheckRound, ReadGrowth, RoundGrowth};
 use crate::types::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReadGenerics};
 use crate::types::fields::settlement::{PossiblyPrivateReadCheck, PrivateReadVerdict};
 use crate::types::fields::{
@@ -19,7 +18,7 @@ use crate::types::fields::{
 };
 use crate::types::instantiation::InstantiationReport;
 use crate::types::program::DefinitionGraph;
-use crate::types::runs::RoundFacts;
+use crate::types::rounds::{CheckRound, ReadGrowth, RoundFacts, RoundGrowth};
 use crate::types::ty::{SuggestedType, Type, TypeDisplay};
 use crate::types::typed::TypedProgram;
 

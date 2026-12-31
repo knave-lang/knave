@@ -4,7 +4,7 @@ use super::TypeChecker;
 use crate::core::{BindingId, RustTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::types::TemplateName;
-use crate::types::rust_scheme_context::RustSchemeContext;
+use crate::types::rounds::RustSchemeContext;
 use crate::types::templates::{ClauseCheck, ClauseTarget};
 use crate::types::ty::Scheme;
 

@@ -18,7 +18,7 @@ use crate::source::Span;
 use crate::types::closures::{ClosureFacts, NamedFunction, WrappedFunction};
 use crate::types::declarations::{EnumDefinition, VariantDefinition, VariantPayload};
 use crate::types::fields::{AccessPath, FieldOrder, FieldPlace};
-use crate::types::runs::CheckWork;
+use crate::types::rounds::CheckWork;
 use crate::types::templates::TemplateRecords;
 use crate::types::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use crate::types::ty::{TextSpelling, TypeDisplay};

@@ -1,8 +1,8 @@
 use super::TypeChecker;
 use crate::core::BindingId;
 use crate::types::access::FormContext;
-use crate::types::component::ComponentContext;
 use crate::types::facts::GroupRecording;
+use crate::types::rounds::ComponentContext;
 use crate::types::schemes::SchemeEnvironment;
 
 impl ComponentContext for TypeChecker {

@@ -3,7 +3,7 @@ use super::settlement_failure::SettlementFailure;
 use super::settlement_verdicts::SettlementVerdicts;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
-use crate::types::open_round_end::OpenRoundEnd;
+use crate::types::rounds::OpenRoundEnd;
 
 pub(in crate::types) struct RoundFailure {
     reported: Diagnostics,

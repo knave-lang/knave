@@ -7,9 +7,8 @@ use rustc_hash::FxHashSet;
 use super::TypeChecker;
 use crate::core::BindingId;
 use crate::expand::Program;
-use crate::types::component::DefinitionChecks;
 use crate::types::program::DefinitionGraph;
-use crate::types::runs::RoundFacts;
+use crate::types::rounds::{DefinitionChecks, RoundFacts};
 use body_probes::BodyProbes;
 
 pub(in crate::types) struct ProbeRound<'r> {

@@ -5,7 +5,7 @@ use rustc_hash::FxHashMap;
 use crate::core::{BindingId, Literal};
 use crate::source::Span;
 use crate::types::field_copies::PlacedCopies;
-use crate::types::inferred_text::InferredText;
+use crate::types::rounds::InferredText;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedModule};
 
 #[derive(Clone, Debug)]

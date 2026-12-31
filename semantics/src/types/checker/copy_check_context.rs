@@ -2,12 +2,12 @@ use rustc_hash::FxHashMap;
 
 use super::TypeChecker;
 use crate::core::{BindingArena, BindingId};
-use crate::types::component::ComponentCheck;
 use crate::types::field_copies::{
     CopyCheckContext, CopyContext, CopyFailure, CopyProblems, PlannedCopy, StartedCopies,
 };
 use crate::types::obligations::{ObligationDischarge, ObligationPass};
 use crate::types::program::Definition;
+use crate::types::rounds::ComponentCheck;
 use crate::types::typed::TypedDefinition;
 
 type TypedCopies = FxHashMap<BindingId, TypedDefinition>;

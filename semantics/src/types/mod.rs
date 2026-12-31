@@ -1,67 +1,41 @@
 mod access;
 mod body_scope;
 mod bounds;
-mod check_round;
-mod checked_program;
-mod checked_program_assembly;
-mod checked_program_owners;
 mod checker;
 pub mod closures;
 mod collections;
-mod component;
 pub mod constants;
 mod declarations;
 mod deferred_borrows;
 mod deferred_decisions;
-mod enclosing_definition;
-mod error_explanation;
-mod error_reach;
-mod error_sites;
 mod expectation;
 mod expected_call;
 mod facts;
 mod field_copies;
 mod fields;
-mod finalize;
-mod finalizer_sources;
-mod finalizer_state;
-mod fixed_types;
 mod form_selection;
 mod forms;
 mod function_frame;
 mod function_shape;
 mod inferred_span;
-mod inferred_text;
-mod inherited_rules;
 mod instantiation;
 mod key_borrow;
 mod labeled_fields;
 pub mod literals;
 mod locals;
-mod missing_annotations;
 mod obligations;
-mod opaque_positions;
-mod open_annotations;
-mod open_reports;
-mod open_round_end;
 pub mod owners;
 mod passing;
 mod patterns;
 mod problems;
 mod program;
-mod program_end_checks;
-mod program_end_sources;
 mod recur_target;
 mod recursive_try_warning;
 mod reopened_position;
 mod reopened_positions;
 mod result_span;
 mod returned_call;
-mod round_errors;
-mod runs;
-mod rust_definition;
-mod rust_scheme_assignment;
-mod rust_scheme_context;
+mod rounds;
 mod rust_types;
 mod schemes;
 mod signatures;
@@ -71,12 +45,8 @@ mod try_conversion;
 mod try_source;
 mod try_target;
 mod ty;
-mod type_slot;
-mod type_slots;
-mod type_text_writer;
 mod typed;
 mod unification;
-mod unsettled_reads;
 mod views;
 
 pub use crate::core::ClosureKind;
@@ -97,7 +67,6 @@ pub use fields::{
     AccessPath, AccessStep, FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement,
     FieldTraitPlan, FieldTraits, ReadKind, WrittenRoot,
 };
-pub use inherited_rules::InheritedRules;
 pub use instantiation::{
     EndlessInstantiationCheck, InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies,
     UseKind,
@@ -118,7 +87,9 @@ pub use program::{
     FormResult, FormResults, MacroCodeGraph, MainResult, ParameterBounds, PreludeBindings,
     ProgramDefinitions, ProgramReach,
 };
-pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
+pub use rounds::{
+    BodyFailures, CheckRun, CheckedRun, InheritedRules, LearnedFacts, RefusedRun, RunRules,
+};
 pub use rust_types::{
     BorrowingTypes, OpaqueTypes, Pipelines, RustDefinedTypes, RustType, RustTypeTable,
 };

@@ -13,10 +13,7 @@ use super::TypedDefinition;
 use super::access::DeferralAccess;
 use super::body_scope::BodyScope;
 use super::bounds::{ChooserBounds, ImplBounds};
-use super::check_round::{CheckRound, EndedRound, RoundClosing, RoundClosingSources, RoundGrowth};
-use super::checked_program_assembly::CheckedProgramAssembly;
 use super::collections::UnsettledCollections;
-use super::component::{DefinitionChecks, NoProbes};
 use super::declarations::{
     DeclarationCollection, Declarations, DeclaredTraits, GenericDeclarations, GenericRegistry,
     TraitDeclarationCollector, TypeDeclarationCollector,
@@ -25,14 +22,14 @@ use super::deferred_decisions::DeferredDecisions;
 use super::facts::{CollectedFacts, DefinitionFacts, GroupRecording, Reports, TypingRecords};
 use super::field_copies::CopyCheck;
 use super::fields::StructFieldTraits;
-use super::finalize::Finalizer;
-use super::finalizer_sources::FinalizerSources;
-use super::finalizer_state::FinalizerState;
 use super::obligations::{ObligationDischarge, ObligationPass};
 use super::passing::{PassingTables, VectorParameters};
 use super::program::DefinitionGraph;
-use super::program_end_sources::ProgramEndSources;
-use super::runs::RoundFacts;
+use super::rounds::{
+    CheckRound, CheckedProgramAssembly, DefinitionChecks, EndedRound, Finalizer, FinalizerSources,
+    FinalizerState, NoProbes, ProgramEndSources, RoundClosing, RoundClosingSources, RoundFacts,
+    RoundGrowth,
+};
 use super::schemes::{DefinitionOutcomes, SchemeEnvironment};
 use super::signatures::{
     DefinitionSignatures, WrittenTypeFacts, WrittenTypeLowering, WrittenTypeOwners,
@@ -313,9 +310,9 @@ mod tests {
     use crate::core::{BindingArena, FieldLabel, FieldSpelling, WritingModule};
     use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
-    use crate::types::component::{DefinitionChecks, NoProbes};
     use crate::types::facts::{MacroCallSites, MacroOrigins};
     use crate::types::forms::MacroFieldReads;
+    use crate::types::rounds::{DefinitionChecks, NoProbes};
     use crate::types::signatures::CollectedProgramFixture;
     use crate::types::traits::ImplAbsorption;
 

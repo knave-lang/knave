@@ -1,5 +1,5 @@
 use super::TypeChecker;
-use crate::types::checked_program_owners::CheckedProgramOwners;
+use crate::types::rounds::CheckedProgramOwners;
 
 impl From<TypeChecker> for CheckedProgramOwners {
     fn from(checker: TypeChecker) -> Self {

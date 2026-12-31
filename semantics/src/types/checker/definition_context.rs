@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::TypeChecker;
 use crate::core::BindingId;
 use crate::types::TypedDefinition;
-use crate::types::component::DefinitionContext;
+use crate::types::rounds::DefinitionContext;
 use crate::types::traits::{ImplAbsorption, ImplPosition};
 
 impl DefinitionContext for TypeChecker {

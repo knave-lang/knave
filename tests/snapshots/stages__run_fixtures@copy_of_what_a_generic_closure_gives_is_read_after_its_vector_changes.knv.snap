@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/copy_of_what_a_generic_closure_gives_is_read_after_its_vector_changes.knv
+---
+1
+a
+d1

@@ -125,3 +125,4 @@ pub use loan_facts::LoanFacts;
 pub use loan_problems::LoanProblems;
 pub use loan_rules::LoanRules;
 pub use passed_flows::PassedFlows;
+pub use passing::ClaimedMuts;

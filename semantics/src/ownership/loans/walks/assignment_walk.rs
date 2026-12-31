@@ -9,7 +9,6 @@ use crate::ownership::loans::loan_place::LoanPlace;
 use crate::ownership::loans::locals::{DefinedLocal, DefinitionKind};
 use crate::ownership::loans::outlived_borrows::OutlivedBorrows;
 use crate::ownership::loans::passed_holdings::PassedHoldings;
-use crate::ownership::loans::passing::CallPoints;
 use crate::ownership::loans::pending::PendingLoans;
 use crate::ownership::loans::point_id::PointId;
 use crate::ownership::loans::taken_parameter::TakenParameter;
@@ -64,42 +63,42 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
 
     fn replaced(mut self, replaced: ReplacedLocal<'w>, at: PointId) -> PointId {
         let local = replaced.defined();
-        let (call, passed) = self.passed_to(replaced, at);
+        let (point, passed) = self.passed_to(replaced, at);
         let losses = self.walk.builder().losses();
-        losses.receive((&self.assignment.template, call.received()), &passed);
+        losses.receive((&self.assignment.template, point), &passed);
         for passed in passed {
-            self.define(call.changed(), local, passed);
+            self.define(point, local, passed);
         }
-        call.changed()
+        point
     }
 
     fn passed_to(
         &mut self,
         replaced: ReplacedLocal<'w>,
         at: PointId,
-    ) -> (CallPoints, Vec<PassedHoldings>) {
+    ) -> (PointId, Vec<PassedHoldings>) {
         let value = self.value();
         self.pending_loans().open_replacement();
         let evaluated = value.evaluate(self.walk, at);
-        let call = self.overwritten(replaced, evaluated.end);
-        let passed = value.pass(evaluated.operands, (self.walk.builder(), call));
+        let point = self.overwritten(replaced, evaluated.end);
+        let passed = value.pass(evaluated.operands, (self.walk.builder(), point));
         self.pending_loans().close_replacement();
-        (call, passed)
+        (point, passed)
     }
 
     fn pending_loans(&mut self) -> &mut PendingLoans {
         self.walk.builder().locals().pending().loans_mut()
     }
 
-    fn overwritten(&mut self, replaced: ReplacedLocal<'w>, at: PointId) -> CallPoints {
+    fn overwritten(&mut self, replaced: ReplacedLocal<'w>, at: PointId) -> PointId {
         let dropped = self.dropped(replaced.local, at);
-        let call = CallPoints::after(dropped, &self.assignment.template, self.walk);
-        (self.walk.builder().lender(call.changed())).lend(Lending::new(
+        let point = self.walk.builder().join(&[dropped]);
+        (self.walk.builder().lender(point)).lend(Lending::new(
             replaced.place,
             &MutableLoan,
             replaced.local.span,
         ));
-        call
+        point
     }
 
     fn define(&mut self, point: PointId, local: DefinedLocal<'w>, passed: PassedHoldings) {
@@ -117,10 +116,7 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
 
     fn dropped(&mut self, local: &'w TypedExpr, at: PointId) -> PointId {
         let rules = self.walk.rules();
-        let is_read = rules
-            .kept_reads()
-            .borrows()
-            .a_replacement_reads_the_old_value();
+        let is_read = (rules.kept_reads().borrows()).a_replacement_reads_the_old_value();
         if !is_read || rules.owned_types().drop_plainly(&local.ty) {
             at
         } else {

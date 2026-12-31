@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/copy_passed_before_the_vector_that_its_generic_closure_reads.knv
+---
+1
+3

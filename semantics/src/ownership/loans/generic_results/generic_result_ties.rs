@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::loan_carriers::LoanCarriers;
 use super::readable_parts::ReadableParts;
 use super::variable_ties::VariableTies;
 use crate::ownership::call_ties::CallTies;
@@ -24,7 +25,7 @@ impl<'p> GenericResultTies<'p> {
 
     fn through_variables(&self, callee: &TypedExpr) -> Option<TemplateTies> {
         let result = callee.ty.function_result()?;
-        if !Self::gives_a_closure(result) || self.has_several_readable_parts(result) {
+        if !LoanCarriers::include(result) || self.has_several_readable_parts(result) {
             return None;
         }
         let declared = self.shown.declared_type(callee)?;
@@ -34,14 +35,6 @@ impl<'p> GenericResultTies<'p> {
             return None;
         }
         VariableTies::of(&self.borrow_holding, &declared, &callee.ty)
-    }
-
-    fn gives_a_closure(result: &Type) -> bool {
-        let is_a_closure = |ty: &Type| matches!(ty, Type::Function(..));
-        match result {
-            Type::Named(_, parts) => parts.iter().any(is_a_closure),
-            _ => is_a_closure(result),
-        }
     }
 
     fn has_several_readable_parts(&self, result: &Type) -> bool {

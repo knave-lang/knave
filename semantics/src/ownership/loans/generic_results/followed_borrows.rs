@@ -1,6 +1,8 @@
+use super::loan_carriers::LoanCarriers;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::instantiated_copies::InstantiatedCopies;
 use crate::ownership::kept_borrows::KeptBorrows;
+use crate::ownership::loans::ClaimedMuts;
 use crate::types::{DeclaredTypes, Type, TypedExpr, TypedProgram};
 
 pub struct FollowedBorrows<'p> {
@@ -34,7 +36,11 @@ impl<'p> FollowedBorrows<'p> {
 
 impl KeptBorrows for FollowedBorrows<'_> {
     fn part_keeps_every_borrow(&self, part: &Type, whole: &Type) -> bool {
-        EveryBorrowKept.part_keeps_every_borrow(part, whole)
+        self.value_keeps_the_borrows_of(whole, part)
+    }
+
+    fn value_keeps_the_borrows_of(&self, source: &Type, value: &Type) -> bool {
+        LoanCarriers::include(value) || !source.holds_function()
     }
 
     fn result_before_coercion<'e>(&self, callee: &'e TypedExpr) -> Option<&'e Type> {
@@ -49,9 +55,12 @@ impl KeptBorrows for FollowedBorrows<'_> {
         !self.copy.is_copy(local)
     }
 
-    fn operands_are_read_before_the_change_of(&self, callee: &TypedExpr) -> bool {
-        let templates = &self.program.templates.borrows;
-        templates.read_template(callee, false, |_, _| true)
+    fn muts_claimed_before_later_operands(&self, callee: &TypedExpr) -> ClaimedMuts {
+        if self.program.templates.borrows.is_template(callee) {
+            ClaimedMuts::None
+        } else {
+            ClaimedMuts::Every
+        }
     }
 
     fn a_replacement_reads_the_old_value(&self) -> bool {
@@ -65,9 +74,9 @@ mod tests {
     use crate::typed_fixtures::TypedProgramFixture;
     use crate::types::Type;
 
-    struct CapturedLocal;
+    struct LocalType;
 
-    impl CapturedLocal {
+    impl LocalType {
         const DECLARATIONS: &str = "
             (defstruct (title 'a) :text (ref 'a str))
             (defstruct number :id int)
@@ -85,6 +94,14 @@ mod tests {
             })
         }
 
+        fn passes_on(source: &str, value: &str) -> bool {
+            let declared = format!("(defn probe ((source {source}) (value {value})) 1)");
+            let fixture = TypedProgramFixture::new(&declared);
+            let parameters = &fixture.lambda("probe").params;
+            FollowedBorrows::new(fixture.program())
+                .value_keeps_the_borrows_of(&parameters[0].ty, &parameters[1].ty)
+        }
+
         fn answer(ty: &str, ask: impl Fn(&FollowedBorrows<'_>, &Type) -> bool) -> bool {
             let source = format!("{} (defn probe ((value {ty})) 1)", Self::DECLARATIONS);
             let fixture = TypedProgramFixture::new(&source);
@@ -96,7 +113,7 @@ mod tests {
     #[test]
     fn a_local_that_owns_its_value_is_lent() {
         for ty in ["int", "string", "(vec int)", "number", "(mut string)"] {
-            assert!(CapturedLocal::is_lent(ty), "{ty}");
+            assert!(LocalType::is_lent(ty), "{ty}");
         }
     }
 
@@ -109,17 +126,32 @@ mod tests {
             "(mut (ref string))",
             "title",
         ] {
-            assert!(!CapturedLocal::is_lent(ty), "{ty}");
+            assert!(!LocalType::is_lent(ty), "{ty}");
         }
     }
 
     #[test]
     fn a_copied_capture_keeps_a_loan_only_of_a_local_that_moves() {
         for ty in ["int", "bool", "(option int)", "number"] {
-            assert!(!CapturedLocal::is_lent_when_copied(ty), "{ty}");
+            assert!(!LocalType::is_lent_when_copied(ty), "{ty}");
         }
         for ty in ["string", "(vec int)", "note", "(mut int)"] {
-            assert!(CapturedLocal::is_lent_when_copied(ty), "{ty}");
+            assert!(LocalType::is_lent_when_copied(ty), "{ty}");
+        }
+    }
+
+    #[test]
+    fn a_value_keeps_the_borrows_of_a_closure_only_when_it_holds_one() {
+        for (value, is_kept) in [
+            ("(fn (int) int)", true),
+            ("(option (fn (int) int))", true),
+            ("(ref string)", false),
+            ("(ref (fn (int) int))", false),
+            ("(option (ref string))", false),
+        ] {
+            let source = "(vec (fn (int) int))";
+            assert_eq!(LocalType::passes_on(source, value), is_kept, "{value}");
+            assert!(LocalType::passes_on("(vec string)", value), "{value}");
         }
     }
 }

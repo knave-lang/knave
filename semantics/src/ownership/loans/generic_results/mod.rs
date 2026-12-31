@@ -3,6 +3,7 @@ mod declared_lifetimes;
 mod followed_borrows;
 mod generic_result_ties;
 mod lending_types;
+mod loan_carriers;
 mod readable_parts;
 mod variable_ties;
 

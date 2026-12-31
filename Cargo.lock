@@ -814,6 +814,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "workflow"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde_json",
+]
+
+[[package]]
 name = "xtask"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,95 @@
+name: Measure the workflow crate
+on:
+  push:
+    branches: [design-rm-dd0c]
+permissions:
+  contents: read
+env:
+  CACHIX_CACHE: rslisp
+jobs:
+  dev-shell:
+    name: dev shell (${{ matrix.cache }}, ${{ matrix.sample }})
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        cache: [check, coverage, bench, test]
+        sample: [1, 2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dev-shell
+        with:
+          build-cache: ${{ matrix.cache }}
+      - name: Enter the dev shell
+        run: nix develop .#ci -c true
+      - name: Build workflow
+        run: nix develop .#ci -c cargo build --quiet --package workflow
+      - name: Build xtask
+        run: nix develop .#ci -c cargo build --quiet --package xtask
+  runner-toolchain:
+    name: runner toolchain (${{ matrix.sample }})
+    strategy:
+      max-parallel: 3
+      matrix:
+        sample: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Show the toolchain
+        run: rustc --version && cargo --version && nproc
+      - name: Fetch the crates
+        run: cargo fetch --locked
+      - name: Build workflow
+        run: cargo build --quiet --locked --package workflow --target-dir target/optimized
+      - name: Build workflow with unoptimized dependencies
+        run: cargo build --quiet --locked --package workflow --target-dir target/plain --config 'profile.dev.package."*".opt-level=0'
+      - name: Build serde_json alone with unoptimized dependencies
+        run: cargo build --quiet --locked --package serde_json --target-dir target/json --config 'profile.dev.package."*".opt-level=0'
+      - name: Build xtask
+        run: cargo build --quiet --locked --package xtask --target-dir target/full
+  no-build-cache:
+    name: dev shell with no build cache (${{ matrix.sample }})
+    strategy:
+      max-parallel: 3
+      matrix:
+        sample: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dev-shell
+      - name: Enter the dev shell
+        run: nix develop .#ci -c true
+      - name: Build workflow
+        run: nix develop .#ci -c cargo build --quiet --package workflow
+      - name: Build xtask
+        run: nix develop .#ci -c cargo build --quiet --package xtask --target-dir target/full
+  shell-tests:
+    name: shell tests (${{ matrix.sample }})
+    strategy:
+      max-parallel: 3
+      matrix:
+        sample: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Test ci
+        run: bash .github/ci/test.sh
+      - name: Test macos
+        run: bash .github/macos/test.sh
+      - name: Test release
+        run: bash .github/release/test.sh
+      - name: Test workflow
+        run: cargo test --quiet --locked --package workflow

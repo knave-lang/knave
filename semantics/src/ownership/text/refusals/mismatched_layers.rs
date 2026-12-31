@@ -3,19 +3,22 @@ use crate::core::PrimitiveType;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::ownership::Subtree;
 use crate::ownership::text::text_names::TextNames;
+use crate::ownership::text::text_program::rewritten_functions::RewrittenFunctions;
 use crate::types::{
     Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct MismatchedLayers<'p> {
     program: &'p TypedProgram,
+    functions: &'p RewrittenFunctions,
     names: TextNames<'p>,
 }
 
 impl<'p> MismatchedLayers<'p> {
-    pub fn of(program: &'p TypedProgram) -> Self {
+    pub fn of(program: &'p TypedProgram, functions: &'p RewrittenFunctions) -> Self {
         Self {
             program,
+            functions,
             names: TextNames::new(program),
         }
     }
@@ -23,6 +26,7 @@ impl<'p> MismatchedLayers<'p> {
     pub fn check(&self) -> Diagnostics {
         (self.program.modules.iter())
             .flat_map(|module| &module.definitions)
+            .filter(|definition| self.functions.include(definition))
             .flat_map(|definition| Subtree::of(&definition.value))
             .filter_map(PassedCall::of)
             .flat_map(|call| self.of_call(&call))

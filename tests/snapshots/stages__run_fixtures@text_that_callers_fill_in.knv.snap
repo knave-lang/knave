@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/text_that_callers_fill_in.knv
+---
+Ada1
+Linus3
+7
+Radia
+left5

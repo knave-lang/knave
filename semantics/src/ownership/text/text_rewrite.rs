@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::TextDecisions;
@@ -5,6 +7,7 @@ use super::lent_text_parameters::LentTextParameters;
 use super::parameters::settled_parameters::SettledParameters;
 use super::refusals::mismatched_layers::MismatchedLayers;
 use super::text_position::TextPositions;
+use super::text_program::rewritten_functions::RewrittenFunctions;
 use super::view_nodes::ViewNodes;
 use super::viewed_literal_arguments::ViewedLiteralArguments;
 use super::wrapped_text_slots::WrappedTextSlots;
@@ -13,21 +16,24 @@ use crate::diagnostic::Diagnostics;
 use crate::types::{Type, TypedBinder, TypedDefinition, TypedExprKind, TypedModule, TypedProgram};
 
 pub struct TextRewrite {
+    functions: Rc<RewrittenFunctions>,
     parameters: SettledParameters,
     nodes: ViewNodes,
 }
 
 impl TextRewrite {
     pub fn of(program: &TypedProgram) -> Self {
+        let functions = Rc::new(RewrittenFunctions::of(program));
         let lent = LentTextParameters::of(program);
         let viewed = if lent.is_empty() {
             FxHashSet::default()
         } else {
             let wrapped = WrappedTextSlots::of(program);
-            TextDecisions::of(program).viewed_parameters(&lent, &wrapped)
+            TextDecisions::among(program, &functions).viewed_parameters(&lent, &wrapped)
         };
-        let nodes = ViewNodes::planned(program);
+        let nodes = ViewNodes::planned(program, &functions);
         Self {
+            functions,
             parameters: SettledParameters::new(viewed, &lent),
             nodes,
         }
@@ -35,11 +41,13 @@ impl TextRewrite {
 
     pub fn apply(&self, program: &mut TypedProgram) -> Result<(), Diagnostics> {
         self.pass_literals(program);
-        let retyped = TextDecisions::retype(program, &self.parameters);
+        let retyped = TextDecisions::retype(program, &self.parameters, &self.functions);
         self.place_views(program);
         retyped?;
-        Self::pass_decided_literals(program);
-        MismatchedLayers::of(program).check().into_result(())
+        self.pass_decided_literals(program);
+        MismatchedLayers::of(program, &self.functions)
+            .check()
+            .into_result(())
     }
 
     fn pass_literals(&self, program: &mut TypedProgram) {
@@ -49,17 +57,21 @@ impl TextRewrite {
         let viewed = Self::positions(program, |parameter| {
             self.parameters.views(parameter.binding)
         });
-        Self::pass_literals_at(viewed, program);
+        self.pass_literals_at(viewed, program);
     }
 
-    fn pass_decided_literals(program: &mut TypedProgram) {
+    fn pass_decided_literals(&self, program: &mut TypedProgram) {
         let viewed = Self::positions(program, |parameter| parameter.ty == Type::str_ref());
-        Self::pass_literals_at(viewed, program);
+        self.pass_literals_at(viewed, program);
     }
 
-    fn pass_literals_at(viewed: FxHashMap<BindingId, Vec<usize>>, program: &mut TypedProgram) {
+    fn pass_literals_at(
+        &self,
+        viewed: FxHashMap<BindingId, Vec<usize>>,
+        program: &mut TypedProgram,
+    ) {
         let arguments = ViewedLiteralArguments::new(viewed);
-        for definition in Self::definitions_mut(&mut program.modules) {
+        for definition in self.rewritten_definitions_mut(&mut program.modules) {
             arguments.rewrite(&mut definition.value);
         }
     }
@@ -69,16 +81,19 @@ impl TextRewrite {
         let mut placement = self
             .nodes
             .placement(self.parameters.viewed(), types.text_views());
-        for definition in Self::definitions_mut(&mut program.modules) {
+        for definition in self.rewritten_definitions_mut(&mut program.modules) {
             placement.place_in(definition);
         }
         placement.register(&mut program.templates.borrows, types.rust_types());
     }
 
-    fn definitions_mut(modules: &mut [TypedModule]) -> impl Iterator<Item = &mut TypedDefinition> {
-        modules
-            .iter_mut()
+    fn rewritten_definitions_mut<'m>(
+        &'m self,
+        modules: &'m mut [TypedModule],
+    ) -> impl Iterator<Item = &'m mut TypedDefinition> {
+        (modules.iter_mut())
             .flat_map(|module| &mut module.definitions)
+            .filter(|definition| self.functions.include(definition))
     }
 
     pub fn viewed_parameter_modes(

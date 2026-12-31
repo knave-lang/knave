@@ -2,7 +2,7 @@ use rustc_hash::FxHashMap;
 
 use crate::ownership::text::text_program::site::Site;
 use crate::source::Span;
-use crate::types::{TypedExpr, TypedModule};
+use crate::types::{TypedDefinition, TypedExpr};
 
 #[derive(Default)]
 pub struct Sites {
@@ -11,11 +11,9 @@ pub struct Sites {
 }
 
 impl Sites {
-    pub fn of(modules: &[TypedModule]) -> Self {
+    pub fn of<'p>(definitions: impl Iterator<Item = &'p TypedDefinition>) -> Self {
         let mut sites = Self::default();
-        (modules.iter())
-            .flat_map(|module| &module.definitions)
-            .for_each(|definition| sites.number(&definition.value));
+        definitions.for_each(|definition| sites.number(&definition.value));
         sites
     }
 

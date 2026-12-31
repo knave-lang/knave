@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::branch_views::BranchViews;
@@ -8,6 +10,7 @@ use super::meetings::payload_views::PayloadViews;
 use super::meetings::stored_views::StoredViews;
 use super::text_position::TextPositions;
 use super::text_program::TextProgram;
+use super::text_program::rewritten_functions::RewrittenFunctions;
 use super::text_types::TextTypes;
 use super::text_view_node::TextViewNode;
 use super::tied_views::TiedViews;
@@ -27,8 +30,8 @@ pub struct ViewNodes {
 }
 
 impl ViewNodes {
-    pub fn planned(program: &TypedProgram) -> Self {
-        let text = TextProgram::of(program);
+    pub fn planned(program: &TypedProgram, functions: &Rc<RewrittenFunctions>) -> Self {
+        let text = TextProgram::of(program, Rc::clone(functions));
         let mut signatures = Signatures {
             callee: Callee::new(&text),
             found: FxHashMap::default(),
@@ -36,9 +39,7 @@ impl ViewNodes {
             types: TextTypes::new(program),
             payloads: PayloadViews::default(),
         };
-        (program.modules.iter())
-            .flat_map(|module| &module.definitions)
-            .for_each(|definition| signatures.visit(&definition.value));
+        (text.definitions().rewritten()).for_each(|definition| signatures.visit(&definition.value));
         Self {
             signatures: signatures.found,
             comparisons: signatures.comparisons,
@@ -232,10 +233,13 @@ impl ViewPlacement<'_> {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use rustc_hash::FxHashSet;
 
     use super::ViewNodes;
     use crate::core::BindingId;
+    use crate::ownership::text::text_program::rewritten_functions::RewrittenFunctions;
     use crate::ownership::text::text_view_node::TextViewNode;
     use crate::typed_fixtures::TypedProgramFixture;
     use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
@@ -277,7 +281,10 @@ mod tests {
         fn placed(&mut self, function: &str, parameters: &[&str]) -> Vec<TextViewNode> {
             let viewed = self.viewed(function, parameters);
             self.retype_to_views(&viewed);
-            let nodes = ViewNodes::planned(self.program());
+            let nodes = ViewNodes::planned(
+                self.program(),
+                &Rc::new(RewrittenFunctions::of(self.program())),
+            );
             let program = self.fixture.program_mut();
             let mut placement = nodes.placement(&viewed, program.declarations.types().text_views());
             for definition in program

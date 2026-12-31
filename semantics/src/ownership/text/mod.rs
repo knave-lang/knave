@@ -121,6 +121,7 @@ use slot_owner::SlotOwner;
 use text_decision_table::TextDecisionTable;
 use text_facts::TextFacts;
 use text_program::TextProgram;
+use text_program::rewritten_functions::RewrittenFunctions;
 use text_refusals::TextRefusals;
 use text_report::TextReport;
 pub use text_rewrite::TextRewrite;
@@ -144,7 +145,13 @@ pub struct TextDecisions<'p> {
 impl<'p> TextDecisions<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
-            program: TextProgram::of(program),
+            program: TextProgram::of(program, Rc::new(RewrittenFunctions::of(program))),
+        }
+    }
+
+    pub fn among(program: &'p TypedProgram, functions: &Rc<RewrittenFunctions>) -> Self {
+        Self {
+            program: TextProgram::of(program, Rc::clone(functions)),
         }
     }
 
@@ -161,8 +168,7 @@ impl<'p> TextDecisions<'p> {
         let unwrapped = FunctionValueUses::unwrapped_in(&self.program);
         let mut viewed = FxHashSet::default();
         loop {
-            let found: FxHashSet<BindingId> = (self.program.definitions().written_modules())
-                .flat_map(|module| &module.definitions)
+            let found: FxHashSet<BindingId> = (self.program.definitions().rewritten_by_user())
                 .filter(|definition| !unwrapped.contains(&definition.binding))
                 .flat_map(|definition| views.viewed_in(definition, &viewed))
                 .collect();
@@ -176,16 +182,17 @@ impl<'p> TextDecisions<'p> {
     pub fn retype(
         program: &mut TypedProgram,
         settled: &SettledParameters,
+        functions: &Rc<RewrittenFunctions>,
     ) -> Result<(), Diagnostics> {
-        Self::retype_needing(program, settled, Vec::new())
+        Self::retype_needing(program, (settled, functions), Vec::new())
     }
 
     fn retype_needing(
         program: &mut TypedProgram,
-        settled: &SettledParameters,
+        (settled, functions): (&SettledParameters, &Rc<RewrittenFunctions>),
         mut needs: Vec<(Slot, Need)>,
     ) -> Result<(), Diagnostics> {
-        let text = TextProgram::of(program);
+        let text = TextProgram::of(program, Rc::clone(functions));
         let (mut graph, listing) = TextWalk::beside_views(&text, settled.viewed());
         for parameter in settled.viewed() {
             graph
@@ -207,7 +214,7 @@ impl<'p> TextDecisions<'p> {
         if !unsettled.is_empty() {
             let slots = unsettled.into_iter();
             needs.extend(slots.map(|(element, need)| (graph.nodes().slot(element).clone(), need)));
-            return Self::retype_needing(program, settled, needs);
+            return Self::retype_needing(program, (settled, functions), needs);
         }
         let text_refusals = TextRefusals::new(&classes, &facts, &table);
         let mut found = text_refusals.found();
@@ -216,7 +223,7 @@ impl<'p> TextDecisions<'p> {
         let refused =
             RefusedTexts::new((&classes, &facts), &table, text.names()).diagnostics(&refusals);
         let sites = Rc::clone(text.sites());
-        ProgramRetyping::new(&table, &listing, sites).apply(program);
+        ProgramRetyping::new((&table, functions), &listing, sites).apply(program);
         refused.into_result(())
     }
 

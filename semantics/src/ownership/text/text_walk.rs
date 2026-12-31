@@ -106,7 +106,7 @@ impl<'w, 'p> TextWalk<'w, 'p> {
 
     fn walk_module(&mut self, module: &TypedModule) {
         self.list_types(module);
-        for definition in &module.definitions {
+        for definition in self.program.definitions().rewritten_in(module) {
             match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => self.walk_function(definition.binding, lambda),
                 _ if self.program.written().is_value(definition.binding) => {
@@ -234,5 +234,44 @@ impl<'w, 'p> TextWalk<'w, 'p> {
             );
             TraitMethodSlots::new(&mut context, declared).share(binding, (lambda, result));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use rustc_hash::FxHashSet;
+
+    use super::TextWalk;
+    use crate::ownership::text::slot_listing::SlotListing;
+    use crate::ownership::text::text_program::TextProgram;
+    use crate::ownership::text::text_program::rewritten_functions::RewrittenFunctions;
+    use crate::typed_fixtures::TypedProgramFixture;
+
+    struct WalkedFunctions(SlotListing);
+
+    impl WalkedFunctions {
+        fn of(source: &str) -> Self {
+            let fixture = TypedProgramFixture::new(source);
+            let functions = Rc::new(RewrittenFunctions::of(fixture.program()));
+            let program = TextProgram::of(fixture.program(), functions);
+            let (_, listing) = TextWalk::beside_views(&program, &FxHashSet::default());
+            Self(listing)
+        }
+
+        fn include(&self, function: &str) -> bool {
+            let heading = format!("defn {function}");
+            (self.0.sections().iter()).any(|section| section.heading.as_ref() == Some(&heading))
+        }
+    }
+
+    #[test]
+    fn a_function_without_text_is_not_walked() {
+        let walked = WalkedFunctions::of(
+            "(defn add (a b) (+ a b))\n(defn greet (name) (println name))\n(defn main () (greet \"Ada\") (println (add 1 2)))",
+        );
+        assert!(walked.include("greet"));
+        assert!(!walked.include("add"));
     }
 }

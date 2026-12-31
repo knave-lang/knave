@@ -10,6 +10,7 @@ use super::slot_types::SlotTypes;
 use crate::ownership::text::slot_listing::SlotListing;
 use crate::ownership::text::slot_owner::SlotOwner;
 use crate::ownership::text::text_decision_table::TextDecisionTable;
+use crate::ownership::text::text_program::rewritten_functions::RewrittenFunctions;
 use crate::ownership::text::text_program::sites::Sites;
 use crate::ownership::text::text_types::TextTypes;
 use crate::ownership::text::written_bindings::WrittenBindings;
@@ -17,14 +18,20 @@ use crate::types::{TypedProgram, UnsizedParameters};
 
 pub struct ProgramRetyping<'t, 'g> {
     table: &'t TextDecisionTable<'g>,
+    functions: &'t RewrittenFunctions,
     bindings: BindingSlots,
     sites: Rc<Sites>,
 }
 
 impl<'t, 'g> ProgramRetyping<'t, 'g> {
-    pub fn new(table: &'t TextDecisionTable<'g>, listing: &SlotListing, sites: Rc<Sites>) -> Self {
+    pub fn new(
+        (table, functions): (&'t TextDecisionTable<'g>, &'t RewrittenFunctions),
+        listing: &SlotListing,
+        sites: Rc<Sites>,
+    ) -> Self {
         Self {
             table,
+            functions,
             bindings: BindingSlots::of(listing),
             sites,
         }
@@ -60,6 +67,7 @@ impl<'t, 'g> ProgramRetyping<'t, 'g> {
         let retyping = ExpressionRetyping::new(scope, bindings);
         (modules.iter_mut())
             .flat_map(|module| &mut module.definitions)
+            .filter(|definition| self.functions.include(definition))
             .for_each(|definition| retyping.definition(definition));
         program.modules = modules;
     }

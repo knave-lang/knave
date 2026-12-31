@@ -12,8 +12,7 @@ pub struct FunctionValueUses {
 impl FunctionValueUses {
     pub fn unwrapped_in(program: &TextProgram<'_>) -> FxHashSet<BindingId> {
         let mut uses = Self::default();
-        (program.definitions().written_modules())
-            .flat_map(|module| &module.definitions)
+        (program.definitions().rewritten_by_user())
             .for_each(|definition| uses.value(&definition.value));
         uses.unwrapped
     }

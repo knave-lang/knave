@@ -1,0 +1,12 @@
+(type twice
+  (where ((a copy)) (fn (a) (pair a a))))
+
+(defn twice (value) (pair value value))
+
+(defn show (text)
+  (println (count (chars text)))
+  (prn (twice text)))
+
+(defn main ()
+  (show "x")
+  (prn (twice 1)))

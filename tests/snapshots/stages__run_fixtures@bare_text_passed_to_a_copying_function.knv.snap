@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/bare_text_passed_to_a_copying_function.knv
+---
+1
+(pair "x" "x")
+(pair 1 1)

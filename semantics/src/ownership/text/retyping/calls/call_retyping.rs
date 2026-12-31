@@ -88,24 +88,6 @@ impl<'r, 'g> CallRetyping<'r, 'g> {
         }
     }
 
-    pub fn bind_closure_views(
-        &self,
-        bound: &mut FxHashMap<GenericId, Type>,
-        arguments: &[PassedText<'_>],
-    ) {
-        let declared = self.decided.parameters().unwrap_or_default();
-        for (declared, argument) in declared.iter().zip(arguments) {
-            if let Some(Type::Generic(generic)) = declared.function_result()
-                && let Some(result) = argument.held().function_result()
-                && result.without_written_lifetimes() == Type::str_ref()
-                && let Some(text) = bound.get_mut(generic)
-                && Self::ends_in_a_view(text)
-            {
-                *text = Type::str_ref();
-            }
-        }
-    }
-
     fn ends_in_a_view(bound: &Type) -> bool {
         match bound {
             Type::Ref(_, inner) => {

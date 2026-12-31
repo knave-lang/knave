@@ -8,8 +8,7 @@ use crate::ownership::text::slot_owner::SlotOwner;
 use crate::ownership::text::text_decision_table::TextDecisionTable;
 use crate::ownership::text::text_position::TextPositions;
 use crate::types::{
-    Bound, GenericId, GenericParam, TemplateName, Type, TypedDefinition, TypedExprKind,
-    TypedModule, TypedProgram,
+    Bound, GenericId, GenericParam, Type, TypedDefinition, TypedExprKind, TypedModule, TypedProgram,
 };
 
 #[derive(Default)]
@@ -37,20 +36,6 @@ impl GenericTexts {
         }
         program.modules = modules;
         texts
-    }
-
-    pub fn register_views(&self, program: &mut TypedProgram) {
-        if self.params.is_empty() {
-            return;
-        }
-        let types = program.declarations.types();
-        for row in types.text_views().over_generic_text().rows() {
-            program.templates.borrows.register(
-                TemplateName::Inline(row.template(), None),
-                &row.generic_scheme(),
-                types.rust_types(),
-            );
-        }
     }
 
     pub fn of_slot(&self, table: &TextDecisionTable<'_>, slot: &Slot) -> Option<Type> {

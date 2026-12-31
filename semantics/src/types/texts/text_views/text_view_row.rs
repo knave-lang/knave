@@ -53,14 +53,6 @@ impl TextViewRow {
         LentText::new(&self.lent).is_owned()
     }
 
-    pub fn generic_scheme(&self) -> Scheme {
-        Scheme {
-            lifetimes: Vec::new(),
-            params: self.params.clone(),
-            body: self.scheme.clone(),
-        }
-    }
-
     pub(super) fn over(&self, text: &Type) -> Self {
         let named = (self.params.iter())
             .map(|param| (param.id, text.clone()))

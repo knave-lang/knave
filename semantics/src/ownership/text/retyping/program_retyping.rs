@@ -39,7 +39,6 @@ impl<'t, 'g> ProgramRetyping<'t, 'g> {
 
     pub fn apply(&self, program: &mut TypedProgram) {
         let generics = GenericTexts::declare(program, self.table);
-        generics.register_views(program);
         let unsized_parameters = UnsizedParameters::of(program.declarations.types().rust_types());
         let slots = SlotTypes::new((self.table, &generics), &unsized_parameters);
         program

@@ -161,7 +161,7 @@ A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets e
 
 **If the `source-format` flake check fails, lay out each file it names with `cargo run --quiet -- fmt <file>`.** The check names each file by its Nix store path. Run the command on the same path in the repository.
 
-**If the `lint-clean` flake check fails, run `cargo run --quiet -- lint <file>` on each file it names and clear each warning.** The check names each file by its Nix store path. Run the command on the same path in the repository.
+**If the `lint-clean` flake check fails, run `cargo run --quiet -- lint <file>` on each file it names and clear each lint.** The check names each file by its Nix store path. Run the command on the same path in the repository.
 
 **The `commit builds` job checks only the commits that no passing head of the pull request reaches.** A passing head is a head of the same pull request on which the job succeeded. The result of the run's other jobs does not matter. A job that failed, was cancelled, timed out or was skipped covers no commit. After a rewrite, the job checks each new commit. If the job cannot read the earlier runs, it checks every commit of the pull request. The job's log names each head that covers skipped commits. The log also counts the skipped and the checked commits.
 

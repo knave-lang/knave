@@ -4,9 +4,9 @@
 
 **Only `knave lint` reports lints: every other command says only whether the program is valid, and prints no `L08xx` lint and fails on none, at any level.**
 
-**`knave lint [path]` checks a program as `knave check` does, then runs the lint rules over each definition and each module of the program's own modules and prints their warnings** ([RFC 0069](../../rfcs/0069-lint.md)).
+**`knave lint [path]` checks a program as `knave check` does, then runs the lint rules over each definition and each module of the program's own modules and prints their lints** ([RFC 0069](../../rfcs/0069-lint.md)).
 
-It prints the warnings that the check finds first, `unreachable-arm` and `missing-bang` among them.
+It prints the lints that the check finds first, `unreachable-arm` and `missing-bang` among them.
 
 In a project, `knave lint` with no path, or with `.` at the project root, lints every `.knv` file of the project, each in the program it belongs to:
 
@@ -22,34 +22,39 @@ It skips hidden folders, nested projects and the build folder, as `knave doc --w
 
 The path limits no error of those programs. A warning that is no lint, such as `L0217`, of a file outside the path still prints when a task loads the file or when a program that loads it has an error.
 
-A warning on a module that several programs reach prints once, and only when every program that reaches the module reports it, so a definition that the test program leaves unused but the entry uses stays silent.
+A lint on a module that several programs reach prints once, and only when every program that reaches the module reports it, so a definition that the test program leaves unused but the entry uses stays silent.
 
 A program with an error prints its errors and the lints that its check finds in the files that `knave lint` was asked for, and runs no rule. In each case the other programs are still linted, and `knave lint` exits as `knave check` does, so an error anywhere in the project fails a lint of any file or directory of it.
 
 While any program fails, `needless-type` tries no declaration and `needless-derive` tries no form, because only every program together can show one needless, and `exported-for-tests` reports nothing, because the failed program can hold a reader.
 
-It exits 1 when it prints a lint, a warning with an `L08xx` code, whether the check, a macro or a rule finds it, and 0 when it prints none ([RFC 0073](../../rfcs/0073-lint-exit-and-lints-section.md)).
+A lint is a diagnostic with an `L08xx` code, whether the check, a macro or a rule finds it.
 
-A warning that is no lint, such as `L0217`, leaves the exit code at 0.
+Each lint is at one of three levels, and the level alone decides how `knave lint` prints the lint and exits ([RFC 0095](../../rfcs/0095-three-lint-levels.md)):
 
-The project file's `lints` section sets each lint's level:
+| Level | `knave lint` prints the lint | `knave lint` exit | `knave lint --deny-warnings` prints the lint | `knave lint --deny-warnings` exit |
+| --- | --- | --- | --- | --- |
+| `allow` | no | 0 | no | 0 |
+| `warn` | yes, as a warning | 0 | yes, as an error | 1 |
+| `deny` | yes, as an error | 1 | yes, as an error | 1 |
 
-| Level | `knave lint` prints the lint | `knave lint` exit |
-| --- | --- | --- |
-| none written | yes | 1 |
-| `warn` | yes | 0 |
-| `allow` | no | 0 |
-| `deny` | yes, as an error | 1 |
+`knave lint` exits 1 when it prints at least one lint at `deny`.
 
-A lint with no written level takes its default level, and a lint with no default behaves as the "none written" row.
+`--deny-warnings` treats each lint at `warn` as `deny`, whether the project or the default gives the level.
 
-`prelude/lint` states every default level, one `(lint-default <lint> <level> [<threshold>])` entry per lint, such as `(lint-default needless-type allow)`.
+A warning that is no lint, such as `L0217`, leaves the exit code at 0, under `--deny-warnings` too.
+
+The project file's `lints` section sets a lint's level, and a lint that the section leaves out is at its default level.
+
+Writing a lint's default level changes nothing.
+
+`prelude/lint` states every default level, one `(lint-default <lint> <level> [<threshold>])` entry per lint at any level, such as `(lint-default needless-type allow)`.
 
 The threshold is the lint's default limit, as in `(lint-default folder-modules allow 15)`, and a lint whose entry gives none takes no threshold in a project file either.
 
 `knave` reads those entries when it is built and saves them with the prelude, so every command that reads a project file knows each default without loading `prelude/lint`.
 
-A default that names an unknown lint or an unknown level, that gives a malformed threshold, or a second default for one lint, stops `knave` from building.
+A lint without a default, a default that names an unknown lint or an unknown level, a malformed threshold, or a second default for one lint stops `knave` from building.
 
 `prelude/lint` gives `L0809` `needless-type` the default `allow`, so it stays off until the `lints` section turns it on with `warn` or `deny`, because finding it costs about one more check of the program for each `type` declaration that it tries and keeps.
 
@@ -97,32 +102,33 @@ Each rule of `project-rule-names` runs once per project, over its folders, in a 
 
 Each call gets the macro step limit of one top-level form, `StepBudget::DEFAULT_LIMIT`.
 
-If `check-source` or `check-definition` passes that limit, `knave lint` drops the warnings of the call and runs each of its rules alone with `check-rule`, under the same limit for each.
+If `check-source` or `check-definition` passes that limit, `knave lint` drops the lints of the call and runs each of its rules alone with `check-rule`, under the same limit for each.
 
 `L0805` then names only the rules that pass the limit alone.
 
 A lint's `L08xx` code says that it is a lint, not which stage reports it, though a code's first digit names the stage of every other diagnostic.
 
-| Code | Name | Warning |
-|---|---|---|
-| `L0801` | `unused-binding` | A `local` or `let` binding that nothing reads, labeled at the binder. |
-| `L0803` | `unreachable-arm` | A `match` arm that an earlier arm covers. |
-| `L0804` | `missing-bang` | A function that changes an argument but whose name does not end with `!`. |
-| `L0805` | `rule-skipped` | A rule that passes its step limit on a definition or a module stops there, and the definition or module gets one `L0805` that names every rule it skipped. |
-| `L0806` | `unused-parameter` | A parameter of a `fn` that nothing in its body reads, labeled at the parameter. |
-| `L0807` | `unreachable-definition` | A private top-level definition that nothing reachable reads, labeled at its name. |
-| `L0808` | `unused-import` | A name of a `use` that no lookup of the program resolves to, labeled at the name, or the whole `use` when none of its names is used. |
-| `L0809` | `needless-type` | Off unless the `lints` section writes `(needless-type warn)` or `deny`, because finding it costs about one more check of the program for each `type` declaration that it tries and keeps. |
-| `L0810` | `test-outside-tests` | A `deftest` in a file of a project outside its `tests/` directory, labeled at the test's name. |
-| `L0811` | `needless-derive` | Off unless the `lints` section writes `(needless-derive warn)` or `deny`. |
-| `L0812` | `exported-for-tests` | An exported function or value of a project that at least one definition outside its module reads, when each such reader is test code, labeled at its name. |
-| `L0813` | `nesting-depth` | The fourth of four nested decision forms, labeled at its name. |
-| `L0814` | `function-arguments` | A `defn` of more than 3 parameters, labeled at its parameter list. |
-| `L0815` | `module-lines` | A module whose file holds more than 150 lines, labeled at the start of the form that `L0805` labels for a module. |
-| `L0816` | `function-lines` | A `defn` that spans more than 15 lines, labeled at its name. |
-| `L0817` | `folder-modules` | A folder of a project that directly holds more `.knv` files than the threshold, 15 by default. Off unless the `lints` section writes `(folder-modules warn)` or `deny`. |
-| `L0818` | `unused-value` | A form before the last one of a body that only computes a value, labeled at the form. |
-| `L0819` | `loop-without-recur` | A `loop` whose body never calls `recur`, labeled at the `loop`. |
+| Code | Name | Default | Reports |
+|---|---|---|---|
+| `L0801` | `unused-binding` | `deny` | A `local` or `let` binding that nothing reads, labeled at the binder. |
+| `L0802` | `unmatched-link` | `deny` | A name between brackets in a docstring that a [documentation page](documentation-pages.md) links to no term. |
+| `L0803` | `unreachable-arm` | `deny` | A `match` arm that an earlier arm covers. |
+| `L0804` | `missing-bang` | `deny` | A function that changes an argument but whose name does not end with `!`. |
+| `L0805` | `rule-skipped` | `deny` | A rule that passes its step limit on a definition or a module stops there, and the definition or module gets one `L0805` that names every rule it skipped. |
+| `L0806` | `unused-parameter` | `deny` | A parameter of a `fn` that nothing in its body reads, labeled at the parameter. |
+| `L0807` | `unreachable-definition` | `deny` | A private top-level definition that nothing reachable reads, labeled at its name. |
+| `L0808` | `unused-import` | `deny` | A name of a `use` that no lookup of the program resolves to, labeled at the name, or the whole `use` when none of its names is used. |
+| `L0809` | `needless-type` | `allow` | A `type` declaration of a function that changes nothing. |
+| `L0810` | `test-outside-tests` | `deny` | A `deftest` in a file of a project outside its `tests/` directory, labeled at the test's name. |
+| `L0811` | `needless-derive` | `allow` | A `derive` form that changes nothing. |
+| `L0812` | `exported-for-tests` | `deny` | An exported function or value of a project that at least one definition outside its module reads, when each such reader is test code, labeled at its name. |
+| `L0813` | `nesting-depth` | `deny` | The fourth of four nested decision forms, labeled at its name. |
+| `L0814` | `function-arguments` | `deny` | A `defn` of more than 3 parameters, labeled at its parameter list. |
+| `L0815` | `module-lines` | `deny` | A module whose file holds more than 150 lines, labeled at the start of the form that `L0805` labels for a module. |
+| `L0816` | `function-lines` | `deny` | A `defn` that spans more than 15 lines, labeled at its name. |
+| `L0817` | `folder-modules` | `allow` | A folder of a project that directly holds more `.knv` files than the threshold, 15 by default. |
+| `L0818` | `unused-value` | `deny` | A form before the last one of a body that only computes a value, labeled at the form. |
+| `L0819` | `loop-without-recur` | `deny` | A `loop` whose body never calls `recur`, labeled at the `loop`. |
 
 `L0801`: A parameter of a `fn` applied where it is written, as the head of a call, is such a binding, so both shapes of `loop` report here.
 
@@ -258,7 +264,7 @@ A project cannot change the limits of the size rules, but its `lints` section se
 
 `L0817`: A file in a subfolder counts for that subfolder alone, and a folder that the walk reaches both directly and through a link counts once, at its direct path.
 
-`L0817`: The warning is located at the folder, as `--> src/`, so `knave lint <path>` prints it when the folder is the path or lies under it.
+`L0817`: The lint is located at the folder, as `--> src/`, so `knave lint <path>` prints it when the folder is the path or lies under it.
 
 `L0817`: It still runs while a program of the project fails, because the count reads no program, and reports nothing when a folder of the project cannot be walked.
 

@@ -26,6 +26,7 @@ For these results `knave check` starts no loan, and a later change of the source
 - A result without a closure, such as a text, a reference, an iterator or a struct of a text. Item rm-0979 brings their loans.
 - A closure deeper in the result, as in a `vec` of an `option` of a closure.
 - A borrow that a call of the closure gives back, such as `(local word (run-ref (at held 0)))` without the `deref`, followed by a change of `words` while `word` is still used. Item rm-0979 brings these loans too.
+- An iterator that a call of the closure gives back, as in `(same (fn () (map ns (fn (y) (+ y (len s))))))`.
 - A reference to the closure, as in `(local read (at held 0))`, after the last use of `held`.
 - A result that takes its closure from a parameter whose own type is an iterator or a function type, as `f` is in `(defn made (f) (f))`.
 - A closure that the function itself builds over a parameter, as in `(defn reader (v) (fn () (len v)))`.
@@ -51,7 +52,11 @@ A `set!` of the whole local ends these loans and does not read the old value. Wi
 
 A template reads all its arguments before it changes one of them. So `(push! words (run-ref (at k 0)))` can store a text that the closure in `k` returns out of `words`, when nothing uses `k` later.
 
-Where a call of a function emits a `&mut` borrow of a place, rustc makes that borrow before it reads the arguments after it. So `(put! words (run-ref (at k 0)))` is `L0518`, with or without a `mut` written around `words`. An argument that reads `words` itself runs first, as [loans.md](loans.md) says. A `mut` parameter that is passed on is a reborrow, which rustc makes at the call. So `(add-count! items (len k))` runs, even if the closure in `k` reads `items`.
+Where a call of a function emits a `&mut` borrow of a place, rustc makes that borrow before it reads the arguments after it:
+
+- `(put! words (run-ref (at k 0)))` is `L0518`, with or without a `mut` written around `words`.
+- An argument that reads `words` itself runs first, as [loans.md](loans.md) says.
+- A `mut` parameter that is passed on is a reborrow, which rustc makes at the call. So `(add-count! items (len k))` runs, even if the closure in `k` reads `items`.
 
 [loans.md](loans.md) has stricter rules for the loans that a result's type shows, and for a closure that no generic function returns.
 

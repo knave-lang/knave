@@ -1,4 +1,4 @@
-use super::access::{Borrowing, Copying};
+use super::access::Copying;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::bound_local::BoundLocal;
@@ -30,7 +30,6 @@ use super::walked::Walked;
 use super::walks::AssignmentWalk;
 use crate::core::ReferenceKind;
 use crate::ownership::loan_slots::{ElidedLifetimes, Signature, SignatureLinks, SlotLinks};
-use crate::source::Span;
 use crate::types::{
     PassedCall, Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
     TypedLambda, TypedLeaf, TypedStructExpr,
@@ -198,13 +197,6 @@ impl<'w> BodyWalk<'w> {
             && !self.rules.values().fields().copies_a_reference(read)
     }
 
-    fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
-        let read = read.stepped(&mut self.builder);
-        let borrowing = PlaceAccess::new(place, &Borrowing, span);
-        self.builder.lender(read.end).access(borrowing);
-        read
-    }
-
     fn control(&mut self, control: &'w TypedControl, at: PointId) -> Walked {
         match control {
             TypedControl::Block(block) => self.block(block, at),
@@ -218,12 +210,6 @@ impl<'w> BodyWalk<'w> {
             }
             TypedControl::Match(matched) => MatchWalk::new(self).walk(matched, at),
         }
-    }
-
-    fn lend_after(&mut self, read: Walked, lending: Lending) -> Walked {
-        let read = read.stepped(&mut self.builder);
-        let lent = self.builder.lender(read.end).lend(lending);
-        Walked::holding(read.end, read.held.merged(lent))
     }
 }
 

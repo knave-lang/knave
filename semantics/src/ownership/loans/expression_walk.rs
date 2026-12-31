@@ -1,10 +1,14 @@
+use super::access::Borrowing;
 use super::body_builder::BodyBuilder;
 use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
+use super::lending::Lending;
 use super::loan_place::LoanPlace;
 use super::pending::PendingPoints;
+use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::walked::Walked;
+use crate::source::Span;
 use crate::types::{TypedBlock, TypedExpr};
 
 pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
@@ -34,5 +38,18 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
             self.builder().lender(read.end).move_out(place, value.span);
         }
         read
+    }
+
+    fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
+        let read = read.stepped(self.builder());
+        let borrowing = PlaceAccess::new(place, &Borrowing, span);
+        self.builder().lender(read.end).access(borrowing);
+        read
+    }
+
+    fn lend_after(&mut self, read: Walked, lending: Lending) -> Walked {
+        let read = read.stepped(self.builder());
+        let lent = self.builder().lender(read.end).lend(lending);
+        Walked::holding(read.end, read.held.merged(lent))
     }
 }

@@ -50,7 +50,10 @@ impl<'e> UpdatedOwner<'e> {
                 Ok((binding, arguments))
             }
             Type::Var(var) => match context.literal_kind(var) {
-                Some(literal) => Err(FieldOwnerProblems::literal_owner(literal, span)),
+                Some(literal) => {
+                    let shown = context.show(&literal.default_type());
+                    Err(FieldOwnerProblems::literal_owner(&shown, span))
+                }
                 None => self.owner_of_fields(context, &Type::Var(var)),
             },
             other => Err(match Self::borrowed_struct(context, &other) {

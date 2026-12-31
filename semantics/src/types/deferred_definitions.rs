@@ -1,14 +1,16 @@
 use rustc_hash::FxHashSet;
 
-use super::written_bodies::WrittenBodies;
 use crate::core::BindingId;
 use crate::expand::Program;
 
 pub struct DeferredDefinitions;
 
 impl DeferredDefinitions {
-    pub fn of(program: &Program, written: &WrittenBodies) -> FxHashSet<BindingId> {
-        let always_checked = Self::always_checked(program, written);
+    pub fn of(program: &Program, always_checked: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
+        let checked_roots: FxHashSet<BindingId> = (program.pending_definitions.checked_roots())
+            .iter()
+            .copied()
+            .collect();
         program
             .modules
             .iter()
@@ -17,20 +19,16 @@ impl DeferredDefinitions {
             .flat_map(|module| module.definitions())
             .map(|(binding, _)| binding)
             .filter(|binding| !always_checked.contains(binding))
+            .filter(|binding| !checked_roots.contains(binding))
             .chain(program.pending_definitions.undecoded())
-            .collect()
-    }
-
-    fn always_checked(program: &Program, written: &WrittenBodies) -> FxHashSet<BindingId> {
-        written
-            .iter()
-            .chain(program.pending_definitions.checked_roots().iter().copied())
             .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use rustc_hash::FxHashSet;
+
     use super::DeferredDefinitions;
     use crate::core::{BindingId, CoreModule, ModulePath};
     use crate::expand::Program;
@@ -90,8 +88,12 @@ mod tests {
         }
 
         fn defers_binding(&self, binding: BindingId) -> bool {
-            DeferredDefinitions::of(self.program(), &WrittenBodies::of(&self.program().modules))
-                .contains(&binding)
+            Self::deferred_in(self.program()).contains(&binding)
+        }
+
+        fn deferred_in(program: &Program) -> FxHashSet<BindingId> {
+            let method_bodies = WrittenBodies::of(&program.modules).iter().collect();
+            DeferredDefinitions::of(program, &method_bodies)
         }
 
         fn methods(&self) -> Vec<BindingId> {
@@ -125,10 +127,7 @@ mod tests {
         let source = TypedSource::expand("(defn helper () 1) (defn main ())");
         let program = source.program();
         let helper = source.binding_named("helper");
-        assert!(
-            !DeferredDefinitions::of(program, &WrittenBodies::of(&program.modules))
-                .contains(&helper)
-        );
+        assert!(!PreludeModuleFixture::deferred_in(program).contains(&helper));
     }
 
     #[test]

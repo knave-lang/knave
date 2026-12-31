@@ -138,7 +138,7 @@ mod tests {
         let files = SourceFormatPaths::default()
             .files(root, "knv")
             .expect("the tree reads");
-        assert!(files.contains(&"examples/hello.knv".to_string()));
+        assert!(files.contains(&"prelude/vec.knv".to_string()));
         assert!(files.iter().all(|file| file.ends_with(".knv")));
         assert!(
             !files
@@ -150,7 +150,7 @@ mod tests {
     #[test]
     fn the_listed_paths_are_the_ones_the_flake_check_reads() {
         let paths = SourceFormatPaths::default();
-        assert!(paths.checks("examples/hello.knv"));
+        assert!(paths.checks("prelude/vec.knv"));
         assert!(!paths.checks("tests/fixtures/expand/unreadable/a.knv"));
     }
 }

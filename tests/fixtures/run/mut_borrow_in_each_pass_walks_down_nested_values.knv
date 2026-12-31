@@ -1,0 +1,19 @@
+(defstruct node
+  :size int
+  :next (vec node))
+
+(def next-of
+  (rust "&mut {0}.next[0]"
+    (where ('a)
+      (fn ((mut 'a node)) (mut 'a node)))))
+
+(defn main ()
+  (local leaf (->node :size 3 :next (vec)))
+  (local root
+    (->node :size 1
+            :next (vec (->node :size 2 :next (vec leaf)))))
+  (loop ((cur (mut node)) (mut root)
+         i 0)
+    (when (< i 2)
+      (recur (next-of cur) (+ i 1))))
+  (println (:size root)))

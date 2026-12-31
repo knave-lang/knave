@@ -1,0 +1,77 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (nest a)
+  :in (duo a)
+  :size int)
+
+(defstruct (nesto a)
+  :in (option (duo a)))
+
+(defstruct (deep a)
+  :nest (nest a)
+  :name int)
+
+(defstruct (mixed a b)
+  :in (duo a)
+  :others (vec b))
+
+(defenum (room a)
+  (full (duo a))
+  hollow)
+
+(defn yes () "yes")
+
+(defn no () "no")
+
+(defn maybe-yes () (some "yes"))
+
+(defn maybe-no () (some "no"))
+
+(defn show (held)
+  (match held
+    ((nest :in (duo :first first :last last) :size size)
+     (println (first) (last) size))))
+
+(defn show-typed ((held (nest (fn () (ref str)))))
+  (match held
+    ((nest :in (duo :first first :last last) :size size)
+     (println (first) (last) size))))
+
+(defn show-room (held)
+  (match held
+    ((room/full (duo :first first :last last))
+     (println (first) (last)))
+    (room/hollow (println "hollow"))))
+
+(defn main ()
+  (match (->nest (->duo yes no) 1)
+    ((nest :in (duo :first first :last last) :size size)
+     (println (first) (last) size)))
+  (match (->nest :size 2 :in (->duo yes no))
+    ((nest :in (duo :first first :last last) :size size)
+     (println (first) (last) size)))
+  (match (->nest (->duo (fn () "left") (fn () "right"))
+                 3)
+    ((nest :in (duo :first first :last last) :size size)
+     (println (first) (last) size)))
+  (match (->nest (->duo maybe-yes maybe-no) 4)
+    ((nest :in (duo :first first :last last) :size size)
+     (println (unwrap (first))
+              (unwrap (last))
+              size)))
+  (match (->nesto (some (->duo yes no)))
+    ((nesto :in (some (duo :first first :last last)))
+     (println (first) (last)))
+    (_ (println "none")))
+  (match (->deep (->nest (->duo yes no) 5) 6)
+    ((deep :nest (nest :in (duo :first first :last last) :size size)
+           :name name)
+     (println (first) (last) size name)))
+  (match (->mixed (->duo yes no) (vec yes))
+    ((mixed :in (duo :first first :last last) :others others)
+     (println (first) (last) (len others))))
+  (show (->nest (->duo yes no) 7))
+  (show-typed (->nest (->duo yes no) 8))
+  (show-room (room/full (->duo yes no))))

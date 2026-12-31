@@ -122,7 +122,7 @@ mod tests {
     fn a_base_that_is_an_open_literal_has_no_fields() {
         let mut fixture = StructFixture::of(Type::Var(TypeVar::new(0)));
         fixture.literal = Some(LiteralKind::Integer);
-        let expected = TypeProblems::no_fields("int", FormFixtures::span());
+        let expected = TypeProblems::no_fields(StructFixture::SHOWN, FormFixtures::span());
         assert_eq!(
             StructFixture::refusal(fixture.update(&["x"])),
             Some(format!("{expected:?}"))

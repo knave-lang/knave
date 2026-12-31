@@ -17,13 +17,6 @@ impl Verdict {
         }
     }
 
-    pub fn text(checks: &[&dyn Check]) -> String {
-        checks
-            .iter()
-            .map(|check| format!("{}\n", Self::judged(*check).line))
-            .collect()
-    }
-
     fn announce_one(check: &dyn Check) -> bool {
         let judgment = Self::judged(check);
         println!("{}", judgment.line);
@@ -89,16 +82,6 @@ mod tests {
                 passes: false,
                 line: "error: the summary\nthe details".to_string()
             }
-        );
-    }
-
-    #[test]
-    fn the_text_holds_one_judgment_per_check() {
-        let passing = FixedCheck { passes: true };
-        let failing = FixedCheck { passes: false };
-        assert_eq!(
-            Verdict::text(&[&passing, &failing]),
-            "ok: the summary\nerror: the summary\nthe details\n"
         );
     }
 }

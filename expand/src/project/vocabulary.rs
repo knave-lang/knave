@@ -1,12 +1,9 @@
 use std::rc::Rc;
 
 use super::dependency_section::DependencySection;
-use super::level_words::LevelWords;
-use super::lint_defaults::LintDefaultProblem;
 use super::lint_vocabulary::LintVocabulary;
 use super::section::Section;
 use super::section_names::SectionNames;
-use crate::reader::Form;
 
 #[derive(Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ProjectVocabulary {
@@ -16,17 +13,12 @@ pub struct ProjectVocabulary {
 }
 
 impl ProjectVocabulary {
-    pub(super) fn new(head: String, sections: SectionNames, levels: LevelWords) -> Self {
+    pub(super) fn new(head: String, sections: SectionNames, lints: LintVocabulary) -> Self {
         Self {
             head,
             sections,
-            lints: LintVocabulary::new(levels),
+            lints,
         }
-    }
-
-    pub(crate) fn with_lint_defaults(self, notes: &[Form]) -> Result<Self, LintDefaultProblem> {
-        let lints = self.lints.with_defaults(notes)?;
-        Ok(Self { lints, ..self })
     }
 
     pub fn head(&self) -> &str {
@@ -66,10 +58,10 @@ impl ProjectVocabulary {
 #[cfg(test)]
 mod tests {
     use super::ProjectVocabulary;
-    use crate::project::LintLevel;
     use crate::project::level_words::LevelWords;
+    use crate::project::lint_defaults::LintDefaultEntries;
     use crate::project::section_names::SectionNames;
-    use crate::project::{DependencySection, Section};
+    use crate::project::{DependencySection, LintLevel, ProjectNames, Section};
 
     struct VocabularyFixture;
 
@@ -89,7 +81,9 @@ mod tests {
                     .map(|(level, word)| (level, word.to_string()))
                     .collect(),
             );
-            ProjectVocabulary::new("opening".to_string(), sections, levels)
+            ProjectNames::new("opening".to_string(), sections, levels)
+                .with_lint_defaults(&LintDefaultEntries::completed_notes("", "stop"))
+                .expect("the lint defaults read")
         }
     }
 

@@ -7,19 +7,16 @@ use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
-use crate::ownership::signatures::ImplementedMethods;
+use crate::ownership::signatures::MethodLenders;
 use crate::types::{
-    DefinitionTable, ParameterRole, Parameterized, PassedCall, PositionTie, ReceiverKind,
-    ResultRegions, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedProgram,
+    DefinitionTable, ParameterRole, Parameterized, PassedCall, PositionTie, ResultRegions, Type,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
-
-const RECEIVER: usize = 0;
 
 pub(super) struct SignatureLenders<'p> {
     program: &'p TypedProgram,
     definitions: &'p DefinitionTable<'p>,
-    methods: ImplementedMethods<'p>,
+    methods: MethodLenders<'p>,
 }
 
 impl<'p> SignatureLenders<'p> {
@@ -27,7 +24,7 @@ impl<'p> SignatureLenders<'p> {
         Self {
             program,
             definitions,
-            methods: ImplementedMethods::new(program),
+            methods: MethodLenders::new(program),
         }
     }
 
@@ -70,14 +67,7 @@ impl<'p> SignatureLenders<'p> {
     }
 
     fn sharing_in_method(&self, method: BindingId, parameters: usize) -> FxHashSet<usize> {
-        let lifetimes = self.program.ownership.method_lifetimes.of(method);
-        if lifetimes.shares_lifetime() {
-            return lifetimes.sharing_positions().clone();
-        }
-        match self.methods.receiver(method) {
-            Some(ReceiverKind::Shared | ReceiverKind::Mutable) => FxHashSet::from_iter([RECEIVER]),
-            _ => (0..parameters).collect(),
-        }
+        (self.methods.positions_of(method)).unwrap_or_else(|| (0..parameters).collect())
     }
 
     fn sharing_in_function(

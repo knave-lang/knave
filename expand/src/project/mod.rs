@@ -61,7 +61,7 @@ pub use name::ProjectName;
 pub use problems::ProjectProblems;
 pub use project_editor::{CrateEntry, ProjectEditor};
 pub use project_modules::ProjectModules;
-pub(crate) use project_roles::ProjectRoles;
+pub(crate) use project_roles::{ProjectNames, ProjectRoles};
 pub use reader::ProjectReader;
 pub use release_version::ReleaseVersion;
 pub use rule_setting::RuleSetting;

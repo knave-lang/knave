@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_text_kept_in_an_owned_parameter.knv
+---
+(->tin :item "b")
+(->tin :item "c")

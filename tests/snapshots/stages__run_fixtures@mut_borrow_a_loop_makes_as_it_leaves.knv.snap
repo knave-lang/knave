@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/mut_borrow_a_loop_makes_as_it_leaves.knv
+---
+0
+0
+0
+1

@@ -37,7 +37,7 @@ pub use cargo_compiler::{CargoCompiler, CargoTarget};
 pub use cargo_manifest::{CargoManifest, CargoTargetKind};
 pub use crate_resolver::{CrateResolver, ResolveError, ResolvedCrate};
 pub use directory_hash::DirectoryHash;
-pub use formatting::{EmittedFormatting, FormattingError};
+pub use formatting::{EmittedFormatting, FormattedCrate, FormattingError};
 pub use git_store::{GitStore, StoreError};
 pub use interrupt_signal::InterruptSignal;
 pub use library_file::LibraryFile;

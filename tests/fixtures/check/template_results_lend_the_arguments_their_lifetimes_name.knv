@@ -1,0 +1,80 @@
+(def larger
+  (rust "std::cmp::max({0}, {1})"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(defn reference-to-an-element ()
+  (local s (str "a"))
+  (local names (vec (as-str s)))
+  (local r
+    ((rust "{0}"
+       (where ('a 'b)
+         (fn ((ref 'a (ref 'b str)))
+           (ref 'a (ref 'b str)))))
+     (at names 0)))
+  (push! names "b")
+  (println r))
+
+(defn reference-to-a-vector ()
+  (local s (str "a"))
+  (local names (vec (as-str s)))
+  (local r
+    ((rust "{0}"
+       (where ('a 'b)
+         (fn ((ref 'a (vec (ref 'b str))))
+           (ref 'a (vec (ref 'b str))))))
+     (ref names)))
+  (push! names "b")
+  (println (len r)))
+
+(defn reference-to-a-literal ()
+  (local names (vec "a" "b"))
+  (local r
+    ((rust "{0}"
+       (where ('a 'b)
+         (fn ((ref 'a (ref 'b str)))
+           (ref 'a (ref 'b str)))))
+     (at names 1)))
+  (push! names "c")
+  (println r (len names)))
+
+(defn one-of-two-texts ()
+  (local a (str "a"))
+  (local b (str "b"))
+  (local r
+    ((rust "{0}.max({1})"
+       (where ('a)
+         (fn ((ref 'a str) (ref 'a str))
+           (ref 'a str))))
+     (as-str a)
+     (as-str b)))
+  (set! a (str "z"))
+  (println r a))
+
+(defn text-inside-a-vector ()
+  (local s (str "a"))
+  (local names (vec (as-str s)))
+  (local r
+    ((rust "{0}[0]"
+       (where ('a)
+         (fn ((ref (vec (ref 'a str))))
+           (ref 'a str))))
+     (ref names)))
+  (set! s (str "z"))
+  (println r s))
+
+(defn one-of-two-texts-by-name ()
+  (local a (str "a"))
+  (local b (str "b"))
+  (local r (larger (as-str a) (as-str b)))
+  (set! b (str "z"))
+  (println r b))
+
+(defn main ()
+  (reference-to-an-element)
+  (reference-to-a-vector)
+  (reference-to-a-literal)
+  (one-of-two-texts)
+  (text-inside-a-vector)
+  (one-of-two-texts-by-name))

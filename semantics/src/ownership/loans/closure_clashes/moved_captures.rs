@@ -40,9 +40,9 @@ impl<'p> MovedCaptures<'_, 'p> {
     fn returned_capture(closure: &TypedLambda) -> Option<PlaceAccess> {
         let returned = closure.body.tail()?;
         let place = LoanPlace::of(returned)?;
-        (closure.facts.moved_capture_bindings())
-            .contains(&place.root())
-            .then(|| PlaceAccess::new(place, &Move, returned.span))
+        let is_taken_whole = place == LoanPlace::whole(place.root())
+            && (closure.facts.moved_capture_bindings()).contains(&place.root());
+        is_taken_whole.then(|| PlaceAccess::new(place, &Move, returned.span))
     }
 
     fn clash(&self, moved: &PlaceAccess, from_the_move: &[TypedBodyItem]) -> Option<Diagnostic> {

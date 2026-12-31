@@ -34,7 +34,7 @@ rustc still reports these clashes:
 - one in a function that holds a form named above
 - one inside the body of another closure, or beside a template that is not a call of a function or a `pair`
 - one of a closure that a branch, a `match`, a struct or a call of a trait method gives, or a call of a function inside an argument
-- a move that a closure makes other than by returning the value, as `(fn () (eat text))` does
+- a move that a closure makes other than by returning a whole local, as `(fn () (eat text))` and `(fn () (:name user))` do
 - a move of a value that a named closure borrows, or a second call of a named closure, when a `set!` in the function gives that name another closure
 - a `set!` or a move of a value that a returned closure still borrows, except in a tail call
 - a tail call that comes after another use of the local that holds the returned closure

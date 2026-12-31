@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/closure_returns_the_number_beside_the_part_it_moves.knv
+---
+3
+2
+3

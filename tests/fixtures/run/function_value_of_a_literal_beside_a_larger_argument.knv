@@ -1,0 +1,14 @@
+(type greet
+  (where (a b) (fn ((fn (a) b) a) unit)))
+
+(defn greet (choose count) (println "met"))
+
+(defn cost (held)
+  (match held
+    ((some size) (do (println (+ size size)) 1))
+    (none 0)))
+
+(defn main ()
+  (println (the int (cost (some 3)))
+           (the float (cost (some 2.5))))
+  (greet cost (some (len "fig"))))

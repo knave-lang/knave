@@ -26,6 +26,7 @@ use super::place_access::PlaceAccess;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
+use super::waiting::RehearsedCalls;
 use super::walked::Walked;
 use super::walks::AssignmentWalk;
 use crate::core::ReferenceKind;
@@ -41,6 +42,7 @@ pub struct BodyWalk<'w> {
     closures: Vec<Closure<'w>>,
     held_by_a_lost_borrow: Holdings,
     lent_results: LentResults,
+    rehearsed_calls: RehearsedCalls,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -51,6 +53,7 @@ impl<'w> BodyWalk<'w> {
             closures: Vec::new(),
             held_by_a_lost_borrow: Holdings::default(),
             lent_results: LentResults::default(),
+            rehearsed_calls: RehearsedCalls::default(),
         }
     }
 
@@ -273,6 +276,10 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn lend_results_of(&mut self, argument: &'w TypedExpr) {
         self.lent_results.lend_each_place_of(argument);
+    }
+
+    fn rehearsed_calls(&mut self) -> &mut RehearsedCalls {
+        &mut self.rehearsed_calls
     }
 
     fn builder(&mut self) -> &mut BodyBuilder<'w> {

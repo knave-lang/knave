@@ -1,0 +1,134 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/later_argument_uses_the_places_of_two_mut_arguments.knv
+---
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:51:37
+   |
+50 |                  (grown! (mut xs) 1)
+   |                               -- the call borrows `xs` here
+51 |                  (+ (size ys) (size xs))))
+   |                                     ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:54:28
+   |
+52 |   (fill (grown! (mut xs) 1)
+   |                      -- the call borrows `xs` here
+53 |         (mut ys)
+54 |         (+ (size ys) (size xs))))
+   |                            ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:65:38
+   |
+64 |                   (grown! (mut xs) 1)
+   |                                -- the call borrows `xs` here
+65 |                   (+ (size ys) (size xs)))))
+   |                                      ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:72:38
+   |
+70 |   (println (fill! (grown! (mut xs) 1)
+   |                                -- the call borrows `xs` here
+71 |                   (mut ys)
+72 |                   (+ (size ys) (size xs)))))
+   |                                      ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:79:38
+   |
+78 |                   (same! (mut xs))
+   |                               -- the call borrows `xs` here
+79 |                   (+ (size ys) (size xs)))))
+   |                                      ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `ys` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:88:27
+   |
+86 |                  (mut ys)
+   |                       -- the call borrows `ys` here
+87 |                  (grown! (mut xs) 1)
+88 |                  (+ (size ys) (size xs)))))
+   |                           ^^ `ys` is borrowed here
+   |
+   = help: bind the argument that uses `ys` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:88:37
+   |
+87 |                  (grown! (mut xs) 1)
+   |                               -- the call borrows `xs` here
+88 |                  (+ (size ys) (size xs)))))
+   |                                     ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `ys` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:97:27
+   |
+96 |                  (mut ys)
+   |                       -- the call borrows `ys` here
+97 |                  (+ (size ys) (size xs)))))
+   |                           ^^ `ys` is borrowed here
+   |
+   = help: bind the argument that uses `ys` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:97:37
+   |
+95 |                  (grown! (mut xs) 1)
+   |                               -- the call borrows `xs` here
+96 |                  (mut ys)
+97 |                  (+ (size ys) (size xs)))))
+   |                                     ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` changes while `r` still borrows it
+   --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:104:32
+    |
+102 |   (local r (vec (ref xs)))
+    |                      -- `r` borrows `xs` here
+103 |   (println (fill! (mut ys)
+104 |                   (grown! (mut xs) 1)
+    |                                ^^ `xs` changes here
+105 |                   (+ (size ys) (len r)))))
+    |                                     - `r` is used here, after the change
+    |
+    = help: finish using `r` before changing `xs`, or copy what you need out of `xs` first
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `ys` changes while `r` still borrows it
+   --> check/later_argument_uses_the_places_of_two_mut_arguments.knv:111:24
+    |
+110 |   (local r (vec (ref ys)))
+    |                      -- `r` borrows `ys` here
+111 |   (println (fill! (mut ys)
+    |                        ^^ `ys` changes here
+112 |                   (grown! (mut xs) (len r))
+    |                                         - `r` is used here, after the change
+    |
+    = help: finish using `r` before changing `ys`, or copy what you need out of `ys` first
+    = note: run `knave doc L0518` for an explanation

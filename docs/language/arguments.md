@@ -200,6 +200,8 @@ To choose the order until then, put the later argument in a `local` before the c
 
 Every other borrow that a parameter's type takes, including one that a computed argument returns, begins where its argument stands and lasts until the call, so a later argument that changes its place, or reads the place of a `mut` one, is `L0518`: `(str s (bump! s))`.
 
+The check reads the arguments in the order that they are written, even if the later argument runs before the computed one. So `(fill! (mut xs) (tapped! (mut ys) 1) (+ (len xs) (len ys)))` is `L0518` at the last `ys`.
+
 A computed argument returns each borrow that the signature of its callee in the emitted Rust ties to the result. The callee can be a generic function, a trait method or a function value, so `(fill! (mut xs) (same (mut ys)) (len ys))` is `L0518` at the last `ys` if `same` gives back its argument.
 
 A computed `mut` argument also lends each place that it can give back: a `mut` parameter, a field of one, or a local that holds a `mut` borrow. The place can stand in a branch of an `if`, a `cond` or a `match`, or at the end of a `do`. So `(fill! (mut xs) (if (> n 5) ys zs) (len zs))` is `L0518` at the last `zs`, whichever branch runs. A later argument that uses none of these places still runs.

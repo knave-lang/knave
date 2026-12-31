@@ -1,0 +1,130 @@
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (items item)
+  (println "grow")
+  (push! items item)
+  items)
+
+(type same!
+  (fn ((mut (vec int))) (mut (vec int))))
+
+(defn same! (items) items)
+
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (left right item)
+  (push! left item)
+  (push! right item)
+  item)
+
+(defstruct crate
+  :weight int)
+
+(deftrait filled
+  (put!
+    (fn ((ref self)
+         (mut (vec int))
+         (mut (vec int))
+         int)
+      int)))
+
+(impl filled crate
+  (put! (c left right item)
+    (push! left item)
+    (push! right item)
+    (+ item (:weight c))))
+
+(type fill-through!
+  (fn ((fn ((mut (vec int)) (mut (vec int)) int)
+         int))
+    int))
+
+(defn fill-through! (fill)
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local first-item
+    (+ (size ys) (size xs)))
+  (println (fill (mut ys)
+                 (grown! (mut xs) 1)
+                 first-item))
+  (local last-item
+    (+ (size ys) (size xs)))
+  (fill (grown! (mut xs) 1)
+        (mut ys)
+        last-item))
+
+(defn size (items)
+  (println "read")
+  (len items))
+
+(defn read-before-a-computed-loan ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local item (+ (size ys) (size xs)))
+  (println (fill! (mut ys)
+                  (grown! (mut xs) 1)
+                  item)))
+
+(defn read-before-a-computed-loan-first ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local item (+ (size ys) (size xs)))
+  (println (fill! (grown! (mut xs) 1)
+                  (mut ys)
+                  item)))
+
+(defn read-before-an-unchanged-loan ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local item (+ (size ys) (size xs)))
+  (println (fill! (mut ys) (same! (mut xs)) item)))
+
+(defn read-before-a-computed-loan-in-a-method ()
+  (local c (->crate 5))
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local item (+ (size ys) (size xs)))
+  (println (put! c
+                 (mut ys)
+                 (grown! (mut xs) 1)
+                 item)))
+
+(defn read-before-a-computed-loan-first-in-a-method ()
+  (local c (->crate 5))
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local item (+ (size ys) (size xs)))
+  (println (put! c
+                 (grown! (mut xs) 1)
+                 (mut ys)
+                 item)))
+
+(defn read-of-a-borrow-before-its-place-changes ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local r (vec (ref xs)))
+  (local item (+ (size ys) (len r)))
+  (println (fill! (mut ys)
+                  (grown! (mut xs) 1)
+                  item)))
+
+(defn read-of-the-written-place ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (println (fill! (mut ys)
+                  (grown! (mut xs) 1)
+                  (size ys))))
+
+(defn main ()
+  (read-before-a-computed-loan)
+  (read-before-a-computed-loan-first)
+  (read-before-an-unchanged-loan)
+  (read-before-a-computed-loan-in-a-method)
+  (read-before-a-computed-loan-first-in-a-method)
+  (read-of-a-borrow-before-its-place-changes)
+  (read-of-the-written-place)
+  (println (fill-through! fill!)))

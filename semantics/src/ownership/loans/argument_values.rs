@@ -39,6 +39,12 @@ impl<'w> ArgumentValues<'w> {
         self.passings.iter().any(FittedPassing::is_lent_at_the_call)
     }
 
+    pub fn leave_their_written_order(&self, order: &[usize]) -> bool {
+        !(order.iter())
+            .filter(|position| !self.passings[**position].is_lent_at_the_call())
+            .is_sorted()
+    }
+
     pub fn evaluate_in(
         &self,
         order: &[usize],

@@ -67,12 +67,22 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     fn evaluated(&mut self, values: &ArgumentValues<'w>, at: PointId) -> EvaluatedArguments {
-        if values.lend_a_written_mut_at_the_call() {
-            let order = self.walk.rules().ties().emitted_order(self.site.call());
-            values.evaluate_in(&order, self.walk, at)
-        } else {
-            values.evaluate(self.walk, at)
+        if !values.lend_a_written_mut_at_the_call() {
+            return values.evaluate(self.walk, at);
         }
+        let order = self.walk.rules().ties().emitted_order(self.site.call());
+        if values.leave_their_written_order(&order)
+            && self.walk.rehearsed_calls().admit(self.site.callee())
+        {
+            self.rehearse_the_written_order(values, at);
+        }
+        values.evaluate_in(&order, self.walk, at)
+    }
+
+    fn rehearse_the_written_order(&mut self, values: &ArgumentValues<'w>, at: PointId) {
+        let evaluated = values.evaluate(self.walk, at);
+        let called_at = self.walk.builder().join(&[evaluated.end]);
+        values.pass(evaluated.arguments, (self.walk.builder(), called_at));
     }
 
     fn lost_borrow(&self, called: &Holdings, flows: Option<&PassedFlows<'_>>) -> Holdings {
@@ -115,5 +125,57 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             (losses.given_to_closures).push(GivenToClosures { closures, given });
         }
         losses.stored_into.extend(stored);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::ownership::loans::loan_source::LoanSource;
+
+    struct ChangesOfW;
+
+    impl ChangesOfW {
+        const FUNCTIONS: &str = r#"
+(type grown! (fn ((mut (vec int)) int) (mut (vec int))))
+(defn grown! (items item) (push! items item) items)
+(type same! (fn ((mut (vec int))) (mut (vec int))))
+(defn same! (items) items)
+(type fill! (fn ((mut (vec int)) (mut (vec int)) int) int))
+(defn fill! (left right item) (push! left item) (push! right item) item)
+"#;
+
+        fn walked_in(call: &str) -> usize {
+            let text = format!(
+                "(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local k (vec 1))\n  (println {call}))\n{}",
+                Self::FUNCTIONS
+            );
+            LoanSource::new(&text)
+                .report()
+                .matches("change `w`")
+                .count()
+        }
+    }
+
+    #[test]
+    fn a_call_whose_arguments_run_as_written_is_walked_once() {
+        assert_eq!(
+            ChangesOfW::walked_in("(fill! (mut v) (same! (mut w)) (len k))"),
+            1
+        );
+    }
+
+    #[test]
+    fn a_call_whose_later_argument_runs_first_is_walked_in_both_orders() {
+        assert_eq!(
+            ChangesOfW::walked_in("(fill! (mut v) (same! (mut w)) (len v))"),
+            2
+        );
+    }
+
+    #[test]
+    fn a_call_inside_a_rehearsed_one_is_rehearsed_once() {
+        let inner = "(fill! (mut v) (same! (mut w)) (len v))";
+        let outer = format!("(fill! (mut v) (grown! (mut k) {inner}) (len v))");
+        assert_eq!(ChangesOfW::walked_in(&outer), 3);
     }
 }

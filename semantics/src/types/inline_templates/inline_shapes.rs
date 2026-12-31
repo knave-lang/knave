@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use crate::types::GenericBinding;
+use crate::types::ty::LifetimelessType;
 use crate::types::ty::{Bound, GenericId, Lifetime, Scheme, Type};
 
 #[derive(Default)]
@@ -28,7 +29,7 @@ impl InlineShapes {
 
     fn instantiates(declared: &Type, used: &Type) -> bool {
         let bound = GenericBinding::of(declared, used).into_bound();
-        declared.substitute(&bound).without_written_lifetimes() == used.without_written_lifetimes()
+        LifetimelessType(&declared.substitute(&bound)) == LifetimelessType(used)
     }
 }
 

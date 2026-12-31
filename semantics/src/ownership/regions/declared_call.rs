@@ -89,7 +89,7 @@ impl<'d> DeclaredCall<'d> {
 
     fn shares_a_part(&self, part: &Type, other: &Type) -> bool {
         (self.has_its_own_type(part) && other.contains(part))
-            || (part.parts().into_iter()).any(|inner| self.shares_a_part(inner, other))
+            || part.parts().any(|inner| self.shares_a_part(inner, other))
     }
 
     fn has_its_own_type(&self, ty: &Type) -> bool {

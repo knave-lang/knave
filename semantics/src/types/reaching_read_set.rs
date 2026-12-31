@@ -52,7 +52,8 @@ impl ReachingReadSet {
 
     fn wraps(read: &Type, function: &Type) -> bool {
         !Self::is_function(read)
-            && (read.parts().into_iter())
+            && read
+                .parts()
                 .any(|part| part == function || Self::wraps(part, function))
     }
 

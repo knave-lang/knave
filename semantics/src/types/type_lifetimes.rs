@@ -41,7 +41,7 @@ impl<'t> TypeLifetimes<'t> {
             Type::Ref(lifetime, _) | Type::Mut(lifetime, _) => Some(*lifetime),
             _ => None,
         };
-        let parts = self.ty.parts().into_iter();
+        let parts = self.ty.parts();
         let in_parts = parts.flat_map(|part| in_part(&Self::of(part)));
         own.into_iter().chain(in_parts).collect()
     }

@@ -59,6 +59,9 @@ impl BindingWalk {
             Type::Generic(generic) => {
                 self.exact.entry(*generic).or_insert_with(|| used.clone());
             }
+            Type::Ref(_, inner) | Type::Mut(_, inner) if let Type::Generic(generic) = &**inner => {
+                (self.through_reference.entry(*generic)).or_insert_with(|| used.referent().clone());
+            }
             Type::Ref(_, inner) | Type::Mut(_, inner) => {
                 self.absorb_behind_reference(Self::of(inner, used.referent()));
             }

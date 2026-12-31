@@ -29,7 +29,7 @@ impl ProgramRustTypes {
 
     pub(super) fn occur_in(&self, ty: &Type) -> bool {
         matches!(ty, Type::Named(binding, _) if self.declared.contains(binding))
-            || ty.parts().into_iter().any(|part| self.occur_in(part))
+            || ty.parts().any(|part| self.occur_in(part))
     }
 }
 

@@ -121,7 +121,7 @@ impl<'t> SignatureReach<'t> {
         let takes_its_own =
             !self.layers.hold_a_borrow(parameter, depth) || self.takes_the_borrow_of(parameter);
         takes_its_own
-            && (parameter.parts().into_iter().zip(instantiated.parts()))
+            && (parameter.parts().zip(instantiated.parts()))
                 .all(|(part, instantiated)| self.takes_every_borrow(part, instantiated, depth))
     }
 

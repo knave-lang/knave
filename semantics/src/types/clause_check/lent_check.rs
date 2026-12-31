@@ -73,7 +73,7 @@ impl<'c> LentCheck<'c> {
     fn agree(viewed: &Type, lent: &Type) -> bool {
         matches!((viewed, lent), (Type::Var(_), _) | (_, Type::Var(_)))
             || viewed.shares_head_with(lent)
-                && (viewed.parts().into_iter().zip(lent.parts()))
+                && (viewed.parts().zip(lent.parts()))
                     .all(|(viewed, lent)| Self::agree(viewed, lent))
     }
 

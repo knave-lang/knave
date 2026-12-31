@@ -121,7 +121,7 @@ impl<'p> ScopedValue<'p> {
     pub(super) fn within_a_holder(&self, holder: &'p TypedExpr) -> Self {
         let holder = Self::whole(holder, &self.scope);
         let (holding, held) = (holder.ty(), self.ty());
-        let position = holding.parts().into_iter().position(|part| *part == held);
+        let position = holding.parts().position(|part| *part == held);
         let within = position.map_or_else(ValuePart::default, ValuePart::of_type_argument);
         holder.with_part(within.of_part(&self.part))
     }

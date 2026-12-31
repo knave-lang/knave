@@ -71,7 +71,7 @@ impl<'r> UndecidedGenerics<'r> {
     fn mentions_pinned_later(&self, passed: &Type) -> bool {
         match passed {
             Type::Generic(generic) => self.pinned_later.contains(generic),
-            _ => (passed.parts().into_iter()).any(|part| self.mentions_pinned_later(part)),
+            _ => passed.parts().any(|part| self.mentions_pinned_later(part)),
         }
     }
 }

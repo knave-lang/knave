@@ -13,7 +13,7 @@ impl<Shallow: Fn(&Type) -> Type> OccursCheck<Shallow> {
     pub(super) fn finds_in(&self, value: &Type) -> bool {
         match value {
             Type::Var(_) => self.finds_behind_var(value),
-            other => other.parts().into_iter().any(|part| self.finds_in(part)),
+            other => other.parts().any(|part| self.finds_in(part)),
         }
     }
 

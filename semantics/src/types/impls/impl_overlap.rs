@@ -28,7 +28,6 @@ impl ImplementorOverlap {
                 first.shares_head_with(&second)
                     && first
                         .parts()
-                        .into_iter()
                         .zip(second.parts())
                         .all(|(left, right)| self.unify(left, right))
             }

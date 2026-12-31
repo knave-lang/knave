@@ -12,7 +12,7 @@ impl CrossedReferences {
         let mut count = 0;
         for step in assignment.path.steps() {
             count += Self::leading(reached);
-            match (step, Self::beneath_references(reached).parts().first()) {
+            match (step, Self::beneath_references(reached).parts().next()) {
                 (AccessStep::Index(_), Some(element)) => reached = element,
                 _ => return Self { count },
             }
@@ -24,7 +24,9 @@ impl CrossedReferences {
     }
 
     fn item_type(assignment: &TypedAssignment) -> &Type {
-        assignment.template.ty.parts()[assignment.value_position()]
+        let mut taken = assignment.template.ty.parts();
+        (taken.nth(assignment.value_position()))
+            .expect("an assignment template takes the assigned value")
     }
 
     pub(super) fn by_call(store: &Store, argument: &Type) -> Self {

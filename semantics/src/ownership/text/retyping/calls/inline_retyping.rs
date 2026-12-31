@@ -62,8 +62,7 @@ impl<'r, 'g> InlineRetyping<'r, 'g> {
     }
 
     fn holds(ty: &Type, part: &Type) -> bool {
-        ty.without_written_lifetimes() == *part
-            || (ty.parts().into_iter()).any(|inner| Self::holds(inner, part))
+        ty.without_written_lifetimes() == *part || ty.parts().any(|inner| Self::holds(inner, part))
     }
 
     pub fn view_query(&self, callee: &mut TypedExpr) {

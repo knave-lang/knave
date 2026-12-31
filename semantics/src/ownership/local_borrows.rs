@@ -237,9 +237,7 @@ impl WrittenLifetimes {
         if let Some(Lifetime::Written(lifetime)) = ty.reference_lifetime() {
             lifetimes.push(lifetime);
         }
-        ty.parts()
-            .into_iter()
-            .for_each(|part| Self::collect(part, lifetimes));
+        ty.parts().for_each(|part| Self::collect(part, lifetimes));
     }
 
     fn reached_by(&self, parameter: &Type) -> bool {

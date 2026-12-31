@@ -44,7 +44,7 @@ impl<'a> ClosureCarriage<'a> {
 
     fn may_hold_function(ty: &Type) -> bool {
         matches!(ty, Type::Function(..) | Type::Generic(_))
-            || ty.parts().into_iter().any(Self::may_hold_function)
+            || ty.parts().any(Self::may_hold_function)
     }
 }
 

@@ -62,7 +62,7 @@ impl<'a> SharedReads<'a> {
             (Type::Var(var), value) | (value, Type::Var(var)) => {
                 self.may_meet_bounds(var, &self.unifier.resolve(&value))
             }
-            (left, right) => (left.parts().iter().zip(right.parts()))
+            (left, right) => (left.parts().zip(right.parts()))
                 .all(|(left, right)| self.may_be_one_type(left, right)),
         }
     }

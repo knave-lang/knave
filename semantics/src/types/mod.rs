@@ -465,7 +465,7 @@ pub use traits::{
     CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, OpenAnswer, RustTrait,
     StructuralTrait, TraitMethodInfo, TraitTable,
 };
-pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
+pub use ty::{Bound, GenericId, GenericParam, Lifetime, LifetimelessType, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
 pub use type_paster::TypePaster;
 pub use typed::{

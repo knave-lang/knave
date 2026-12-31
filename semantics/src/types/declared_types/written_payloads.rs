@@ -16,15 +16,14 @@ impl<'p> WrittenPayloads<'p> {
     }
 
     pub fn of(&self, owner: BindingId, variant: usize) -> Vec<&'p Type> {
-        let definition = self.types.enums().get(owner);
-        let case = definition.and_then(|definition| definition.variants.get(variant));
-        let payloads = VariantPayloads::new(self.types);
-        (case.into_iter())
-            .flat_map(|case| case.payload_types().into_iter().enumerate())
-            .map(|(payload, stored)| {
-                let position = PayloadPosition { variant, payload };
-                payloads.written(BoxedPayload::at(owner, position), stored)
-            })
+        (0..)
+            .map_while(|payload| self.at(owner, PayloadPosition { variant, payload }))
             .collect()
+    }
+
+    pub fn at(&self, owner: BindingId, position: PayloadPosition) -> Option<&'p Type> {
+        let case = (self.types.enums().get(owner)?.variants).get(position.variant)?;
+        let stored = *case.payload_types().get(position.payload)?;
+        Some(VariantPayloads::new(self.types).written(BoxedPayload::at(owner, position), stored))
     }
 }

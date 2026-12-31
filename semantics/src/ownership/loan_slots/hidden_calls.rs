@@ -100,7 +100,9 @@ mod tests {
             ));
             let types = source.program().declarations.types();
             HiddenCalls::new(types)
-                .arguments_in(source.bound("f").ty.parts()[0])
+                .arguments_in(
+                    (source.bound("f").ty.parts().next()).expect("a function takes a parameter"),
+                )
                 .len()
         }
     }

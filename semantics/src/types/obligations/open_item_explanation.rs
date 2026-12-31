@@ -115,7 +115,7 @@ impl<'a> OpenItemExplanation<'a> {
         if !open.shares_head_with(known) {
             return None;
         }
-        (open.parts().into_iter().zip(known.parts()))
+        (open.parts().zip(known.parts()))
             .find_map(|(open_part, known_part)| Self::part_at(variable, open_part, known_part))
     }
 

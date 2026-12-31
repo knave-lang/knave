@@ -395,8 +395,8 @@ impl<'a> ItemEmitter<'a> {
             Self::needs_sized_self
         };
         let holds_sized_self =
-            |ty: &&Type| self_generic.is_some_and(|generic| needs_sized(ty, generic));
-        if signature.parts().iter().any(holds_sized_self) {
+            |ty: &Type| self_generic.is_some_and(|generic| needs_sized(ty, generic));
+        if signature.parts().any(holds_sized_self) {
             Self::SIZED_SELF
         } else {
             ""

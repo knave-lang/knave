@@ -163,9 +163,12 @@ impl<'s> ImplementorMatch<'s> {
         }
     }
 
-    fn matches_all(&mut self, patterns: Vec<&Type>, targets: Vec<&Type>) -> bool {
+    fn matches_all<'t>(
+        &mut self,
+        patterns: impl Iterator<Item = &'t Type>,
+        targets: impl Iterator<Item = &'t Type>,
+    ) -> bool {
         patterns
-            .into_iter()
             .zip(targets)
             .all(|(pattern, target)| self.matches(pattern, target))
     }

@@ -43,7 +43,7 @@ impl ValueTypes {
     }
 
     fn holds_a_function(ty: &Type) -> bool {
-        matches!(ty, Type::Function(..)) || ty.parts().into_iter().any(Self::holds_a_function)
+        matches!(ty, Type::Function(..)) || ty.parts().any(Self::holds_a_function)
     }
 
     pub(super) fn are_learned_after(&self, program: &TypedProgram) -> bool {
@@ -56,7 +56,7 @@ impl ValueTypes {
             return pins.type_of(*generic).is_some()
                 || program.generic_origins.is_literal(*generic);
         }
-        (ty.parts().into_iter()).any(|part| Self::is_learned_after(part, program))
+        ty.parts().any(|part| Self::is_learned_after(part, program))
     }
 
     pub(super) fn are_known(&self) -> bool {

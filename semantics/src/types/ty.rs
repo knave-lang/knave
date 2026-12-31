@@ -1,4 +1,5 @@
 mod generic_id;
+mod lifetimeless_type;
 
 use std::rc::Rc;
 
@@ -8,6 +9,7 @@ use super::bounds::BoundOrigins;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
 
 pub use generic_id::GenericId;
+pub use lifetimeless_type::LifetimelessType;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TypeVar(u32);
@@ -234,18 +236,16 @@ impl Type {
             .collect()
     }
 
-    pub fn parts(&self) -> Vec<&Type> {
-        match self {
-            Type::Named(_, arguments) => arguments.iter().collect(),
-            Type::Function(_, parameters, result) => parameters
-                .iter()
-                .chain(std::iter::once(result.as_ref()))
-                .collect(),
-            Type::Ref(_, inner) | Type::Mut(_, inner) => vec![inner],
+    pub fn parts(&self) -> impl Iterator<Item = &Type> {
+        let (leading, last): (&[Type], Option<&Type>) = match self {
+            Type::Named(_, arguments) => (arguments, None),
+            Type::Function(_, parameters, result) => (parameters, Some(result)),
+            Type::Ref(_, inner) | Type::Mut(_, inner) => (&[], Some(inner)),
             Type::Var(_) | Type::Generic(_) | Type::Primitive(_) | Type::TraitObject(_) => {
-                Vec::new()
+                (&[], None)
             }
-        }
+        };
+        leading.iter().chain(last)
     }
 
     pub fn map_parts(&self, mut change: impl FnMut(&Type) -> Type) -> Type {
@@ -287,11 +287,11 @@ impl Type {
             }
             _ => std::mem::discriminant(self) == std::mem::discriminant(other),
         };
-        same_constructor && self.parts().len() == other.parts().len()
+        same_constructor && self.parts().count() == other.parts().count()
     }
 
     fn any_part(&self, test: &dyn Fn(&Type) -> bool) -> bool {
-        test(self) || self.parts().into_iter().any(|part| part.any_part(test))
+        test(self) || self.parts().any(|part| part.any_part(test))
     }
 }
 

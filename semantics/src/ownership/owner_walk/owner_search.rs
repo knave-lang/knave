@@ -66,7 +66,7 @@ impl<'s, 'p> OwnerSearch<'s, 'p> {
     fn is_in_type(&self, ty: &Type) -> bool {
         match ty {
             Type::Function(..) => false,
-            _ if ty.holds_function() => ty.parts().into_iter().any(|part| self.is_in_type(part)),
+            _ if ty.holds_function() => ty.parts().any(|part| self.is_in_type(part)),
             _ => (self.moving.iter())
                 .any(|owner| ty.holds_outside_references(&Type::Generic(*owner))),
         }

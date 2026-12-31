@@ -58,7 +58,7 @@ impl<'p> PlainDrop<'p> {
     }
 
     fn node_count(ty: &Type) -> usize {
-        1 + ty.parts().into_iter().map(Self::node_count).sum::<usize>()
+        1 + ty.parts().map(Self::node_count).sum::<usize>()
     }
 
     fn has_destructor(&self, ty: &Type) -> bool {

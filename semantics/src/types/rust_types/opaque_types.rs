@@ -12,7 +12,7 @@ impl<'a> OpaqueTypes<'a> {
     }
 
     pub fn occur_in(&self, ty: &Type) -> bool {
-        self.is_opaque(ty) || (ty.parts().into_iter()).any(|part| self.occur_in(part))
+        self.is_opaque(ty) || ty.parts().any(|part| self.occur_in(part))
     }
 
     pub fn is_opaque(&self, ty: &Type) -> bool {

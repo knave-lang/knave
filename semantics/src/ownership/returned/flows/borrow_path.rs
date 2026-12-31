@@ -39,6 +39,6 @@ impl<'p> BorrowPath<'p> {
     }
 
     fn is_or_stores_a_text_view(ty: &Type) -> bool {
-        ty.is_held_as_view() || ty.parts().into_iter().any(Self::is_or_stores_a_text_view)
+        ty.is_held_as_view() || ty.parts().any(Self::is_or_stores_a_text_view)
     }
 }

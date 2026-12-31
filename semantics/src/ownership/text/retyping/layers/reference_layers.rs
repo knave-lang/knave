@@ -13,7 +13,7 @@ impl ReferenceLayers {
                 Type::Ref(*lifetime, Box::new(Self::restored(decided, actual)))
             }
             (Type::Named(..), Type::Named(..)) if decided.shares_head_with(actual) => {
-                let mut actual = actual.parts().into_iter();
+                let mut actual = actual.parts();
                 decided.map_parts(|part| Self::restored(part, actual.next().unwrap_or(part)))
             }
             _ => decided.clone(),

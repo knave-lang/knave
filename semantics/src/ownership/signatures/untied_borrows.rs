@@ -218,7 +218,6 @@ mod tests {
                     .body
                     .parts()
                     .last()
-                    .copied()
                     .expect("a trait method has a result"),
                 signature: &declared.scheme.body,
                 static_result,

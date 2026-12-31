@@ -24,7 +24,7 @@ impl SharedText {
             self.settled.push(text);
             return;
         }
-        (checked.parts().into_iter().zip(settled.parts()))
+        (checked.parts().zip(settled.parts()))
             .for_each(|(checked, settled)| self.add(checked, settled));
     }
 

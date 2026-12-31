@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use crate::ownership::text::retyping::decided_text::DecidedText;
-use crate::types::{GenericId, Type};
+use crate::types::{GenericId, LifetimelessType, Type};
 
 #[derive(Default)]
 pub struct Reinstantiation {
@@ -34,7 +34,7 @@ impl Reinstantiation {
         if let Type::Generic(generic) = declared {
             return Some(self.bound.get(generic).unwrap_or(instantiated).clone());
         }
-        if declared.without_written_lifetimes() == instantiated.without_written_lifetimes() {
+        if LifetimelessType(declared) == LifetimelessType(instantiated) {
             return Some(instantiated.clone());
         }
         let are_text =
@@ -43,7 +43,7 @@ impl Reinstantiation {
     }
 
     fn parts(&self, declared: &Type, instantiated: &Type) -> Type {
-        let mut declared = declared.parts().into_iter();
+        let mut declared = declared.parts();
         instantiated.map_parts(|part| match declared.next() {
             Some(declared) => self.of(declared, part),
             None => part.clone(),

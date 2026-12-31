@@ -72,7 +72,7 @@ impl<'a> ClosureTies<'a> {
 
     fn named_parts<'t>(&self, result: &'t Type) -> Vec<&'t Type> {
         if self.opaque_types().is_opaque(result) {
-            result.parts()
+            result.parts().collect()
         } else {
             vec![result]
         }

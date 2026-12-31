@@ -108,7 +108,7 @@ impl<'p> SignatureLifetimes<'p> {
             }
             _ => None,
         };
-        let in_parts = ty.parts().into_iter().flat_map(|part| self.in_type(part));
+        let in_parts = ty.parts().flat_map(|part| self.in_type(part));
         own.into_iter().chain(in_parts).collect()
     }
 }

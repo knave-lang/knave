@@ -101,8 +101,7 @@ impl<'c, 'w, 'p> InlineFlows<'c, 'w, 'p> {
 
     fn holds(argument: &Type, stored: &Type) -> bool {
         argument == stored
-            || !argument.is_reference()
-                && (argument.parts().into_iter()).any(|part| Self::holds(part, stored))
+            || !argument.is_reference() && argument.parts().any(|part| Self::holds(part, stored))
     }
 
     fn stores_an_argument_at(&self, path: &TypePath) -> bool {

@@ -27,9 +27,7 @@ impl<'p> VariableTies<'p> {
     fn variables_in(ty: &Type) -> FxHashSet<GenericId> {
         match ty {
             Type::Generic(variable) => FxHashSet::from_iter([*variable]),
-            _ => (ty.parts().into_iter())
-                .flat_map(Self::variables_in)
-                .collect(),
+            _ => ty.parts().flat_map(Self::variables_in).collect(),
         }
     }
 

@@ -218,7 +218,7 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_tried(&mut self, value: &TypedExpr) -> Type {
         let tried = self.visit(value);
-        let held = tried.parts().first().copied().cloned();
+        let held = tried.parts().next().cloned();
         held.unwrap_or_else(Type::unit)
     }
 

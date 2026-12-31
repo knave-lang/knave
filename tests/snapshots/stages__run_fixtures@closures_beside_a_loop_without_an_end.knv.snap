@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closures_beside_a_loop_without_an_end.knv
+---
+end

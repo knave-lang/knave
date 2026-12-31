@@ -18,14 +18,8 @@ pub struct ReturnedTemporaries<'p> {
 }
 
 impl<'p> ReturnedTemporaries<'p> {
-    pub fn check(mut program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        let mut problems =
-            ReturnedTemporaries::of(&program, &DefinitionTable::of(&program)).problems();
-        if problems.is_empty() {
-            return Ok(program);
-        }
-        problems.extend(std::mem::take(&mut program.warnings));
-        Err(problems)
+    pub fn in_program(program: &TypedProgram) -> Diagnostics {
+        ReturnedTemporaries::of(program, &DefinitionTable::of(program)).problems()
     }
 
     fn of(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {

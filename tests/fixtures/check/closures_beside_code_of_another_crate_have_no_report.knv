@@ -1,0 +1,65 @@
+(deftype bell (rust "stop::Bell"))
+
+(defenum kind
+  (rust "stop::Kind")
+  on
+  off)
+
+(deftrait halting
+  (rust "stop::Halt")
+  i64 int
+  (method halt (fn ((ref self)) int)))
+
+(def stop
+  (rust "stop::stop()" (fn () int)))
+
+(def make-bell
+  (rust "stop::bell()" (fn () bell)))
+
+(def ring
+  (rust "{0}.ring()"
+    (fn ((ref bell)) int)))
+
+(def ring-kind
+  (rust "{0}.ring()"
+    (fn ((ref kind)) int)))
+
+(deftrait keeper
+  (hold
+    (fn ((ref self) (fn () int)) int)))
+
+(defstruct shop
+  :size int)
+
+(impl keeper shop (hold (self f) (f)))
+
+(defn after-a-function (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (stop))
+    (x)))
+
+(defn after-a-method-of-a-type (q (alarm (ref bell)))
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (ring alarm))
+    (x)))
+
+(defn after-a-method-of-an-enum (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (ring-kind kind/on))
+    (x)))
+
+(defn after-a-method-of-a-trait (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (the int (halt (len "abc"))))
+    (x)))
+
+(defn main ()
+  (println (after-a-function (fn () 3))
+           (after-a-method-of-a-type (fn () 3)
+                                     (make-bell))
+           (after-a-method-of-an-enum (fn () 3))
+           (after-a-method-of-a-trait (fn () 3))))

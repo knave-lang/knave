@@ -1,0 +1,29 @@
+(def text-of
+  (rust "stringify!({0}).len() as i64"
+    (where (a) (fn (a) int))))
+
+(def ignored
+  (rust "1" (where (a) (fn (a) int))))
+
+(deftrait keeper
+  (hold
+    (fn ((ref self) (fn () int)) int)))
+
+(defstruct shop
+  :size int)
+
+(impl keeper shop (hold (self f) (f)))
+
+(defn call-in-a-text (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (< 0 (text-of (x))))
+    (x)))
+
+(defn ignored-call (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (ignored (x)))
+    (x)))
+
+(defn main ()
+  (println (call-in-a-text (fn () 3))
+           (ignored-call (fn () 3))))

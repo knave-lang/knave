@@ -1,0 +1,183 @@
+(defenum nothing)
+
+(defstruct sealed
+  :never infallible
+  :size int)
+
+(defstruct chain
+  :next (option (box chain))
+  :left (option infallible))
+
+(def throw
+  (rust "std::panic::panic_any({0})" (fn (int) int)))
+
+(def throw-each
+  (rust "Some(1).map(std::panic::panic_any::<i64>).unwrap()"
+    (fn () int)))
+
+(def throw-again
+  (rust "std::panic::resume_unwind(std::boxed::Box::new({0}))"
+    (fn (int) int)))
+
+(def run-out-of-memory
+  (rust "std::alloc::handle_alloc_error(std::alloc::Layout::new::<i64>())"
+    (fn () int)))
+
+(def give-up
+  (rust "std::process::abort()" (fn () int)))
+
+(def leave
+  (rust "std::process::exit(0)" (fn () infallible)))
+
+(def leave-with-nothing
+  (rust "std::process::exit(0)" (fn () nothing)))
+
+(def leave-with-a-seal
+  (rust "std::process::exit(0)" (fn () sealed)))
+
+(def unwrap-nothing
+  (rust "(None::<std::convert::Infallible>.unwrap(), 1).1"
+    (fn () int)))
+
+(def no-value
+  (rust "None"
+    (fn () (option infallible))))
+
+(def unwrap-value
+  (rust "({0}.unwrap(), 1).1"
+    (fn ((option infallible)) int)))
+
+(def unwrap-field
+  (rust "({0}.left.unwrap(), 1).1" (fn (chain) int)))
+
+(def spin
+  (rust "loop {{}}" (fn () int)))
+
+(def print-exit
+  (rust "println!(\"{{}}\", std::process::exit({0} as i32))"
+    (fn (int) unit)))
+
+(def stop-with
+  (rust "panic!(\"{{}}\", {0})" (fn (int) int)))
+
+(deftrait keeper
+  (hold
+    (fn ((ref self) (fn () int)) int)))
+
+(defstruct shop
+  :size int)
+
+(impl keeper shop (hold (self f) (f)))
+
+(defn stops () (leave))
+
+(defn last-of-a-chain ()
+  (->chain none (no-value)))
+
+(defn stops-with-nothing () (leave-with-nothing))
+
+(defn stops-with-a-seal () (leave-with-a-seal))
+
+(defn after-a-thrown-value (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (throw 1))
+    (x)))
+
+(defn after-a-thrown-item (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (throw-each))
+    (x)))
+
+(defn after-a-value-thrown-again (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (throw-again 1))
+    (x)))
+
+(defn after-running-out-of-memory (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (run-out-of-memory))
+    (x)))
+
+(defn after-giving-up (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (give-up))
+    (x)))
+
+(defn after-an-endless-template (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (spin))
+    (x)))
+
+(defn after-a-printed-exit (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (print-exit 0)
+    (x)))
+
+(defn after-a-panic (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (stop-with 1))
+    (x)))
+
+(defn after-an-empty-enum (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (local left (stops-with-nothing))
+    (x)))
+
+(defn after-a-sealed-struct (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (local left (stops-with-a-seal))
+    (x)))
+
+(defn after-a-text-without-a-value (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (unwrap-nothing))
+    (x)))
+
+(defn after-an-option-without-a-value (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (local none-left
+      (the (option infallible) (no-value)))
+    (println (unwrap-value none-left))
+    (x)))
+
+(defn after-a-field-without-a-value (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (local last (last-of-a-chain))
+    (println (unwrap-field last))
+    (x)))
+
+(defn after-a-function-that-stops (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (stops)
+    (x)))
+
+(defn main ()
+  (when (< (len (vec 1)) 0)
+    (println (after-a-thrown-value (fn () 3))
+             (after-a-thrown-item (fn () 3))
+             (after-a-value-thrown-again (fn () 3))
+             (after-running-out-of-memory (fn () 3))
+             (after-giving-up (fn () 3))
+             (after-an-endless-template (fn () 3))
+             (after-a-printed-exit (fn () 3))
+             (after-a-panic (fn () 3))
+             (after-an-empty-enum (fn () 3))
+             (after-a-sealed-struct (fn () 3))
+             (after-a-text-without-a-value (fn () 3))
+             (after-an-option-without-a-value (fn () 3))
+             (after-a-field-without-a-value (fn () 3))))
+  (println (after-a-function-that-stops (fn () 3))))

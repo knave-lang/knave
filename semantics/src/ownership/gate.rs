@@ -3,6 +3,7 @@ use crate::types::{
     DroppedInlineSchemes, InlineSchemes, InstantiationReport, KeptInlineSchemes, TypedProgram,
 };
 
+use super::loans::ClosureClashes;
 use super::returned::ReturnedTemporaries;
 use super::{OwnershipChecker, OwnershipVerdict, UntiedImplementors};
 
@@ -34,7 +35,19 @@ impl OwnershipGate for EnforcedOwnership {
     }
 
     fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        UntiedImplementors::check(program).and_then(ReturnedTemporaries::check)
+        UntiedImplementors::check(program).and_then(Self::without_certain_problems)
+    }
+}
+
+impl EnforcedOwnership {
+    fn without_certain_problems(mut program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        let mut problems = ReturnedTemporaries::in_program(&program);
+        problems.extend(ClosureClashes::in_program(&program));
+        if problems.is_empty() {
+            return Ok(program);
+        }
+        problems.extend(std::mem::take(&mut program.warnings));
+        Err(problems)
     }
 }
 

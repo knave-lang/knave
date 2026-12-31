@@ -1,0 +1,17 @@
+(deftrait keeper
+  (hold
+    (fn ((ref self) (fn () int)) int)))
+
+(defstruct shop
+  :size int)
+
+(impl keeper shop (hold (self f) (f)))
+
+(defn set-between-two-calls (q)
+  (local x (fn () (hold (->shop 1) q)))
+  (println (x))
+  (set! x (fn () 1))
+  (println (x)))
+
+(defn main ()
+  (set-between-two-calls (fn () 3)))

@@ -2,6 +2,7 @@ use super::written_root::WrittenRoot;
 use crate::core::{BindingArena, BindingId, FieldLabel, FieldSpelling};
 use crate::types::ty::Type;
 
+#[derive(Clone)]
 pub struct FieldPlace<'a> {
     pub root: BindingId,
     pub root_type: &'a Type,
@@ -24,6 +25,15 @@ impl<'a> FieldPlace<'a> {
 
     pub fn names(&self) -> impl Iterator<Item = &str> + Clone {
         self.path.iter().map(|label| &*label.name)
+    }
+
+    pub fn holds(&self, part: &FieldPlace) -> bool {
+        self.root == part.root
+            && self.path.len() <= part.path.len()
+            && self
+                .names()
+                .zip(part.names())
+                .all(|(own, other)| own == other)
     }
 
     pub fn pair_part_type(&self) -> Option<&Type> {

@@ -36,11 +36,55 @@ A loan lives wherever a value that holds it is still used, and from the loan to 
 
 While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.
 
+A `mut` loan also conflicts with itself when a loop makes it again while a value still holds it from an earlier pass. So a loop that runs `(local t (vec (mut a)))`, then `(println (len k))`, then `(set! k t)` is `L0518`.
+
+A loan from an earlier pass does not conflict with the new one when the local it lends was declared, or got a new value, since the loan began. So a loop can walk down nested values with `(recur (next-of cur))`, where `cur` holds a `mut` reference.
+
+This rule covers only the loans that a `set!` or a `recur` can end.
+
+A pass that ends in `recur` never reaches the code after the loop, so a loan it makes lives there only if a later pass keeps it.
+
+A `set!` of a whole local replaces its value, as Rust's assignment does. The local then holds the loans of the new value, and a loan that only the old value held ends.
+
+So after `(set! x (vec (as-str y)))`, `y` cannot change while `x` is still used, and after `(set! x (vec "q"))` it can.
+
+Three writes do not end the loans of the old value:
+
+- a `set!` of a field or an element
+- a `set!` through a parameter or a local that is itself a `mut` reference
+- a `set!` in a closure that captures the local
+
+A whole `set!` also keeps an old loan of `y` while the old value may still be used in a way that the check does not follow:
+
+- when another local whose value has a destructor, or may have one, holds a loan of `y`
+- when a closure captures a local that holds a loan of `y`
+- when a value loses a borrow of `y` anywhere in the body, even after the `set!`, as a `push!` of the borrow into another local does; [lost-borrows.md](lost-borrows.md) lists each case
+- while a call or a built value waits with a borrow of `y` from an earlier operand, as in `(longer (vec (as-str y)) (do (set! x (vec "q")) (push! y (char "b")) (vec "r")))`
+
+An operand that reads a local keeps the loans of the value it read until the call or the built value takes it, even when a later operand replaces the local with `set!`, as in `(longer (clone x) (do (set! x (vec "q")) (vec "r")))`.
+
+Inside the new value of a whole `set!`, a borrow that an operand takes also lives until the call or the built value takes it. So `(set! x (vec (as-str y) (do (push! y (char "b")) "r")))` is `L0518`.
+
+The `mut` borrow of a call argument is the exception: it begins at the call, by the rule for `(push! v (len v))` below. So `(set! x (bump! (mut v) (len v)))` is allowed.
+
+The check reads the written type of a Rust template and not its text, so a template whose text is done with a borrow before a later argument changes the place is still `L0518`. To correct it, bind the later argument to a `local` first: `(local added (do (push! a 2) 0))`, then `(set! x (size-plus a added))`.
+
+A change in a later operand is `L0518` even on a path that a template such as `panic!()` ends, because the check does not see that the path never returns. The same correction applies: compute the later operand in a `local` first.
+
+A value that one arm of an `if` or a `match` reads is live on that arm and not on the others. So in `(set! x (if long (do (push! y (char "c")) (vec "r")) (clone x)))`, `y` can change on the first arm.
+
+A `set!` of a local whose value has a destructor, or may have one, also uses the old value, because Rust drops the old value there. The check counts this use even when the old value has moved out.
+
 A read by value never moves a parameter that is Copy by the rule for type parameters in `docs/language/closure-kinds.md`.
 
 So `(defn clamp (low high) (local floor (fn () low)) (if (> low high) high (floor)))` accepts `(clamp 1 5)`.
 
-A call's `mut` borrow begins after its other arguments are read, so `(push! v (len v))` is allowed.
+A call's `mut` borrow of a place begins after its other arguments are read, so `(push! v (len v))` is allowed. A written `(mut v)` argument follows the same rule, except in two positions where Rust makes the borrow at the argument:
+
+- at a parameter of a Rust template whose written type is not a `mut` reference, as in `(pair (mut v) 1)` or `(vec (mut v))`
+- at a parameter of a trait method that is not its receiver
+
+A written `(mut v)` also conflicts with a later argument that reads another value that holds a loan of `v`, such as `(len r)` after `(local r (vec (ref v)))`, unless the callee is a function and that argument or a later one also reads `v`. To correct `(bump! (mut v) (len r))`, read `r` into a `local` first: `(local n (len r))`, then `(bump! (mut v) n)`.
 
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.
 
@@ -87,45 +131,6 @@ A call or a store can take a borrow that no value shows. [lost-borrows.md](lost-
 A closure, an iterator or a trait object that the value keeps lends whole, because its type does not show which part holds a loan.
 
 So does a value that sits more than 12 steps deep in a type, where each type argument and each reference is one step, or that sits past the first 15 type arguments or lifetimes of one type.
-
-## Closures inside one expression
-
-After every other check passes, `check` looks for clashes of a closure that rustc is sure to refuse. It looks only in the functions of the program's own modules that something calls.
-
-When it is not sure, it reports nothing, and rustc checks the program. It reports nothing in a function that holds a call that may never return, such as `(exit 1)`, or a template that may skip an operand.
-
-Nor does it report in a function that holds a value of a Rust type that the program declares with `deftype`, or a call into a crate other than Rust's own.
-
-It also reports nothing in a function that holds one of these forms:
-
-- a `let` or a `local` that binds a value to `_`, because Rust reads nothing in `let _ = total;` and drops a new value at once
-- a `match` on anything but a literal, a `pair`, a struct or an enum value written there, or a call of a function written in Knave, because a `_` arm reads nothing of a place
-- a `loop`, or a call of a closure written in place, because a `loop` may never end
-
-A closure changes a place when a `set!` names the place, or when a call takes the place as `mut`. The call must be of a function written in Knave, of a prelude function such as `push!`, or of a template that writes `&mut` before the place.
-
-A template of the program such as `{0}.len()` may only read its `mut` parameter, so rustc checks a closure that calls it.
-
-`check` reports these clashes:
-
-- In a call of a function and in a `pair`, when one argument is a written closure that changes a place, a later argument cannot use that place, `L0518`. `(two (fn () (push! m 1) 1) (fn () (len m)))` is an error.
-- A closure that returns a captured value takes the value, so a named closure that borrows the value cannot be used after it in the same block, `L0519`.
-- A local holds a closure that a function returned, such as `(same (fn () a))`, until its block ends. A tail call cannot give the borrowed parameter `a` a new value before then, `L0518`.
-- An argument written as a block cannot give a closure that borrows a local of the block, `L0510`.
-
-`docs/language/closure-kinds.md` holds the rule for a closure that passes a function parameter on.
-
-rustc still reports these clashes:
-
-- one in a function that holds a form named above
-- one inside the body of another closure, or beside a template that is not a call of a function or a `pair`
-- one of a closure that a branch, a `match`, a struct or a call of a trait method gives, or a call of a function inside an argument
-- a move that a closure makes other than by returning the value, as `(fn () (eat text))` does
-- a `set!` or a move of a value that a returned closure still borrows, except in a tail call
-- a tail call that comes after another use of the local that holds the returned closure
-- a use of a place between two calls of a named closure that changes it, in one expression
-- a block outside an argument whose closure borrows a local of the block
-- one that involves a value whose type holds a function or a borrow
 
 ## rustc
 

@@ -1,0 +1,12 @@
+(defstruct shelf
+  :names (vec (ref str))
+  :size int)
+
+(defn main ()
+  (local y (str "a"))
+  (local x (vec (as-str y)))
+  (local shelf (->shelf :names x :size 1))
+  (println (len (:names shelf)))
+  (set! x (vec "q"))
+  (push! y (char "b"))
+  (println (len x) y))

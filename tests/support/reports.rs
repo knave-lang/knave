@@ -1,24 +1,18 @@
-use std::collections::BTreeSet;
 use std::env;
-use std::io::{self, Write};
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
 use knave::cli::FrontEndStack;
 use knave::diagnostic::PlacedName;
-use knave_agree::LeftOutFixtures;
 use rustc_hash::FxHashMap;
 
 use super::fixture_queue::FixtureQueue;
 
-static ANNOUNCED_NOTES: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
-
 pub struct FixtureReports {
     reports: FxHashMap<PathBuf, String>,
-    left_out: Option<LeftOutFixtures>,
 }
 
 impl FixtureReports {
@@ -29,10 +23,7 @@ impl FixtureReports {
         paths: Vec<PathBuf>,
         report: impl Fn(&Path) -> String + Send + Sync + 'static,
     ) -> Self {
-        let left_out = LeftOutFixtures::from_environment();
-        Self::announce_once(&left_out.notes_for(&paths));
-        Self::compute_within(Self::FIXTURE_DEADLINE, left_out.kept(paths), report)
-            .leaving_out(left_out)
+        Self::compute_within(Self::FIXTURE_DEADLINE, paths, report)
     }
 
     pub fn compute_within(
@@ -49,48 +40,22 @@ impl FixtureReports {
         }
         Self {
             reports: queue.finished_reports(deadline),
-            left_out: None,
         }
     }
 
-    pub fn leaving_out(self, left_out: LeftOutFixtures) -> Self {
-        Self {
-            left_out: Some(left_out),
-            ..self
-        }
-    }
-
-    pub fn report(&self, path: &Path) -> Option<&str> {
-        let report = self.reports.get(path).map(String::as_str);
+    pub fn report(&self, path: &Path) -> &str {
+        let report = self.reports.get(path).unwrap_or_else(|| {
+            panic!(
+                "no report for {}: the first glob pass did not list it",
+                path.display()
+            )
+        });
         assert!(
-            report.is_some() || self.leaves_out(path),
-            "no report for {}: the first glob pass listed it, and no left-out list names it",
-            path.display()
-        );
-        assert!(
-            !report.is_some_and(PlacedName::has_mark),
+            !PlacedName::has_mark(report),
             "the report of {} holds a mark that `FinishedMessage` resolves",
             path.display()
         );
         report
-    }
-
-    fn leaves_out(&self, path: &Path) -> bool {
-        self.left_out
-            .as_ref()
-            .is_some_and(|left_out| left_out.leaves_out(path))
-    }
-
-    fn announce_once(notes: &[String]) {
-        let mut announced = ANNOUNCED_NOTES
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let mut stderr = io::stderr();
-        for note in notes {
-            if announced.insert(note.clone()) {
-                let _shown_only_when_stderr_is_open = writeln!(stderr, "{note}");
-            }
-        }
     }
 
     pub fn workers() -> usize {

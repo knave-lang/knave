@@ -40,36 +40,29 @@ impl TextRewrite {
     }
 
     pub fn apply(&self, program: &mut TypedProgram) -> Result<(), Diagnostics> {
-        self.pass_literals(program);
+        let known = Self::viewed_positions(program, |parameter| {
+            self.parameters.views(parameter.binding)
+        });
+        self.pass_literals_at(&known, program);
         let retyped = TextDecisions::retype(program, &self.parameters, &self.functions);
         self.place_views(program);
         retyped?;
-        self.pass_decided_literals(program);
+        let mut decided = Self::viewed_positions(program, |_| false);
+        decided.retain(|function, positions| known.get(function) != Some(positions));
+        self.pass_literals_at(&decided, program);
         MismatchedLayers::of(program, &self.functions)
             .check()
             .into_result(())
     }
 
-    fn pass_literals(&self, program: &mut TypedProgram) {
-        if self.parameters.viewed().is_empty() {
-            return;
-        }
-        let viewed = Self::positions(program, |parameter| {
-            self.parameters.views(parameter.binding)
-        });
-        self.pass_literals_at(viewed, program);
-    }
-
-    fn pass_decided_literals(&self, program: &mut TypedProgram) {
-        let viewed = Self::positions(program, |parameter| parameter.ty == Type::str_ref());
-        self.pass_literals_at(viewed, program);
-    }
-
     fn pass_literals_at(
         &self,
-        viewed: FxHashMap<BindingId, Vec<usize>>,
+        viewed: &FxHashMap<BindingId, Vec<usize>>,
         program: &mut TypedProgram,
     ) {
+        if viewed.is_empty() {
+            return;
+        }
         let arguments = ViewedLiteralArguments::new(viewed);
         for definition in self.rewritten_definitions_mut(&mut program.modules) {
             arguments.rewrite(&mut definition.value);
@@ -127,9 +120,9 @@ impl TextRewrite {
             })
     }
 
-    fn positions(
+    fn viewed_positions(
         program: &TypedProgram,
-        is_viewed: impl Fn(&TypedBinder) -> bool,
+        is_settled: impl Fn(&TypedBinder) -> bool,
     ) -> FxHashMap<BindingId, Vec<usize>> {
         (program.modules.iter())
             .flat_map(|module| &module.definitions)
@@ -139,7 +132,9 @@ impl TextRewrite {
             })
             .map(|(function, lambda)| {
                 let positions: Vec<usize> = (lambda.params.iter().enumerate())
-                    .filter(|(_, parameter)| is_viewed(parameter))
+                    .filter(|(_, parameter)| {
+                        parameter.ty == Type::str_ref() || is_settled(parameter)
+                    })
                     .map(|(position, _)| position)
                     .collect();
                 (function, positions)

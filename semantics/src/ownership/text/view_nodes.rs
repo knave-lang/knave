@@ -4,11 +4,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::branch_views::BranchViews;
 use super::callee::Callee;
+use super::elements::text_content::TextContent;
 use super::meetings::compared_views::ComparedViews;
 use super::meetings::meeting_views::MeetingViews;
 use super::meetings::payload_views::PayloadViews;
 use super::meetings::stored_views::StoredViews;
-use super::text_position::TextPositions;
 use super::text_program::TextProgram;
 use super::text_program::rewritten_functions::RewrittenFunctions;
 use super::text_types::TextTypes;
@@ -149,7 +149,7 @@ impl ViewPlacement<'_> {
 
     fn passes_text(expr: &TypedExpr) -> bool {
         match &expr.kind {
-            TypedExprKind::Call(callee, _) => !TextPositions::is_free_of_text(&callee.ty),
+            TypedExprKind::Call(callee, _) => !TextContent(&callee.ty).is_ruled_out(),
             _ => true,
         }
     }

@@ -3,6 +3,7 @@ use std::borrow::Cow;
 use super::call_target::CallTarget;
 use super::callee_scheme::CalleeScheme;
 use super::closure_slots::ClosureUse;
+use super::elements::text_content::TextContent;
 use super::function_value::FunctionValue;
 use super::inline_rust::InlineRust;
 use super::map_queries::MapQueries;
@@ -34,8 +35,9 @@ impl<'c, 't> Callee<'c, 't> {
                 Some(Box::new(ViewCall::new(CalleeScheme::new(&callee.ty, &[]))))
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                let scheme = self.program.types().template_scheme(template, &callee.ty);
-                let scheme = scheme.filter(|_| Self::nests_text(&callee.ty));
+                let scheme = Self::nests_text(&callee.ty)
+                    .then(|| self.program.types().template_scheme(template, &callee.ty))
+                    .flatten();
                 Some(self.inline((scheme, template), callee))
             }
             _ => None,
@@ -106,11 +108,11 @@ impl<'c, 't> Callee<'c, 't> {
     }
 
     fn nests_text(callee: &Type) -> bool {
-        let nested = |part: &Type| (TextPositions::of(part).iter()).any(|at| !at.path.is_top());
         match callee {
             Type::Function(_, parameters, result) => {
                 TextPositions::holds_text(result)
-                    && (nested(result) || parameters.iter().any(nested))
+                    && (TextContent(result).is_nested()
+                        || parameters.iter().any(|part| TextContent(part).is_nested()))
             }
             _ => false,
         }

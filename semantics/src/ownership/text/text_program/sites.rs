@@ -1,13 +1,11 @@
 use rustc_hash::FxHashMap;
 
 use crate::ownership::text::text_program::site::Site;
-use crate::source::Span;
 use crate::types::{TypedDefinition, TypedExpr};
 
 #[derive(Default)]
 pub struct Sites {
     ordinals: FxHashMap<*const TypedExpr, usize>,
-    seen: FxHashMap<Span, usize>,
 }
 
 impl Sites {
@@ -25,9 +23,8 @@ impl Sites {
     }
 
     fn number(&mut self, expr: &TypedExpr) {
-        let seen = self.seen.entry(expr.span).or_default();
-        self.ordinals.insert(std::ptr::from_ref(expr), *seen);
-        *seen += 1;
+        self.ordinals
+            .insert(std::ptr::from_ref(expr), self.ordinals.len());
         for child in expr.children() {
             self.number(child);
         }

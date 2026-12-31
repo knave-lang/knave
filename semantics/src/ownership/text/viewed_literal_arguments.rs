@@ -5,12 +5,12 @@ use rustc_hash::FxHashMap;
 use crate::core::{BindingId, OwnedTextLiteral, ParsedTemplate, RustTemplate};
 use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
-pub struct ViewedLiteralArguments {
-    positions: FxHashMap<BindingId, Vec<usize>>,
+pub struct ViewedLiteralArguments<'v> {
+    positions: &'v FxHashMap<BindingId, Vec<usize>>,
 }
 
-impl ViewedLiteralArguments {
-    pub fn new(positions: FxHashMap<BindingId, Vec<usize>>) -> Self {
+impl<'v> ViewedLiteralArguments<'v> {
+    pub fn new(positions: &'v FxHashMap<BindingId, Vec<usize>>) -> Self {
         Self { positions }
     }
 

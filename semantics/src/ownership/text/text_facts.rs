@@ -113,8 +113,7 @@ impl<'c, 'g> TextFacts<'c, 'g> {
     }
 
     fn view_classes(&self, roles: &[(NodeId, ClassRole)]) -> FxHashSet<NodeId> {
-        roles
-            .iter()
+        (roles.iter())
             .filter(|(class, role)| self.hands_on_a_view(*class, *role))
             .map(|(class, _)| *class)
             .chain(self.views.iter().copied())
@@ -147,8 +146,11 @@ impl<'c, 'g> TextFacts<'c, 'g> {
     ) -> bool {
         let before = texts.get(&class).copied().unwrap_or_default();
         let after = before.with(arriving);
-        texts.insert(class, after);
-        after != before
+        let changed = after != before;
+        if changed {
+            texts.insert(class, after);
+        }
+        changed
     }
 
     fn emitted(&self, flow: &Flow) -> ReachingText {

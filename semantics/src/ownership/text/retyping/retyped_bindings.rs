@@ -7,6 +7,7 @@ use super::layers::coerced_layers::CoercedLayers;
 use super::layers::reference_layers::ReferenceLayers;
 use super::slot_types::SlotTypes;
 use crate::core::BindingId;
+use crate::ownership::text::text_position::TextPositions;
 use crate::types::{Type, TypedBinder, TypedLambda};
 
 pub struct RetypedBindings<'r, 'g> {
@@ -70,6 +71,9 @@ impl<'r, 'g> RetypedBindings<'r, 'g> {
     }
 
     fn decided(&self, binding: BindingId, ty: &Type) -> Type {
+        if !TextPositions::holds_text(ty) {
+            return ty.clone();
+        }
         let Some(owner) = self.owners.owner(binding) else {
             return ty.clone();
         };

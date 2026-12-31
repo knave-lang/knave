@@ -3,7 +3,9 @@ use std::rc::Rc;
 use super::fields::field_arguments::FieldArguments;
 use super::slot_owner::SlotOwner;
 use crate::core::{BindingId, BindingKind};
-use crate::types::{EnumCases, EnumDefinition, PayloadLabel, Type, TypedProgram, WrittenPayloads};
+use crate::types::{
+    EnumCases, EnumDefinition, PayloadLabel, PayloadPosition, Type, TypedProgram, WrittenPayloads,
+};
 
 #[derive(Clone, Copy)]
 pub struct EnumPayloads<'p> {
@@ -71,7 +73,10 @@ impl<'p> EnumPayloads<'p> {
         let BindingKind::Variant(_, info) = self.program.bindings.get(variant).kind() else {
             return None;
         };
-        let payloads = WrittenPayloads::new(self.program.declarations.types());
-        (payloads.of(info.owner, info.index).into_iter()).nth(field)
+        let position = PayloadPosition {
+            variant: info.index,
+            payload: field,
+        };
+        WrittenPayloads::new(self.program.declarations.types()).at(info.owner, position)
     }
 }

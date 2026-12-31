@@ -4,4 +4,5 @@ pub mod generic_elements;
 pub mod inferred_texts;
 pub mod mismatched_elements;
 pub mod reread_text;
+pub mod text_content;
 pub mod unread_elements;

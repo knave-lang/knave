@@ -4,6 +4,7 @@ use crate::core::{BindingId, PrimitiveType};
 use crate::ownership::text::slot::Slot;
 use crate::ownership::text::slot_owner::SlotOwner;
 use crate::ownership::text::text_decision_table::TextDecisionTable;
+use crate::ownership::text::text_position::TextPositions;
 use crate::ownership::text::type_path::TypePath;
 use crate::types::{GenericId, Type, UnsizedParameters};
 
@@ -35,6 +36,9 @@ impl<'t, 'g> SlotTypes<'t, 'g> {
     }
 
     pub fn decided(&self, owner: &SlotOwner, ty: &Type) -> Type {
+        if !TextPositions::holds_text(ty) {
+            return ty.clone();
+        }
         self.at(&Slot::from(owner.clone()), ty)
     }
 

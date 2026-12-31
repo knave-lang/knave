@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::rc::Rc;
 
 use crate::core::{BindingId, PrimitiveType, RustTemplate};
+use crate::ownership::text::elements::text_content::TextContent;
 use crate::ownership::text::retyping::calls::call_retyping::CallRetyping;
 use crate::ownership::text::retyping::calls::inline_retyping::InlineRetyping;
 use crate::ownership::text::retyping::calls::passed_text::{LayerRemoval, PassedText};
@@ -11,7 +12,6 @@ use crate::ownership::text::retyping::retype_expression::RetypeExpression;
 use crate::ownership::text::retyping::retyped_bindings::RetypedBindings;
 use crate::ownership::text::retyping::retyping_scope::RetypingScope;
 use crate::ownership::text::slot_owner::SlotOwner;
-use crate::ownership::text::text_position::TextPositions;
 use crate::ownership::text::text_program::site::Site;
 use crate::ownership::text::text_types::TextTypes;
 use crate::ownership::text::text_view_node::TextViewNode;
@@ -59,7 +59,7 @@ impl<'c, 'g> CallExpressions<'c, 'g> {
     }
 
     fn passes_no_text(callee: &TypedExpr) -> bool {
-        matches!(callee.kind, TypedExprKind::Leaf(_)) && TextPositions::is_free_of_text(&callee.ty)
+        matches!(callee.kind, TypedExprKind::Leaf(_)) && TextContent(&callee.ty).is_ruled_out()
     }
 
     pub fn recur(&self, arguments: &mut [TypedArgument]) {

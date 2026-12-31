@@ -5,6 +5,7 @@ use super::call_flows::CallFlows;
 use super::callee::Callee;
 use super::closure_slots::{ClosureSlots, ClosureUse};
 use super::construction_flows::ConstructionFlows;
+use super::elements::text_content::TextContent;
 use super::global_reads::GlobalReads;
 use super::meetings::result_meetings::ResultMeetings;
 use super::parameter_pins::ParameterPins;
@@ -106,9 +107,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
             TypedExprKind::Struct(structure) => self.structure(structure, expr),
             TypedExprKind::Variant(binding, payloads, order) => {
                 let values = self.values(payloads.iter());
-                let placed: Vec<(usize, TextValue)> = values
-                    .into_iter()
-                    .enumerate()
+                let placed: Vec<(usize, TextValue)> = (values.into_iter().enumerate())
                     .map(|(written, value)| (order.field_of(written), value))
                     .collect();
                 ConstructionFlows::new(&mut self.context, expr).variant(*binding, &placed)
@@ -151,7 +150,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
 
     fn called(&mut self, expr: &TypedExpr, callee: &TypedExpr, values: &[TextValue]) -> TextValue {
         let function_value = self.function_value(callee);
-        if TextPositions::is_free_of_text(&callee.ty) {
+        if TextContent(&callee.ty).is_ruled_out() {
             return TextValue::default();
         }
         let flows = CallFlows::new(&mut self.context, expr, values);

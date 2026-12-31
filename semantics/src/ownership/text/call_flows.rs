@@ -7,6 +7,7 @@ use super::callee_scheme::CalleeScheme;
 use super::compound_queries::CompoundQueries;
 use super::elements::compared_elements::ComparedElements;
 use super::elements::reread_text::RereadText;
+use super::elements::text_content::TextContent;
 use super::elements::unread_elements::UnreadElements;
 use super::function_value::FunctionValue;
 use super::instantiation::Instantiation;
@@ -126,6 +127,9 @@ impl<'c, 'w, 'p> CallFlows<'c, 'w, 'p> {
         (parameters, result): (&[Type], &Type),
         declared_result: &Type,
     ) {
+        if !parameters.iter().any(|part| TextContent(part).is_nested()) {
+            return;
+        }
         let scope = self.context.scope();
         let callee = Type::Function(
             ClosureKind::Fn,

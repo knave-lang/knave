@@ -32,7 +32,12 @@ impl<'p> EarlyRelease<'p> {
 
     pub fn admits(&self, binder: &TypedBinder, value: &TypedExpr) -> bool {
         self.lets_go_of_an_effect(binder, value)
-            && !self.mentions().include_a_name_of((binder, value))
+            && !Self::binds_a_name(value)
+            && !self.mentions().include_the_name_or_an_owner(binder)
+    }
+
+    fn binds_a_name(value: &TypedExpr) -> bool {
+        !value.binders().is_empty() || value.children().into_iter().any(Self::binds_a_name)
     }
 
     fn mentions(&self) -> &Mentions<'p> {
@@ -200,6 +205,28 @@ mod tests {
             (defn named-off-the-way (refs) (local x (beside (open) (rust \"refs\" i64))) 1)
             (defn read-through-the-owner () (local x (same (open))) (rust \"owner.metadata().is_ok()\" bool))
             (defn read-after () (local x (same (open))) (same x) 1)
+            (type counted (fn ((fn (i64) i64)) i64))
+            (defn counted (f) (f 1))
+            (type called-back (fn ((fn () i64)) i64))
+            (defn called-back (f) (f))
+            (defn beside-a-pattern (n)
+              (local x (beside (open) (match n ((some found) found) (none 0))))
+              1)
+            (defn beside-a-block-local ()
+              (local x (beside (open) (do (println 1) (local found 1) found)))
+              1)
+            (defn beside-a-closure-parameter ()
+              (local x (beside (open) (counted (fn (found) found))))
+              1)
+            (defn beside-a-nested-pattern (n)
+              (local x (beside (open) (+ 1 (match n ((some found) found) (none 0)))))
+              1)
+            (defn beside-a-match-without-a-name (n)
+              (local x (beside (open) (match n (1 2) (_ 3))))
+              1)
+            (defn beside-a-closure-without-a-name ()
+              (local x (beside (open) (called-back (fn () 1))))
+              1)
             (defn main ())";
 
         fn new() -> Self {
@@ -288,6 +315,24 @@ mod tests {
     #[test]
     fn admits_a_template_that_names_no_local_or_that_takes_no_borrow() {
         ReleaseFixture::assert_admitted(&["stored-nowhere", "named-off-the-way"]);
+    }
+
+    #[test]
+    fn refuses_a_value_that_binds_a_name() {
+        ReleaseFixture::assert_refused(&[
+            "beside-a-pattern",
+            "beside-a-block-local",
+            "beside-a-closure-parameter",
+            "beside-a-nested-pattern",
+        ]);
+    }
+
+    #[test]
+    fn admits_a_match_and_a_closure_that_bind_no_name() {
+        ReleaseFixture::assert_admitted(&[
+            "beside-a-match-without-a-name",
+            "beside-a-closure-without-a-name",
+        ]);
     }
 
     #[test]

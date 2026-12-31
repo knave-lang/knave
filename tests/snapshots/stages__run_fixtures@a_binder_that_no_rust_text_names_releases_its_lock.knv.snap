@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/a_binder_that_no_rust_text_names_releases_its_lock.knv
----
-unreadtrue
-another localtrue2

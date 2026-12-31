@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/only_a_value_that_binds_no_name_releases_its_lock.knv
+---
+bindsfalse
+binds nonetrue2

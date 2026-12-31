@@ -28,19 +28,19 @@
 
 (defn size-of (s) (len s))
 
-(defn bound-in-the-value ()
+(defn beside-a-value-that-binds-a-name ()
   (let (c (new-cell)
         o (pair (str "a" "bc") 1))
     (let (x (beside (peek (lock-it c))
                     (size-of (match o ((pair txt _) (as-str txt))))))
-      (println "unread" (free? c)))))
+      (println "binds" (free? c)))))
 
-(defn beside-text-that-names-another-local ()
+(defn beside-a-value-that-binds-none ()
   (let (c (new-cell)
         k (str "zz"))
     (let (x (beside (peek (lock-it c)) 1))
-      (println "another local" (free? c) (rust "k.len()" usize)))))
+      (println "binds none" (free? c) (rust "k.len()" usize)))))
 
 (defn main ()
-  (bound-in-the-value)
-  (beside-text-that-names-another-local))
+  (beside-a-value-that-binds-a-name)
+  (beside-a-value-that-binds-none))

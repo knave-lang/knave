@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_of_a_name_that_the_value_binds_keeps_its_temporary.knv
+---
+callfalse1
+armfalse1
+new valuefalse1
+testfalse1
+localfalse1
+destructor1
+dropped4

@@ -16,7 +16,8 @@
   - No `rust` template that the program writes is a callee on the way while its text, a type clause or its `lent` clause mentions a local of the definition. A local is each binding of the definition, such as a parameter, a name in a pattern or a name of an inner function, in scope or not.
   - No temporary holds a borrow, and no other argument or part on the way can store one.
   - Each field read and each written `ref` on the way is inside an argument of a call.
-  - No Rust text of the definition mentions `owner` or a name that the value binds, in a pattern, a `let`, a `local` or a parameter of a function. The emitted Rust can declare such a name ahead of the statement, and the block would hide it from the text.
+  - The value binds no name at any depth, neither in a pattern of a `match`, a `let` or a `local` nor as a parameter of a function. The emitted Rust can declare such a name ahead of the statement, and the block would drop its value.
+  - No Rust text of the definition mentions the unused name or `owner`.
 
   An argument or a part can store the borrow when it is passed as `mut`, or when its type holds a reference, a function, a trait object or a Rust type. A Rust type that states `(drop none)` counts only when its text names a reference or a lifetime other than `'static`.
 

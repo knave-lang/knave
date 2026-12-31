@@ -1,0 +1,115 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(type beside
+  (where ('a b)
+    (fn ((ref 'a guard) b) (ref 'a guard))))
+
+(defn beside (g other) g)
+
+(type size-of (fn ((ref str)) i64))
+
+(defn size-of (s) (len s))
+
+(type keep
+  (where ('a)
+    (fn ((mut (vec (ref 'a str))) (ref 'a str))
+      (ref 'a str))))
+
+(defn keep (names name)
+  (push! names name)
+  name)
+
+(defstruct tag
+  :id int)
+
+(impl destructor tag
+  (drop (self)
+    (println "dropped" (:id self))))
+
+(type beside-a-tag
+  (where ('a b)
+    (fn ((ref 'a tag) b) (ref 'a tag))))
+
+(defn beside-a-tag (t other) t)
+
+(defn stored-by-a-call ()
+  (let (c (new-cell)
+        o (str "a" "bc")
+        names (vec))
+    (let (x (beside (peek (lock-it c))
+                    (size-of (match o
+                               (txt (keep names (as-str txt)))))))
+      (println "call" (free? c) (len names)))))
+
+(defn stored-by-the-arm ()
+  (let (c (new-cell)
+        o (str "a" "bc")
+        names (vec))
+    (let (x (beside (peek (lock-it c))
+                    (size-of
+                      (match o
+                        (txt (do (push! names (as-str txt)) (as-str txt)))))))
+      (println "arm" (free? c) (len names)))))
+
+(defn stored-from-a-new-value ()
+  (let (c (new-cell)
+        names (vec))
+    (let (x (pair (peek (lock-it c))
+                  (size-of (match (str "a" "bc")
+                             (txt (keep names (as-str txt)))))))
+      (println "new value" (free? c) (len names)))))
+
+(defn stored-in-a-test ()
+  (let (c (new-cell)
+        o (str "a" "bc")
+        names (vec))
+    (let (x (if (= 3
+                   (size-of (match o
+                              (txt (keep names (as-str txt))))))
+              (peek (lock-it c))
+              (peek (lock-it c))))
+      (println "test" (free? c) (len names)))))
+
+(defn stored-by-a-local ()
+  (let (c (new-cell)
+        o (pair (str "a" "bc") 1)
+        names (vec))
+    (local x
+      (beside (peek (lock-it c))
+              (size-of (match o
+                         ((pair txt _) (keep names (as-str txt)))))))
+    (println "local" (free? c) (len names))))
+
+(defn stored-beside-a-destructor ()
+  (let (o (str "a" "bc")
+        names (vec))
+    (let (x (beside-a-tag (peek (->tag :id 4))
+                          (size-of (match o
+                                     (txt (keep names (as-str txt)))))))
+      (println "destructor" (len names)))))
+
+(defn main ()
+  (stored-by-a-call)
+  (stored-by-the-arm)
+  (stored-from-a-new-value)
+  (stored-in-a-test)
+  (stored-by-a-local)
+  (stored-beside-a-destructor))

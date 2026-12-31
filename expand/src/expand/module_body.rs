@@ -241,8 +241,8 @@ impl Expander<'_> {
                 Ok(None)
             }
             head => {
-                let caller = self.limits.budgets.spending();
-                self.records.undefining.add(expanded.form(), caller);
+                let writer = self.limits.budgets.spending();
+                (self.records.undefining).add(expanded.form().clone(), writer);
                 let not_a_definition =
                     |_| Err(ExpandProblems::not_a_definition(expanded.form().span()));
                 head.and_then(not_a_definition)

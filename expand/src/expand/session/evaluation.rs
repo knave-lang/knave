@@ -62,7 +62,7 @@ impl<'s> EvaluationSession<'s> {
 
     pub fn finish(mut self) -> (Result<Program, Diagnostics>, EvaluationSurvey) {
         self.use_documented_terms();
-        self.session.expander.record_unknown_calls();
+        self.session.expander.record_undefining_forms();
         let records = std::mem::take(&mut self.session.expander.records);
         let reached = (records.reach).into_reach(self.evaluation, &self.outside_names());
         let survey = EvaluationSurvey {

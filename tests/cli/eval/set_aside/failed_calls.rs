@@ -107,6 +107,21 @@ fn a_misspelled_type_in_a_do_stops_every_form() {
 }
 
 #[test]
+fn a_call_whose_macro_writes_no_definition_stops_every_form() {
+    for (name, rule) in [
+        ("eval_call_atom", "(defrule mk ((name) 3))"),
+        ("eval_call_function", "(defrule mk ((name) (inc name)))"),
+        ("eval_call_when", "(defrule mk ((name) (when name)))"),
+        (
+            "eval_call_spliced",
+            "(defrule mk ((name) (do 3 (defn two () 2))))",
+        ),
+    ] {
+        FailedCall::beside(rule, name, "(mk inc)").assert_stops_every_form("(inc 5)");
+    }
+}
+
+#[test]
 fn a_call_of_a_macro_whose_own_code_fails_stops_every_form() {
     let sound = "(use code fail)\n(use prelude/macros defmacro)\n(defmacro mk (name)\n  (fail \"no\" name \"help\"))";
     FailedCall::beside(sound, "eval_call_code", "(mk inc)").assert_stops_every_form("(inc 5)");

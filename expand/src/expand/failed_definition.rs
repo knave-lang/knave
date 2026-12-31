@@ -1,8 +1,12 @@
+mod missed_definition;
+
+use missed_definition::MissedDefinition;
+
 use super::Expander;
 use super::context::DefinitionContext;
 use super::form_records::failed_form::FailedForm;
 use super::form_records::reach_record::Defined;
-use super::form_records::undefining_calls::UndefiningCall;
+use super::form_records::undefining_forms::UndefiningForm;
 use super::rest_of_body::RestOfBody;
 use super::spliced_forms::SplicedForm;
 use crate::core::{
@@ -101,21 +105,14 @@ impl Expander<'_> {
         registered
     }
 
-    pub(super) fn record_unknown_calls(&mut self) {
-        for UndefiningCall { head, caller } in std::mem::take(&mut self.records.undefining) {
-            self.spending(caller, |expander| {
-                if !head.is_some_and(|head| expander.is_known_to_define_nothing(&head)) {
+    pub(super) fn record_undefining_forms(&mut self) {
+        for UndefiningForm { expanded, writer } in std::mem::take(&mut self.records.undefining) {
+            self.spending(writer, |expander| {
+                if MissedDefinition::new(expander).may_be_behind(&expanded) {
                     expander.records.reach.define(Defined::UnknownNames);
                 }
             });
         }
-    }
-
-    fn is_known_to_define_nothing(&self, head: &Symbol) -> bool {
-        let lookup = self.bindings().lookup(head, Namespace::Value);
-        let is_a_macro = |called| matches!(self.kind(called), BindingKind::Macro(_));
-        lookup.bound().is_some_and(|called| !is_a_macro(called))
-            && self.tables.globals.failed_macro_use(&lookup).is_none()
     }
 
     pub(super) fn failed_macro_use(&self, form: &Form) -> Option<Expr> {

@@ -40,6 +40,7 @@
 - A `use` is malformed, or its module is not found or cannot be read.
 - The module of a `use` does not export a name of the `use`, or the definition behind such a name does not expand, such as a trait with an unknown type in a method.
 - A macro call fails before `eval` knows what it defines: its head is misspelled, the macro refuses the arguments, or the macro's own code fails. A misspelled `defn`, `impl` or `type` is such a call.
+- A macro of the program, not of the prelude, writes a form that is no definition, such as `3`.
 - A definition writes no name where its name belongs, such as `(defstruct 3 :x int)`.
 
 A form in a library that the module loads counts too. `eval` then checks no evaluated form, reports the errors of that form as `check` prints them and exits 1: with a misspelled `(use shapse color)` or `(tpye f (fn (float) float))`, even `(* 3 2)` does not run. If such a call has no error of its own, `eval` reports the errors of the macro and of the functions that the macro uses.

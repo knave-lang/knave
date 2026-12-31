@@ -8,6 +8,7 @@ use crate::ownership::TailLoop;
 use crate::types::{OpaqueTypes, Type, TypeVar, TypedDefinition, TypedExpr, TypedLambda};
 
 pub(super) struct OpaqueFunctions<'a> {
+    assemblies: Assemblies<'a>,
     opaque_types: OpaqueTypes<'a>,
     passage: OpaquePassage<'a>,
     results: FxHashMap<TypeVar, Type>,
@@ -17,6 +18,7 @@ impl<'a> OpaqueFunctions<'a> {
     pub(super) fn within(assemblies: Assemblies<'a>, definition: &TypedDefinition) -> Self {
         let types = assemblies.program().declarations.types();
         Self {
+            assemblies,
             opaque_types: OpaqueTypes::new(types.rust_types()),
             passage: OpaquePassage::from_result_of(assemblies, definition),
             results: FxHashMap::default(),
@@ -57,6 +59,15 @@ impl<'a> OpaqueFunctions<'a> {
                 self.with_open_parts(expected, &exit.ty)
             }
             _ => expected.clone(),
+        }
+    }
+
+    pub(super) fn type_of_part(&mut self, built: &TypedExpr, declared: &Type, part: &Type) -> Type {
+        match declared {
+            Type::Named(..) if self.assemblies.called_template(built).is_none() => {
+                self.with_open_parts(declared, part)
+            }
+            _ => declared.clone(),
         }
     }
 

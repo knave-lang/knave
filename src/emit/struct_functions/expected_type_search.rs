@@ -216,7 +216,9 @@ impl<'a> ExpectedTypeSearch<'a> {
             } else {
                 &given
             };
-            self.part(part, &declared.substitute(context));
+            let declared_part = declared.substitute(context);
+            let expected = (self.opaque_functions).type_of_part(value, &declared_part, &part.ty);
+            self.part(part, &expected);
             if self.untyped_locals.gives_type(part) {
                 for (generic, ty) in Self::known_functions(declared, &part.ty) {
                     if !Self::name_function(&given, &generic) {

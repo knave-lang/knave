@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::error_explanation::ErrorExplanation;
 use super::open_reports::OpenReports;
 use super::ty::TypeVar;
-use super::type_variables::TypeVariables;
+use super::unification::TypeVariables;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -90,8 +90,7 @@ impl MissingAnnotations {
 #[cfg(test)]
 mod tests {
     use super::MissingAnnotations;
-    use crate::types::type_variables::TypeVariables;
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::{TypeVariables, Unifier};
 
     #[test]
     fn no_report_is_retired_when_none_was_deferred() {

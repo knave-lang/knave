@@ -2,7 +2,7 @@ use super::passing_tables::PassingTables;
 use crate::core::{Keyword, PrimitiveType};
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct PassingFacts<'a> {
     tables: PassingTables<'a>,

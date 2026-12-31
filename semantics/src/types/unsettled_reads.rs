@@ -6,7 +6,7 @@ use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenedRead;
 use super::open_reports::OpenReports;
 use super::ty::TypeVar;
-use super::type_variables::TypeVariables;
+use super::unification::TypeVariables;
 
 pub(super) struct UnsettledReads<'u> {
     variables: TypeVariables<'u>,

@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::patterns::PatternFields;
 use super::ty::Type;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::{Expr, FieldLabel};
 
 pub(super) trait VariantShape {

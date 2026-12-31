@@ -10,8 +10,7 @@ use crate::types::expectation::Expectation;
 use crate::types::passing::PassingTables;
 use crate::types::patterns::ShortPattern;
 use crate::types::ty::{NameDisplay, Type};
-use crate::types::unification::Unification;
-use crate::types::unifier::Unifier;
+use crate::types::unification::{Unification, Unifier};
 use crate::types::variant_payloads::VariantPayloads;
 use crate::types::written_parameters::WrittenParts;
 

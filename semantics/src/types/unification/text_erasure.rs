@@ -1,6 +1,6 @@
 use super::text_meet::TextMeet;
-use super::ty::Type;
 use crate::core::PrimitiveType;
+use crate::types::ty::Type;
 
 #[derive(Default)]
 pub struct TextErasure {
@@ -8,15 +8,15 @@ pub struct TextErasure {
 }
 
 impl TextErasure {
-    pub(super) fn begin(&mut self) {
+    pub(in crate::types) fn begin(&mut self) {
         self.meet = Some(TextMeet::Agreed);
     }
 
-    pub(super) fn finish(&mut self) -> TextMeet {
+    pub(in crate::types) fn finish(&mut self) -> TextMeet {
         self.meet.take().unwrap_or(TextMeet::Agreed)
     }
 
-    pub(super) fn erased_layers(
+    pub(in crate::types) fn erased_layers(
         &self,
         expected: &Type,
         found: &Type,
@@ -29,7 +29,7 @@ impl TextErasure {
         ))
     }
 
-    pub(super) fn meet(&mut self, (expected, found): (usize, usize)) {
+    pub(in crate::types) fn meet(&mut self, (expected, found): (usize, usize)) {
         if expected != found {
             self.meet = Some(TextMeet::LayersDiffer);
         }

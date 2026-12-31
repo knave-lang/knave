@@ -3,7 +3,7 @@ use std::rc::Rc;
 use crate::types::generic_registry::GenericRegistry;
 use crate::types::passing::ParameterNames;
 use crate::types::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct GenericDeclarations<'a> {
     registry: &'a mut GenericRegistry,
@@ -69,7 +69,7 @@ mod tests {
     use crate::types::declarations::DeclaredGenerics;
     use crate::types::generic_registry::GenericRegistry;
     use crate::types::ty::{Bound, Type};
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
 
     struct DeclarationsFixture {
         registry: GenericRegistry,

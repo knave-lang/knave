@@ -7,7 +7,7 @@ use super::ty::Type;
 use super::type_slots::TypeSlots;
 use super::typed::{TypedDefinition, TypedExpr};
 use super::typing_records::TypingRecords;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::BindingId;
 
 pub(super) struct FixedTypes<'u> {
@@ -83,7 +83,7 @@ mod tests {
         ClosureType, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
     };
     use crate::types::typing_records::TypingRecords;
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
     use crate::types::{ClosureFacts, ClosureKind, Type};
 
     struct FixedTypesFixture {

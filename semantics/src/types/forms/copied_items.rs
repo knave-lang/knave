@@ -2,8 +2,8 @@ use super::IteratedArgumentTyping;
 use crate::types::TypeVar;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::collection_kind::CollectionKind;
+use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::Type;
-use crate::types::unifier::LiteralKind;
 
 pub(in crate::types) struct CopiedItems<'a> {
     expected_item: &'a Type,

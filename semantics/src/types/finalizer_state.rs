@@ -2,7 +2,7 @@ use super::generic_registry::GenericRegistry;
 use super::open_annotations::OpenAnnotations;
 use super::reports::Reports;
 use super::typing_records::TypingRecords;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 
 pub(super) struct FinalizerState<'c> {
     pub(super) unifier: &'c mut Unifier,

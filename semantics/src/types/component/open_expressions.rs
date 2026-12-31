@@ -2,8 +2,8 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::types::ty::TypeVar;
-use crate::types::type_variables::TypeVariables;
 use crate::types::typed::TypedExpr;
+use crate::types::unification::TypeVariables;
 
 pub(super) struct OpenExpressions<'a> {
     variables: TypeVariables<'a>,

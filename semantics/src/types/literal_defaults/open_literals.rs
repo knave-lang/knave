@@ -1,8 +1,8 @@
 use crate::source::Span;
 use crate::types::finalizer_state::FinalizerState;
+use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::{Type, TypeVar};
-use crate::types::type_variables::TypeVariables;
-use crate::types::unifier::LiteralKind;
+use crate::types::unification::TypeVariables;
 
 pub(in crate::types) struct OpenLiterals<'s, 'c> {
     state: &'s mut FinalizerState<'c>,

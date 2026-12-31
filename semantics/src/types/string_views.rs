@@ -1,7 +1,7 @@
 use super::place_types::PlaceTypes;
 use super::ty::Type;
 use super::typed::{TypedArgument, TypedExpr, TypedExprKind};
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use super::view_coercion::ViewCoercion;
 use crate::core::{PrimitiveType, ReferenceKind};
 

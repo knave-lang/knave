@@ -1,6 +1,6 @@
 use super::collected_facts::CollectedFacts;
 use super::typed::TypedDefinition;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use super::vector_parameters::VectorParameters;
 use crate::core::BindingId;
 

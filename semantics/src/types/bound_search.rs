@@ -6,8 +6,7 @@ use super::examined_bounds::ExaminedBounds;
 use super::fields::FieldReadSelection;
 use super::traits::TraitTable;
 use super::ty::{Bound, Type, TypeVar};
-use super::type_variables::TypeVariables;
-use super::unifier::Unifier;
+use super::unification::{TypeVariables, Unifier};
 
 pub(super) trait BoundSearch<'c> {
     fn declarations(&self) -> &'c Declarations;

@@ -18,7 +18,7 @@ use crate::types::obligations::Implementor;
 use crate::types::passing::ParameterNames;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::{Bound, GenericParam, NameDisplay, Scheme, Type, TypeDisplay};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 use crate::types::written_derive::WrittenDerive;
 
 pub(in crate::types) struct DerivePass<'a> {

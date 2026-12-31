@@ -4,7 +4,7 @@ use super::enums::VariantDefinition;
 use super::patterns::PatternFields;
 use super::ty::Type;
 use super::undeclared_variant::UndeclaredVariant;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use super::variant_shape::VariantShape;
 use crate::core::{Expr, FieldLabel};
 

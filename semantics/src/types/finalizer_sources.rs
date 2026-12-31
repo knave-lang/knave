@@ -7,7 +7,7 @@ use super::index_checks::IndexChecks;
 use super::passing::ViewArgumentBorrows;
 use super::templates::TemplateBorrows;
 use super::ty::{Bound, TypeDisplay};
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::BindingArena;
 
 #[derive(Clone, Copy)]

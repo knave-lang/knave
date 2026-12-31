@@ -1,9 +1,8 @@
 use rustc_hash::FxHashSet;
 
 use super::ty::{Type, TypeVar};
-use super::type_variables::TypeVariables;
 use super::typed::{TypedExpr, TypedExprKind};
-use super::unifier::Unifier;
+use super::unification::{TypeVariables, Unifier};
 use crate::core::BindingId;
 
 pub(super) struct PinnableVariables<'a> {

@@ -1,6 +1,6 @@
 use super::projection::ProjectionTable;
 use super::ty::TypeDisplay;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::BindingArena;
 
 pub(super) struct ProjectionFacts<'l> {

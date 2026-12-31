@@ -1,7 +1,7 @@
 use super::obligation_pass::ObligationPass;
 use super::open_item_search::OpenItemSearch;
 use crate::types::ty::{Bound, Type};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct MissingRowDecision<'u> {
     unifier: &'u Unifier,

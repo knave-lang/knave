@@ -21,7 +21,7 @@ use super::row_settlement::RowSettlement;
 use super::signature_names::SignatureNames;
 use super::structural::StructuralTraitPass;
 use super::ty::{Bound, GenericId, Type, TypeVar};
-use super::unifier::DeferredEquality;
+use super::unification::DeferredEquality;
 use super::unproven_bound_sources::UnprovenBoundSources;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;

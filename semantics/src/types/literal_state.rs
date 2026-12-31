@@ -5,7 +5,7 @@ use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
 use super::ty::Type;
 use super::typed::TypedExpr;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::BindingId;
 use crate::source::Span;
 
@@ -78,7 +78,7 @@ mod tests {
     use crate::types::graph::DefinitionGraph;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
 
     const ITEMS_POSITION: usize = 0;
 

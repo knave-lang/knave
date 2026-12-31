@@ -2,7 +2,7 @@ use crate::types::inferred_at::InferredAt;
 use crate::types::obligations::Selection;
 use crate::types::traits::TraitTable;
 use crate::types::ty::{Bound, Type, Unborrowed};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct FieldReadSelection<'u> {
     unifier: &'u Unifier,

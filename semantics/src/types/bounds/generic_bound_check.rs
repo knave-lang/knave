@@ -5,7 +5,7 @@ use super::unified_bounds::UnifiedBounds;
 use crate::source::Span;
 use crate::types::admissible_types::AdmissibleTypes;
 use crate::types::ty::{Bound, GenericId, Type};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct GenericBoundCheck<'a> {
     unifier: &'a mut Unifier,

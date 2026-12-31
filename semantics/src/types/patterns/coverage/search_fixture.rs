@@ -12,9 +12,8 @@ use crate::types::patterns::coverage::{
     ConstructorCatalog, ConstructorTag, CoverPattern, PatternMatrix,
 };
 use crate::types::payload_lowering::PayloadLowering;
-use crate::types::peeling::ReferencePeeling;
 use crate::types::structs::{StructDefinition, StructTable};
-use crate::types::unifier::Unifier;
+use crate::types::unification::{ReferencePeeling, Unifier};
 use crate::types::variant_payloads::VariantPayloads;
 
 pub(super) struct SearchFixture {

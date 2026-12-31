@@ -1,7 +1,7 @@
 use super::passing::{PassingFacts, PassingTables};
 use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::BindingId;
 
 pub(super) struct ExpectedBorrow<'a> {

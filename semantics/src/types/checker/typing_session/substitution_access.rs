@@ -3,9 +3,7 @@ use crate::types::access::{DeferralAccess, SubstitutionAccess};
 use crate::types::entry_success::EntrySuccess;
 use crate::types::passing::PassingBorrows;
 use crate::types::patterns::VariantCandidates;
-use crate::types::unification::Unification;
-use crate::types::unifier::Unifier;
-use crate::types::variable_linking::VariableLinking;
+use crate::types::unification::{Unification, Unifier, VariableLinking};
 
 impl SubstitutionAccess for TypingSession<'_> {
     fn unifier(&self) -> &Unifier {

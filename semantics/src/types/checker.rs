@@ -54,7 +54,7 @@ use super::traits::{DerivePass, DerivePassSources};
 use super::ty::TypeDisplay;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use super::vector_parameters::VectorParameters;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;

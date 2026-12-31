@@ -98,7 +98,7 @@ mod tests {
     use crate::types::projection::{AssociatedType, ProjectionTable};
     use crate::types::projection_facts::ProjectionFacts;
     use crate::types::ty::{GenericId, GenericParam, Type, TypeDisplay};
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
     use crate::types::written_projection::WrittenProjection;
 
     struct Tables {

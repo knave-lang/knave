@@ -2,7 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::SharedGroup;
 use crate::types::traits::TraitArguments;
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 use crate::types::{TraitTable, Type, TypeVar};
 
 pub(in crate::types) struct SharedVariables {

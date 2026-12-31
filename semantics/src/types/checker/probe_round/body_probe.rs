@@ -63,7 +63,7 @@ mod tests {
     use crate::types::obligations::{Obligation, ObligationSite};
     use crate::types::rust_definition::RustDefinition;
     use crate::types::ty::{Bound, Type};
-    use crate::types::unifier::DeferredEquality;
+    use crate::types::unification::DeferredEquality;
 
     struct CandidateFixture {
         collected: CollectedProgramFixture,

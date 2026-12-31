@@ -5,7 +5,7 @@ use crate::types::declarations::Declarations;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::{Bound, Type, TypeDisplay};
 use crate::types::typed_trait_impl::TypedTraitImpl;
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct SupertraitCheck<'c> {
     declarations: &'c Declarations,
@@ -80,7 +80,7 @@ mod tests {
     use crate::types::declarations::{CollectedImpl, DeclarationsFixture};
     use crate::types::ty::{Bound, GenericId, Scheme, Type, TypeDisplay};
     use crate::types::typed_trait_impl::TypedTraitImpl;
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
 
     const SOURCE: &str = "
         (use kernel trait)

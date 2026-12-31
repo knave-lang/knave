@@ -3,7 +3,7 @@ use crate::core::BindingId;
 use crate::types::fields::{FieldTraitBindings, SharedField};
 use crate::types::generic_registry::GenericRegistry;
 use crate::types::ty::{Bound, GenericParam, Type, TypeVar};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(super) struct ReadVariablesFixture {
     field_traits: FieldTraitBindings,

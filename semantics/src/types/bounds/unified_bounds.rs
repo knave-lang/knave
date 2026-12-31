@@ -1,6 +1,6 @@
 use crate::types::traits::TraitTable;
 use crate::types::ty::{Bound, GenericId};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct UnifiedBounds<'a> {
     unifier: &'a Unifier,

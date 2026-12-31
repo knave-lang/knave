@@ -4,7 +4,7 @@ use super::program_type::ProgramType;
 use super::reached_traits::{ReachedDeclaration, ReachedTraits};
 use super::traits::SupertraitCheck;
 use super::ty::NameDisplay;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::{CoreModule, DefinitionForm, KernelForm, StructDerives, TypeExpr, TypeExprKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::modules::ModuleSources;

@@ -6,8 +6,7 @@ use crate::types::collected_facts::CollectedFacts;
 use crate::types::copy::CopyRules;
 use crate::types::declarations::{Declarations, DeclaredTypes};
 use crate::types::ty::{GenericId, GenericParam, TypeDisplay};
-use crate::types::unification::Unification;
-use crate::types::unifier::Unifier;
+use crate::types::unification::{Unification, Unifier};
 
 #[derive(Clone, Copy)]
 pub(in crate::types) struct PassingTables<'a> {

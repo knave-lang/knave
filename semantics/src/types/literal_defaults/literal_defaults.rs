@@ -6,11 +6,11 @@ use super::result_literal_default::ResultLiteralDefault;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 use crate::types::function_uses::UseKind;
+use crate::types::literal_kind::LiteralKind;
 use crate::types::pinning::InstantiationReport;
 use crate::types::problems::ResultLiteralDefaultProblems;
 use crate::types::ty::{GenericId, Type, TypeDisplay};
 use crate::types::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
-use crate::types::unifier::LiteralKind;
 
 #[derive(Clone, Default)]
 pub struct LiteralDefaults {

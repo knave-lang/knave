@@ -4,7 +4,7 @@ use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::Diagnostics;
 use crate::types::declarations::Declarations;
 use crate::types::generic_registry::GenericRegistry;
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct DerivePassSources<'a> {
     pub(in crate::types) declarations: &'a mut Declarations,

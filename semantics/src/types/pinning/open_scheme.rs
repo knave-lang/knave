@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
+use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::{GenericId, Scheme};
-use crate::types::unifier::LiteralKind;
 
 pub struct OpenScheme {
     scheme: Scheme,

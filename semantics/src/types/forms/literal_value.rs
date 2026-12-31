@@ -3,9 +3,9 @@ use crate::core::Literal;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
+use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::types::unifier::LiteralKind;
 
 pub(in crate::types) struct LiteralValue<'e> {
     literal: &'e Literal,
@@ -52,8 +52,8 @@ mod tests {
     use crate::reader::{Number, NumberValue};
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{ExpressionForm, LiteralUnknowns};
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::ty::Type;
-    use crate::types::unifier::LiteralKind;
 
     #[derive(Default)]
     struct LiteralFixture {

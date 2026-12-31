@@ -12,7 +12,7 @@ use crate::types::fields::FieldReadSelection;
 use crate::types::obligations::Obligation;
 use crate::types::row_settlement::RowSettlement;
 use crate::types::ty::{Bound, GenericId, Type};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct ObligationSolver<'a> {
     unifier: &'a mut Unifier,

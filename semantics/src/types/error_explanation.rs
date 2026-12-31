@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::error_reach::ErrorReach;
 use super::ty::TypeVar;
-use super::type_variables::TypeVariables;
+use super::unification::TypeVariables;
 use crate::core::BindingId;
 
 pub(super) struct ErrorExplanation<'e> {

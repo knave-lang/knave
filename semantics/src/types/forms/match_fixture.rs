@@ -22,7 +22,7 @@ use crate::types::typed::{
     TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern,
     TypedPatternKind,
 };
-use crate::types::unifier::{Unifier, UnifyError};
+use crate::types::unification::{Unifier, UnifyError};
 use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) const SHAPE: BindingId = BindingId::from_index(10);

@@ -1,7 +1,7 @@
 use super::read_in_member::ReadInMember;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::ty::{Type, Unborrowed};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub struct PossiblyPrivateRead {
     owner: Type,

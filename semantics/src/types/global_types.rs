@@ -58,7 +58,7 @@ mod tests {
     use crate::types::instantiation::Instantiation;
     use crate::types::scheme_environment::SchemeEnvironment;
     use crate::types::ty::{Scheme, Type};
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
 
     struct GlobalTypesFixture {
         environment: SchemeEnvironment,

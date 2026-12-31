@@ -1,7 +1,6 @@
 use crate::core::ReferenceKind;
-use crate::types::peeling::ReferencePeeling;
 use crate::types::ty::Type;
-use crate::types::unifier::Unifier;
+use crate::types::unification::{ReferencePeeling, Unifier};
 
 pub(super) struct MatchedValue<'e> {
     expected: &'e Type,

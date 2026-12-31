@@ -2,7 +2,7 @@ use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::obligations::Selection;
 use crate::types::traits::TraitTable;
 use crate::types::ty::{Bound, Type, TypeVar};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct BoundFit<'a> {
     unifier: &'a Unifier,
@@ -55,7 +55,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::types::traits::TraitTable;
     use crate::types::ty::{Bound, GenericId, Type};
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
 
     struct BoundFitFixture {
         unifier: Unifier,

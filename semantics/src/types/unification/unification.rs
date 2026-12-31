@@ -1,19 +1,20 @@
 use rustc_hash::FxHashMap;
 
-use super::declarations::DeclaredTypes;
-use super::expectation::Expectation;
-use super::literal_defaults::LiteralDefaults;
-use super::problems::{MismatchContext, TypeProblems};
 use super::result_reopening::ResultReopening;
 use super::text_meet::TextMeet;
-use super::ty::{SpelledApart, Type, TypeDisplay, TypeVar};
-use super::unifier::{LiteralKind, Unifier, UnifyError};
-use super::view_coercion::ViewCoercion;
+use super::unifier::{Unifier, UnifyError};
 use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::declarations::DeclaredTypes;
+use crate::types::expectation::Expectation;
+use crate::types::literal_defaults::LiteralDefaults;
+use crate::types::literal_kind::LiteralKind;
+use crate::types::problems::{MismatchContext, TypeProblems};
+use crate::types::ty::{SpelledApart, Type, TypeDisplay, TypeVar};
+use crate::types::view_coercion::ViewCoercion;
 
-pub(super) struct Unification<'a> {
+pub(in crate::types) struct Unification<'a> {
     unifier: &'a mut Unifier,
     display: TypeDisplay<'a>,
     declarations: DeclaredTypes<'a>,
@@ -22,7 +23,7 @@ pub(super) struct Unification<'a> {
 }
 
 impl<'a> Unification<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         unifier: &'a mut Unifier,
         display: TypeDisplay<'a>,
         declarations: DeclaredTypes<'a>,
@@ -36,7 +37,7 @@ impl<'a> Unification<'a> {
         }
     }
 
-    pub(super) fn within(
+    pub(in crate::types) fn within(
         self,
         enclosing: Option<Span>,
         literal_defaults: &'a LiteralDefaults,
@@ -48,7 +49,7 @@ impl<'a> Unification<'a> {
         }
     }
 
-    pub(super) fn expect(
+    pub(in crate::types) fn expect(
         &mut self,
         expectation: Expectation,
         found: &Type,
@@ -68,7 +69,7 @@ impl<'a> Unification<'a> {
         }
     }
 
-    pub(super) fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
+    pub(in crate::types) fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
         match (self.unifier.resolve(expected), self.unifier.resolve(found)) {
             (Type::Ref(_, shared), Type::Ref(_, owned)) => {
                 ViewCoercion::new(&shared, &owned).views_string()
@@ -82,11 +83,16 @@ impl<'a> Unification<'a> {
         }
     }
 
-    pub(super) fn describe(&self, described: &Type) -> String {
+    pub(in crate::types) fn describe(&self, described: &Type) -> String {
         self.describe_in(self.display, described)
     }
 
-    pub(super) fn plain_mismatch(&self, expected: &Type, found: &Type, span: Span) -> Diagnostic {
+    pub(in crate::types) fn plain_mismatch(
+        &self,
+        expected: &Type,
+        found: &Type,
+        span: Span,
+    ) -> Diagnostic {
         let (expected, found) = self.describe_apart(expected, found);
         TypeProblems::mismatch(&expected, &found, span, MismatchContext::Plain)
     }
@@ -97,7 +103,7 @@ impl<'a> Unification<'a> {
         })
     }
 
-    pub(super) fn describe_all_apart(&self, compared: &[&Type]) -> Vec<String> {
+    pub(in crate::types) fn describe_all_apart(&self, compared: &[&Type]) -> Vec<String> {
         let describe = |display, shown: &Type| self.describe_in(display, shown);
         let display = SpelledApart::new(self.display).spelling(compared, describe);
         (compared.iter())
@@ -229,10 +235,10 @@ mod tests {
     use crate::types::declarations::{DeclaredTypes, TypeDeclarations};
     use crate::types::expectation::Expectation;
     use crate::types::literal_defaults::LiteralDefaults;
-    use crate::types::result_reopening::ResultReopening;
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::ty::TypeDisplay;
     use crate::types::typed::TypedDefinition;
-    use crate::types::unifier::{LiteralKind, Unifier};
+    use crate::types::unification::{ResultReopening, Unifier};
     use crate::types::{
         DefinitionGraph, GenericId, GenericParam, InstantiationReport, Type, TypedProgram,
     };

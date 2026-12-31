@@ -11,7 +11,7 @@ use crate::types::declarations::Declarations;
 use crate::types::problems::{BoundedOwnerProblems, TypeProblems};
 use crate::types::ty::{GenericId, NameDisplay, Type};
 use crate::types::typed::TypedExpr;
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct FieldBounds<'c> {
     unifier: &'c Unifier,

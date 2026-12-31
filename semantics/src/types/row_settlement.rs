@@ -4,7 +4,7 @@ use super::fields::FieldReadSelection;
 use super::obligations::{OpenItemSearch, Selection};
 use super::traits::TraitTable;
 use super::ty::{Bound, Type, TypeVar};
-use super::unifier::Unifier;
+use super::unification::Unifier;
 
 pub struct RowSettlement<'c> {
     unifier: &'c Unifier,
@@ -90,11 +90,10 @@ impl<'c> RowSettlement<'c> {
 mod tests {
     use super::*;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::obligations::Implementor;
-    use crate::types::traits::LoweredRows;
-    use crate::types::traits::RustTrait;
+    use crate::types::traits::{LoweredRows, RustTrait};
     use crate::types::ty::Scheme;
-    use crate::types::unifier::LiteralKind;
 
     struct RowSettlementFixture {
         unifier: Unifier,

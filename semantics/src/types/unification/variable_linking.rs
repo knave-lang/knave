@@ -1,28 +1,28 @@
 mod shared_reads;
 
-use super::TraitTable;
-use super::traits::TraitArguments;
-use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 use crate::source::Span;
+use crate::types::TraitTable;
+use crate::types::traits::TraitArguments;
+use crate::types::ty::{Type, TypeVar};
 use shared_reads::SharedReads;
 
-pub(super) struct VariableLinking<'a> {
+pub(in crate::types) struct VariableLinking<'a> {
     unifier: &'a mut Unifier,
     traits: &'a TraitTable,
 }
 
 impl<'a> VariableLinking<'a> {
-    pub(super) fn new(unifier: &'a mut Unifier, traits: &'a TraitTable) -> Self {
+    pub(in crate::types) fn new(unifier: &'a mut Unifier, traits: &'a TraitTable) -> Self {
         Self { unifier, traits }
     }
 
-    pub(super) fn link(&mut self, vars: &[TypeVar], span: Span) {
+    pub(in crate::types) fn link(&mut self, vars: &[TypeVar], span: Span) {
         while self.link_round(vars, span) {}
     }
 
-    pub(super) fn share_reads(&mut self, vars: &[TypeVar], span: Span) -> bool {
+    pub(in crate::types) fn share_reads(&mut self, vars: &[TypeVar], span: Span) -> bool {
         SharedReads::new(self.unifier, self.traits).share(vars, span)
     }
 

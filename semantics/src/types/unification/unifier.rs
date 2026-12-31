@@ -3,17 +3,17 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::link_sources::LinkSources;
-pub use super::literal_kind::LiteralKind;
-use super::obligations::{Obligation, ObligationQueue, ObligationSite};
 use super::occurs_check::OccursCheck;
-use super::projection::ProjectionTable;
 use super::result_reopening::{DefaultedResult, ResultReopening};
 use super::text_erasure::TextErasure;
 use super::text_meet::TextMeet;
-use super::ty::{Bound, GenericId, Type, TypeVar};
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::link_sources::LinkSources;
+use crate::types::literal_kind::LiteralKind;
+use crate::types::obligations::{Obligation, ObligationQueue, ObligationSite};
+use crate::types::projection::ProjectionTable;
+use crate::types::ty::{Bound, GenericId, Type, TypeVar};
 
 pub enum UnifyError {
     Mismatch,
@@ -454,8 +454,8 @@ mod tests {
     use super::{LiteralKind, Unifier, UnifyError};
     use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::source::{SourceId, Span};
-    use crate::types::result_reopening::ResultReopening;
     use crate::types::ty::{Bound, Type, TypeVar};
+    use crate::types::unification::ResultReopening;
 
     struct MergedBoundsFixture {
         unifier: Unifier,

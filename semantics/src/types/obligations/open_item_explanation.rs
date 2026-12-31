@@ -13,7 +13,7 @@ use crate::types::problems::OpenItemProblems;
 use crate::types::traits::TraitRows;
 use crate::types::ty::{Bound, PastedType, Type, TypePaster, TypeVar};
 use crate::types::typed::TypedBinder;
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct OpenItemExplanation<'a> {
     unifier: &'a Unifier,

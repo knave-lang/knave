@@ -1,10 +1,8 @@
 use super::bounds::BoundFit;
 use super::expectation::Expectation;
-use super::passing::PassingFacts;
-use super::passing::PassingTables;
+use super::passing::{PassingFacts, PassingTables};
 use super::ty::{Type, TypeVar};
-use super::unification::Unification;
-use super::unifier::Unifier;
+use super::unification::{Unification, Unifier};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::typed::Borrow;

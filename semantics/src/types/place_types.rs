@@ -1,9 +1,8 @@
 use super::copy::CopyRules;
 use super::declarations::DeclaredTypes;
-use super::peeling::ReferencePeeling;
 use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
-use super::unifier::Unifier;
+use super::unification::{ReferencePeeling, Unifier};
 use crate::core::{FieldLabel, FieldSpelling};
 
 pub(super) struct PlaceTypes<'a> {
@@ -113,10 +112,9 @@ mod tests {
     };
     use crate::source::{SourceId, Span};
     use crate::typed_fixtures::TypedSource;
-    use crate::types::declarations::DeclaredTypes;
-    use crate::types::declarations::TypeDeclarations;
+    use crate::types::declarations::{DeclaredTypes, TypeDeclarations};
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
     use crate::types::{Type, TypedProgram};
 
     struct PlaceTypesFixture {

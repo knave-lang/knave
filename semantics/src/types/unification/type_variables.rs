@@ -1,47 +1,47 @@
 use rustc_hash::FxHashSet;
 
-use super::ty::{Bound, Type, TypeVar};
 use super::unifier::Unifier;
+use crate::types::ty::{Bound, Type, TypeVar};
 
 #[derive(Clone, Copy)]
-pub(super) struct TypeVariables<'a> {
+pub(in crate::types) struct TypeVariables<'a> {
     unifier: &'a Unifier,
 }
 
 impl<'a> TypeVariables<'a> {
-    pub(super) fn new(unifier: &'a Unifier) -> Self {
+    pub(in crate::types) fn new(unifier: &'a Unifier) -> Self {
         Self { unifier }
     }
 
-    pub(super) fn free_in(&self, value: &Type) -> Vec<TypeVar> {
+    pub(in crate::types) fn free_in(&self, value: &Type) -> Vec<TypeVar> {
         let mut vars = Vec::new();
         Self::collect(&self.unifier.resolve(value), &mut vars);
         vars
     }
 
-    pub(super) fn open_roots(&self, var: TypeVar) -> Vec<TypeVar> {
+    pub(in crate::types) fn open_roots(&self, var: TypeVar) -> Vec<TypeVar> {
         self.free_in(&Type::Var(var))
     }
 
-    pub(super) fn free_in_each<'t>(
+    pub(in crate::types) fn free_in_each<'t>(
         &self,
         values: impl IntoIterator<Item = &'t Type>,
     ) -> FxHashSet<TypeVar> {
         self.free_in_order(values).collect()
     }
 
-    pub(super) fn free_in_order<'t>(
+    pub(in crate::types) fn free_in_order<'t>(
         &self,
         values: impl IntoIterator<Item = &'t Type>,
     ) -> impl Iterator<Item = TypeVar> {
         (values.into_iter()).flat_map(|value| self.free_in(value))
     }
 
-    pub(super) fn is_unbound(&self, var: TypeVar) -> bool {
+    pub(in crate::types) fn is_unbound(&self, var: TypeVar) -> bool {
         matches!(self.unifier.shallow(&Type::Var(var)), Type::Var(current) if current == var)
     }
 
-    pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
+    pub(in crate::types) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
         let mut bounds: Vec<Bound> = Vec::new();
         for bound in self.unifier.bounds(var) {
             let bound = match &bound.argument {

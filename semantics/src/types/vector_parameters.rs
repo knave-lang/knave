@@ -2,7 +2,7 @@ use super::generic_registry::GenericRegistry;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
 use super::typed::{TypedBinder, TypedDefinition, TypedLambda};
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::BindingId;
 
 pub(super) struct VectorParameters<'a> {
@@ -55,9 +55,10 @@ mod tests {
     use crate::typed_fixtures::TypedSource;
     use crate::types::TypedProgram;
     use crate::types::generic_registry::GenericRegistry;
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::rust_types::RustTypeTable;
     use crate::types::ty::Type;
-    use crate::types::unifier::{LiteralKind, Unifier};
+    use crate::types::unification::Unifier;
 
     struct ParametersFixture {
         program: TypedProgram,

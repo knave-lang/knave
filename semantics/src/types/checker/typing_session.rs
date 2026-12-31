@@ -21,7 +21,7 @@ use crate::types::generic_registry::GenericRegistry;
 use crate::types::reports::Reports;
 use crate::types::scheme_environment::SchemeEnvironment;
 use crate::types::typing_records::TypingRecords;
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct TypingSession<'s> {
     pub(super) bindings: &'s mut BindingArena,

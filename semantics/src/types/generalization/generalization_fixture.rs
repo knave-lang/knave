@@ -8,13 +8,12 @@ use crate::core::{BindingId, PrimitiveType};
 use crate::source::{SourceId, Span};
 use crate::types::declarations::DeclarationsFixture;
 use crate::types::generic_registry::GenericRegistry;
+use crate::types::literal_kind::LiteralKind;
 use crate::types::literal_parameters::LiteralParameters;
 use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::ty::{Bound, GenericParam, Type, TypeVar};
-use crate::types::type_variables::TypeVariables;
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
-use crate::types::unifier::{LiteralKind, Unifier};
-use crate::types::variable_linking::VariableLinking;
+use crate::types::unification::{TypeVariables, Unifier, VariableLinking};
 use crate::types::{ClosureFacts, ClosureKind};
 
 pub(in crate::types) struct GeneralizationFixture {

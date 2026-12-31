@@ -7,8 +7,8 @@ use super::finalizer_state::FinalizerState;
 use super::generalization::Generalization;
 use super::inferred_text::InferredText;
 use super::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
-use super::type_variables::TypeVariables;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+use super::unification::TypeVariables;
 use crate::core::BindingId;
 use crate::source::Span;
 

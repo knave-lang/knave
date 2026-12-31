@@ -26,7 +26,7 @@ use crate::types::string_views::StringViews;
 use crate::types::ty::{PastedType, Type, TypePaster, TypeVar};
 use crate::types::type_arities::TypeArities;
 use crate::types::typed::TypedExpr;
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) trait FactAccess {
     fn collected(&self) -> &CollectedFacts;

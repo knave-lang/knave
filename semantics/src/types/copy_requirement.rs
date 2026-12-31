@@ -1,6 +1,6 @@
 use super::bounds::BoundOrigins;
 use super::ty::{Bound, Type};
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::BindingId;
 
 pub(super) struct CopyRequirement<'u> {

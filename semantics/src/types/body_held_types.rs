@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::held_types_walk::{CalleeHeldTypes, HeldTypesWalk, RecordedHeld};
 use super::ty::Type;
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::BindingId;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -98,7 +98,7 @@ mod tests {
     use crate::types::ClosureKind;
     use crate::types::ty::{GenericId, Scheme, Type};
     use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
 
     struct HeldFixture {
         held: BodyHeldTypes,

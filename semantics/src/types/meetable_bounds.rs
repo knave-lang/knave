@@ -9,8 +9,7 @@ use super::examined_bounds::ExaminedBounds;
 use super::obligations::Implementor;
 use super::traits::TraitArguments;
 use super::ty::{Bound, GenericId, GenericParam, Type, TypeVar};
-use super::type_variables::TypeVariables;
-use super::unifier::Unifier;
+use super::unification::{TypeVariables, Unifier};
 use crate::source::Span;
 
 pub(super) struct MeetableBounds<'c> {

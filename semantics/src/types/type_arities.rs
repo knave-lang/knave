@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::ty::Type;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::{BindingId, CoreModule};
 
 #[derive(Default)]
@@ -45,7 +45,7 @@ impl Extend<(BindingId, usize)> for TypeArities {
 mod tests {
     use super::TypeArities;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
 
     struct RecordedFixture {
         source: TypedSource,

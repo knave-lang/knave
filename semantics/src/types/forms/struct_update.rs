@@ -58,10 +58,10 @@ mod tests {
     use crate::types::fields::FieldOwnerProblems;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::struct_fixture::StructFixture;
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::problems::TypeProblems;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{TypedExprKind, TypedStructExpr};
-    use crate::types::unifier::LiteralKind;
 
     #[test]
     fn an_update_of_a_struct_keeps_its_type_and_moves_its_base() {

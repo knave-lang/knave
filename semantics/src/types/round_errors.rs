@@ -2,7 +2,7 @@ use super::bound_links::BoundLinks;
 use super::error_explanation::ErrorExplanation;
 use super::error_reach::ErrorReach;
 use super::shared_definitions::SharedDefinitions;
-use super::type_variables::TypeVariables;
+use super::unification::TypeVariables;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;

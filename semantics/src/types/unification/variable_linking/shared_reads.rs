@@ -4,7 +4,7 @@ use crate::types::TraitTable;
 use crate::types::fields::FieldReadSelection;
 use crate::types::traits::OpenAnswer;
 use crate::types::ty::{Type, TypeVar};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(super) struct SharedReads<'a> {
     unifier: &'a mut Unifier,

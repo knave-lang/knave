@@ -1,7 +1,7 @@
 use crate::types::open_annotations::OpenAnnotations;
 use crate::types::program_end_sources::ProgramEndSources;
 use crate::types::schemes::Schemes;
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct RoundClosingSources<'a> {
     pub(in crate::types) schemes: &'a Schemes,

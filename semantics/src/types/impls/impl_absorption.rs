@@ -6,7 +6,7 @@ use crate::types::bounds::ImplBoundSeeds;
 use crate::types::structural_uses::ImplBoundUse;
 use crate::types::ty::{Bound, GenericParam};
 use crate::types::typed_trait_impl::TypedTraitImpl;
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct ImplAbsorption {
     impl_of_method: FxHashMap<BindingId, ImplPosition>,

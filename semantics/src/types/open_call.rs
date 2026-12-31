@@ -9,7 +9,7 @@ use super::examined_bounds::ExaminedBounds;
 use super::obligations::{MissingRowDecision, ObligationPass, Requirement, Selection};
 use super::row_settlement::RowSettlement;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::source::Span;
 
 pub(super) struct OpenCall<'c> {

@@ -5,7 +5,7 @@ use crate::diagnostic::Diagnostic;
 use crate::types::borrow_rules::BorrowRules;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{Borrow, TypedExpr, TypedExprKind};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct WrittenReceiver<'a> {
     tables: PassingTables<'a>,

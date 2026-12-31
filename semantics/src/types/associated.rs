@@ -6,7 +6,7 @@ use super::lowered_associated_value::LoweredAssociatedValue;
 use super::obligations::Implementor;
 use super::problems::TypeProblems;
 use super::projection::AssociatedType;
-use super::unifier::DeferredEquality;
+use super::unification::DeferredEquality;
 use crate::core::{BindingId, CoreModule, ItemKind, RustTraitDeclaration, RustTraitImplementor};
 use crate::diagnostic::Diagnostic;
 

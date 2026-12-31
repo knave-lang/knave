@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::unification::Unifier;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::Program;
@@ -15,7 +16,6 @@ use crate::types::pinning::InstantiationReport;
 use crate::types::prelude_types::PreludeTypes;
 use crate::types::problems::{MismatchContext, TypeProblems};
 use crate::types::unification::Unification;
-use crate::types::unifier::Unifier;
 use crate::types::{GenericId, Type, TypedProgram};
 
 pub(in crate::types) struct OpenCollections<'a> {

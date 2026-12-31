@@ -6,7 +6,7 @@ use super::generic_bound_tables::GenericBoundTables;
 use super::implied_bounds::ImpliedBounds;
 use crate::core::{BindingId, PrimitiveType};
 use crate::source::{SourceId, Span};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 use crate::types::{
     Bound, GenericId, GenericParam, Implementor, LoweredRows, RustTrait, Scheme, TraitTable, Type,
 };

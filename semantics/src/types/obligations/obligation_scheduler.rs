@@ -6,8 +6,7 @@ use super::obligation_queue::ObligationQueue;
 use super::waiting_obligation::{OpenVariable, WaitingObligation};
 use crate::types::bound_links::BoundLinks;
 use crate::types::ty::TypeVar;
-use crate::types::type_variables::TypeVariables;
-use crate::types::unifier::Unifier;
+use crate::types::unification::{TypeVariables, Unifier};
 
 pub(in crate::types) struct ObligationScheduler<'u> {
     unifier: &'u mut Unifier,
@@ -96,11 +95,11 @@ impl<'u> ObligationScheduler<'u> {
 mod tests {
     use super::ObligationScheduler;
     use crate::core::BindingId;
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::macros::MacroCallSites;
     use crate::types::obligations::{Obligation, ObligationPass, ObligationSite};
     use crate::types::ty::{Bound, Type};
-    use crate::types::type_variables::TypeVariables;
-    use crate::types::unifier::{LiteralKind, Unifier};
+    use crate::types::unification::{TypeVariables, Unifier};
 
     struct ComponentFixture {
         unifier: Unifier,

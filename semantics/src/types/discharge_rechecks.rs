@@ -1,5 +1,5 @@
 use super::ty::Type;
-use super::unifier::DeferredEquality;
+use super::unification::DeferredEquality;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 

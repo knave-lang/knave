@@ -11,7 +11,7 @@ use crate::types::bounds::ImpliedBounds;
 use crate::types::declarations::DeclarationsFixture;
 use crate::types::obligations::{Obligation, ObligationSite};
 use crate::types::ty::{Bound, GenericId, GenericParam, Type};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct ObligationSolverFixture {
     declarations: DeclarationsFixture,

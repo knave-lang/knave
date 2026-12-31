@@ -2,7 +2,7 @@ use super::declarations::Declarations;
 use super::projection_check::ProjectionCheck;
 use super::signature_names::SignatureNames;
 use super::ty::TypeDisplay;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::BindingArena;
 
 pub(super) struct UnprovenBoundSources<'a> {

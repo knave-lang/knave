@@ -8,8 +8,7 @@ use crate::source::Span;
 use crate::types::entry_success::EntrySuccess;
 use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::ty::{Type, TypeVar};
-use crate::types::type_variables::TypeVariables;
-use crate::types::variable_linking::VariableLinking;
+use crate::types::unification::{TypeVariables, VariableLinking};
 
 pub(in crate::types) trait GeneralizationContext {
     fn is_entry(&self, binding: BindingId) -> bool;

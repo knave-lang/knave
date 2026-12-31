@@ -1,6 +1,6 @@
 use super::enum_table::EnumTable;
 use super::ty::Type;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::source::Span;
 
 pub(super) struct EntrySuccess<'a> {

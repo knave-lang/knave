@@ -6,7 +6,7 @@ use crate::types::checker::TypeChecker;
 use crate::types::component::ComponentProbes;
 use crate::types::dependency_graph::DependencyGraph;
 use crate::types::graph::Definition;
-use crate::types::type_variables::TypeVariables;
+use crate::types::unification::TypeVariables;
 
 pub(super) struct BodyProbes<'p> {
     candidates: &'p FxHashSet<BindingId>,

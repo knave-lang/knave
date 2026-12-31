@@ -1,7 +1,7 @@
 use super::fields::FieldReadSelection;
 use super::traits::TraitTable;
 use super::ty::{Bound, Type};
-use super::unifier::{Unifier, UnifyError};
+use super::unification::{Unifier, UnifyError};
 use crate::source::Span;
 
 pub(super) struct ArgumentAdoption<'a> {

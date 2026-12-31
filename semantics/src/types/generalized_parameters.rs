@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::ty::{Type, TypeVar};
 use super::typed::{TypedBinder, TypedExpr, TypedExprKind};
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::core::BindingId;
 
 pub(super) struct GeneralizedParameters<'m> {

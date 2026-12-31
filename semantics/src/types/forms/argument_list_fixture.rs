@@ -17,7 +17,7 @@ use crate::types::passing::{
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 use crate::types::written_parameters::WrittenExtent;
 
 #[derive(Default)]

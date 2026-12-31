@@ -11,7 +11,7 @@ use crate::types::place_types::PlaceTypes;
 use crate::types::reference_depth::ReferenceDepth;
 use crate::types::ty::{Bound, Type, TypeVar};
 use crate::types::typed::TypedArgument;
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 use crate::types::written_argument::WrittenArgument;
 
 pub(in crate::types) struct SharedVariableGroup<'a> {

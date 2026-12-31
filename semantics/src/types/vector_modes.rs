@@ -125,7 +125,7 @@ mod tests {
     use super::{VectorModes, VectorParameters};
     use crate::typed_fixtures::TypedSource;
     use crate::types::generic_registry::GenericRegistry;
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
     use crate::types::{ParamMode, TypedProgram};
 
     struct ModesFixture {

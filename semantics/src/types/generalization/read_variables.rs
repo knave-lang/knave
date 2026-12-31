@@ -2,8 +2,7 @@ use super::mentioned_generics::MentionedGenerics;
 use crate::types::fields::FieldTraitBindings;
 use crate::types::generic_registry::GenericRegistry;
 use crate::types::ty::{Bound, Type, TypeVar};
-use crate::types::type_variables::TypeVariables;
-use crate::types::unifier::Unifier;
+use crate::types::unification::{TypeVariables, Unifier};
 
 pub(in crate::types) struct ReadVariables<'r> {
     bindings: &'r FieldTraitBindings,

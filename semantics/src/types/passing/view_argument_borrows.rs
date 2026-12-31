@@ -3,7 +3,7 @@ use crate::types::declarations::TypeDeclarations;
 use crate::types::held_view_borrow::{HeldViewBorrow, PassedReference};
 use crate::types::ty::Type;
 use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct ViewArgumentBorrows<'a> {
     types: &'a TypeDeclarations,

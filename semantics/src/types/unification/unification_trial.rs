@@ -2,27 +2,30 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::projection::ProjectionTable;
 use super::result_reopening::ResultReopening;
-use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 use crate::source::Span;
+use crate::types::projection::ProjectionTable;
+use crate::types::ty::{Type, TypeVar};
 
-pub(super) struct UnificationTrial<'u> {
+pub(in crate::types) struct UnificationTrial<'u> {
     unifier: &'u Unifier,
     projections: &'u Rc<ProjectionTable>,
 }
 
 impl<'u> UnificationTrial<'u> {
-    pub(super) fn new(unifier: &'u Unifier, projections: &'u Rc<ProjectionTable>) -> Self {
+    pub(in crate::types) fn new(
+        unifier: &'u Unifier,
+        projections: &'u Rc<ProjectionTable>,
+    ) -> Self {
         Self {
             unifier,
             projections,
         }
     }
 
-    pub(super) fn accepts(&self, left: &Type, right: &Type, span: Span) -> bool {
+    pub(in crate::types) fn accepts(&self, left: &Type, right: &Type, span: Span) -> bool {
         let mut copy = Unifier::from(Rc::clone(self.projections));
         let copied_variables = self.copy_variables([left, right], &mut copy);
         let copied = |side| {
@@ -58,10 +61,10 @@ mod tests {
     use super::UnificationTrial;
     use crate::core::{BindingId, PrimitiveType};
     use crate::source::{SourceId, Span};
+    use crate::types::literal_kind::LiteralKind;
     use crate::types::projection::ProjectionTable;
-    use crate::types::result_reopening::{DefaultedResult, ResultReopening};
     use crate::types::ty::Type;
-    use crate::types::unifier::{LiteralKind, Unifier};
+    use crate::types::unification::{DefaultedResult, ResultReopening, Unifier};
 
     #[derive(Default)]
     struct TrialFixture {

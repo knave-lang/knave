@@ -4,8 +4,7 @@ use super::inferred_at::InferredAt;
 use super::inferred_read::{InferredRead, ReadStage};
 use super::link_sources::LinkSources;
 use super::ty::TypeVar;
-use super::type_variables::TypeVariables;
-use super::unifier::Unifier;
+use super::unification::{TypeVariables, Unifier};
 use crate::source::Span;
 
 #[derive(Default)]
@@ -77,7 +76,7 @@ mod tests {
     use crate::source::{SourceId, Span};
     use crate::types::bounds::BoundOrigin;
     use crate::types::inferred_read::InferredRead;
-    use crate::types::unifier::Unifier;
+    use crate::types::unification::Unifier;
     use crate::types::{Bound, Type, TypeVar};
 
     #[derive(Default)]

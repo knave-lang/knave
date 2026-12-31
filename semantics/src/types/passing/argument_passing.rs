@@ -12,9 +12,8 @@ use crate::types::pending_borrow_decision::PendingBorrowDecision;
 use crate::types::place_types::PlaceTypes;
 use crate::types::problems::MutBorrowProblems;
 use crate::types::ty::{Type, TypeVar};
-use crate::types::typed::Borrow;
-use crate::types::typed::TypedExpr;
-use crate::types::unifier::Unifier;
+use crate::types::typed::{Borrow, TypedExpr};
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct ArgumentPassing<'a> {
     tables: PassingTables<'a>,

@@ -1,12 +1,10 @@
 use super::borrow_rules::BorrowRules;
 use super::bounds::{BoundOrigin, BoundOrigins};
 use super::copy_requirement::CopyRequirement;
-use super::passing::PassedTypes;
-use super::passing::PassingFacts;
-use super::passing::PassingTables;
+use super::passing::{PassedTypes, PassingFacts, PassingTables};
 use super::pending::PendingBorrow;
 use super::ty::{Type, TypeVar};
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::typed::Borrow;

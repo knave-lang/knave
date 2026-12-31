@@ -9,7 +9,7 @@ use crate::types::inferred_read::InferredRead;
 use crate::types::open_read_facts::{OpenReadFacts, OpenedRead};
 use crate::types::settled_read::{PinnedStruct, SettledRead};
 use crate::types::ty::{Bound, Type, TypeVar};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct OpenFieldReads<'c> {
     unifier: &'c mut Unifier,

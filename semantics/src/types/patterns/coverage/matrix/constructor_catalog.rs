@@ -4,7 +4,7 @@ use super::pattern_matrix::PatternMatrix;
 use crate::core::{BindingId, PrimitiveType};
 use crate::types::Type;
 use crate::types::declarations::TypeDeclarations;
-use crate::types::peeling::ReferencePeeling;
+use crate::types::unification::ReferencePeeling;
 use crate::types::variant_payloads::VariantPayloads;
 
 pub(in crate::types) struct ConstructorCatalog<'a> {

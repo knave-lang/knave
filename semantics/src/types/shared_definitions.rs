@@ -4,7 +4,7 @@ use super::bound_links::BoundLinks;
 use super::dependency_graph::DependencyGraph;
 use super::schemes::Schemes;
 use super::ty::TypeVar;
-use super::type_variables::TypeVariables;
+use super::unification::TypeVariables;
 
 pub(super) struct SharedDefinitions<'d> {
     schemes: &'d Schemes,

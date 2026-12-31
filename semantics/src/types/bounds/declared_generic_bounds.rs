@@ -1,6 +1,6 @@
 use crate::types::traits::{CandidateAnswer, GenericAnswer};
 use crate::types::ty::{Bound, Type};
-use crate::types::unifier::Unifier;
+use crate::types::unification::Unifier;
 
 pub(in crate::types) struct DeclaredGenericBounds<'u> {
     unifier: &'u Unifier,

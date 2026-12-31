@@ -116,7 +116,7 @@ mod tests {
     use crate::types::try_target::TryTarget;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{TryErrorConversion, TypedExpr, TypedExprKind};
-    use crate::types::unifier::UnifyError;
+    use crate::types::unification::UnifyError;
 
     const RESULT: BindingId = BindingId::from_index(1);
     const UNKNOWN_TITLE: &str = "the fixture's unknown recursive try";

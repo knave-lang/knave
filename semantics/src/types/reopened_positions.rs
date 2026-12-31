@@ -2,7 +2,7 @@ use super::deferred_decisions::DeferredDecisions;
 use super::passing::PassingTables;
 use super::reopened_position::ReopenedPosition;
 use super::ty::Type;
-use super::unifier::Unifier;
+use super::unification::Unifier;
 use crate::source::Span;
 
 pub(super) struct ReopenedPositions<'a> {

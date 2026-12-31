@@ -1,16 +1,16 @@
-use super::ty::{Type, TypeVar};
+use crate::types::ty::{Type, TypeVar};
 
-pub(super) struct OccursCheck<Shallow: Fn(&Type) -> Type> {
+pub(in crate::types) struct OccursCheck<Shallow: Fn(&Type) -> Type> {
     sought: TypeVar,
     shallow: Shallow,
 }
 
 impl<Shallow: Fn(&Type) -> Type> OccursCheck<Shallow> {
-    pub(super) fn new(sought: TypeVar, shallow: Shallow) -> Self {
+    pub(in crate::types) fn new(sought: TypeVar, shallow: Shallow) -> Self {
         Self { sought, shallow }
     }
 
-    pub(super) fn finds_in(&self, value: &Type) -> bool {
+    pub(in crate::types) fn finds_in(&self, value: &Type) -> bool {
         match value {
             Type::Var(_) => self.finds_behind_var(value),
             other => other.parts().into_iter().any(|part| self.finds_in(part)),

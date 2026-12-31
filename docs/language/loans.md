@@ -36,11 +36,55 @@ A loan lives wherever a value that holds it is still used, and from the loan to 
 
 While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.
 
+A `mut` loan also conflicts with itself when a loop makes it again while a value still holds it from an earlier pass. So a loop that runs `(local t (vec (mut a)))`, then `(println (len k))`, then `(set! k t)` is `L0518`.
+
+A loan from an earlier pass does not conflict with the new one when the local it lends was declared, or got a new value, since the loan began. So a loop can walk down nested values with `(recur (next-of cur))`, where `cur` holds a `mut` reference.
+
+This rule covers only the loans that a `set!` or a `recur` can end.
+
+A pass that ends in `recur` never reaches the code after the loop, so a loan it makes lives there only if a later pass keeps it.
+
+A `set!` of a whole local replaces its value, as Rust's assignment does. The local then holds the loans of the new value, and a loan that only the old value held ends.
+
+So after `(set! x (vec (as-str y)))`, `y` cannot change while `x` is still used, and after `(set! x (vec "q"))` it can.
+
+Three writes do not end the loans of the old value:
+
+- a `set!` of a field or an element
+- a `set!` through a parameter or a local that is itself a `mut` reference
+- a `set!` in a closure that captures the local
+
+A whole `set!` also keeps an old loan of `y` while the old value may still be used in a way that the check does not follow:
+
+- when another local whose value has a destructor, or may have one, holds a loan of `y`
+- when a closure captures a local that holds a loan of `y`
+- when a value loses a borrow of `y` anywhere in the body, even after the `set!`, as a `push!` of the borrow into another local does; [lost-borrows.md](lost-borrows.md) lists each case
+- while a call or a built value waits with a borrow of `y` from an earlier operand, as in `(longer (vec (as-str y)) (do (set! x (vec "q")) (push! y (char "b")) (vec "r")))`
+
+An operand that reads a local keeps the loans of the value it read until the call or the built value takes it, even when a later operand replaces the local with `set!`, as in `(longer (clone x) (do (set! x (vec "q")) (vec "r")))`.
+
+Inside the new value of a whole `set!`, a borrow that an operand takes also lives until the call or the built value takes it. So `(set! x (vec (as-str y) (do (push! y (char "b")) "r")))` is `L0518`.
+
+The `mut` borrow of a call argument is the exception: it begins at the call, by the rule for `(push! v (len v))` below. So `(set! x (bump! (mut v) (len v)))` is allowed.
+
+The check reads the written type of a Rust template and not its text, so a template whose text is done with a borrow before a later argument changes the place is still `L0518`. To correct it, bind the later argument to a `local` first: `(local added (do (push! a 2) 0))`, then `(set! x (size-plus a added))`.
+
+A change in a later operand is `L0518` even on a path that a template such as `panic!()` ends, because the check does not see that the path never returns. The same correction applies: compute the later operand in a `local` first.
+
+A value that one arm of an `if` or a `match` reads is live on that arm and not on the others. So in `(set! x (if long (do (push! y (char "c")) (vec "r")) (clone x)))`, `y` can change on the first arm.
+
+A `set!` of a local whose value has a destructor, or may have one, also uses the old value, because Rust drops the old value there. The check counts this use even when the old value has moved out.
+
 A read by value never moves a parameter that is Copy by the rule for type parameters in `docs/language/closure-kinds.md`.
 
 So `(defn clamp (low high) (local floor (fn () low)) (if (> low high) high (floor)))` accepts `(clamp 1 5)`.
 
-A call's `mut` borrow begins after its other arguments are read, so `(push! v (len v))` is allowed.
+A call's `mut` borrow of a place begins after its other arguments are read, so `(push! v (len v))` is allowed. A written `(mut v)` argument follows the same rule, except in two positions where Rust makes the borrow at the argument:
+
+- at a parameter of a Rust template whose written type is not a `mut` reference, as in `(pair (mut v) 1)` or `(vec (mut v))`
+- at a parameter of a trait method that is not its receiver
+
+A written `(mut v)` also conflicts with a later argument that reads another value that holds a loan of `v`, such as `(len r)` after `(local r (vec (ref v)))`, unless the callee is a function and that argument or a later one also reads `v`. To correct `(bump! (mut v) (len r))`, read `r` into a `local` first: `(local n (len r))`, then `(bump! (mut v) n)`.
 
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.
 
@@ -98,7 +142,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   When a `local`, or a temporary that a call or a template binds, holds a borrow of such a value, and Rust would drop the value at the end of the statement, the value goes into an `owner` binding.
 
-  A name of the pattern of a `let-match`, or of a `match` whose only arm always matches, keeps such a value in the same way, under the conditions that end this section.
+  A name of the pattern of a `let-match`, or of a `match` whose only arm always matches, keeps such a value in the same way, under the conditions of [matched-temporaries.md](matched-temporaries.md).
 
   By default the `let` first declares `owner` and the value is assigned to it where it is written, as `{ owner = value; &owner }`, so every form runs where and as often as it is written: a value in a branch of an `if` or a `match`, the last form of a block or an argument of a template runs only when its code does.
 
@@ -143,23 +187,3 @@ Any lifetime or aliasing error that slips past these checks, such as one through
   A closure starts at a `|` that begins an expression, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 
   Its help binds the value with `let` before the call, which builds the value once, before the template runs.
-
-- A `let-match`, or a `match` whose only arm always matches, gives an `owner` to a temporary that its value lends, so `(let-match ((pair t k) (pair (as-str (str name "!")) n)) (println t k))` emits `let owner = format!("{}!", name); let (t, k) = (owner.as_str(), n);`.
-
-  The temporary gets an `owner` only when all of these hold:
-
-  - A name of the pattern has a type that holds a borrow.
-  - The type of the temporary holds no borrow, unlike the `Some(&xs[0])` of `(some (at xs 0))`.
-  - Nothing written in the temporary may do something that a program can see when it drops, and nothing in it runs a `rust` template of the program. A type with a `destructor`, a function type, a trait object, a type parameter that is not `copy`, and a Rust type that is neither `copy` nor declared with `(drop none)` may do something.
-  - The temporary is certainly no constant: a function or a trait method computes it, a `try` gives it, or a part of it reads a local, a field of a local or an item of a local. Rust keeps a constant such as `(+ 2 3)` for the whole program.
-  - An `assoc` of a struct that writes every field counts only the values that it writes, whatever its base is, because Rust reads nothing from the base. Rust keeps the `One { x: 3, ..o }` of `(assoc o :x 3)` for the whole program when `x` is the only field. An `assoc` that leaves a field to its base counts the base too.
-  - Each value that a block, an `if` or a `match` can give is certainly no constant either. Rust keeps the `7` of `(match n (_ 7))` for the whole program, and so it does with the `7` of an `if` whose other branch never returns. An `and` or an `or` is such an `if`, because it can give the constant `false` or `true`, so `(and c true)` and `(or c (> n 7))` stay in place.
-  - A template with a [lent rendering](rust-templates.md#lent-rendering) builds it only from parts of which one is certainly no constant, because Rust keeps the `&[1, 2]` of `(leaves (vec 1 2))` for the whole program.
-  - It is not itself a place, such as an item that a template reads with `{0}[0]`, a field of a local, `(deref (ref (+ n 1)))` or `(not (not c))`, and no template builds it in a closure or a loop.
-  - Two negations of a `bool` cancel in the emitted Rust, also with an `identity` or a `(deref (ref ...))` between them, and what is left decides. So `(not (not c))` is the place `c` and stays in place, while `(not (not (not c)))` and `(not (not (> n 1)))` get an `owner`.
-  - It is not the value of a `loop`, and not the value of a prelude template whose text is a block, an `if` or a `match`.
-
-  Any other temporary stays in place, and Rust decides when it drops:
-
-  - A temporary that only a call reads drops at the end of the `let`, so `(let-match ((pair _ k) (pair (peek (lock-it c)) 1)) ...)` releases the lock before the body runs.
-  - A temporary that a `ref` outside any call borrows, whole or by a field, drops after the body, so `(let-match ((pair id k) (pair (ref (:id (opened n))) 1)) ...)` keeps the whole session of `&opened(n).id` while the body runs, and its `destructor` runs after the body.

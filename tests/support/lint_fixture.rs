@@ -71,7 +71,7 @@ impl LintFixture {
         }])
     }
 
-    fn level_of(&self, code: &DiagnosticCode) -> Option<LintLevel> {
+    fn level_of(&self, code: &DiagnosticCode) -> LintLevel {
         EmbeddedPrelude::project_vocabulary()
             .lints()
             .level_of(code, self.written_level(code))

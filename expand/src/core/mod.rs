@@ -113,7 +113,7 @@ pub use binder_renames::BinderRenames;
 pub use binding::{BindingArena, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo};
 pub use binding_id::BindingId;
 pub use binding_origins::BindingOrigins;
-pub use builtin::{Builtin, BuiltinModule};
+pub use builtin::{Builtin, BuiltinModule, BuiltinSignature};
 pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
 pub use clone_trait::CloneTrait;

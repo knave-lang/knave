@@ -21,12 +21,10 @@ impl<'a> ListOperations<'a> {
     }
 
     pub fn first(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         self.item(&self.arguments.list(0)?, 0)
     }
 
     pub fn rest(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         self.dropped(&self.arguments.list(0)?, 1)
     }
 
@@ -39,7 +37,6 @@ impl<'a> ListOperations<'a> {
     }
 
     pub fn prepend(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let item = self.arguments.code(0)?;
         let items = self.arguments.list(1)?;
         self.arguments.charge(items.len() + 1)?;
@@ -63,30 +60,25 @@ impl<'a> ListOperations<'a> {
     }
 
     pub fn len(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         Ok(Forms::count(self.arguments.list(0)?.len(), self.call_site))
     }
 
     pub fn is_empty(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         Ok(Value::Bool(self.arguments.list(0)?.is_empty()))
     }
 
     pub fn nth(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let items = self.arguments.list(0)?;
         self.item(&items, self.arguments.index(1)?)
     }
 
     pub fn take(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let items = self.arguments.list(0)?;
         let count = self.arguments.index(1)?;
         self.sliced(&items, 0..count)
     }
 
     pub fn drop(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let count = self.arguments.index(1)?;
         self.dropped(&self.arguments.list(0)?, count)
     }

@@ -26,9 +26,13 @@ impl TestShard {
     const EXACT_NAMES: &'static str = "--exact";
     const SKIP: &'static str = "--skip";
 
-    pub fn report_file(self) -> String {
+    pub fn name(self) -> String {
         let value = self.to_possible_value().expect("no shard is skipped");
-        format!("{}.info", value.get_name())
+        value.get_name().to_string()
+    }
+
+    pub fn report_file(self) -> String {
+        format!("{}.info", self.name())
     }
 
     pub fn cargo_arguments(self, integration_tests: &BTreeSet<String>) -> Vec<String> {

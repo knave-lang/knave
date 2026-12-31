@@ -1,0 +1,5 @@
+(defn main ()
+  (local x (str "a"))
+  (local r (as-str x))
+  (set! (mut x) (str "b"))
+  (println r))

@@ -1,0 +1,10 @@
+(defstruct node
+  :next (option (ref node)))
+
+(defn main ()
+  (local held (->node :next none))
+  (set! held
+        (->node :next (some (ref held))))
+  (println (match (:next held)
+             ((some _) 1)
+             (none 0))))

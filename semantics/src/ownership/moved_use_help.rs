@@ -4,6 +4,7 @@ use super::captured_use::CapturedUse;
 use super::lambda_parameters::LambdaParameters;
 use super::moved_use::MovedUse;
 use super::moved_value_problems::{CopyBound, MovedValueProblems};
+use super::moved_values::MovedValues;
 use super::mutation::ChangedValues;
 use super::problems::OwnershipProblems;
 use crate::core::{BindingArena, BindingId};
@@ -35,7 +36,12 @@ impl<'h> MovedUseHelp<'h> {
         }
     }
 
-    pub(super) fn explained(&self, moved_use: &MovedUse, moved: Diagnostic) -> Diagnostic {
+    pub(super) fn explained(
+        &self,
+        moved_use: &MovedUse,
+        moved_by_earlier_pass: &MovedValues,
+    ) -> Diagnostic {
+        let moved = self.moved_value(moved_use, moved_by_earlier_pass);
         if let Some(captured) = CapturedUse::of(moved_use, self.changed) {
             return captured.explained(moved);
         }
@@ -45,6 +51,15 @@ impl<'h> MovedUseHelp<'h> {
         let place = moved_use.place();
         self.ownership_help(place.root, place.root_type, &moved)
             .unwrap_or_else(|| self.reuse_help(moved, moved_use))
+    }
+
+    fn moved_value(&self, moved_use: &MovedUse, moved_by_earlier_pass: &MovedValues) -> Diagnostic {
+        let moved_place = moved_use.moved_place(self.bindings);
+        if moved_use.moved_by(moved_by_earlier_pass) {
+            MovedValueProblems::use_after_earlier_pass_move(moved_place, moved_use.spans())
+        } else {
+            MovedValueProblems::use_after_move(moved_place, moved_use.spans())
+        }
     }
 
     fn bound_help(&self, moved_use: &MovedUse, moved: &Diagnostic) -> Option<Diagnostic> {

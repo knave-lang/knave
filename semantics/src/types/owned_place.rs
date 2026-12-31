@@ -1,6 +1,6 @@
 use super::fields::FieldPlace;
 use super::ty::Type;
-use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
+use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::ReferenceKind;
 
 pub struct OwnedPlace<'a> {
@@ -24,6 +24,10 @@ impl<'a> OwnedPlace<'a> {
 
     pub fn field_place(&self) -> Option<FieldPlace<'a>> {
         self.place.field_place()
+    }
+
+    pub fn local(&self) -> Option<&'a TypedExpr> {
+        matches!(self.place.kind, TypedExprKind::Leaf(TypedLeaf::Local(_))).then_some(self.place)
     }
 
     fn borrows_owned(argument: &TypedArgument) -> bool {

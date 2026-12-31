@@ -1,6 +1,6 @@
-use crate::core::Expr;
+use crate::core::{BindingId, Expr};
 use crate::diagnostic::Diagnostic;
-use crate::interpret::{Host, Interpreter, StepBudget, Value};
+use crate::interpret::{Closure, Host, Interpreter, StepBudget, Value};
 use crate::source::Span;
 
 pub trait MacroRuntime {
@@ -12,6 +12,8 @@ pub trait MacroRuntime {
         arguments: Vec<Value>,
         run: MacroRun<'_>,
     ) -> Result<Value, Diagnostic>;
+
+    fn observe_macros(&self, _macros: &mut dyn Iterator<Item = (BindingId, &Closure)>) {}
 }
 
 pub struct MacroRun<'h> {

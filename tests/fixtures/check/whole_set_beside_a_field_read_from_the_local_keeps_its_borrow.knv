@@ -1,0 +1,13 @@
+(defstruct shelf
+  :kept (vec (ref str))
+  :count i64)
+
+(defn main ()
+  (local y (str "a"))
+  (local x (vec (as-str y)))
+  (local shelf
+    (->shelf :kept (clone x)
+             :count (do (set! x (vec "q")) 1)))
+  (set! x (clone (:kept shelf)))
+  (push! y (char "b"))
+  (println (len x)))

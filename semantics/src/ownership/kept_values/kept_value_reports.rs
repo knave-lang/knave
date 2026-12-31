@@ -185,7 +185,8 @@ mod tests {
 
         fn helps_of(local_borrow: Diagnostic, reports: KeptValueReports) -> Vec<String> {
             let joined = reports.joined_to(local_borrow.into());
-            (joined.into_iter())
+            (&joined)
+                .into_iter()
                 .filter(|diagnostic| diagnostic.code() == Some(&DiagnosticCode::LOCAL_BORROW))
                 .flat_map(Diagnostic::helps)
                 .map(|help| help.message().to_string())

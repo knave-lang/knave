@@ -53,7 +53,7 @@ impl<'a> ReferentTraits<'a> {
     }
 
     fn default_type_of(literal: LiteralKind) -> Type {
-        Type::Primitive(literal.default_type())
+        literal.default_type()
     }
 
     fn unified_bounds(&self) -> UnifiedBounds<'a> {

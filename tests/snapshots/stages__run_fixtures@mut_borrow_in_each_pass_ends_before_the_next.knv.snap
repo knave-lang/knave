@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/mut_borrow_in_each_pass_ends_before_the_next.knv
+---
+1
+1

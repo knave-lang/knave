@@ -1,5 +1,5 @@
 use crate::source::Span;
-use crate::types::TypedExpr;
+use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 
 #[derive(Clone, Copy)]
 pub struct MovingRead {
@@ -12,6 +12,13 @@ impl MovingRead {
         Self {
             span: read.span,
             read,
+        }
+    }
+
+    pub fn root_span(read: &TypedExpr) -> Span {
+        match &read.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => Self::root_span(owner),
+            _ => read.span,
         }
     }
 

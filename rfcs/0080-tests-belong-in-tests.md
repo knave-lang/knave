@@ -1,6 +1,6 @@
 # RFC 0080: Tests belong in `tests/`
 
-**Status:** Accepted
+**Status:** Accepted. Amended 2026-12-30: the project owner decided that only `knave lint` reports lints, so its decision 3 no longer holds. [Lints](../docs/language/lints.md#rules-and-levels) states the rule.
 **Date:** 2026-11-19
 
 ## Problem

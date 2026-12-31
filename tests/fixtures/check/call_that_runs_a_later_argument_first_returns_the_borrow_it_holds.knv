@@ -1,0 +1,16 @@
+(defn push-beside! ((numbers (mut (vec int)))
+                    (kept (ref (vec int))))
+  (push! numbers 1)
+  kept)
+
+(defn change-the-kept-local ()
+  (local a (vec 1))
+  (local b (vec 2))
+  (local c (vec 3))
+  (local kept
+    (push-beside! (mut a)
+                  (if (> (len a) 1) (ref b) (ref c))))
+  (push! b 4)
+  (println (len kept)))
+
+(defn main () (change-the-kept-local))

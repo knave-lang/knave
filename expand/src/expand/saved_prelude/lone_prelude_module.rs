@@ -167,7 +167,7 @@ mod tests {
         let quoted = lint.quoted_call(LonePreludeFixture::first_default_lint(&lint));
         assert_eq!(
             quoted,
-            "prelude/lint.knv:44:1: `(lint-default needless-type allow)`"
+            "prelude/lint.knv:44:1: `(lint-default unused-binding deny)`"
         );
     }
 

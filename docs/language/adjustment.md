@@ -163,7 +163,7 @@ At each of them, the compiler adds one borrow, removes borrows, or copies a Copy
 
 - If a function passed as a value needs an adjustment of its parameters, the compiler wraps it in a closure.
 - If a body copies a generic parameter, the compiler infers the parameter's `copy` bound.
-- If the name of a function that changes an argument does not end with `!`, the compiler warns, `L0804`. When a `set!` of a whole parameter caused the warning, a label points at the `set!` and a second help names the binding that keeps the change inside the function, `(let (x x) ...)`, or `(let (x (clone x)) ...)` for a value that is not Copy. The emitted Rust drops the `!`.
+- If the name of a function that changes an argument does not end with `!`, `knave lint` reports `L0804`. When a `set!` of a whole parameter caused the lint, a label points at the `set!` and a second help names the binding that keeps the change inside the function, `(let (x x) ...)`, or `(let (x (clone x)) ...)` for a value that is not Copy. The emitted Rust drops the `!`.
 - `deref` copies a Copy value out of a borrow.
 
   A `deref` whose result is still a borrow, as `(deref y)` on a `(ref (ref int))` is, removes its one borrow and leaves the rest to the rule.

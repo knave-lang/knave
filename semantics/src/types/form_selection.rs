@@ -1,18 +1,21 @@
+use super::access::FactAccess;
 use super::checker::typing_session::TypingSession;
 use super::collection_call::CollectionCall;
 use super::collection_call_selection::CollectionCallSelection;
 use super::expectation::Expectation;
 use super::forms::{
-    Application, Borrowing, ClosureLiteral, Conditional, Dereference, ExpectedFunction,
+    Application, Bindings, Borrowing, ClosureLiteral, Conditional, Dereference, ExpectedFunction,
     ExpressionForm, FieldAccess, IfOperands, InlineRust, LabeledVariantConstruction, LiteralValue,
     PatternMatch, Propagation, Recurrence, Sequence, ShallowResolution, StructConstruction,
     StructUpdate, TypeTextRequest, VariableReference, VariantConstruction,
 };
+use super::macros::MacroCodeTyping;
 use super::problems::TypeProblems;
 use super::ty::Type;
 use super::typed::TypedExpr;
-use crate::core::{Control, Expr, ExprKind, Lambda, Leaf, StructExpr};
+use crate::core::{BindingKind, Control, Expr, ExprKind, Lambda, Leaf, StructExpr};
 use crate::diagnostic::Diagnostic;
+use crate::scope::Phase;
 
 pub(super) struct FormSelection<'e> {
     expr: &'e Expr,
@@ -61,6 +64,9 @@ impl<'e> FormSelection<'e> {
         leaf: &Leaf,
     ) -> Result<TypedExpr, Diagnostic> {
         let span = self.expr.span();
+        if let Some(typed) = self.type_macro_code_leaf(session, leaf) {
+            return Ok(typed);
+        }
         match leaf {
             Leaf::Literal(literal) => LiteralValue::new(literal, span).type_against(session, None),
             Leaf::Var(binding) => {
@@ -68,6 +74,26 @@ impl<'e> FormSelection<'e> {
             }
             Leaf::Quote(_) => Err(TypeProblems::quote_at_runtime(span)),
             Leaf::Rust(template) => InlineRust::new(template, span).type_against(session, None),
+        }
+    }
+
+    fn type_macro_code_leaf(
+        &self,
+        session: &mut TypingSession<'_>,
+        leaf: &Leaf,
+    ) -> Option<TypedExpr> {
+        if session.collected().checking_facts.phase == Phase::Runtime {
+            return None;
+        }
+        let typing = MacroCodeTyping::at(self.expr.span());
+        match leaf {
+            Leaf::Literal(literal) => Some(typing.literal(session, literal)),
+            Leaf::Quote(datum) => Some(typing.quote(datum)),
+            Leaf::Var(binding) => match session.binding_kind(*binding) {
+                BindingKind::CodeBuiltin(builtin) => Some(typing.builtin(builtin)),
+                _ => None,
+            },
+            Leaf::Rust(_) => None,
         }
     }
 

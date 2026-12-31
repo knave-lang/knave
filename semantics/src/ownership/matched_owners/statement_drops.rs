@@ -27,7 +27,8 @@ impl<'p> StatementDrops<'p> {
 #[cfg(test)]
 mod tests {
     use super::StatementDrops;
-    use crate::emit::test_program::TestProgram;
+    use crate::ownership::OwnershipChecker;
+    use crate::typed_fixtures::TypedProgramFixture;
 
     struct DropFixture;
 
@@ -49,9 +50,10 @@ mod tests {
                 "{}\n(defn main ()\n (local n 1)\n (local kept (named n))\n (local held {value}))",
                 Self::DEFINITIONS
             );
-            let program = TestProgram::new(source.leak());
-            StatementDrops::new(program.program())
-                .may_have_an_effect_within(program.last_let_value("main"))
+            let mut fixture = TypedProgramFixture::new(&source);
+            OwnershipChecker::record_regions(fixture.program_mut());
+            StatementDrops::new(fixture.program())
+                .may_have_an_effect_within(fixture.last_let_value("main"))
         }
     }
 

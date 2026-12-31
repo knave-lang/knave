@@ -100,6 +100,7 @@ mod loans;
 mod local_borrows;
 mod map_field;
 mod marked_lambda_walk;
+mod matched_owners;
 mod matched_place;
 mod method_definitions;
 mod modes;
@@ -276,6 +277,7 @@ pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwne
 pub use kept_values::KeptValueReports;
 pub use lambda_address::LambdaAddress;
 pub use loans::{BorrowHoldingTypes, LabeledSpans, LoanConflicts, LoanFacts};
+pub use matched_owners::{CancelledNegation, MatchedOwners};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;

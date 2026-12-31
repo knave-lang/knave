@@ -122,6 +122,10 @@ impl<'p> EmitPlan<'p> {
         Some(MainBodyName::beside(taken.collect()).unused())
     }
 
+    pub fn definition_table(&self) -> &DefinitionTable<'p> {
+        self.definitions.table()
+    }
+
     pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
         self.definitions.definition(binding)
     }

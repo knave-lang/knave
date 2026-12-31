@@ -1,29 +1,28 @@
 use crate::core::{BindingId, FieldLabel, TemplateExpression, TemplateValue, UnpromotedCalls};
-use crate::emit::double_negation::DoubleNegation;
-use crate::emit::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
+use super::cancelled_negation::CancelledNegation;
 use crate::types::{
-    ClauseChoice, PassedCall, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
+    ClauseChoice, DefinitionTable, PassedCall, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
     TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct RuntimeValues<'p> {
     program: &'p TypedProgram,
-    callees: CalleeDefinitions<'p>,
+    definitions: &'p DefinitionTable<'p>,
     clauses: ClauseChoice<'p>,
 }
 
 impl<'p> RuntimeValues<'p> {
-    pub fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
+    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
         Self {
             program,
-            callees: CalleeDefinitions::new(plan),
+            definitions,
             clauses: ClauseChoice::new(program),
         }
     }
 
     pub fn include_temporary(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            _ if let Some(operand) = DoubleNegation::operand_left_by(value, &self.clauses) => {
+            _ if let Some(operand) = CancelledNegation::operand_left_by(value, &self.clauses) => {
                 self.include_owned(operand)
             }
             _ if let Some(call) = PassedCall::of(value) => {
@@ -45,19 +44,21 @@ impl<'p> RuntimeValues<'p> {
 
     fn computes(&self, call: PassedCall, by_text: impl Fn(&TemplateExpression) -> bool) -> bool {
         let PassedCall { callee, arguments } = call;
-        match self.callees.of(callee) {
-            _ if self.is_a_trait_method(callee) => true,
-            CalleeDefinition::Function => true,
-            CalleeDefinition::Template { template, .. } if template.lent.is_some() => {
-                self.any_is_no_constant(arguments)
-            }
-            CalleeDefinition::Template { .. } => {
-                (self.clauses).read_selected_template(callee, false, |template| {
-                    (template.operation().expression()).is_ok_and(&by_text)
-                })
-            }
-            CalleeDefinition::Unknown => self.is_built_by_an_undefined_callee(call),
+        if self.is_a_trait_method(callee) || self.is_a_function(callee) {
+            return true;
         }
+        match self.definitions.called_template(callee) {
+            Some(template) if template.lent.is_some() => self.any_is_no_constant(arguments),
+            Some(_) => (self.clauses).read_selected_template(callee, false, |template| {
+                (template.operation().expression()).is_ok_and(&by_text)
+            }),
+            None => self.is_built_by_an_undefined_callee(call),
+        }
+    }
+
+    fn is_a_function(&self, callee: &TypedExpr) -> bool {
+        (self.definitions.called_definition(callee))
+            .is_some_and(|definition| matches!(definition.value.kind, TypedExprKind::Fn(_)))
     }
 
     fn is_a_trait_method(&self, callee: &TypedExpr) -> bool {
@@ -156,7 +157,9 @@ impl<'p> RuntimeValues<'p> {
 #[cfg(test)]
 mod tests {
     use super::RuntimeValues;
-    use crate::emit::test_program::TestProgram;
+    use crate::ownership::OwnershipChecker;
+    use crate::typed_fixtures::TypedProgramFixture;
+    use crate::types::DefinitionTable;
 
     struct ValueFixture;
 
@@ -196,10 +199,11 @@ mod tests {
                 "{}\n(defn probed ()\n (local n (seven))\n (local f (fn () 1))\n (local spot (->point :x n :y 2))\n (local mark (->mark :at (moved n) :size n))\n (local xs (vec 1 2))\n (local spots (vec (moved n)))\n (local lit (> n 1))\n (local switch (switched n))\n (local lights (vec lit))\n (local held {value})\n (some n))\n(defn main ())",
                 Self::DEFINITIONS
             );
-            let program = TestProgram::new(source.leak());
-            let plan = program.plan();
-            RuntimeValues::new(program.program(), &plan)
-                .include_temporary(program.last_let_value("probed"))
+            let mut fixture = TypedProgramFixture::new(&source);
+            OwnershipChecker::record_regions(fixture.program_mut());
+            let definitions = DefinitionTable::of(fixture.program());
+            RuntimeValues::new(fixture.program(), &definitions)
+                .include_temporary(fixture.last_let_value("probed"))
         }
     }
 

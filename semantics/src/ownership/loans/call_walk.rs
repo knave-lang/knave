@@ -140,6 +140,7 @@ mod tests {
 (defn grown! (items item) (push! items item) items)
 (type same! (fn ((mut (vec int))) (mut (vec int))))
 (defn same! (items) items)
+(defn add! (items item) (push! items item) item)
 (type fill! (fn ((mut (vec int)) (mut (vec int)) int) int))
 (defn fill! (left right item) (push! left item) (push! right item) item)
 "#;
@@ -162,6 +163,11 @@ mod tests {
             ChangesOfW::walked_in("(fill! (mut v) (same! (mut w)) (len k))"),
             1
         );
+    }
+
+    #[test]
+    fn a_call_that_lends_only_a_written_mut_is_walked_once() {
+        assert_eq!(ChangesOfW::walked_in("(add! (mut w) (len w))"), 1);
     }
 
     #[test]

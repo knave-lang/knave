@@ -1,15 +1,16 @@
 use crate::core::{ClosureKind, ReferenceKind, TypeExpr, TypeExprKind};
 use crate::source::Span;
+use crate::types::PastedType;
 
 pub struct WrittenType {
-    pub text: String,
-    pub expr: TypeExpr,
+    pasted: PastedType,
+    expr: TypeExpr,
 }
 
 impl WrittenType {
     pub fn hole(span: Span) -> Self {
         Self {
-            text: "_".to_owned(),
+            pasted: PastedType::hole(),
             expr: TypeExpr::new(TypeExprKind::Hole, span),
         }
     }
@@ -17,7 +18,7 @@ impl WrittenType {
     pub fn borrow(kind: ReferenceKind, span: Span) -> Self {
         let lent = Self::hole(span);
         Self {
-            text: format!("({} {})", kind.keyword(), lent.text),
+            pasted: lent.pasted.borrowed(kind),
             expr: TypeExpr::new(
                 TypeExprKind::Reference(kind, None, Box::new(lent.expr)),
                 span,
@@ -27,14 +28,24 @@ impl WrittenType {
 
     pub fn function(kind: ClosureKind, parameters: Vec<Self>, span: Span) -> Self {
         let result = Self::hole(span);
-        let (texts, types): (Vec<String>, Vec<TypeExpr>) =
-            (parameters.into_iter().map(|taken| (taken.text, taken.expr))).unzip();
+        let (pasted, types): (Vec<PastedType>, Vec<TypeExpr>) = (parameters
+            .into_iter()
+            .map(|taken| (taken.pasted, taken.expr)))
+        .unzip();
         Self {
-            text: format!("({} ({}) {})", kind.name(), texts.join(" "), result.text),
+            pasted: PastedType::function(kind, &pasted, &result.pasted),
             expr: TypeExpr::new(
                 TypeExprKind::Function(kind, types, Box::new(result.expr)),
                 span,
             ),
         }
+    }
+
+    pub fn pasted(&self) -> &PastedType {
+        &self.pasted
+    }
+
+    pub fn into_expr(self) -> TypeExpr {
+        self.expr
     }
 }

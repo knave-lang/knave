@@ -114,14 +114,14 @@ impl<'p> BorrowEdits<'p> {
             ),
             function,
             types: (written.into_iter())
-                .map(|(parameter, ty)| (parameter.binding, ty.expr))
+                .map(|(parameter, ty)| (parameter.binding, ty.into_expr()))
                 .collect(),
         })
     }
 
     fn annotation(&self, (parameter, ty): &WrittenParameter<'_>) -> Suggestion {
         let name = self.name(parameter.binding);
-        Suggestion::new(parameter.span, format!("({name} {})", ty.text))
+        Suggestion::new(parameter.span, format!("({name} {})", ty.pasted()))
     }
 
     fn unwritten<'b>(&self, parameter: &'b TypedBinder) -> Option<&'b TypedBinder> {

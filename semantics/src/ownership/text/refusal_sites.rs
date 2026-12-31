@@ -3,7 +3,6 @@ use rustc_hash::FxHashSet;
 use super::flow::Flow;
 use super::need::Need;
 use super::node_id::NodeId;
-use super::reaching_text::ReachingText;
 use super::refusal::Refusal;
 use super::slot_classes::SlotClasses;
 use super::slot_owner::SlotOwner;
@@ -29,9 +28,6 @@ impl<'r, 'g> RefusalSites<'r, 'g> {
 
     fn relocate(&self, refusal: Refusal<'g>, passed: &mut FxHashSet<NodeId>) -> Vec<Refusal<'g>> {
         let written = match refusal.flow.source {
-            Source::Slot(result) if self.returns_an_argument(refusal.flow, result) => {
-                self.at_the_arguments(refusal, result)
-            }
             Source::Slot(source) if self.stores_elsewhere(refusal.flow, source) => {
                 let class = self.classes.class(source);
                 if !passed.insert(class) {
@@ -46,40 +42,12 @@ impl<'r, 'g> RefusalSites<'r, 'g> {
         Self::or_unmoved(written, refusal)
     }
 
-    fn at_the_arguments(&self, refusal: Refusal<'g>, result: NodeId) -> Vec<Refusal<'g>> {
-        let call = refusal.flow.span;
-        (self.flows_into(self.classes.class(result)).into_iter())
-            .filter(|flow| flow.span != call && call.contains(flow.span))
-            .filter(|flow| self.facts.arriving(flow) != ReachingText::NOTHING)
-            .map(|flow| refusal.placed_at(flow))
-            .collect()
-    }
-
     fn or_unmoved(written: Vec<Refusal<'g>>, refusal: Refusal<'g>) -> Vec<Refusal<'g>> {
         if written.is_empty() {
             vec![refusal]
         } else {
             written
         }
-    }
-
-    fn flows_into(&self, class: NodeId) -> Vec<&'g Flow> {
-        let mut reached = FxHashSet::from_iter([class]);
-        let mut waiting = vec![class];
-        let mut found = Vec::new();
-        while let Some(class) = waiting.pop() {
-            let into = (self.classes.graph().flows().iter())
-                .filter(|flow| self.classes.class(flow.target) == class);
-            for flow in into {
-                found.push(flow);
-                if let Source::Slot(source) = flow.source
-                    && reached.insert(self.classes.class(source))
-                {
-                    waiting.push(self.classes.class(source));
-                }
-            }
-        }
-        found
     }
 
     fn stores_elsewhere(&self, flow: &Flow, source: NodeId) -> bool {
@@ -110,13 +78,5 @@ impl<'r, 'g> RefusalSites<'r, 'g> {
                 !flow.origin.is_generated() && self.classes.class(flow.target) == class
             })
             .filter(move |flow| self.facts.arriving(flow).explains(refused))
-    }
-
-    fn returns_an_argument(&self, flow: &Flow, result: NodeId) -> bool {
-        matches!(
-            self.classes.graph().nodes().slot(result).owner(),
-            SlotOwner::Result(_)
-        ) && !self.classes.graph().nodes().slot(flow.target).is_whole()
-            && self.facts.arriving(flow).is_only(ReachingText::PARAMETER)
     }
 }

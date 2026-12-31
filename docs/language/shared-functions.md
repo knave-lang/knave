@@ -82,6 +82,8 @@ If the parameter is a `(ref (vec a))` or a slice, rustc knows the type only in a
 
 If a `let` keeps a borrow that the call gives back, the emitted Rust puts the `vec` in a `let` of its own, where the first function takes the cast: `(let (slot (front (vec (some seven) (some eight)))) ...)` emits `let owner = vec![Some(seven as fn() -> i64), Some(eight)];`.
 
+The same holds for an argument that the emitted Rust puts in a `let`, because a template repeats it or because it reads what a `mut` argument lends.
+
 If one element of a `vec` is an `if`, a `match` or a `do`, rustc needs the cast on the first element: `(vec nine (if c seven eight))` emits `vec![nine as fn() -> i64, if c { seven } else { eight }]`.
 
 If the result of the function holds a borrow, the cast writes `_` for the result, as the type on a `let` does.
@@ -136,7 +138,7 @@ rustc reports a second function in each of these cases, unless another part of t
 - **A function that takes or returns a function.**
 - **A second function in a `vec` that a call borrows**, as in `(both (vec (some seven)) (vec (some eight)))` with two `(ref (vec a))` parameters, because the emitted parameter is a slice.
 - **One function in a `vec` that a call borrows, if the argument is not the `vec` itself**, as in `(size (if c (vec (some seven)) (vec)))` with a `(ref (vec (option (fn () int))))` parameter, because rustc does not carry the type of a slice into the branch. The same holds for a map in such a `vec`. A `the` around the argument gives it the type.
-- **A function in an argument whose borrow a `let` keeps**, as in `(let (slot (front (vec (some seven)))) ...)` or `(let (slot (front (some (vec (some seven) (some eight))))) ...)`, because the emitted `let` of the argument has no type. A `vec` of several functions and a map follow the rule if they are the argument itself.
+- **A function in an argument whose borrow a `let` of the source or of the emitted Rust keeps**, as in `(let (slot (front (vec (some seven)))) ...)` or `(let (slot (front (some (vec (some seven) (some eight))))) ...)`, because the emitted `let` of the argument has no type. A `vec` of several functions and a map follow the rule if they are the argument itself.
 - **A second function that `recur` passes in another value beside a second new value**, as in `(recur (some eight) (+ n 1))` in a `loop` or a `defn` that starts with `(some seven)`, because the emitted Rust assigns both as one tuple.
 - **A second function that `recur` passes to a `defn` by itself**, as in `(recur eight)` after `(go seven)`, because the emitted parameter is an `impl Fn`.
 - **A function read from a field or an element**, beside a second function in a `vec`, a `hash-map` or a positional constructor, as in `(let (x (->shelf seven 1)) (vec (:item x) eight))`.

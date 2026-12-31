@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_functions_in_an_argument_that_gets_a_let.knv
+---
+true
+2

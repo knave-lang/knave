@@ -19,12 +19,13 @@ impl<'a> CallPlaces<'a> {
     pub(in crate::emit::function_casts) fn new(
         program: &'a TypedProgram,
         plan: &'a EmitPlan<'a>,
+        definition: &'a TypedExpr,
     ) -> Self {
         Self {
             program,
             signatures: Signatures::new(program, plan),
             renderings: LentRenderings::new(program, plan),
-            statements: EnclosingStatements::new(program, plan),
+            statements: EnclosingStatements::new(program, plan, definition),
         }
     }
 

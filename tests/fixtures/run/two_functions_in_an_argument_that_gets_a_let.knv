@@ -1,0 +1,31 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(type front
+  (fn ((ref (vec (option (fn () int)))))
+    (option (ref (option (fn () int))))))
+
+(defn front (slots) (first slots))
+
+(def filled-twice?
+  (rust "({0}.is_some() && {0}.is_some())"
+    (where (a) (fn ((option a)) bool))))
+
+(type grow!
+  (fn ((mut (vec int))
+       (option (ref (option (fn () int)))))
+    int))
+
+(defn grow! (sizes slot)
+  (push! sizes 1)
+  (if (some? slot) (len sizes) 0))
+
+(defn main ()
+  (println (filled-twice? (front (vec (some seven) (some eight)))))
+  (local sizes (vec 1))
+  (println (grow! sizes
+                  (front (vec (some seven)
+                              (if (> (len sizes) 0)
+                                (some eight)
+                                (some seven)))))))

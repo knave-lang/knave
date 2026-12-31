@@ -32,7 +32,7 @@ impl<'a> CastSearch<'a> {
         Self {
             program,
             constructions: ConstructionReader::new(program, plan),
-            calls: CallPlaces::new(program, plan),
+            calls: CallPlaces::new(program, plan, definition),
             functions: WrittenFunctions::new(program, plan),
             unnamed_closures: UnnamedClosures::new(program, plan).within(definition),
             casts: FoundCasts::default(),
@@ -145,9 +145,9 @@ impl<'a> CastSearch<'a> {
     }
 
     fn call(&mut self, call: PassedCall<'a>, expected: &ExpectedPlaces) {
-        for (position, argument) in call.arguments.iter().enumerate() {
+        for position in 0..call.arguments.len() {
             let expected = self.calls.expected_by(call, position, expected);
-            self.expr(&argument.value, &expected);
+            self.statement(EnclosingStatement::Argument(call, position), &expected);
         }
         self.callee(call.callee, expected);
     }
@@ -295,6 +295,12 @@ mod tests {
             (defn front (slots) (first slots))
             (type length-of-any (where (a) (fn ((ref (vec a))) int)))
             (defn length-of-any (slots) (len slots))
+            (def filled-twice? (rust "({0}.is_some() && {0}.is_some())" (where (a) (fn ((option a)) bool))))
+            (def record! (rust "{{ {0}.push({1}.is_some()); {0}.len() }}" (where (a) (fn ((mut (vec bool)) (option a)) usize))))
+            (def replace! (rust "{{ *{0} = {1}.is_some(); *{0} }}" (where (a) (fn ((mut bool) (option a)) bool))))
+            (def longest (rust "{0}.into_iter().chain({1}).count()" (where (a b) (fn ((option a) (option b)) usize))))
+            (type grow! (fn ((mut (vec int)) (option (ref (option (fn () int))))) int))
+            (defn grow! (sizes slot) (push! sizes 1) (if (some? slot) (len sizes) 0))
         "#;
 
         fn cast_count(body: &str) -> usize {
@@ -454,6 +460,38 @@ mod tests {
                 1,
             ),
             ("(front (vec (some seven) (some eight))) (println 1)", 0),
+        ] {
+            assert_eq!(CastFixture::cast_count(body), casts, "{body}");
+        }
+    }
+
+    #[test]
+    fn a_borrowed_vector_takes_a_cast_only_in_an_argument_that_the_emitted_rust_binds() {
+        for (body, casts) in [
+            (
+                "(println (filled-twice? (front (vec (some seven) (some eight)))))",
+                1,
+            ),
+            (
+                "(println (longest (front (vec (some seven) (some eight))) (some 1)))",
+                0,
+            ),
+            (
+                "(local seen (vec true)) (println (record! seen (front (vec (some seven) (some eight)))))",
+                1,
+            ),
+            (
+                "(local filled true) (println (replace! filled (front (vec (some seven) (some eight)))))",
+                0,
+            ),
+            (
+                "(local sizes (vec 1)) (println (grow! sizes (front (vec (some seven) (if (> (len sizes) 0) (some eight) (some seven))))))",
+                1,
+            ),
+            (
+                "(local sizes (vec 1)) (println (grow! sizes (front (vec (some seven) (some eight)))))",
+                0,
+            ),
         ] {
             assert_eq!(CastFixture::cast_count(body), casts, "{body}");
         }

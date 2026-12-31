@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/text/clone_of_a_lent_or_literal_parameter.knv
+---
+struct note
+  text: owned
+defn copied
+  s: a view, written lent
+needs owned text
+  text/clone_of_a_lent_or_literal_parameter.knv:5:24

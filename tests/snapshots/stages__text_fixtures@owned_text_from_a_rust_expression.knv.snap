@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/text/owned_text_from_a_rust_expression.knv
+---
+def fixed-words
+  fixed-words[0]: owned
+defn main
+  local names[0]: owned
+  local inline[0]: owned
+  local lent[0]: owned

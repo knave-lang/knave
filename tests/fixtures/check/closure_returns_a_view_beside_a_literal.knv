@@ -1,0 +1,8 @@
+(defn main ()
+  (local names (vec "Ana" "Bo"))
+  (local shown
+    (collect (map (iter (ref names))
+               (fn (name)
+                 (unwrap-or (first (ref (vec name)))
+                            "none")))))
+  (println (len (ref shown))))

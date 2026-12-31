@@ -50,7 +50,7 @@ impl LonePreludeModule {
         let entry = EntrySource::add_to(expander.sources);
         let loaded = expander.load_module(path, Span::new(entry, 0..0));
         let mut problems = expander.take_diagnostics();
-        problems.extend(expander.problems.take_warnings());
+        problems.extend(expander.reports.problems.take_warnings());
         let module = match loaded {
             Ok(module) => module,
             Err(problem) => {

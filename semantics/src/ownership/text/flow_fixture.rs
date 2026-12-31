@@ -6,6 +6,7 @@ use super::flow_origin::FlowOrigin;
 use super::need::Need;
 use super::node_id::NodeId;
 use super::parameter_rule::ParameterRule;
+use super::parameters::accumulated_parameters::AccumulatedParameters;
 use super::reaching_text::ReachingText;
 use super::refusal::RefusalCause;
 use super::refusal_sites::RefusalSites;
@@ -109,6 +110,10 @@ impl FlowFixture {
         let lent = [Self::PARAMETER_BINDING].into_iter().collect();
         let wrapped = WrappedTextSlots::default();
         ViewedParameters::new(&self.graph, (&lent, viewed), &wrapped).decided()
+    }
+
+    pub fn accumulated(&self) -> FxHashSet<BindingId> {
+        AccumulatedParameters::of(&self.graph).found()
     }
 
     pub fn refused_at(&self) -> Vec<usize> {

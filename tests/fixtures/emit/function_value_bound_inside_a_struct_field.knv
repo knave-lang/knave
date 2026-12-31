@@ -1,0 +1,14 @@
+(use kernel field new struct)
+
+(defn shout (word) (println word))
+
+(struct task (size int))
+
+(defn main ()
+  (local job
+    (new task
+      (size (do
+              (local f shout)
+              (f (ref (str "a")))
+              1))))
+  (println (field job size)))

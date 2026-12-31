@@ -1,0 +1,5 @@
+(defn main ()
+  (local owned (str "Ana"))
+  (local views (vec "a" "b"))
+  (set! (at views 0) owned)
+  (println (at views 0) owned))

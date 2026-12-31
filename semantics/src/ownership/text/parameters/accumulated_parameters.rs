@@ -107,3 +107,60 @@ impl<'g> AccumulatedParameters<'g> {
         self.graph.nodes().partition().class(node)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::ownership::text::flow_fixture::FlowFixture;
+    use crate::ownership::text::reaching_text::ReachingText;
+    use crate::ownership::text::slot_owner::SlotOwner;
+    use crate::ownership::text::transfer::Transfer;
+
+    struct RepeatedCall;
+
+    impl RepeatedCall {
+        fn fed_by(owner: SlotOwner, transfer: Transfer) -> FlowFixture {
+            let through = Transfer::Through(FlowFixture::PARAMETER_BINDING);
+            FlowFixture::default()
+                .text(ReachingText::OWNED, (FlowFixture::OTHER_PARAMETER, 1))
+                .flow((FlowFixture::OTHER_PARAMETER, owner.clone()), transfer, 2)
+                .flow((owner, FlowFixture::variable()), through, 3)
+                .flow(
+                    (FlowFixture::PARAMETER, FlowFixture::variable()),
+                    Transfer::Move,
+                    4,
+                )
+                .flow(
+                    (FlowFixture::variable(), FlowFixture::field()),
+                    Transfer::Move,
+                    5,
+                )
+                .flow(
+                    (FlowFixture::field(), FlowFixture::variable()),
+                    Transfer::Move,
+                    6,
+                )
+        }
+
+        fn fed_by_created_text(owner: SlotOwner) -> FlowFixture {
+            Self::fed_by(owner.clone(), Transfer::Refer).text(ReachingText::OWNED, (owner, 7))
+        }
+    }
+
+    #[test]
+    fn a_parameter_that_takes_text_created_in_a_local_accumulates() {
+        let call = RepeatedCall::fed_by_created_text(FlowFixture::LOCAL);
+        assert!(call.accumulated().contains(&FlowFixture::PARAMETER_BINDING));
+    }
+
+    #[test]
+    fn a_parameter_that_takes_text_of_another_slot_does_not_accumulate() {
+        let call = RepeatedCall::fed_by_created_text(FlowFixture::field());
+        assert!(call.accumulated().is_empty());
+    }
+
+    #[test]
+    fn a_parameter_that_takes_text_a_local_refers_to_does_not_accumulate() {
+        let call = RepeatedCall::fed_by(FlowFixture::LOCAL, Transfer::Refer);
+        assert!(call.accumulated().is_empty());
+    }
+}

@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/text/parameter_lent_to_a_rust_expression_of_owned_text.knv
+---
+defn size-of
+  s: lent
+defn bare-size-of
+  s: owned
+defn main
+  local name: owned
+needs owned text
+  text/parameter_lent_to_a_rust_expression_of_owned_text.knv:4:4

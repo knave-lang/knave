@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/row_of_references_to_views_passed_as_rows_of_views.knv
+---
+error[L0525]: this value holds references to views of text, but `rows` holds views of text
+ --> check/row_of_references_to_views_passed_as_rows_of_views.knv:7:23
+  |
+7 |   (println (count-all (ref rows))))
+  |                       ^^^^^^^^^^ this holds references to views of text
+  |
+  = help: build it from views of text
+  = note: run `knave doc L0525` for an explanation

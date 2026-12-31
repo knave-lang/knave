@@ -80,3 +80,18 @@ impl<'v> MeetingViews<'v> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::MeetingViews;
+    use crate::types::Type;
+
+    #[test]
+    fn each_reference_around_a_view_is_a_layer() {
+        let view = Type::str_ref();
+        let twice = Type::shared(Type::shared(view.clone()));
+        assert_eq!(MeetingViews::layers_around(&view, &view), Some(0));
+        assert_eq!(MeetingViews::layers_around(&view, &twice), Some(2));
+        assert_eq!(MeetingViews::layers_around(&twice, &view), None);
+    }
+}

@@ -1,0 +1,7 @@
+(defn count-all ((rows (ref (vec (vec (ref str))))))
+  (len rows))
+
+(defn main ()
+  (local name "a")
+  (local rows (vec (vec (ref name))))
+  (println (count-all (ref rows))))

@@ -1,0 +1,9 @@
+(type find-it
+  (fn ((hash-map int str)) str))
+
+(defn find-it (table)
+  (upper-case (unwrap-or (get table 1) "none")))
+
+(defn main ()
+  (println (find-it (hash-map 1 (str "a"))))
+  (println (find-it (hash-map 1 "b"))))

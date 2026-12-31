@@ -88,3 +88,61 @@ impl FieldArguments {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::FieldArguments;
+    use crate::ownership::text::flow_fixture::FlowFixture;
+    use crate::ownership::text::node_id::NodeId;
+    use crate::ownership::text::source::Source;
+    use crate::ownership::text::text_value::TextValue;
+    use crate::ownership::text::type_path::TypePath;
+    use crate::types::{ClosureKind, GenericId, GenericParam, Type};
+
+    struct HolderFixture;
+
+    impl HolderFixture {
+        fn item() -> GenericId {
+            GenericId::new(0)
+        }
+
+        fn arguments(field: &Type) -> FieldArguments {
+            let item = GenericParam {
+                id: Self::item(),
+                name: "T".into(),
+                bounds: Vec::new(),
+            };
+            FieldArguments::of(&[item], field)
+        }
+
+        fn text() -> TextValue {
+            TextValue::from(Source::Slot(NodeId(0)), FlowFixture::span(1))
+        }
+    }
+
+    #[test]
+    fn the_result_of_a_function_field_is_read_from_the_argument() {
+        let item = Type::Generic(HolderFixture::item());
+        let maker = Type::Function(ClosureKind::Fn, Vec::new(), Box::new(item));
+        let arguments = HolderFixture::arguments(&maker);
+        assert!(
+            arguments
+                .argument_path(&TypePath::default().result())
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn a_field_of_the_argument_type_keeps_no_text_of_its_own() {
+        let arguments = HolderFixture::arguments(&Type::Generic(HolderFixture::item()));
+        let kept = arguments.kept_by_the_field(&HolderFixture::text());
+        assert!(kept.sources().is_empty());
+    }
+
+    #[test]
+    fn a_text_field_keeps_its_text() {
+        let arguments = HolderFixture::arguments(&Type::str_ref());
+        let kept = arguments.kept_by_the_field(&HolderFixture::text());
+        assert_eq!(kept.sources().len(), 1);
+    }
+}

@@ -7,9 +7,9 @@ exit code: Some(0)
 2
 --- stderr
 note: `eval` set aside this form, which does not check
-  --> prelude/macros.knv:65:20
+  --> prelude/macros.knv:68:20
    |
-65 |     (local pattern (nth form 2))
+68 |     (local pattern (nth form 2))
    |                    ^^^^^^^^^^^^ index out of range
    |
   ::: session.knv:1:1

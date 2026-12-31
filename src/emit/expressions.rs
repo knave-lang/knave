@@ -377,9 +377,9 @@ impl<'a> ExpressionEmitter<'a> {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),
             TypedExprKind::Fn(lambda) => self.closure(lambda, &expr.ty),
             _ if let Some(call) = PassedCall::of(expr) => {
-                self.expected_types.enter_call(expr, &call);
+                self.expected_types.skip_cast_search_in(expr, &call);
                 let code = self.call(call, expr.span);
-                self.expected_types.leave_call();
+                self.expected_types.resume_cast_search();
                 code
             }
             TypedExprKind::Recur(_) => {

@@ -47,15 +47,15 @@ impl<'a> ExpectedTypes<'a> {
         self.function_casts.as_ref()?.type_of(function)
     }
 
-    pub(super) fn enter_call(&mut self, value: &TypedExpr, call: &PassedCall) {
+    pub(super) fn skip_cast_search_in(&mut self, value: &TypedExpr, call: &PassedCall) {
         if let Some(casts) = &mut self.function_casts {
-            casts.enter_call(value, call);
+            casts.skip_cast_search_in(value, call);
         }
     }
 
-    pub(super) fn leave_call(&mut self) {
+    pub(super) fn resume_cast_search(&mut self) {
         if let Some(casts) = &mut self.function_casts {
-            casts.leave_call();
+            casts.resume_cast_search();
         }
     }
 

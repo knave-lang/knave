@@ -24,7 +24,7 @@ pub(super) struct FunctionCasts<'a> {
     plan: &'a EmitPlan<'a>,
     definition: &'a TypedDefinition,
     casts: OnceCell<FoundCasts>,
-    lone_functions: Vec<Option<ExpressionAddress>>,
+    uncast_arguments: Vec<Option<ExpressionAddress>>,
 }
 
 impl<'a> FunctionCasts<'a> {
@@ -38,28 +38,31 @@ impl<'a> FunctionCasts<'a> {
             plan,
             definition,
             casts: OnceCell::new(),
-            lone_functions: Vec::new(),
+            uncast_arguments: Vec::new(),
         }
     }
 
     pub(super) fn type_of(&self, function: &TypedExpr) -> Option<Type> {
         let is_cast = Self::is_function(function)
-            && !self.is_alone_in_its_call(function)
+            && !self.is_known_uncast(function)
             && self.casts().contain(function);
         is_cast.then(|| SharedAnnotations::new(self.program).annotation_of(&function.ty))
     }
 
-    fn is_alone_in_its_call(&self, function: &TypedExpr) -> bool {
-        self.lone_functions.last() == Some(&Some(ExpressionAddress::of(function)))
+    fn is_known_uncast(&self, function: &TypedExpr) -> bool {
+        self.uncast_arguments.last() == Some(&Some(ExpressionAddress::of(function)))
     }
 
-    pub(super) fn enter_call(&mut self, value: &TypedExpr, call: &PassedCall) {
-        let lone_function = Self::lone_function(value, call);
-        self.lone_functions
-            .push(lone_function.map(ExpressionAddress::of));
+    pub(super) fn skip_cast_search_in(&mut self, value: &TypedExpr, call: &PassedCall) {
+        let argument_known_uncast = Self::argument_known_uncast(value, call);
+        self.uncast_arguments
+            .push(argument_known_uncast.map(ExpressionAddress::of));
     }
 
-    fn lone_function<'e>(value: &TypedExpr, call: &PassedCall<'e>) -> Option<&'e TypedExpr> {
+    fn argument_known_uncast<'e>(
+        value: &TypedExpr,
+        call: &PassedCall<'e>,
+    ) -> Option<&'e TypedExpr> {
         if value.ty.holds_function() {
             return None;
         }
@@ -67,8 +70,8 @@ impl<'a> FunctionCasts<'a> {
         arguments.find(|argument| Self::is_function(argument))
     }
 
-    pub(super) fn leave_call(&mut self) {
-        self.lone_functions.pop();
+    pub(super) fn resume_cast_search(&mut self) {
+        self.uncast_arguments.pop();
     }
 
     fn is_function(value: &TypedExpr) -> bool {

@@ -1,6 +1,5 @@
 use super::attachment::Attachment;
 use super::definers::Definers;
-use super::failure_record::FailureRecord;
 use super::outside_impl::OutsideImpl;
 use super::outside_names::OutsideNames;
 use super::writers::Writers;
@@ -23,15 +22,6 @@ impl AttachedLinks<'_> {
                 self.attach(*form, subject, reach);
             }
             self.link_impl(attachment, *form, reach);
-        }
-    }
-
-    pub(super) fn link_guesses(&self, failures: &FailureRecord, reach: &mut DefinitionReach) {
-        for subject in self.definers.defined() {
-            let name = self.names.name_in_the_module(subject).into_iter();
-            for guesser in name.flat_map(|name| failures.guessers_of(name)) {
-                self.attach(guesser, subject, reach);
-            }
         }
     }
 

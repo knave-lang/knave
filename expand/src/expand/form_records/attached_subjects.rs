@@ -39,7 +39,7 @@ impl<'t> AttachedSubjects<'t> {
         }
     }
 
-    pub(in crate::expand) fn types_written_in(&self, form: &Form) -> Vec<BindingId> {
+    fn types_written_in(&self, form: &Form) -> Vec<BindingId> {
         self.named_types(WrittenSymbols::anywhere_in(Self::parts(form)))
     }
 

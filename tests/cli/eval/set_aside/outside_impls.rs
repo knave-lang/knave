@@ -7,7 +7,6 @@ const MAKERS: &str = "(use points mk)\n(export mk2)\n(defn mk2 () (mk))\n";
 const ONE_USE: &str = "(use points point mk)";
 const TWO_USES: &str = "(use points point)\n(use points mk)";
 const ANOTHER_LIBRARY: &str = "(use points point)\n(use makers mk2)";
-const MISSPELLED_SHOW: &str = "(imp show point\n  (write-form (self out) (write-form \"P\" out)))";
 const MALFORMED_SHOW: &str = "(impl show point\n  (write-form (self out) (write-form nosuch out)))";
 const SIZED_BY_ITS_LIBRARY: &str =
     "(use sized-points point mk sized area2)\n(defn j () (area2 (mk)))";
@@ -52,19 +51,8 @@ impl OutsideImpl {
 }
 
 #[test]
-fn a_misspelled_impl_stops_a_function_of_the_use_that_names_the_type() {
-    OutsideImpl::beside(ONE_USE, "eval_outside_imp", MISSPELLED_SHOW).assert_stops_only("(mk)");
-}
-
-#[test]
 fn a_malformed_impl_stops_a_function_of_the_use_that_names_the_type() {
     OutsideImpl::beside(ONE_USE, "eval_outside_impl", MALFORMED_SHOW).assert_stops_only("(mk)");
-}
-
-#[test]
-fn a_misspelled_impl_stops_a_function_of_another_use() {
-    OutsideImpl::beside(TWO_USES, "eval_outside_imp_two", MISSPELLED_SHOW)
-        .assert_stops_only("(mk)");
 }
 
 #[test]
@@ -74,22 +62,9 @@ fn a_malformed_impl_stops_a_function_of_another_use() {
 }
 
 #[test]
-fn a_misspelled_impl_stops_a_function_of_another_library() {
-    OutsideImpl::beside(ANOTHER_LIBRARY, "eval_outside_imp_other", MISSPELLED_SHOW)
-        .assert_stops_only("(mk2)");
-}
-
-#[test]
 fn a_malformed_impl_stops_a_function_of_another_library() {
     OutsideImpl::beside(ANOTHER_LIBRARY, "eval_outside_impl_other", MALFORMED_SHOW)
         .assert_stops_only("(mk2)");
-}
-
-#[test]
-fn a_misspelled_impl_stops_a_definition_that_needs_its_trait() {
-    let broken = "(imp sized point\n  (area (self) 9))";
-    OutsideImpl::beside(SIZED_BY_ITS_LIBRARY, "eval_outside_imp_sized", broken)
-        .assert_stops_only("(j)");
 }
 
 #[test]
@@ -181,11 +156,6 @@ fn a_library_that_loses_an_impl_stops_a_function_of_another_use() {
 }
 
 #[test]
-fn a_library_with_a_misspelled_impl_stops_a_function_of_another_use() {
-    OutsideImpl::in_a_library("eval_library_imp", MISSPELLED_SHOW).assert_stops_only("(mk)");
-}
-
-#[test]
 fn a_library_that_implements_its_own_trait_does_not_stop_a_function_of_another_use() {
     let library = format!("{OWN_SIZED}\n(impl sized point\n  (area (self) 9))\n{MISTYPED}");
     OutsideImpl::in_a_library("eval_library_own_trait", &library)
@@ -198,22 +168,6 @@ fn a_malformed_signature_stops_no_imported_name_and_no_type_of_the_module() {
     let outside = OutsideImpl::beside(&sound, "eval_signature_beside_use", "(type f)");
     outside.assert_runs("(mk)", "(->point :x 2)\n");
     outside.assert_runs("(->own 1)", "(->own :y 1)\n");
-}
-
-#[test]
-fn a_misspelled_signature_of_prelude_types_stops_no_imported_name_and_no_type_of_the_module() {
-    let sound = format!("{ONE_USE}\n(defstruct own :y int)\n(defn f (x) x)");
-    let broken = "(tpye f (fn (float) float))";
-    let outside = OutsideImpl::beside(&sound, "eval_tpye_beside_use", broken);
-    outside.assert_runs("(mk)", "(->point :x 2)\n");
-    outside.assert_runs("(->own 1)", "(->own :y 1)\n");
-}
-
-#[test]
-fn a_misspelled_impl_of_a_trait_and_a_type_of_the_module_stops_no_imported_name() {
-    let sound = format!("{ONE_USE}\n{OWN_SIZED}\n(defstruct own :y int)");
-    let broken = "(imp sized own\n  (area (self) 9))";
-    OutsideImpl::beside(&sound, "eval_own_imp", broken).assert_runs("(mk)", "(->point :x 2)\n");
 }
 
 #[test]

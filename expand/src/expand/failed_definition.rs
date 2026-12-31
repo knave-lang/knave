@@ -1,6 +1,8 @@
 use super::Expander;
 use super::context::DefinitionContext;
-use super::form_records::kept_forms::{DeclaredByMacro, Definer};
+use super::form_records::failed_form::FailedForm;
+use super::form_records::reach_record::Defined;
+use super::form_records::undefining_calls::UndefiningCall;
 use super::rest_of_body::RestOfBody;
 use super::spliced_forms::SplicedForm;
 use crate::core::{
@@ -8,105 +10,112 @@ use crate::core::{
     ModuleId, Namespace,
 };
 use crate::diagnostic::Diagnostic;
+use crate::modules::ModuleSources;
 use crate::reader::{Form, Symbol};
-use crate::scope::{Phase, Scope};
-
-pub(super) struct DeclaredName {
-    name: Form,
-    declaration: Declaration,
-    introduction: Scope,
-}
-
-impl DeclaredName {
-    pub(super) fn new(name: Form, declaration: Declaration, introduction: Scope) -> Self {
-        Self {
-            name,
-            declaration,
-            introduction,
-        }
-    }
-
-    fn by_macro(&self) -> DeclaredByMacro {
-        DeclaredByMacro {
-            name: self.name.to_string().into(),
-            declaration: self.declaration,
-        }
-    }
-
-    fn binder(&self) -> Form {
-        let mut binder = self.name.clone();
-        binder.flip_scope(self.introduction);
-        binder
-    }
-}
+use crate::scope::Phase;
 
 impl Expander<'_> {
+    const DEFINERS_NOTE: &'static str = "definers";
     const FAILED_IMPORT_DECLARATIONS: [Declaration; 2] = [Declaration::Macro, Declaration::Type];
 
-    pub(super) fn apply_definer(
+    pub(super) fn expand_top_level_head(
+        &mut self,
+        top_level: SplicedForm,
+        context: &mut DefinitionContext,
+    ) -> Result<SplicedForm, Diagnostic> {
+        let mut failed_in_a_macro = false;
+        let expanded = top_level.expanded_by(|form, macro_applied| {
+            self.expand_head_with(form, |expander, binding, form| {
+                macro_applied();
+                let applied = expander.apply_definer(binding, form, context);
+                failed_in_a_macro = applied.is_err();
+                applied
+            })
+        });
+        if expanded.is_err() && !failed_in_a_macro {
+            self.records.reach.define(Defined::UnknownNames);
+        }
+        expanded
+    }
+
+    fn apply_definer(
         &mut self,
         definer: BindingId,
         call: Form,
         context: &mut DefinitionContext,
     ) -> Result<Form, Diagnostic> {
         self.declared_definitions.clear();
-        let writer = self.form_budgets.spending();
-        let called = Definer::Macro(definer, Vec::new());
-        let attempt = self.records.forms.attempt(writer, called, &call);
+        let failing = self.records.failed.keep(&call);
         let expansion = self.apply_macro(definer, call, Some(context));
         if expansion.is_err() {
             self.bind_failed_names(context);
-            let declared = self.declared_definitions.iter();
-            let declared = declared.map(DeclaredName::by_macro).collect();
-            let failed = attempt.map(|attempt| attempt.declaring(declared));
-            self.records.forms.keep(failed);
+            if let Some(failed) = failing {
+                self.record_failed_call(definer, &failed);
+            }
         }
         expansion
     }
 
-    pub(super) fn keeping_failure<T>(
+    fn record_failed_call(&mut self, called: BindingId, failed: &FailedForm) {
+        let defined = if !self.is_prelude_macro(called) {
+            Defined::UnknownNames
+        } else if self.is_prelude_definer(called) {
+            failed.defined_by_definer(&self.declared_definitions)
+        } else {
+            return;
+        };
+        self.records.reach.define(defined);
+    }
+
+    fn is_prelude_macro(&self, called: BindingId) -> bool {
+        let module = self.kind(called).defining_module();
+        module.is_some_and(|module| ModuleSources::is_prelude(self.modules.get(module).path()))
+    }
+
+    fn is_prelude_definer(&self, called: BindingId) -> bool {
+        let called = self.tables.bindings.get(called);
+        let Some(module) = called.kind().defining_module() else {
+            return false;
+        };
+        let stated = self.tables.module_notes.of(module, Self::DEFINERS_NOTE);
+        let mut definers = stated.iter().filter_map(Form::as_list).flatten();
+        definers.any(|definer| {
+            (definer.as_symbol()).is_some_and(|definer| definer.name() == called.name())
+        })
+    }
+
+    pub(super) fn recording_failure<T>(
         &mut self,
         definition: DefinitionForm,
         form: Form,
         register: impl FnOnce(&mut Self, Form) -> Result<T, Diagnostic>,
     ) -> Result<T, Diagnostic> {
-        let writer = self.form_budgets.spending();
-        let attempt = (self.records.forms).attempt(writer, Definer::Kernel(definition), &form);
+        let failing = self.records.failed.keep(&form);
         let registered = register(self, form);
-        if registered.is_err() {
-            self.records.forms.keep(attempt);
+        if registered.is_err()
+            && let Some(failed) = failing
+        {
+            let defined = failed.defined_by_kernel(definition);
+            self.records.reach.define(defined);
         }
         registered
     }
 
-    pub(super) fn keeping_failed_call<T>(
-        &mut self,
-        form: SplicedForm,
-        register: impl FnOnce(&mut Self, SplicedForm) -> Result<T, Diagnostic>,
-    ) -> Result<T, Diagnostic> {
-        let writer = self.form_budgets.spending();
-        let forms = &self.records.forms;
-        let attempt = forms.attempt(writer, Definer::FailedMacro, form.form());
-        let kept_before = forms.count();
-        let registered = register(self, form);
-        if registered.is_err() && self.records.forms.count() == kept_before {
-            let call = attempt.filter(|call| self.may_define(&call.form));
-            self.records.forms.keep(call);
+    pub(super) fn record_unknown_calls(&mut self) {
+        for UndefiningCall { head, caller } in std::mem::take(&mut self.records.undefining) {
+            self.spending(caller, |expander| {
+                if !head.is_some_and(|head| expander.is_known_to_define_nothing(&head)) {
+                    expander.records.reach.define(Defined::UnknownNames);
+                }
+            });
         }
-        registered
     }
 
-    fn may_define(&self, form: &Form) -> bool {
-        let head = form.as_list().and_then(<[Form]>::first);
-        let binding = head
-            .and_then(Form::as_symbol)
-            .and_then(|head| self.bindings().lookup(head, Namespace::Value).bound());
-        binding.is_none_or(|binding| self.is_macro_outside_the_prelude(binding))
-    }
-
-    fn is_macro_outside_the_prelude(&self, binding: BindingId) -> bool {
-        let is_macro = matches!(self.kind(binding), BindingKind::Macro(_));
-        is_macro && !self.tables.bindings.is_saved(binding)
+    fn is_known_to_define_nothing(&self, head: &Symbol) -> bool {
+        let lookup = self.bindings().lookup(head, Namespace::Value);
+        let is_a_macro = |called| matches!(self.kind(called), BindingKind::Macro(_));
+        lookup.bound().is_some_and(|called| !is_a_macro(called))
+            && self.tables.globals.failed_macro_use(&lookup).is_none()
     }
 
     pub(super) fn failed_macro_use(&self, form: &Form) -> Option<Expr> {
@@ -120,9 +129,7 @@ impl Expander<'_> {
         let module = self
             .current_module
             .expect("a top-level call expands inside a module");
-        let writer = self.form_budgets.spending();
-        let failed = (self.records.forms).attempt(writer, Definer::FailedMacro, call);
-        self.records.forms.keep(failed);
+        self.records.reach.define(Defined::UnknownNames);
         let arguments = call.as_list().into_iter().flatten().skip(1);
         for argument in arguments {
             if self.is_unbound_name(argument) {
@@ -244,8 +251,8 @@ impl Expander<'_> {
     fn declared_value_names(&self) -> Vec<(Form, Declaration)> {
         self.declared_definitions
             .iter()
-            .filter(|declared| declared.declaration.namespace() == Namespace::Value)
-            .map(|declared| (declared.binder(), declared.declaration))
+            .filter(|declared| declared.declaration().namespace() == Namespace::Value)
+            .map(|declared| (declared.binder(), declared.declaration()))
             .collect()
     }
 
@@ -255,7 +262,7 @@ impl Expander<'_> {
             .expect("a top-level call expands inside a module");
         let declared = std::mem::take(&mut self.declared_definitions);
         for name in &declared {
-            self.bind_failed_name(&name.binder(), name.declaration, module, context);
+            self.bind_failed_name(&name.binder(), name.declaration(), module, context);
         }
         self.declared_definitions = declared;
     }
@@ -291,6 +298,7 @@ mod tests {
     use super::*;
     use crate::core::ModulePath;
     use crate::expand::FixtureRuntime;
+    use crate::expand::form_records::declared_name::DeclaredName;
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
 
@@ -322,7 +330,8 @@ mod tests {
                 declared: expander
                     .declared_definitions
                     .iter()
-                    .map(|declared| declared.name.to_string())
+                    .filter_map(DeclaredName::name)
+                    .map(str::to_owned)
                     .collect(),
                 has_failed_definitions: expander.tables.globals.has_failed_definitions(),
             }

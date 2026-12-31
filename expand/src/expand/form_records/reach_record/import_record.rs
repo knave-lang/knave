@@ -8,14 +8,12 @@ use crate::source::SourceId;
 pub(super) struct ImportRecord {
     modules: Vec<(BudgetId, ModuleId)>,
     names: Vec<ImportedName>,
-    failed: Vec<BudgetId>,
     unread: Vec<SourceId>,
 }
 
 pub(in crate::expand) enum Imported {
     Module(ModuleId),
     Name(ImportedName),
-    UnknownNames,
     UnreadSource(SourceId),
 }
 
@@ -30,7 +28,6 @@ impl ImportRecord {
         match imported {
             Imported::Module(module) => self.modules.push((importer, module)),
             Imported::Name(name) => self.names.push(name),
-            Imported::UnknownNames => self.failed.push(importer),
             Imported::UnreadSource(source) => self.unread.push(source),
         }
     }
@@ -41,10 +38,6 @@ impl ImportRecord {
 
     pub(super) fn names(&self) -> &[ImportedName] {
         &self.names
-    }
-
-    pub(super) fn failed(&self) -> &[BudgetId] {
-        &self.failed
     }
 
     pub(super) fn unread(&self) -> &[SourceId] {

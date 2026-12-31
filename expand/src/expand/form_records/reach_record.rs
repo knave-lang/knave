@@ -6,11 +6,11 @@ mod definers;
 mod failure_record;
 mod field_record;
 mod given_names;
+mod hidden_names;
 mod import_record;
 mod name_record;
 mod outside_impl;
 mod outside_names;
-mod surveyed_uses;
 mod writers;
 mod written_names;
 
@@ -28,12 +28,12 @@ use attached_links::AttachedLinks;
 pub(in crate::expand) use attachment::Attachment;
 use budget_link::BudgetLink;
 use definers::Definers;
-pub(in crate::expand) use given_names::{ClaimedNames, GivenFields, GivenNames};
+pub(in crate::expand) use given_names::{GivenFields, GivenNames};
+pub use hidden_names::HiddenNames;
 use import_record::ImportRecord;
 pub(in crate::expand) use import_record::{Imported, ImportedName};
 use name_record::NameRecord;
 pub(in crate::expand) use outside_names::OutsideNames;
-pub use surveyed_uses::SurveyedUses;
 use writers::{Writer, Writers};
 pub(in crate::expand) use written_names::WrittenNames;
 
@@ -48,6 +48,7 @@ pub(in crate::expand) struct ReachRecord {
     named: FxHashMap<BudgetId, FxHashSet<LoggedUse>>,
     imports: ImportRecord,
     attached: Vec<(Attachment, BudgetId)>,
+    hiding: Vec<BudgetId>,
 }
 
 pub(in crate::expand) enum Written {
@@ -60,6 +61,7 @@ pub(in crate::expand) enum Defined<'f> {
     Import(BindingId),
     FieldsOf(&'f Form),
     NamesOf(GivenNames),
+    UnknownNames,
 }
 
 pub(in crate::expand) enum Used<'n> {
@@ -71,7 +73,7 @@ pub(in crate::expand) enum Used<'n> {
 
 pub(in crate::expand) struct SurveyedReach {
     pub(in crate::expand) reach: DefinitionReach,
-    pub(in crate::expand) uses: SurveyedUses,
+    pub(in crate::expand) hidden: HiddenNames,
 }
 
 impl ReachRecord {
@@ -112,6 +114,7 @@ impl ReachRecord {
             }
             Defined::FieldsOf(form) => self.names.declare_fields(form, self.current),
             Defined::NamesOf(names) => self.names.give(names, self.current),
+            Defined::UnknownNames => self.hiding.push(self.current),
         }
     }
 
@@ -151,10 +154,9 @@ impl ReachRecord {
             uses: self.importing_forms(),
         };
         links.link(&self.attached, &mut reach);
-        links.link_guesses(self.names.failures(), &mut reach);
         SurveyedReach {
             reach,
-            uses: self.surveyed_uses(),
+            hidden: self.hidden_names(),
         }
     }
 
@@ -166,20 +168,19 @@ impl ReachRecord {
             .collect()
     }
 
-    fn surveyed_uses(&self) -> SurveyedUses {
-        let hiding = self.hiding();
-        SurveyedUses {
+    fn hidden_names(&self) -> HiddenNames {
+        let names = self.imports.names().iter();
+        let behind_uses = names.flat_map(|name| self.definers_behind(name));
+        let hiding = self.hiding.iter().copied().chain(behind_uses);
+        HiddenNames {
             hiding: hiding
                 .filter_map(|budget| self.writers.form(budget))
                 .collect(),
             unread: self.imports.unread().to_vec(),
+            unknown: (self.hiding.iter())
+                .filter_map(|budget| self.writers.node(*budget))
+                .collect(),
         }
-    }
-
-    fn hiding(&self) -> impl Iterator<Item = BudgetId> {
-        let names = self.imports.names().iter();
-        let failed = self.imports.failed().iter().copied();
-        failed.chain(names.flat_map(|name| self.definers_behind(name)))
     }
 
     fn definers_behind(&self, import: &ImportedName) -> impl Iterator<Item = BudgetId> {

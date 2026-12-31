@@ -134,6 +134,6 @@ fn eval_notes_a_failed_struct_that_writes_other_fields_than_a_form_reads() {
 
 #[test]
 fn eval_notes_failed_definitions_that_declare_no_field_beside_a_reader() {
-    let definitions = "(def f 1 2)\n(defn h (x)\n  (let))\n(defenum 3 red blue)";
+    let definitions = "(def f 1 2)\n(defn h (x)\n  (let))\n(defmacro m)";
     FieldReader::beside("eval_fieldless", definitions, READER).assert_leaves_notes(3);
 }

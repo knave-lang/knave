@@ -160,10 +160,8 @@ impl Expander<'_> {
     ) -> Result<(), Diagnostic> {
         let written_span = form.span();
         let mut spliced = SplicedForms::default();
-        let item = self.keeping_failed_call(SplicedForm::written(form), |expander, form| {
-            expander.register_top_level(module, form, context, &mut spliced)
-        });
-        pending.extend(item?);
+        let written = SplicedForm::written(form);
+        pending.extend(self.register_top_level(module, written, context, &mut spliced)?);
         self.register_spliced_forms(module, spliced, context, pending);
         self.report_misplaced_expressions(written_span);
         Ok(())
@@ -205,11 +203,10 @@ impl Expander<'_> {
         queue: &mut SplicedForms,
     ) -> Result<Option<PendingItem>, Diagnostic> {
         if spliced_form.nests_deeper_than(Form::NESTING_LIMIT) {
+            self.records.reach.define(Defined::UnknownNames);
             return Err(self.nests_too_deep(spliced_form.form().span()));
         }
-        self.keeping_failed_call(spliced_form, |expander, spliced_form| {
-            expander.register_top_level(module, spliced_form, context, queue)
-        })
+        self.register_top_level(module, spliced_form, context, queue)
     }
 
     fn register_top_level(
@@ -241,8 +238,13 @@ impl Expander<'_> {
                 self.bind_failed_call_names(expanded.form(), context);
                 Ok(None)
             }
-            Ok(_) => Err(ExpandProblems::not_a_definition(expanded.form().span())),
-            Err(diagnostic) => Err(diagnostic),
+            head => {
+                let caller = self.form_budgets.spending();
+                self.records.undefining.add(expanded.form(), caller);
+                let not_a_definition =
+                    |_| Err(ExpandProblems::not_a_definition(expanded.form().span()));
+                head.and_then(not_a_definition)
+            }
         }
     }
 
@@ -253,7 +255,7 @@ impl Expander<'_> {
         form: Form,
         context: &mut DefinitionContext,
     ) -> Result<Option<PendingItem>, Diagnostic> {
-        self.keeping_failure(definition, form, |expander, form| match definition {
+        self.recording_failure(definition, form, |expander, form| match definition {
             DefinitionForm::Def => expander.register_def(module, &form, context),
             DefinitionForm::Type => Ok(Some(PendingItem::Signature(form))),
             DefinitionForm::Struct => expander.register_struct(module, form, context),

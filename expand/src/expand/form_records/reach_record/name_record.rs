@@ -27,7 +27,7 @@ impl NameRecord {
         for case in &names.cases {
             self.cases.give(case, giver);
         }
-        self.failures.claim(giver, names.claimed);
+        self.failures.give(giver, names.claimed);
     }
 
     pub(super) fn match_name(&mut self, name: Rc<str>, user: BudgetId) {

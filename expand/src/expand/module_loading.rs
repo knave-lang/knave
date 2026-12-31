@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::builtin_export::BuiltinExport;
 use super::context::DefinitionContext;
-use super::form_records::reach_record::{Imported, Used};
+use super::form_records::reach_record::{Defined, Imported, Used};
 use super::lint_records::UseFormText;
 use super::local_file_diagnosis::LocalFileDiagnosis;
 use super::module_body::PendingItem;
@@ -48,9 +48,7 @@ impl Expander<'_> {
     }
 
     fn note_unknown_names(&mut self) {
-        self.records
-            .reach
-            .note(Used::Import(Imported::UnknownNames));
+        self.records.reach.define(Defined::UnknownNames);
     }
 
     pub(super) fn load_module(

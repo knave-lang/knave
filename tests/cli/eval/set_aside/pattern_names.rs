@@ -43,59 +43,11 @@ fn eval_notes_a_failed_enum_once_beside_a_match_on_its_cases() {
 }
 
 #[test]
-fn eval_reports_an_enum_without_a_name_whose_case_a_bare_pattern_names() {
-    let failing = "(defenum 3 red blue)";
-    PatternName::beside("eval_nameless_case", failing, BARE_CASES).assert_reaches("(k 4)");
-}
-
-#[test]
-fn eval_reports_an_enum_without_a_name_whose_case_heads_a_list_pattern() {
-    let failing = "(defenum () (red int) () 4)";
-    PatternName::beside("eval_nameless_list", failing, LIST_CASE).assert_reaches("(k 4)");
-}
-
-#[test]
-fn eval_reports_a_failed_call_of_a_macro_that_writes_a_case() {
-    let failing = "(use code fail)\n(use prelude/macros defmacro)\n(defmacro cases (first more ...)\n  (fail \"no\" first \"help\"))\n(cases red blue)";
-    PatternName::beside("eval_macro_case", failing, BARE_CASES).assert_reaches("(k 4)");
-}
-
-#[test]
-fn eval_reports_a_call_of_a_failed_macro_that_writes_a_case() {
-    let failing = "(defmacro cases)\n(cases red blue)";
-    PatternName::beside("eval_failed_macro_case", failing, BARE_CASES).assert_reaches("(k 4)");
-}
-
-#[test]
 fn eval_runs_a_match_that_binds_the_name_of_a_failed_function() {
     let failing = "(defn n (x)\n  (+ x \"one\"))";
     let matching = "(defn k (o)\n  (match o ((some n) (+ n 1)) (none 0)))";
     PatternName::beside("eval_binder_of_function", failing, matching)
         .assert_prints("(k (some 1))", "2\n");
-}
-
-#[test]
-fn eval_reports_a_call_of_a_missing_macro_that_writes_a_case() {
-    PatternName::beside("eval_missing_macro_case", "(mine red blue)", BARE_CASES)
-        .assert_reaches("(k 4)");
-}
-
-#[test]
-fn eval_reports_a_call_whose_expansion_defines_nothing_that_writes_a_case() {
-    let failing = "(use prelude/macros defmacro template)\n(defmacro cases (first more ...)\n  (template (\"text\" (unquote first))))\n(cases red blue)";
-    PatternName::beside("eval_undefining_case", failing, BARE_CASES).assert_reaches("(k 4)");
-}
-
-#[test]
-fn eval_reports_a_call_of_a_macro_whose_body_defines_an_enum_that_writes_a_case() {
-    let failing = "(use prelude/macros defmacro)\n(defmacro cases (first more ...)\n  (\"text\" (defenum (unquote first))))\n(cases red blue)";
-    PatternName::beside("eval_body_enum_case", failing, BARE_CASES).assert_reaches("(k 4)");
-}
-
-#[test]
-fn eval_reports_a_kernel_enum_without_a_name_whose_case_a_bare_pattern_names() {
-    let failing = "(use kernel enum)\n(enum 3 red blue)";
-    PatternName::beside("eval_kernel_case", failing, BARE_CASES).assert_reaches("(k 4)");
 }
 
 #[test]
@@ -105,9 +57,26 @@ fn eval_reports_an_enum_that_repeats_the_case_a_bare_pattern_names() {
 }
 
 #[test]
-fn a_qualified_pattern_reaches_a_failed_macro_call_that_writes_only_its_case() {
-    let failing =
-        "(use prelude/macros defmacro)\n(defmacro mine (a b)\n  (missing a))\n(mine red blue)";
+fn eval_reports_a_failed_enum_whose_case_heads_a_list_pattern() {
+    let failing = "(defenum shade (red int) () 4)";
+    PatternName::beside("eval_failed_list_case", failing, LIST_CASE).assert_reaches("(k 4)");
+}
+
+#[test]
+fn eval_reports_a_failed_kernel_enum_whose_case_a_bare_pattern_names() {
+    let failing = "(use kernel enum)\n(enum shade red blue 3)";
+    let pattern = PatternName::beside("eval_kernel_case", failing, BARE_CASES);
+    pattern.assert_reaches("(k 4)");
+    pattern.assert_prints("(g 1)", "2\n");
+}
+
+#[test]
+fn a_qualified_pattern_reaches_a_failed_enum_that_writes_its_case() {
     let matching = "(defn k (c)\n  (match c (color/red 1) (_ 2)))";
-    PatternName::beside("eval_failed_qualified_case", failing, matching).assert_reaches("(k 1)");
+    PatternName::beside(
+        "eval_qualified_case",
+        "(defenum shade red blue 3)",
+        matching,
+    )
+    .assert_reaches("(k 1)");
 }

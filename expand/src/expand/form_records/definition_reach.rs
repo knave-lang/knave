@@ -36,7 +36,11 @@ impl DefinitionReach {
 
     pub fn reached_by_evaluation(&self, evaluated: &[Span]) -> FxHashSet<ReachNode> {
         let forms = evaluated.iter().copied().map(ReachNode::Form);
-        Self::walk(&self.uses, forms.chain([ReachNode::Evaluation]).collect())
+        self.reached_from(forms.chain([ReachNode::Evaluation]).collect())
+    }
+
+    pub(in crate::expand) fn reached_from(&self, nodes: Vec<ReachNode>) -> FxHashSet<ReachNode> {
+        Self::walk(&self.uses, nodes)
     }
 
     pub(in crate::expand) fn add_use(&mut self, user: ReachNode, definer: ReachNode) {

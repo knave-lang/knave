@@ -3,14 +3,15 @@
 (use prelude/internal/definer-parts after-docstring
                                     check-head head-name)
 
-(use prelude/internal/enum-definition declare-cases-without-an-enum
-                                      enum-definition)
-
+(use prelude/internal/enum-definition enum-definition)
+(use prelude/internal/macros definers)
 (use prelude/internal/trait-definition trait-definition)
 (use prelude/internal/type-definition type-definition)
 (use code declare-type-definition)
 
 (export defenum deftrait deftype)
+
+(definers defenum deftrait deftype)
 
 (module
   "Defines enums and traits, and names Rust types and traits.")
@@ -32,7 +33,6 @@
     (square 0.0))
   => 1.0
   ```"
-  (declare-cases-without-an-enum head body)
   (check-head "defenum" head)
   (declare-type-definition (head-name head))
   (enum-definition head (after-docstring head body)))

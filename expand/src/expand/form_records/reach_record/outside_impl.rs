@@ -14,13 +14,12 @@ impl OutsideImpl<'_> {
             Attachment::Named(_) => false,
             Attachment::Impl(parts) => self.may_be_stated_by(parts),
             Attachment::TypeRow(types) => !self.has_own(types),
-            Attachment::FailedCall(types) => self.has_imported(types),
         }
     }
 
     pub(super) fn is_of_no_known_type(&self, attachment: &Attachment) -> bool {
         match attachment {
-            Attachment::Named(_) | Attachment::FailedCall(_) => false,
+            Attachment::Named(_) => false,
             Attachment::Impl(parts) => {
                 let subjects = parts.concat();
                 self.has_no_type(&subjects) && !self.has_own(&subjects)
@@ -54,11 +53,6 @@ impl OutsideImpl<'_> {
 
     fn has_own(&self, names: &[BindingId]) -> bool {
         names.iter().any(|name| self.is_own(*name))
-    }
-
-    fn has_imported(&self, names: &[BindingId]) -> bool {
-        let mut names = names.iter();
-        names.any(|name| !self.is_own(*name) && !self.bindings.is_saved(*name))
     }
 
     fn is_own(&self, name: BindingId) -> bool {

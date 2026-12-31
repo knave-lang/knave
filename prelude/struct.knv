@@ -2,7 +2,10 @@
                     template)
 
 (use prelude/internal/definition-forms documented-body?)
-(use prelude/internal/macros note-docstring type-doc-key)
+
+(use prelude/internal/macros definers note-docstring
+                             type-doc-key)
+
 (use prelude/syntax defn)
 (use prelude/internal/call-reading read-call)
 (use prelude/internal/default-bindings default-bindings)
@@ -149,6 +152,8 @@
                       (first body))
       (struct-definition head (rest body)))
     (struct-definition head body)))
+
+(definers defstruct)
 
 (header-shape (defstruct head) :docstring)
 

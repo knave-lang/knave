@@ -13,8 +13,8 @@
                                        docstring-before-parameters
                                        documented-body?)
 
-(use prelude/internal/macros docstrings-key map-list
-                             module-docstrings-key
+(use prelude/internal/macros definers docstrings-key
+                             map-list module-docstrings-key
                              note-docstring value-doc-key)
 
 (use prelude/internal/doc-pages module-note)
@@ -35,6 +35,8 @@
         doc-header doc-page docstring docstring-form
         docstrings-key document header-shape map-list module
         template with-macro-steps)
+
+(definers defmacro defrule defrule-with-value)
 
 (def defrule
   (macro (form)

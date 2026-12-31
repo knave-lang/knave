@@ -35,13 +35,22 @@
 
 **If a top-level form of the module has an error, `eval` sets the form aside, and runs the evaluated forms unless they reach it** ([RFC 0109](../../rfcs/0109-eval-sets-aside-broken-definitions.md)).
 
-**`eval` knows every name that a `use` brings in, or it runs nothing** (decision rm-f56c in RFC 0109). A `use` hides its names in each of these cases:
+**`eval` knows what each `use` and each macro call at the top level brings in, or it runs nothing** (decisions rm-f56c and rm-05af in RFC 0109). A form hides its names in each of these cases:
 
-- The `use` is malformed, or its module is not found or cannot be read.
-- The module does not export a name of the `use`.
-- The definition behind such a name does not expand, such as a trait with an unknown type in a method.
+- A `use` is malformed, or its module is not found or cannot be read.
+- The module of a `use` does not export a name of the `use`, or the definition behind such a name does not expand, such as a trait with an unknown type in a method.
+- A macro call fails before `eval` knows what it defines: its head is misspelled, the macro refuses the arguments, or the macro's own code fails. A misspelled `defn`, `impl` or `type` is such a call.
+- A definition writes no name where its name belongs, such as `(defstruct 3 :x int)`.
 
-A `use` in a library that the module loads counts too. `eval` then checks no evaluated form, reports the errors of that `use` as `check` prints them and exits 1: with a misspelled `(use shapse color)`, even `(* 3 2)` does not run. A library that expands but has a type error hides no name, so the steps below decide.
+A form in a library that the module loads counts too. `eval` then checks no evaluated form, reports the errors of that form as `check` prints them and exits 1: with a misspelled `(use shapse color)` or `(tpye f (fn (float) float))`, even `(* 3 2)` does not run. If such a call has no error of its own, `eval` reports the errors of the macro and of the functions that the macro uses.
+
+These forms hide no name, so the steps below decide:
+
+- a library that expands but has a type error
+- a failed definition whose name `eval` can read, such as `(defn f x (g x))`
+- a failed call of a prelude macro that defines nothing, such as `(when g)`. The prelude lists its macros that define a name with `definers`, and `eval` reads those lists
+- a call of a function at the top level, such as `(f 1)`
+- a macro call that fails inside a function, which breaks that function
 
 **`eval` finds what the evaluated forms reach in these steps:**
 
@@ -49,32 +58,21 @@ A `use` in a library that the module loads counts too. `eval` then checks no eva
 2. `eval` locates each error at a top-level form of the module, by the prompt's rule of [locating an error](prompt.md). An error inside the evaluated forms, or at no top-level form, is the evaluated forms' own error.
 3. A form reaches each top-level form that defines a name it uses, directly or through other top-level forms. It also reaches these forms:
    - each form that fails and would define or import a name that it uses, whether the name is a value, a macro, a type or a case. The prelude or a sound `use` MAY give the same name: `(inc 1)` reaches a failed `(defn inc)`
-   - each macro call that fails before `eval` can tell what it defines, if the call writes a name that the form uses. The next list says which names a call writes
    - each `impl`, `derive`, `type`, `text-view` and `document` of a trait, a type or a name that it uses and that the module defines or imports. Such a form belongs to every name that its text lets `eval` find, even when the form is malformed: `(type f)` belongs to `f`. An `impl` whose trait `eval` does not find belongs to the traits of the methods that it writes
    - if it uses a name from any `use`, each form that fails and gives, or may give, an `impl`, a `derive` or a `text-view` of a type from outside the module for a trait from outside the module. The paragraph on a failed `impl` below says which forms may give one
    - as a `document`, the definition of the term that it documents
    - the struct that declares a field it reads or sets, unless several forms declare a field of that name. A `defstruct` declares each field it writes, even when it fails, and counts once
    - for a field that nothing declares, each form that fails and could declare fields
-   - the `defenum` that fails and writes a case that one of its patterns names, bare or at the head of a list. A call of the module's or an import's macro that fails before it defines anything counts as such a `defenum`, and as such a `defstruct`
+   - the `defenum` that fails and writes a case that one of its patterns names, bare or at the head of a list.
    - through a `use`, the module that the `use` loads, and every module that one loads
 4. If the evaluated forms have an error of their own or reach a form that has an error, `eval` reports those errors as `check` prints them, runs nothing and exits 1.
 5. Otherwise `eval` sets aside each form that has an error and each form that reaches one, and starts again from step 1 with the rest. Once the rest checks, `eval` checks it together with the evaluated forms and runs them. A removal can break another definition: `(def nothing none)` is `L0407` once the only use that fixes its type is set aside.
-
-**A failed macro call writes each name after its head, at any depth,** whether the module, a `use` or the prelude gives the name:
-
-- `(tpye f (fn (float) float))` stops the forms that use `f`, and also those that write `fn` or `float`. The name of a kernel form counts, because a module can define a function or a macro of that name.
-- `(defnn f (x) (+ x 1))` also stops the forms that use `+`.
-- A call that writes a trait also writes the methods of the trait. A keyword such as `:x` counts as `x`.
-- A call that writes a type of the module also stops the forms that use only its constructor or its fields.
-- `eval` knows that a malformed `(defn h x (g x))` defines `h`, so that form does not stop the forms that use `g`.
-- A failed call of a prelude macro that defines nothing, such as `(when g)`, and a call of a function at the top level, such as `(f (g 1))`, stop no user of the names that they write.
 
 **A failed `impl` of a type from outside the module, for a trait from outside the module, stops every form that uses a name from any `use`.** Such a form can hold a value of the type without naming it, and the value can print or compare in another way without the `impl`.
 
 - With `(use lib point)`, `(use other mk)` and a malformed `(impl show point ...)`, the form `(mk)` stops, even though it names neither `show` nor `point`.
 - An `impl` counts unless it names a trait or a type of the module, and so do a `derive` and a `text-view`. A name that `eval` cannot find counts as one from outside.
 - An `impl` or a `derive` that names no type that `eval` can find, such as `(impl show pont ...)`, also stops the forms that use a type of the module. An `impl` that names a trait of the module does not.
-- A failed macro call counts if it writes the name of an imported type or trait: `(imp show point ...)` stops the same forms.
 - A `use` counts if its library fails and gives such an `impl` of a type and a trait that the library does not define.
 - A form that uses no imported name runs. The prelude needs no `use`, so its names do not count.
 

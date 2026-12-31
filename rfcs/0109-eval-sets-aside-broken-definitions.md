@@ -114,11 +114,12 @@ When a definition is set aside, the rest may infer other types than the whole mo
 
 The project owner accepted the recommendation on 2026-12-20 (decision rm-8962, option `accept`): `eval` sets aside each broken definition and everything that reaches it, checks the rest, and reports each error that set a definition aside as a note. This replaces decision 2 of [RFC 0049](0049-eval-amendments.md).
 
-The project owner settled three points on 2026-12-29 and 2026-12-30:
+The project owner settled four points from 2026-12-29 to 2026-12-31:
 
 - **Each round checks the module without the forms** (decision rm-65e1, option `module-alone`). The accepted text checked the module together with the forms, so a form could decide whether the file is correct. With `(def nothing none)`, the form `(unwrap-or nothing 1)` would then run, though `knave check` reports `L0407` for the file. It now reports that `L0407` and runs nothing.
 - **A lint has no role in `eval`, at any level** (decision rm-03ec, option `lint-only`). Only `knave lint` reports lints. `eval` prints no lint, sets no definition aside for one, and stops for none.
 - **`eval` knows every name that a `use` brings in, or it runs nothing** (decision rm-f56c, option `stop-if-unknown`). A `use` hides its names if it is malformed, if its module is not found or cannot be read, if the module does not export a name of the `use`, or if the definition behind such a name does not expand. `eval` then reports the errors of that `use` and checks no evaluated form. A `use` in a library counts the same. With a misspelled `(use trr big)`, where `big` is a trait with a method `inc`, the form `(inc 5)` would otherwise run the prelude's `inc` and print a wrong value. A library that expands but has a type error is set aside like any other broken form.
+- **`eval` knows what each macro call at the top level defines, or it runs nothing** (decision rm-05af, option `stop-if-unknown`). The call is misspelled, the macro refuses its arguments, or the macro's own code fails. A call in a library counts the same. With `(defn f (x) (/ x 2))`, `(defrule sig ((t) (type f (fn (t) t))))` and `(sig)`, the form `(f 5)` would otherwise print `2`, though it prints `2.5` once the call is `(sig float)`. No list of the names in the call can be complete, because the macro itself can write the name, and a misspelled call has no macro to read. A definition that writes no name where its name belongs, such as `(defstruct 3 :x int)`, stops every form for the same reason. Three forms stop nothing by this rule: a failed definition whose name `eval` can read, a failed call of a prelude macro that defines nothing, such as `(when g)`, and a macro call that fails inside a function, which breaks that function.
 
 Three rulings of 2026-12-29 settle what a form reaches when the form that it needs fails before it defines anything:
 
@@ -126,17 +127,14 @@ Three rulings of 2026-12-29 settle what a form reaches when the form that it nee
 - **A case in a pattern** (rm-dfde). A failed `defenum` of the module gives each case name that it writes, and a pattern that writes one of them reaches the `defenum`.
 - **An attached form** (rm-a9e4). A `type`, `impl`, `derive`, `text-view` (rm-91e2) or `document` belongs to every subject that its text names, in whatever order its parts stand and even if it is malformed. An `impl` with no findable subject belongs to nothing and is a note.
 
-Four later rulings complete these rules.
+Three later rulings complete these rules.
 
 **A name that something else has** (rm-295d). A failed form that would define or import a name is reached by each use of that name, even if the prelude or a sound `use` also has the name. With `(defn inc)`, the form `(inc 1)` would otherwise run the prelude's `inc`, though the module means its own.
-
-**A failed macro call** (rm-7be7). If a macro call fails before `eval` can tell what it defines, it stops the users of each name that it writes, whether the module, a `use` or the prelude gives the name. With `(tpye f (fn (float) float))` and `(defn f (x) (/ x 2))`, the form `(f 5)` would otherwise print `2`, though the signature makes it `2.5`. `eval` can then stop for a name that the form would not have defined, such as `+` after `(defnn f (x) (+ x 1))`, which is safer than a value from the wrong definition. A form whose name `eval` knows, such as `(defn h x (g x))`, stops only the users of that name.
 
 **A later error** (rm-7a03). An error that `eval` first finds in the rounds after it sets aside a `use` belongs to the form that holds it, as any other error does: `eval` reports it if the evaluated forms reach the form, and prints it as a note otherwise.
 
 **A failed `impl` of a type and a trait from outside the module** (rm-514b). A form can hold a value of a library type without naming the type, through any function of any `use`. With `(use lib point)`, `(use other mk)` and a malformed `(impl show point ...)`, the form `(mk)` would otherwise print `(->point :x 2)`, though the `impl` makes it print something else. So a form that fails and gives, or may give, an `impl`, a `derive` or a `text-view` of a type from outside the module, for a trait from outside the module, belongs to every `use`: each form that uses an imported name reaches it.
 
-- A failed macro call may give one if it writes the name of an imported type or trait.
 - A `use` gives one if its library fails and implements a trait that the library does not define for a type that it does not define. A form that needs an `impl` that such a library lost therefore stops for the error of the library, and `eval` needs no rule for the errors that a lost `impl` causes.
 - An `impl` or a `derive` that names no type that `eval` can find may be meant for a type of the module, so it belongs to each of those too. An `impl` of a trait of the module belongs to the trait alone.
 - `eval` can then stop a form that does not need the `impl`, which is safer than a wrong value. A form that uses no imported name runs.

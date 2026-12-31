@@ -161,7 +161,7 @@ pub use expansion_work::ExpansionWork;
 pub use fixture_runtime::FixtureRuntime;
 use form_records::FormRecords;
 pub use form_records::definition_reach::{DefinitionReach, ReachNode};
-pub use form_records::reach_record::SurveyedUses;
+pub use form_records::reach_record::HiddenNames;
 pub use form_records::recorded_inputs::{BoundName, LoadedModule};
 pub use generated_entry::GeneratedEntry;
 use globals::GlobalTable;
@@ -284,7 +284,7 @@ pub struct Expander<'s> {
     expansion: ExpansionWork,
     records: FormRecords,
     known_templates: rust_form::KnownTemplates,
-    declared_definitions: Vec<failed_definition::DeclaredName>,
+    declared_definitions: Vec<form_records::declared_name::DeclaredName>,
     rejected_definitions: rejected_definitions::RejectedDefinitions,
     running_calls: running_calls::RunningCalls,
     duplicate_definitions: DuplicateDefinitions,

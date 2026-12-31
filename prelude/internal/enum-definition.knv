@@ -15,8 +15,7 @@
           prepend rest string symbol symbol-name take
           value-eq)
 
-(export declare-cases-without-an-enum enum-definition
-        noted-cases-key)
+(export enum-definition noted-cases-key)
 
 (def enum-definition
   (fn (head forms)
@@ -61,21 +60,6 @@
       (take clause last-index)
       clause)))
 
-(def declare-cases-without-an-enum
-  (fn (head forms)
-    (if (plain-symbol? (head-name head))
-      (quote named)
-      (declare-each-case (after-rust-clause forms)))))
-
-(def declare-each-case
-  (fn (variants)
-    (if (empty? variants)
-      (quote declared)
-      (do
-        (declare-variant (head-name (first variants))
-                         (first variants))
-        (declare-each-case (rest variants))))))
-
 (def declare-variants
   (fn (enum-name variants)
     (if (empty? variants)
@@ -90,7 +74,7 @@
       (declare-variant-name enum-name variant)
       (if (named-list? variant)
         (declare-variant-name enum-name (first variant))
-        (quote skipped)))))
+        (do)))))
 
 (def declare-variant-name
   (fn (enum-name variant)

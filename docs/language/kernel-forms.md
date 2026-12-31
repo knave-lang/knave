@@ -126,7 +126,7 @@ A target whose type is still unknown is a vector, and a call that passes another
 
 Rust has no trait method that covers `Vec::push`, `String::push` and `String::push_str`, so a trait would not give `push!` one template.
 
-`mismatch-help` is a kernel form because only the checker sees a mismatch's expected and found types, and a prelude macro has no way to hand a fact to the checker: it runs before the checker, and its module notes reach only macros and the formatter.
+`mismatch-help` is a kernel form because only the checker sees a mismatch's expected and found types, and a prelude macro has no way to hand a fact to the checker: it runs before the checker, and its module notes do not reach the checker.
 
 `(mismatch-help expected found "help")` adds the help to an `L0401` whose resolved expected type is `expected` and whose found type is `found`, comparing types, never names, with `{value}` standing for the labeled value as the user wrote it.
 

@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use super::expansion_limit::ExpansionLimit;
 use super::expression::pattern_heads::PatternHeads;
-use super::failed_definition::DeclaredName;
+use super::form_records::declared_name::DeclaredName;
 use super::macro_call_lookup::MacroCallLookup;
 use super::problems::ExpandProblems;
 use super::{Expander, macro_trial::MacroTrial};

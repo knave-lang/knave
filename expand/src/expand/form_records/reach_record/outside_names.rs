@@ -1,4 +1,4 @@
-use crate::core::{BindingArena, BindingId, ModuleId};
+use crate::core::{BindingArena, ModuleId};
 use crate::modules::ModuleScopes;
 use crate::scope::LoggedUse;
 
@@ -9,12 +9,6 @@ pub(in crate::expand) struct OutsideNames<'t> {
 }
 
 impl<'t> OutsideNames<'t> {
-    pub(super) fn name_in_the_module(&self, binding: BindingId) -> Option<&'t str> {
-        let binding = self.bindings.get(binding);
-        let is_own = binding.kind().defining_module() == Some(self.module);
-        is_own.then(|| binding.name())
-    }
-
     pub(super) fn name_of(&self, used: &LoggedUse) -> Option<&'t str> {
         let binding = self.bindings.get(used.binding);
         let kind = binding.kind();

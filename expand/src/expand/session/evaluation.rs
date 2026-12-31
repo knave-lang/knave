@@ -7,9 +7,9 @@ use crate::expand::budget_arena::BudgetId;
 use crate::expand::documented_terms::DocumentedTerms;
 use crate::expand::form_records::FormRecords;
 use crate::expand::form_records::evaluated_forms::EvaluatedForms;
-use crate::expand::form_records::kept_forms::{KeptForms, KeptNames};
+use crate::expand::form_records::failed_form::FailedForms;
 use crate::expand::form_records::reach_record::{
-    Attachment, OutsideNames, ReachRecord, SurveyedReach, SurveyedUses,
+    Attachment, HiddenNames, OutsideNames, ReachRecord, SurveyedReach,
 };
 use crate::expand::form_records::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
 use crate::expand::form_records::set_aside_forms::SetAsideForms;
@@ -62,7 +62,7 @@ impl<'s> EvaluationSession<'s> {
 
     pub fn finish(mut self) -> (Result<Program, Diagnostics>, EvaluationSurvey) {
         self.use_documented_terms();
-        self.give_kept_names();
+        self.session.expander.record_unknown_calls();
         let records = std::mem::take(&mut self.session.expander.records);
         let reached = (records.reach).into_reach(self.evaluation, &self.outside_names());
         let survey = EvaluationSurvey {
@@ -112,19 +112,6 @@ impl<'s> EvaluationSession<'s> {
         }
     }
 
-    fn give_kept_names(&mut self) {
-        let entry = self.session.entry;
-        let expander = &mut self.session.expander;
-        for kept in expander.records.forms.take() {
-            let given = KeptNames::new(&expander.tables, entry).given_by(&kept);
-            expander.spending(given.writer, |expander| {
-                let reach = &mut expander.records.reach;
-                reach.define(given.names);
-                reach.attach(|| given.attachment);
-            });
-        }
-    }
-
     fn modules(expander: &Expander<'_>) -> FxHashMap<SourceId, ModuleId> {
         let expanded = expander.tables.expanded.values();
         expanded.map(|module| (module.source, module.id)).collect()
@@ -136,8 +123,9 @@ impl<'s> EvaluationSession<'s> {
             inputs: RecordedInputs::new(forms.to_vec()),
             reach: ReachRecord::watching(module.sources),
             set_aside: SetAsideForms::new(module.set_aside),
+            failed: FailedForms::keeping(),
             notes: WrittenNotes::keeping(),
-            forms: KeptForms::keeping(),
+            ..FormRecords::default()
         }
     }
 
@@ -156,8 +144,8 @@ impl EvaluationSurvey {
         &self.reached.reach
     }
 
-    pub fn uses(&self) -> &SurveyedUses {
-        &self.reached.uses
+    pub fn hidden_names(&self) -> &HiddenNames {
+        &self.reached.hidden
     }
 
     pub fn form_holding(&self, place: Span) -> Option<Span> {

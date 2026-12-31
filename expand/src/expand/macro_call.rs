@@ -13,7 +13,6 @@ use super::macro_runtime::MacroRun;
 use super::problems::ExpandProblems;
 use super::returned_arguments::ReturnedArguments;
 use super::shape::{Shape, WrittenDefiner};
-use super::spliced_forms::SplicedForm;
 use super::{Expander, form_records::reach_record::Written};
 use crate::core::{
     BindingId, BindingKind, DefinitionForm, Expr, KernelForm, Lambda, ModulePath, Namespace,
@@ -98,20 +97,7 @@ impl Expander<'_> {
         })
     }
 
-    pub(super) fn expand_top_level_head(
-        &mut self,
-        top_level: SplicedForm,
-        context: &mut DefinitionContext,
-    ) -> Result<SplicedForm, Diagnostic> {
-        top_level.expanded_by(|form, macro_applied| {
-            self.expand_head_with(form, |expander, binding, form| {
-                macro_applied();
-                expander.apply_definer(binding, form, context)
-            })
-        })
-    }
-
-    fn expand_head_with(
+    pub(super) fn expand_head_with(
         &mut self,
         form: Form,
         mut apply: impl FnMut(&mut Self, BindingId, Form) -> Result<Form, Diagnostic>,

@@ -33,20 +33,33 @@ impl RoundErrors {
     pub fn refusal_by_hidden_names(&self, survey: &EvaluationSurvey) -> Option<Diagnostics> {
         let hides_names = |error: &Diagnostic| {
             survey
-                .uses()
-                .hide_names_by_error_at(InputLocator::place_of(error))
+                .hidden_names()
+                .are_hidden_by_error_at(InputLocator::place_of(error))
         };
+        let mut entered = self.entered.clone();
+        entered.retain(hides_names);
         let failed = self.forms_with(hides_names);
-        let (hiding, others): (Vec<&BrokenForm>, Vec<&BrokenForm>) =
-            (self.broken.iter()).partition(|broken| failed.contains(&broken.form()));
-        let mut refusal = self.entered.clone();
-        refusal.retain(hides_names);
-        refusal.extend(hiding.iter().map(|broken| broken.error().clone()).collect());
-        if refusal.is_empty() {
-            return None;
+        if !entered.is_empty() || !failed.is_empty() {
+            let is_blamed = |broken: &BrokenForm| failed.contains(&broken.form());
+            return Some(self.refusal(entered, is_blamed, survey));
         }
+        let causes = survey.hidden_names().causes_in(survey.reach())?;
+        let is_blamed = |broken: &BrokenForm| causes.contains(&broken.reach_node(survey));
+        Some(self.refusal(entered, is_blamed, survey))
+    }
+
+    fn refusal(
+        &self,
+        entered: Diagnostics,
+        is_blamed: impl Fn(&BrokenForm) -> bool,
+        survey: &EvaluationSurvey,
+    ) -> Diagnostics {
+        let (blamed, others): (Vec<&BrokenForm>, Vec<&BrokenForm>) =
+            (self.broken.iter()).partition(|broken| is_blamed(broken));
+        let mut refusal = entered;
+        refusal.extend(blamed.iter().map(|broken| broken.error().clone()).collect());
         refusal.extend(others.iter().map(|broken| broken.note(survey)).collect());
-        Some(refusal)
+        refusal
     }
 
     fn forms_with(&self, is_sought: impl Fn(&Diagnostic) -> bool) -> FxHashSet<Span> {

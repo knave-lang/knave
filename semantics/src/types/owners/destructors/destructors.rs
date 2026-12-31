@@ -1,9 +1,9 @@
 use rustc_hash::FxHashSet;
 
-use super::declarations::TraitDeclarations;
-use super::ty::Type;
-use super::typed::TypedTraitImpl;
 use crate::core::BindingId;
+use crate::types::declarations::TraitDeclarations;
+use crate::types::ty::Type;
+use crate::types::typed::TypedTraitImpl;
 
 pub struct Destructors<'a> {
     traits: &'a TraitDeclarations,

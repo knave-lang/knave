@@ -1,5 +1,6 @@
 use crate::diagnostic::{Diagnostic, Label};
-use crate::types::owners::{MovingOwner, PassingCaller, UseKind};
+use crate::types::UseKind;
+use crate::types::owners::{MovingOwner, PassingCaller};
 
 pub struct MovingOwnerProblems;
 

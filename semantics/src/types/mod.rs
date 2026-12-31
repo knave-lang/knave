@@ -42,8 +42,6 @@ mod definition_facts;
 mod definition_order;
 mod definition_outcomes;
 mod definition_records;
-mod destructor_check;
-mod destructors;
 mod discharge_context;
 mod discharge_rechecks;
 mod enclosing_definition;
@@ -150,12 +148,10 @@ mod recursive_try_warning;
 mod reference_depth;
 mod refusal_wording;
 mod refused_read;
-mod regions;
 mod registered_template;
 mod reopened_position;
 mod reopened_positions;
 mod reports;
-mod result_regions;
 mod result_span;
 mod returned_call;
 mod returned_let;
@@ -175,7 +171,6 @@ mod shared_definitions;
 mod shown_read_mismatch;
 mod signature_names;
 mod signatures;
-mod stored_flows;
 mod string_view_calls;
 mod string_views;
 mod synthetic_signature;
@@ -221,13 +216,13 @@ pub use declarations::{
     StoringConstructor, StructDefinition, StructTable, TraitDeclarations, TypeDeclarations,
     UnderlyingStruct, VariantDefinition, VariantPayload,
 };
-pub use destructors::Destructors;
 pub use endless_instantiation::EndlessInstantiationCheck;
 pub use field_copies::{FieldCopies, JudgedDefinitions, PlacedCopies, PlacedCopy};
 pub use fields::{
     AccessPath, AccessStep, FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement,
     FieldTraitPlan, FieldTraits, WrittenRoot,
 };
+pub use function_uses::UseKind;
 pub use generalization::MentionedGenerics;
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
 pub use inherited_rules::InheritedRules;
@@ -238,6 +233,9 @@ pub use mode_demands::ModeDemands;
 pub use mode_walk::ModeWalk;
 pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction};
 pub use obligations::Implementor;
+pub use owners::{
+    Destructors, MethodLifetimes, Regions, ResultRegions, StoredFlows, TraitMethodLifetimes,
+};
 pub use parameter_borrows::ParameterBorrows;
 pub use passing::{
     ArgumentChange, ArgumentUsage, ExtraLayers, ParamMode, ParameterCopy, ParameterModes,
@@ -252,15 +250,12 @@ pub use program::{
     ProgramDefinitions, ProgramReach,
 };
 pub use read_kind::ReadKind;
-pub use regions::{MethodLifetimes, Regions, TraitMethodLifetimes};
-pub use result_regions::ResultRegions;
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
 pub use rust_leaf::{RustLeaf, TemplateLeaf};
 pub use rust_types::{
     BorrowingTypes, OpaqueTypes, Pipelines, RustDefinedTypes, RustType, RustTypeTable,
 };
 pub use signatures::ReceiverKind;
-pub use stored_flows::StoredFlows;
 pub use synthetic_template::{SyntheticTemplate, TemplateRead};
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};

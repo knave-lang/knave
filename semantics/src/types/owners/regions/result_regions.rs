@@ -1,9 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::passing::ParameterRole;
-use super::passing::Parameterized;
 use super::regions::Regions;
 use crate::core::BindingId;
+use crate::types::passing::{ParameterRole, Parameterized};
 
 pub struct ResultRegions<'r, L> {
     regions: &'r Regions,

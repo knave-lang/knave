@@ -1,4 +1,5 @@
 mod built_parts;
+mod destructors;
 mod extended_temporaries;
 mod known_parts;
 mod lending_expression;
@@ -7,14 +8,18 @@ mod loan;
 mod moving_owners;
 mod plain_drop;
 mod reached_types;
+mod regions;
 mod temporary_scope;
 
 pub use built_parts::BuiltParts;
+pub use destructors::Destructors;
+pub(super) use destructors::{DestructorCheck, DestructorProblems};
 pub use extended_temporaries::ExtendedTemporaries;
 pub use lending_expression::LendingExpression;
 pub use let_block_literal::LetBlockLiteral;
 pub use loan::Loan;
-pub use moving_owners::{MovingOwner, MovingOwners, PassingCaller, UseKind};
+pub use moving_owners::{MovingOwner, MovingOwners, PassingCaller};
 pub use plain_drop::PlainDrop;
 pub use reached_types::ReachedTypes;
+pub use regions::{MethodLifetimes, Regions, ResultRegions, StoredFlows, TraitMethodLifetimes};
 pub use temporary_scope::TemporaryScope;

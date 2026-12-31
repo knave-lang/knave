@@ -1,22 +1,24 @@
 use rustc_hash::FxHashSet;
 
-use super::declarations::Declarations;
+use super::destructor_problems::DestructorProblems;
+use super::destructor_site::DestructorSite;
 use super::destructors::Destructors;
-use super::problems::{DestructorProblems, DestructorSite, TraitNeededByBody};
-use super::ty::{GenericParam, NameDisplay, Type, TypeDisplay};
-use super::typed::TypedTraitImpl;
+use super::trait_needed_by_body::TraitNeededByBody;
 use crate::core::{BindingArena, BindingId, CopyTrait, StructDerives};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
+use crate::types::declarations::Declarations;
+use crate::types::ty::{GenericParam, NameDisplay, Type, TypeDisplay};
+use crate::types::typed::TypedTraitImpl;
 
-pub(super) struct DestructorCheck<'a> {
+pub(in crate::types) struct DestructorCheck<'a> {
     declarations: &'a Declarations,
     bindings: &'a BindingArena,
     display: &'a TypeDisplay<'a>,
 }
 
 impl<'a> DestructorCheck<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         declarations: &'a Declarations,
         bindings: &'a BindingArena,
         display: &'a TypeDisplay<'a>,
@@ -28,7 +30,7 @@ impl<'a> DestructorCheck<'a> {
         }
     }
 
-    pub(super) fn problems(&self) -> Diagnostics {
+    pub(in crate::types) fn problems(&self) -> Diagnostics {
         Destructors::new(self.declarations.traits())
             .implementations()
             .flat_map(|destructor| self.problems_of(destructor))

@@ -5,9 +5,9 @@ use super::single_instantiations::SingleInstantiations;
 use crate::core::BindingId;
 use crate::types::constants::ConstantIntegers;
 use crate::types::field_copies::FieldCopies;
+use crate::types::owners::{Regions, TraitMethodLifetimes};
 use crate::types::passing::{LastingLenders, ParameterModes};
 use crate::types::program::ProgramReach;
-use crate::types::regions::{Regions, TraitMethodLifetimes};
 
 #[derive(Default)]
 pub struct OwnershipFacts {

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/struct_returned_after_its_field_changes_at_one_type.knv
+---
+2
+(->tin :item 2)

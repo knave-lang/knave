@@ -114,7 +114,7 @@ pub use binder_renames::BinderRenames;
 pub use binding::{BindingArena, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo};
 pub use binding_id::BindingId;
 pub use binding_origins::BindingOrigins;
-pub use builtin::{Builtin, BuiltinModule};
+pub use builtin::{Builtin, BuiltinModule, BuiltinSignature};
 pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
 pub use clone_trait::CloneTrait;
@@ -197,7 +197,7 @@ pub use structural::{
 pub use template::{MalformedPlaceholder, ParsedTemplate};
 pub use template_braces::TemplateBraces;
 pub use template_code::TemplateCode;
-pub use template_expression::{TemplateExpression, TemplateLiteral};
+pub use template_expression::{TemplateExpression, TemplateLiteral, VectorTemplate};
 pub use template_operation::TemplateOperation;
 pub use template_tokens::Unsupported;
 pub use template_value::TemplateValue;

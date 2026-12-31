@@ -20,6 +20,10 @@ impl Loan {
         self.made_at
     }
 
+    pub fn may_be_pending_at(&self, point: PointId) -> bool {
+        !self.lending.lent().is_exclusive() || self.made_at < point
+    }
+
     pub fn source_order(&self) -> (usize, usize) {
         self.lending.lent().source_order()
     }

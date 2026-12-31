@@ -121,7 +121,7 @@ fn lint_reports_a_private_main_of_a_reached_module() {
     );
     let lint = sandbox.compiler(&["lint"]).stderr();
     assert!(
-        lint.contains("warning[L0807]: `main` is never used\n --> src/moves.knv:9:7"),
+        lint.contains("error[L0807]: `main` is never used\n --> src/moves.knv:9:7"),
         "{lint}"
     );
 }

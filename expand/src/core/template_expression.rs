@@ -1,7 +1,10 @@
+mod vector_template;
+
 pub use super::expression_tree::{TemplateExpression, TemplateLiteral};
 use super::lexeme::Lexeme;
 use super::template_parser::TemplateParser;
 use super::template_tokens::Unsupported;
+pub use vector_template::VectorTemplate;
 
 impl<'t> TemplateExpression<'t> {
     pub fn parse(lexemes: &[Lexeme<'t>]) -> Result<Self, Unsupported> {

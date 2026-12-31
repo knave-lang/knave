@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/whole_set_before_a_push_of_a_computed_value.knv
+---
+1
+2ab

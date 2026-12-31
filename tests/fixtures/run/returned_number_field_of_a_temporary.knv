@@ -1,0 +1,6 @@
+(defstruct (tin a)
+  :item a)
+
+(defn make-number () (:item (->tin 4)))
+
+(defn main () (prn (make-number)))

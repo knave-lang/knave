@@ -11,7 +11,7 @@ impl MeasuredCommand {
     const EMIT_ENTRY_POINTS: [&'static str; 4] = [
         "expand::Expander::expand",
         "check::ProgramChecker::check",
-        "emit::RustEmitter::emit",
+        "emit::rust_emitter::RustEmitter::emit",
         "build::formatting::EmittedFormatting::apply",
     ];
     const LINT_ENTRY_POINTS: [&'static str; 3] = [

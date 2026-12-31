@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_field_of_a_local.knv
+---
+(->tin :item false)

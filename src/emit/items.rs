@@ -4,8 +4,8 @@ use std::rc::Rc;
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::EmissionWork;
 use super::body_names::BodyNames;
+use super::emission_work::EmissionWork;
 use super::emitted_types::EmittedTypes;
 use super::expected_types::ExpectedTypes;
 use super::expressions::ExpressionEmitter;

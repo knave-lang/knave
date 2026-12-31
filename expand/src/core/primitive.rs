@@ -25,6 +25,8 @@ pub enum PrimitiveType {
     Usize,
     F32,
     F64,
+    Form,
+    Never,
 }
 
 struct PrimitiveRow {
@@ -34,7 +36,7 @@ struct PrimitiveRow {
 }
 
 impl PrimitiveType {
-    const ROWS: [PrimitiveRow; 19] = [
+    const ROWS: [PrimitiveRow; 21] = [
         PrimitiveRow {
             primitive: PrimitiveType::Bool,
             names: PrimitiveNames::same("bool"),
@@ -130,14 +132,31 @@ impl PrimitiveType {
             names: PrimitiveNames::same("f64").shown_as("float"),
             integer_range: None,
         },
+        PrimitiveRow {
+            primitive: PrimitiveType::Form,
+            names: PrimitiveNames::same("form"),
+            integer_range: None,
+        },
+        PrimitiveRow {
+            primitive: PrimitiveType::Never,
+            names: PrimitiveNames::same("never"),
+            integer_range: None,
+        },
     ];
 
-    pub fn all() -> impl Iterator<Item = PrimitiveType> {
-        Self::ROWS.iter().map(|row| row.primitive)
+    pub fn writable() -> impl Iterator<Item = PrimitiveType> {
+        Self::ROWS
+            .iter()
+            .map(|row| row.primitive)
+            .filter(|primitive| !primitive.is_compile_time_only())
+    }
+
+    pub fn is_compile_time_only(self) -> bool {
+        matches!(self, PrimitiveType::Form | PrimitiveType::Never)
     }
 
     pub fn named_in_rust(name: &str) -> Option<PrimitiveType> {
-        Self::all().find(|primitive| primitive.names().rust() == name)
+        Self::writable().find(|primitive| primitive.names().rust() == name)
     }
 
     pub fn names(self) -> PrimitiveNames {

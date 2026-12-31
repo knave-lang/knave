@@ -31,6 +31,25 @@ fn lint_leaves_needless_type_off_unless_the_project_turns_it_on() {
 }
 
 #[test]
+fn lint_denying_warnings_leaves_needless_type_off_unless_the_project_turns_it_on() {
+    let sandbox = NeedlessTypeProject::with_project_file(
+        "lint_needless_type_off_denying_warnings",
+        "(defproject demo)\n",
+    );
+    let lint = sandbox.compiler(&["lint", "--deny-warnings"]);
+    lint.assert_exit_code(0);
+    assert_eq!(lint.stderr(), "");
+}
+
+#[test]
+fn lint_denying_warnings_fails_on_a_warned_needless_type() {
+    let sandbox = NeedlessTypeProject::at_level("lint_needless_type_deny_warnings", "warn");
+    let lint = sandbox.compiler(&["lint", "--deny-warnings"]);
+    let stderr = lint.assert_exit_code(1).stderr();
+    assert!(stderr.starts_with("error[L0809]: "), "{stderr}");
+}
+
+#[test]
 fn lint_tries_an_exported_type_in_its_own_module() {
     let sandbox = NeedlessTypeProject::at_level("lint_exported_needless_type", "deny")
         .with_file(

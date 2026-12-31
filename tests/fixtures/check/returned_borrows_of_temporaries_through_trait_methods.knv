@@ -1,0 +1,58 @@
+(deftrait named
+  (name-beside
+    (fn ((ref self) (ref str)) (ref str)))
+
+  (either-text
+    (fn ((ref self) (ref str)) (ref str)))
+
+  (tidied
+    (fn ((ref self) int) (ref str)))
+
+  (text-of (fn ((ref self)) string)))
+
+(deftrait container
+  (type item)
+  (newest
+    (fn ((ref self)) (option (ref item)))))
+
+(impl container (vec a)
+  (type item a)
+  (newest (items) (some (at items 0))))
+
+(defn tidy (s) (trim s))
+
+(defstruct label
+  :name string)
+
+(impl named label
+  (name-beside (self text)
+    (println text)
+    (:name self))
+
+  (either-text (self text)
+    (if (> (len text) 3) text (:name self)))
+
+  (tidied (self n)
+    (tidy (as-str (str (:name self) n))))
+
+  (text-of (self) (str (:name self) "!")))
+
+(defn of-the-receiver ()
+  (name-beside (->label (str "saw")) "beside"))
+
+(defn of-an-argument-that-shares-the-lifetime ((l (ref label)) (n int))
+  (either-text l (as-str (str "beside" n))))
+
+(defn of-text-that-a-method-creates ((l (ref label)))
+  (tidy (as-str (text-of l))))
+
+(defn of-an-item-that-a-method-reads (n)
+  (deref (unwrap (newest (vec (as-str (str " a" n)))))))
+
+(defn main ()
+  (local l (->label (str "saw")))
+  (println (of-the-receiver))
+  (println (of-an-argument-that-shares-the-lifetime l 1))
+  (println (tidied l 2))
+  (println (of-an-item-that-a-method-reads 1))
+  (println (of-text-that-a-method-creates l)))

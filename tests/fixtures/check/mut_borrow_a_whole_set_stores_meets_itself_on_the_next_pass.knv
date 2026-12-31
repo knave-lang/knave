@@ -1,0 +1,12 @@
+(defn main ()
+  (local a (vec 1))
+  (local b (vec 1))
+  (local c (vec 1))
+  (local k (vec (mut a)))
+  (loop (i 0)
+    (when (< i 2)
+      (set! k
+            (vec (mut c)
+                 (do (println (len k)) (mut a))))
+      (recur (+ i 1))))
+  (println (len b)))

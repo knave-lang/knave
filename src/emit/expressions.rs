@@ -22,13 +22,11 @@ use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::item_store::ItemStore;
 use super::lent_renderings::LentRenderings;
-use super::let_annotation::LetAnnotation;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::literal_pattern::LiteralPattern;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::matches_call::MatchesCall;
-use super::nested_function::NestedFunction;
 use super::number_literal::NumberLiteral;
 use super::pattern_emission::PatternEmission;
 use super::pattern_parts::PatternParts;
@@ -50,7 +48,6 @@ use super::template::{
 use super::template_problems::TemplateProblems;
 use super::tied_let::TiedLet;
 use super::tied_let_writer::TiedLetWriter;
-use super::tied_signature::TiedSignature;
 use super::tied_signature_builder::TiedSignatureBuilder;
 use super::trait_call::{TraitCall, TraitCallWriter};
 use super::trait_method::TraitMethod;
@@ -70,17 +67,19 @@ use crate::ownership::{
     CallForm, ConflictingArguments, DefinitionLocals, StructUpdateOrder, TailLoop,
 };
 use crate::source::Span;
+use crate::types::closures::CalledClosure;
 use crate::types::{
-    AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, CopiedOut, FieldOrder, LentPlaces,
+    OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
+    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
 mod compound_assignment;
 mod compound_operators;
 mod tail_loop;
+mod tied_lets;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {
@@ -120,11 +119,8 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
     }
 
     fn local_binding(&mut self, binder: &TypedBinder) -> String {
-        let source_name = self.program.bindings.get(binder.binding).name();
-        let name = self.locals.bind(binder.binding, source_name);
-        let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
-        let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
-        format!("{mutability}{name}{annotation}")
+        let binder = self.unnamed_closures.shared(binder);
+        self.annotated_binding(&binder)
     }
 
     fn kept_binder(&mut self, binder: &TypedBinder) -> String {
@@ -164,37 +160,6 @@ impl<'a> TraitCallWriter<'a> for ExpressionEmitter<'a> {
             None => self.rust_value(&template, &form.ty, self.callee_type_arguments(form), span),
         };
         Some(code.spanned(span))
-    }
-}
-
-impl TiedLetWriter for ExpressionEmitter<'_> {
-    fn helper_name(&mut self, binder: &TypedBinder) -> String {
-        let closure = self.program.bindings.get(binder.binding).name();
-        self.locals.temporary(&TiedSignature::helper_name(closure))
-    }
-
-    fn untyped_closure(&mut self, lambda: &TypedLambda) -> Code {
-        self.closure_code(lambda, None, Self::bind_untyped_parameter)
-    }
-
-    fn nested_function(&mut self, binder: &TypedBinder, lambda: &TypedLambda) -> NestedFunction {
-        let name = self.bind_name(binder);
-        let tail_loop = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
-        let nested_names = self.names.of_nested_function();
-        let names = std::mem::replace(&mut self.names, nested_names);
-        self.locals.enter();
-        let parameters = (lambda.params.iter())
-            .map(|param| self.bind_untyped_parameter(param))
-            .collect();
-        let body = self.function_body(&lambda.body);
-        self.locals.leave();
-        self.tail_loop = tail_loop;
-        self.names = names;
-        NestedFunction {
-            name,
-            parameters,
-            body,
-        }
     }
 }
 
@@ -430,6 +395,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedLeaf::Rust(template) => {
                 self.rust_value(template, &expr.ty, TypeArguments::default(), expr.span)
             }
+            TypedLeaf::MacroCode(_) => unreachable!("macro code is not emitted"),
         }
     }
 
@@ -1238,7 +1204,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
-        Code::block(value.bind(&self.local_binding(binder)))
+        Code::block(value.bind(&self.annotated_binding(binder)))
     }
 
     fn preceded<T: EmittedValue>(
@@ -1379,10 +1345,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn report_inline_clauses(&mut self, span: Span) -> Code {
-        self.report_bad_template(
-            "a template with clauses needs a `def`, whose calls give the type that chooses a clause",
-            span,
-        )
+        self.problems.push(EmitProblems::inline_clauses(span));
+        Code::atom("unreachable!()")
     }
 
     fn report_bad_template(&mut self, message: &str, span: Span) -> Code {
@@ -1477,8 +1441,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut statements = Vec::new();
         let mut codes = Vec::new();
         for (position, argument) in arguments.iter().enumerate() {
-            let moves = !conflicts.takes_mutably(position) && position <= last;
-            if !moves {
+            if !conflicts.binds_first(position, last) {
                 codes.push(self.call_argument(callee, position, argument));
                 continue;
             }
@@ -1576,7 +1539,7 @@ impl<'a> ExpressionEmitter<'a> {
         let compared = self.compares_borrowed_operands(&parsed, &roles);
         let inlined = parsed.without_inlined_calls(arguments.len(), |position, call_arguments| {
             matches!(&arguments[position].value.kind,
-                TypedExprKind::Fn(lambda) if Self::inlines_call(lambda, call_arguments))
+                TypedExprKind::Fn(lambda) if CalledClosure::new(lambda, call_arguments.len()).is_inlined())
         });
         let emit = |emitter: &mut Self, argument: &TypedArgument, position: usize| {
             let operand = (&arguments[position], roles[position]);
@@ -1741,15 +1704,6 @@ impl<'a> ExpressionEmitter<'a> {
             .map(|name| (name.to_string(), self.locals.temporary(name)))
             .collect();
         template.with_literals(&BinderRenames::new(&renames))
-    }
-
-    fn inlines_call(lambda: &TypedLambda, call_arguments: &[&str]) -> bool {
-        lambda.kind == ClosureKind::Fn
-            && lambda.facts.moved_captures.is_empty()
-            && lambda.wraps.is_none()
-            && !lambda.body.contains_try()
-            && matches!(lambda.body.items.as_slice(), [TypedBodyItem::Expr(_)])
-            && lambda.params.len() == call_arguments.len()
     }
 
     fn inlined_closure_body(&mut self, lambda: &TypedLambda, call_arguments: &[&str]) -> Code {

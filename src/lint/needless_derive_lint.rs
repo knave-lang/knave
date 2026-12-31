@@ -25,10 +25,10 @@ impl<'r, Run: ProgramRun> NeedlessDeriveLint<'r, Run> {
 
     pub fn warnings(
         &mut self,
-        level: Option<LintLevel>,
+        level: LintLevel,
         programs: &mut [LintedProgram<'_>],
     ) -> Diagnostics {
-        if level == Some(LintLevel::Allow) {
+        if level == LintLevel::Allow {
             return Diagnostics::default();
         }
         let keyed = self.keyed(programs);
@@ -109,24 +109,22 @@ mod tests {
             format!("{forms}\n(defn main (){uses})\n")
         }
 
-        fn titles_and_checks(source: &str, level: Option<LintLevel>) -> (usize, usize) {
+        fn titles_and_checks(source: &str, level: LintLevel) -> (usize, usize) {
             let (titles, checks) = TrialLintFixture::expand(source)
                 .derive_warning_titles_at(level, ScriptedRun::emitting(Emission::Unchanged));
             (titles.len(), checks)
         }
 
         fn warned(source: &str) -> (usize, usize) {
-            Self::titles_and_checks(source, Some(LintLevel::Warn))
+            Self::titles_and_checks(source, LintLevel::Warn)
         }
     }
 
     #[test]
     fn a_form_that_inference_gives_warns_after_one_check() {
         let source = DeriveForms::badge_listing("clone partial-eq");
-        let (titles, checks) = TrialLintFixture::expand(&source).derive_warning_titles_at(
-            Some(LintLevel::Warn),
-            ScriptedRun::emitting(Emission::Unchanged),
-        );
+        let (titles, checks) = TrialLintFixture::expand(&source)
+            .derive_warning_titles_at(LintLevel::Warn, ScriptedRun::emitting(Emission::Unchanged));
         assert_eq!(titles, ["`badge` does not need its `derive` form"]);
         assert_eq!(checks, 1);
     }
@@ -176,7 +174,7 @@ mod tests {
     fn an_allowed_level_runs_no_trial() {
         let source = DeriveForms::badge_listing("clone partial-eq");
         assert_eq!(
-            DeriveForms::titles_and_checks(&source, Some(LintLevel::Allow)),
+            DeriveForms::titles_and_checks(&source, LintLevel::Allow),
             (0, 0)
         );
     }
@@ -186,7 +184,7 @@ mod tests {
         let source = DeriveForms::badge_listing("clone partial-eq");
         let run = ScriptedRun::emitting(Emission::Unchanged).failing_check(1);
         let (titles, checks) =
-            TrialLintFixture::expand(&source).derive_warning_titles_at(Some(LintLevel::Warn), run);
+            TrialLintFixture::expand(&source).derive_warning_titles_at(LintLevel::Warn, run);
         assert_eq!((titles.len(), checks), (0, 1));
     }
 

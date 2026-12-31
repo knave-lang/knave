@@ -1,0 +1,30 @@
+(defn add-one-to-left (both)
+  (match both
+    ((pair left right) (pair (+ 1 left) right))))
+
+(defn step-literal! (both)
+  (set! both (add-one-to-left both)))
+
+(defn step-computed! (both)
+  (set! both (add-one-to-left both)))
+
+(defn latest! (best next)
+  (when (> next best) (set! best next))
+  best)
+
+(defn replace! (place next)
+  (set! place next)
+  place)
+
+(defn main ()
+  (step-literal! (pair 1 2))
+  (step-literal! (pair 1 true))
+  (println "stepped")
+  (let (years (pair 1 2))
+    (step-computed! (add-one-to-left years))
+    (prn years))
+  (step-computed! (pair 1 true))
+  (println (latest! 1 4))
+  (println (latest! 1.5 2.5))
+  (println (replace! "a" "b"))
+  (println (replace! 1 2)))

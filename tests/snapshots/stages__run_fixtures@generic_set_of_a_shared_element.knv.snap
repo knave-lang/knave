@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_of_a_shared_element.knv
+---
+4
+9
+y
+2.5

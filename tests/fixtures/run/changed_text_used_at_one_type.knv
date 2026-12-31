@@ -1,0 +1,10 @@
+(defn print-text! (place next)
+  (set! place next)
+  (prn (match place
+         ((some text) text)
+         (none "none"))))
+
+(defn main ()
+  (let (option (some "a"))
+    (print-text! option (some "i"))
+    (prn option)))

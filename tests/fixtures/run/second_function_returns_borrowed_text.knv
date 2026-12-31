@@ -1,0 +1,13 @@
+(defn first-name () "ada")
+
+(defn last-name () "lovelace")
+
+(defn main ()
+  (let (name first-name)
+    (println (name))
+    (set! name last-name)
+    (println (name)))
+  (let (names (vec))
+    (push! names first-name)
+    (push! names last-name)
+    (println ((unwrap (pop! names))))))

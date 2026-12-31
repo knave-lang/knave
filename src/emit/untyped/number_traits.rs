@@ -1,4 +1,4 @@
-use crate::core::{BindingId, PrimitiveType};
+use crate::core::BindingId;
 use crate::types::{Implementor, Type, TypeVar, TypedProgram};
 
 pub(in crate::emit) struct NumberTraits<'a> {
@@ -28,23 +28,18 @@ impl<'a> NumberTraits<'a> {
 
     fn keeps_numbers_equal(row: &Implementor) -> bool {
         match (&row.scheme.body, &row.argument) {
-            (Type::Primitive(number), Some(argument)) if Self::is_number(*number) => match argument
-            {
+            (Type::Primitive(number), Some(argument)) if number.is_number() => match argument {
                 Type::Var(_) | Type::Generic(_) => false,
-                Type::Primitive(other) => other == number || !Self::is_number(*other),
+                Type::Primitive(other) => other == number || !other.is_number(),
                 _ => true,
             },
             _ => true,
         }
     }
 
-    fn is_number(primitive: PrimitiveType) -> bool {
-        primitive.is_integer() || primitive.is_float()
-    }
-
     pub(in crate::emit) fn are_one_number<'t>(mut types: impl Iterator<Item = &'t Type>) -> bool {
         match types.next() {
-            Some(first @ Type::Primitive(number)) if Self::is_number(*number) => {
+            Some(first @ Type::Primitive(number)) if number.is_number() => {
                 types.all(|ty| ty == first)
             }
             _ => false,

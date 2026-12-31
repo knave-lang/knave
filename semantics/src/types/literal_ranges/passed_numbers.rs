@@ -64,9 +64,7 @@ impl<'p> PassedNumbers<'p> {
     fn if_all_numbers(types: &[Type]) -> Vec<PrimitiveType> {
         let numbers: Option<Vec<PrimitiveType>> = (types.iter())
             .map(|ty| match ty {
-                Type::Primitive(primitive) if primitive.is_integer() || primitive.is_float() => {
-                    Some(*primitive)
-                }
+                Type::Primitive(primitive) if primitive.is_number() => Some(*primitive),
                 _ => None,
             })
             .collect();

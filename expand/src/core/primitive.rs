@@ -176,6 +176,10 @@ impl PrimitiveType {
         matches!(self, PrimitiveType::F32 | PrimitiveType::F64)
     }
 
+    pub fn is_number(self) -> bool {
+        self.is_integer() || self.is_float()
+    }
+
     fn row(self) -> &'static PrimitiveRow {
         Self::ROWS
             .iter()

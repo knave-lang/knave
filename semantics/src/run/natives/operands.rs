@@ -19,7 +19,7 @@ impl Operands {
 
     pub fn shared_number(&self) -> Option<PrimitiveType> {
         match self.primitives.as_slice() {
-            [left, right] if left == right && Self::is_number(*left) => Some(*left),
+            [left, right] if left == right && left.is_number() => Some(*left),
             _ => None,
         }
     }
@@ -30,10 +30,6 @@ impl Operands {
             Type::Primitive(primitive) => Some(*primitive),
             _ => None,
         }
-    }
-
-    fn is_number(primitive: PrimitiveType) -> bool {
-        primitive.is_integer() || primitive.is_float()
     }
 }
 

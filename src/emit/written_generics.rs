@@ -160,7 +160,7 @@ impl<'t, 'a> WrittenGenerics<'t, 'a> {
 
     pub(super) fn is_number(&self, ty: &Type) -> bool {
         match ty {
-            Type::Primitive(primitive) => primitive.is_integer() || primitive.is_float(),
+            Type::Primitive(primitive) => primitive.is_number(),
             Type::Generic(generic) => self.program.generics.get(generic).is_some_and(|param| {
                 RuntimeSupertraits::cover(NumberTrait::PATH, &self.bound_paths(param))
             }),

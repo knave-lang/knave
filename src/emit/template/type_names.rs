@@ -27,7 +27,7 @@ impl<'p> TypeNames<'p> {
 
     fn name_at_run_time(rust: &str) -> Code {
         let renamed: String = PrimitiveType::writable()
-            .filter(|primitive| primitive.is_integer() || primitive.is_float())
+            .filter(|primitive| primitive.is_number())
             .map(PrimitiveType::names)
             .filter(|names| names.rust() != names.shown())
             .map(|names| format!("{:?} => {:?}, ", names.rust(), names.shown()))

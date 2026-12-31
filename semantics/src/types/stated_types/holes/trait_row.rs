@@ -1,5 +1,4 @@
 use super::linked_type::LinkedType;
-use crate::core::PrimitiveType;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedProgram;
 
@@ -42,7 +41,7 @@ impl TraitRow {
         match (left, right) {
             (Type::Var(_) | Type::Generic(_), _) | (_, Type::Var(_) | Type::Generic(_)) => true,
             (Type::Primitive(left), Type::Primitive(right)) => {
-                left == right || (Self::is_number(*left) && Self::is_number(*right))
+                left == right || (left.is_number() && right.is_number())
             }
             _ => {
                 left.shares_head_with(right)
@@ -50,10 +49,6 @@ impl TraitRow {
                         .all(|(left, right)| Self::differ_only_in_numbers(left, right))
             }
         }
-    }
-
-    fn is_number(primitive: PrimitiveType) -> bool {
-        primitive.is_integer() || primitive.is_float()
     }
 }
 

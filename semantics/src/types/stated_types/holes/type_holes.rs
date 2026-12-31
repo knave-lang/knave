@@ -31,7 +31,7 @@ impl<'p> TypeHoles<'p> {
 
     fn may_be_a_number(ty: &Type) -> bool {
         match ty {
-            Type::Primitive(primitive) => primitive.is_integer() || primitive.is_float(),
+            Type::Primitive(primitive) => primitive.is_number(),
             Type::Generic(_) => true,
             _ => false,
         }

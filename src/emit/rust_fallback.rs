@@ -23,8 +23,7 @@ impl RustFallback {
     }
 
     pub(super) fn is_never_suffixed(primitive: PrimitiveType) -> bool {
-        let is_a_number = primitive.is_integer() || primitive.is_float();
-        !is_a_number || primitive == Self::INTEGER || primitive == Self::FLOAT
+        !primitive.is_number() || primitive == Self::INTEGER || primitive == Self::FLOAT
     }
 
     fn of(number: &Number, primitive: PrimitiveType) -> PrimitiveType {

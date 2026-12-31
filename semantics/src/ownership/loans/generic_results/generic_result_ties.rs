@@ -1,13 +1,12 @@
 use std::rc::Rc;
 
 use super::loan_carriers::LoanCarriers;
-use super::readable_parts::ReadableParts;
 use super::variable_ties::VariableTies;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loans::BorrowHoldingTypes;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{PassedCall, TemplateTies, Type, TypedExpr};
+use crate::types::{PassedCall, TemplateTies, TypedExpr};
 
 pub struct GenericResultTies<'p> {
     shown: Rc<ResultTies<'p>>,
@@ -25,7 +24,7 @@ impl<'p> GenericResultTies<'p> {
 
     fn through_variables(&self, callee: &TypedExpr) -> Option<TemplateTies> {
         let result = callee.ty.function_result()?;
-        if !LoanCarriers::include(result) || self.has_several_readable_parts(result) {
+        if !LoanCarriers::include(result) {
             return None;
         }
         let declared = self.shown.declared_type(callee)?;
@@ -35,10 +34,6 @@ impl<'p> GenericResultTies<'p> {
             return None;
         }
         VariableTies::of(&self.borrow_holding, &declared, &callee.ty)
-    }
-
-    fn has_several_readable_parts(&self, result: &Type) -> bool {
-        ReadableParts::new(self.shown.program(), &self.borrow_holding).are_several_in(result)
     }
 }
 
@@ -103,25 +98,22 @@ mod tests {
     }
 
     #[test]
-    fn a_closure_keeps_its_loans_alone_or_as_the_one_part_that_lends() {
+    fn a_result_with_a_closure_keeps_its_loans() {
         for value in [
             "(fn () n)",
             "(some (fn () n))",
             "(vec (fn () n))",
             "(pair (fn () n) 1)",
+            "(pair (fn () n) (fn () n))",
+            "(pair (fn () n) (str \"b\"))",
         ] {
             assert!(GivenBack::keeps_the_loans_of(value), "{value}");
         }
     }
 
     #[test]
-    fn a_result_without_a_closure_or_with_another_readable_part_keeps_no_loan() {
-        for value in [
-            "(as-str s)",
-            "(some (as-str s))",
-            "(pair (fn () n) (fn () n))",
-            "(pair (fn () n) (str \"b\"))",
-        ] {
+    fn a_result_without_a_closure_keeps_no_loan() {
+        for value in ["(as-str s)", "(some (as-str s))"] {
             assert!(!GivenBack::keeps_the_loans_of(value), "{value}");
         }
     }

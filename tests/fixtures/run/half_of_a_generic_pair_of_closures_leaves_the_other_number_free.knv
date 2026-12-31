@@ -1,0 +1,12 @@
+(defn same (a) a)
+
+(defn main ()
+  (println (same 1))
+  (local left 1)
+  (local right 2)
+  (local both
+    (same (pair (fn () left) (fn () right))))
+  (match both
+    ((pair read-left _)
+     (set! right 5)
+     (println (read-left) right))))

@@ -116,7 +116,7 @@ pub use borrow_holding_types::BorrowHoldingTypes;
 pub use borrow_origin::BorrowOrigin;
 pub use capture_uses::CaptureUses;
 pub use divided_values::DividedValues;
-pub use generic_results::{DeclaredLifetimes, LendingTypes, VariableTies};
+pub use generic_results::{LendingTypes, VariableTies};
 pub use held_value::{HeldRole, HeldValue};
 pub use kept_reads::KeptReads;
 pub use labeled_spans::LabeledSpans;

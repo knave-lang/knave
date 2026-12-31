@@ -25,7 +25,6 @@ For these results `knave check` starts no loan, and a later change of the source
 
 - A result without a closure, such as a text, a reference, an iterator or a struct of a text. Item rm-0979 brings their loans.
 - A closure deeper in the result, as in a `vec` of an `option` of a closure.
-- A result with another part that a later use could read as a borrow, such as a `pair` of two closures, a `pair` of a closure and a `string`, or a struct of two fields. A `copy` value that borrows nothing, such as a number, is no such part.
 - A borrow that a call of the closure gives back, such as `(local word (run-ref (at held 0)))` without the `deref`, followed by a change of `words` while `word` is still used. Item rm-0979 brings these loans too.
 - A reference to the closure, as in `(local read (at held 0))`, after the last use of `held`.
 - A result that takes its closure from a parameter whose own type is an iterator or a function type, as `f` is in `(defn made (f) (f))`.

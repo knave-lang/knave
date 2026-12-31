@@ -1,11 +1,11 @@
-use crate::ownership::loans::{DeclaredLifetimes, LendingTypes};
+use crate::core::BindingId;
+use crate::ownership::loans::LendingTypes;
 use crate::types::{DeclaredTypes, Type, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct HeldBorrows<'p> {
     program: &'p TypedProgram,
     declared: DeclaredTypes<'p>,
-    lifetimes: DeclaredLifetimes<'p>,
 }
 
 impl<'p> HeldBorrows<'p> {
@@ -13,7 +13,6 @@ impl<'p> HeldBorrows<'p> {
         Self {
             program,
             declared: DeclaredTypes::new(program.declarations.types()),
-            lifetimes: DeclaredLifetimes::new(program),
         }
     }
 
@@ -43,10 +42,18 @@ impl<'p> HeldBorrows<'p> {
             Type::Named(binding, arguments) => {
                 let in_arguments: usize =
                     arguments.iter().map(|argument| self.count(argument)).sum();
-                self.lifetimes.count(*binding) + in_arguments
+                self.lifetime_parameters(*binding) + in_arguments
             }
             _ => 0,
         }
+    }
+
+    fn lifetime_parameters(&self, binding: BindingId) -> usize {
+        let types = self.program.declarations.types();
+        let written = (types.structs().get(binding).map(|found| &found.lifetimes))
+            .or_else(|| types.enums().get(binding).map(|found| &found.lifetimes))
+            .map_or(0, Vec::len);
+        written.max(usize::from(self.program.has_lifetime_parameter(binding)))
     }
 }
 

@@ -51,19 +51,19 @@ impl RustTemplate {
     }
 
     pub fn emitted_texts(&self) -> impl Iterator<Item = &Rc<str>> {
+        let clauses = self.stated_clauses().map(|clause| &clause.template);
+        std::iter::once(&self.template).chain(clauses)
+    }
+
+    pub fn stated_clauses(&self) -> impl Iterator<Item = &RustClause> {
         let Self {
-            template,
+            template: _,
             type_expr: _,
             clauses,
             lent,
             native: _,
             origin: _,
         } = self;
-        let clauses = clauses.iter().chain(lent.as_deref());
-        std::iter::once(template).chain(clauses.map(|clause| &clause.template))
-    }
-
-    pub fn stated_clauses(&self) -> impl Iterator<Item = &RustClause> {
-        self.clauses.iter().chain(self.lent.as_deref())
+        clauses.iter().chain(lent.as_deref())
     }
 }

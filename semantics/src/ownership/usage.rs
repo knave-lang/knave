@@ -23,14 +23,6 @@ pub struct Usage {
     pub owning_uses: Vec<(BindingId, Span)>,
 }
 
-impl Usage {
-    pub fn first_owning_use(&self, parameter: BindingId) -> Option<Span> {
-        (self.owning_uses.iter())
-            .find(|(owned, _)| *owned == parameter)
-            .map(|(_, span)| *span)
-    }
-}
-
 impl<'a> UsageCollector<'a> {
     pub fn new(
         functions: &'a FunctionTable,

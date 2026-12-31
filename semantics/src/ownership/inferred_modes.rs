@@ -39,12 +39,18 @@ impl InferredModes {
             for shared in copied.sharing(parameter) {
                 self.modes.insert(shared, stronger);
                 if stronger == ParamMode::Own {
-                    let owning_use = usage.first_owning_use(parameter);
+                    let owning_use = Self::first_owning_use_in(&usage, parameter);
                     (self.first_owning_uses).extend(owning_use.map(|span| (shared, span)));
                 }
             }
         }
         changed
+    }
+
+    fn first_owning_use_in(usage: &Usage, parameter: BindingId) -> Option<Span> {
+        (usage.owning_uses.iter())
+            .find(|(owned, _)| *owned == parameter)
+            .map(|(_, span)| *span)
     }
 
     pub fn own(&mut self, parameters: Vec<(BindingId, Span)>) -> bool {

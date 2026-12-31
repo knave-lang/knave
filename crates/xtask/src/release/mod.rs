@@ -2,6 +2,7 @@ mod crate_version;
 mod package_files;
 mod release_notes;
 mod release_version;
+mod shipped_profiles;
 mod toml_text;
 mod version_bump;
 
@@ -15,6 +16,7 @@ use crate::failure::TaskFailure;
 use crate_version::CrateVersion;
 use release_notes::ReleaseNotes;
 use release_version::ReleaseVersion;
+use shipped_profiles::ShippedProfiles;
 use version_bump::VersionBump;
 
 #[derive(Args)]
@@ -65,6 +67,18 @@ impl SetVersionTask {
         let version = ReleaseVersion::parse(&self.version)?;
         let workspace = self.workspace.as_deref().unwrap_or(root);
         CrateVersion::new(workspace).set(&version)
+    }
+}
+
+#[derive(Args)]
+pub struct ShipProfilesTask;
+
+impl ShipProfilesTask {
+    pub fn run(self, root: &Path) -> ExitCode {
+        match ShippedProfiles::of(root).and_then(|profiles| profiles.write()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(failure) => failure.report(),
+        }
     }
 }
 

@@ -16,6 +16,7 @@ main() {
   knave=$(unpack_crate knave)
   expand=$(unpack_crate knave-expand)
   semantics=$(unpack_crate knave-semantics)
+  require_release_profile "$knave"
   cd "$UNPACKED"
   install_knave "$knave" "$expand" "$semantics"
   refuse_warnings
@@ -27,6 +28,13 @@ unpack_crate() {
     jq --exit-status --raw-output --arg crate "$crate" '.packages[] | select(.name == $crate) | .version')
   tar --extract --gzip --file "$PACKAGES/$crate-$version.crate" --directory "$UNPACKED"
   echo "$UNPACKED/$crate-$version"
+}
+
+require_release_profile() {
+  if ! grep --quiet '^\[profile\.release\]$' "$1/Cargo.toml"; then
+    echo "::error::The packaged compiler carries no [profile.release], so cargo install would build it without the workspace's release settings. Run cargo xtask ship-profiles before cargo package." >&2
+    exit 1
+  fi
 }
 
 install_knave() {

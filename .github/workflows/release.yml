@@ -181,6 +181,9 @@ jobs:
       - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: ${{ env.CACHIX_CACHE }}
+      - name: Ship the workspace's profiles in the compiler's crate
+        if: hashFiles('crates/knave/Cargo.toml') != ''
+        run: nix develop .#ci -c cargo xtask ship-profiles
       - name: Verify the crates before the token is issued
         run: |
           read -ra crates <<< "$CRATES"
@@ -192,7 +195,7 @@ jobs:
               exit 1
             fi
           done
-          nix develop .#ci -c cargo package --locked "${crates[@]/#/--package=}"
+          nix develop .#ci -c cargo package --locked --allow-dirty "${crates[@]/#/--package=}"
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
       - name: Publish the crates to crates.io
@@ -212,6 +215,6 @@ jobs:
             esac
           done
           if [ "${#missing[@]}" -gt 0 ]; then
-            nix develop .#ci -c cargo publish --locked "${missing[@]}" ||
+            nix develop .#ci -c cargo publish --locked --allow-dirty "${missing[@]}" ||
               { echo "::error::cargo publish failed for ${missing[*]} at $version"; exit 1; }
           fi

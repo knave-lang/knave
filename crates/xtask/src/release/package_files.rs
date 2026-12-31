@@ -56,8 +56,8 @@ impl PackageFiles {
     }
 
     fn versioned_lock(&self, version: &str) -> Result<TomlText, TaskFailure> {
-        let package = self.package_name()?;
-        std::iter::once(package)
+        self.root_package()
+            .into_iter()
             .chain(self.pinned_crates()?)
             .try_fold(self.lock.clone(), |lock, name| {
                 let entry = format!("{} = \"{name}\"", Self::NAME_KEY);
@@ -96,16 +96,9 @@ impl PackageFiles {
         )
     }
 
-    fn package_name(&self) -> Result<&str, TaskFailure> {
+    fn root_package(&self) -> Option<&str> {
         self.manifest
             .string_value(Self::PACKAGE_TABLE, Self::NAME_KEY)
-            .ok_or_else(|| {
-                TaskFailure::manifest_key_missing(
-                    Self::MANIFEST_NAME,
-                    Self::PACKAGE_TABLE,
-                    Self::NAME_KEY,
-                )
-            })
     }
 
     fn with_version(
@@ -135,6 +128,7 @@ mod tests {
         const VERSIONED_LOCK: &'static str =
             include_str!("../../fixtures/release/versioned-lock.toml");
 
+        const ROOT_PACKAGE: &'static str = "[package]\nname = \"sample\"\n";
         const HELPER_PATH: &'static str = "path = \"helper\"\n";
 
         fn versioned(version: &str) -> PackageFiles {
@@ -166,6 +160,17 @@ mod tests {
             PackageFilesFixture::versioned("0.1.1").lock(),
             PackageFilesFixture::VERSIONED_LOCK
         );
+    }
+
+    #[test]
+    fn a_manifest_without_a_root_package_versions_each_pinned_crate() {
+        let manifest = PackageFilesFixture::MANIFEST
+            .replace(PackageFilesFixture::ROOT_PACKAGE, "[metadata]\n");
+        let versioned = PackageFilesFixture::versioned_from(&manifest, "0.1.1").unwrap();
+        let unreleased = "name = \"sample\"\nversion = \"0.1.0\"";
+        let released = "name = \"helper\"\nversion = \"0.1.1\"";
+        assert!(versioned.lock().contains(unreleased));
+        assert!(versioned.lock().contains(released));
     }
 
     #[test]

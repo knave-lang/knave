@@ -10,7 +10,7 @@ path = "../knave/src/main.rs"
 required-features = ["counters"]
 
 [dependencies]
-knave = { path = "../knave" }
+knave = { workspace = true }
 
 [features]
 counters = []

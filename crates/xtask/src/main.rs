@@ -70,7 +70,7 @@ use agree::AgreeTask;
 use bench::BenchTask;
 use footprint::FootprintTask;
 use prepush::PrepushTask;
-use release::{NextReleaseTask, ReleaseNotesTask, SetVersionTask};
+use release::{NextReleaseTask, ReleaseNotesTask, SetVersionTask, ShipProfilesTask};
 use scaling::ScalingTask;
 use tasks::coverage_task::CoverageTask;
 use tasks::ratchet_task::RatchetTask;
@@ -129,6 +129,10 @@ enum Task {
     #[command(about = "Write a version into the crate's manifest and its lock file entry")]
     SetVersion(SetVersionTask),
     #[command(
+        about = "Copy the workspace's profiles into the compiler's manifest, which `cargo install` builds from"
+    )]
+    ShipProfiles(ShipProfilesTask),
+    #[command(
         about = "Print the release notes: the pull requests with a release label first, then the rest"
     )]
     ReleaseNotes(ReleaseNotesTask),
@@ -159,6 +163,7 @@ impl Task {
             Task::Footprint(footprint) => footprint.run(workspace_root),
             Task::NextRelease(release) => release.run(),
             Task::SetVersion(version) => version.run(workspace_root),
+            Task::ShipProfiles(profiles) => profiles.run(workspace_root),
             Task::ReleaseNotes(notes) => notes.run(),
         }
     }

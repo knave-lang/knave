@@ -162,8 +162,10 @@ jobs:
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           build-cache: check
+      - name: Ship the workspace's profiles in the compiler's crate
+        run: nix develop .#ci -c cargo xtask ship-profiles
       - name: Package the published crates
-        run: nix develop .#ci -c cargo package --locked --package knave-expand --package knave-semantics --package knave
+        run: nix develop .#ci -c cargo package --locked --allow-dirty --package knave-expand --package knave-semantics --package knave
 
   packaged-install:
     name: packaged install
@@ -179,8 +181,10 @@ jobs:
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           build-cache: check
+      - name: Ship the workspace's profiles in the compiler's crate
+        run: nix develop .#ci -c cargo xtask ship-profiles
       - name: Package the published crates, which the packaging job verifies
-        run: nix develop .#ci -c cargo package --locked --no-verify --package knave-expand --package knave-semantics --package knave
+        run: nix develop .#ci -c cargo package --locked --allow-dirty --no-verify --package knave-expand --package knave-semantics --package knave
       - name: Install the packaged crate without a warning
         run: nix develop .#ci -c bash .github/install/packaged-install.sh
 

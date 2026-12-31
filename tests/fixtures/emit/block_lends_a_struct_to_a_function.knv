@@ -1,0 +1,11 @@
+(defstruct reel
+  :frames (vec int)
+  :speed int)
+
+(defn frames-of (reel) (:frames reel))
+
+(defn frames-after-a-line (reel)
+  (frames-of (do (println "first") reel)))
+
+(defn main ()
+  (println (len (frames-after-a-line (->reel (vec 6 7) 2)))))

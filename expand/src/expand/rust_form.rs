@@ -5,8 +5,6 @@ mod lent_rendering;
 mod native_clause;
 mod native_clause_problems;
 mod rust_clauses;
-mod template_author;
-mod template_origin;
 mod template_source;
 mod template_types;
 mod type_placeholders;

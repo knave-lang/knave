@@ -151,6 +151,9 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
 
     fn called(&mut self, expr: &TypedExpr, callee: &TypedExpr, values: &[TextValue]) -> TextValue {
         let function_value = self.function_value(callee);
+        if TextPositions::is_free_of_text(&callee.ty) {
+            return TextValue::default();
+        }
         let flows = CallFlows::new(&mut self.context, expr, values);
         match function_value {
             Some(owner) => flows.function_value(callee, owner),

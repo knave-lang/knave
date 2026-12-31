@@ -83,14 +83,15 @@ impl<'r, 'g> ExpressionRetyping<'r, 'g> {
     }
 
     fn expr(&self, expr: &mut TypedExpr) {
-        let site = self.scope.sites.site(expr);
         match &mut expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, &mut expr.ty),
             TypedExprKind::Fn(lambda) => {
                 self.lambda(Rc::make_mut(lambda));
+                let site = self.scope.sites.site(expr);
                 ClosureType::new(self.scope.slots, site).settle(expr);
             }
             TypedExprKind::Call(..) => {
+                let site = self.scope.sites.site(expr);
                 CallExpressions::new(&self.scope, &self.bindings, self).retype(expr, site);
             }
             TypedExprKind::Recur(arguments) => {
@@ -103,11 +104,12 @@ impl<'r, 'g> ExpressionRetyping<'r, 'g> {
                 AssignmentRetyping::new(TextTypes::new(self.scope.program))
                     .view_queries(assignment);
             }
-            _ => self.held(expr, site),
+            _ => self.held(expr),
         }
     }
 
-    fn held(&self, expr: &mut TypedExpr, site: Site) {
+    fn held(&self, expr: &mut TypedExpr) {
+        let site = self.scope.sites.site(expr);
         match &mut expr.kind {
             TypedExprKind::Borrow(_, value) => {
                 let written = value.ty.clone();

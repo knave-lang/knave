@@ -87,6 +87,10 @@ impl TextPositions {
         .is_break()
     }
 
+    pub fn is_free_of_text(ty: &Type) -> bool {
+        ty.is_concrete() && !Self::holds_text(ty)
+    }
+
     pub fn holds_top_text(ty: &Type) -> bool {
         TypeText::new(FunctionParts::Visited, |trail: &PartTrail<'_>, _| {
             ControlFlow::Break(trail.is_top())

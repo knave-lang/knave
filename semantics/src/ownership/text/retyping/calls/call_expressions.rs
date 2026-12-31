@@ -11,6 +11,7 @@ use crate::ownership::text::retyping::retype_expression::RetypeExpression;
 use crate::ownership::text::retyping::retyped_bindings::RetypedBindings;
 use crate::ownership::text::retyping::retyping_scope::RetypingScope;
 use crate::ownership::text::slot_owner::SlotOwner;
+use crate::ownership::text::text_position::TextPositions;
 use crate::ownership::text::text_program::site::Site;
 use crate::ownership::text::text_types::TextTypes;
 use crate::ownership::text::text_view_node::TextViewNode;
@@ -41,6 +42,10 @@ impl<'c, 'g> CallExpressions<'c, 'g> {
         let TypedExprKind::Call(callee, arguments) = &mut expr.kind else {
             return;
         };
+        if Self::passes_no_text(callee) {
+            return (arguments.iter_mut())
+                .for_each(|argument| self.expressions.retype(&mut argument.value));
+        }
         let mut passed: Vec<PassedText<'_>> = (arguments.iter_mut())
             .map(|argument| self.passed(argument))
             .collect();
@@ -51,6 +56,10 @@ impl<'c, 'g> CallExpressions<'c, 'g> {
             *expr = view;
         }
         self.view_generic_text(expr);
+    }
+
+    fn passes_no_text(callee: &TypedExpr) -> bool {
+        matches!(callee.kind, TypedExprKind::Leaf(_)) && TextPositions::is_free_of_text(&callee.ty)
     }
 
     pub fn recur(&self, arguments: &mut [TypedArgument]) {

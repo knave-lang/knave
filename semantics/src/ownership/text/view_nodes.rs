@@ -6,6 +6,7 @@ use super::meetings::compared_views::ComparedViews;
 use super::meetings::meeting_views::MeetingViews;
 use super::meetings::payload_views::PayloadViews;
 use super::meetings::stored_views::StoredViews;
+use super::text_position::TextPositions;
 use super::text_program::TextProgram;
 use super::text_types::TextTypes;
 use super::text_view_node::TextViewNode;
@@ -140,7 +141,16 @@ impl ViewPlacement<'_> {
         self.placed
             .extend(StoredViews::new(self.rows).place_in_locals(expr));
         self.placed.extend(self.payloads.place(expr, self.rows));
-        self.place_call(expr);
+        if Self::passes_text(expr) {
+            self.place_call(expr);
+        }
+    }
+
+    fn passes_text(expr: &TypedExpr) -> bool {
+        match &expr.kind {
+            TypedExprKind::Call(callee, _) => !TextPositions::is_free_of_text(&callee.ty),
+            _ => true,
+        }
     }
 
     fn place_call(&mut self, expr: &mut TypedExpr) {

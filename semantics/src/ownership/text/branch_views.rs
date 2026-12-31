@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::text_position::TextPositions;
 use super::text_view_node::TextViewNode;
 use super::viewed_values::ViewedValues;
 use crate::types::{TextViewRow, TextViews, Type, TypedBodyItem, TypedExpr, TypedExprKind};
@@ -20,7 +21,10 @@ impl<'b, 'v> BranchViews<'b, 'v> {
     }
 
     pub fn place(mut self, value: &mut TypedExpr) -> Vec<TextViewNode> {
-        if matches!(value.kind, TypedExprKind::Control(_)) && self.viewed.reads(value) {
+        if matches!(value.kind, TypedExprKind::Control(_))
+            && TextPositions::holds_text(&value.ty)
+            && self.viewed.reads(value)
+        {
             self.view_lent_tails(value);
         }
         self.placed

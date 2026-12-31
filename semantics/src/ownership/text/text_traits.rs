@@ -14,10 +14,10 @@ impl<'p> TextTraits<'p> {
     pub fn owns_text_for(&self, bound: &Bound) -> bool {
         let anything = GenericAnswer::new(|_: GenericId, _: &Bound| true);
         let holds = |ty: Type| self.table.satisfies(bound, &ty, &anything);
-        let holds_for_every_reference = holds(Type::shared(Self::function_type()));
-        let views_hold = holds(Type::Primitive(PrimitiveType::Str))
-            || holds(Type::str_ref()) && !holds_for_every_reference;
-        holds(Type::Primitive(PrimitiveType::String)) && !views_hold
+        let holds_for_every_reference = || holds(Type::shared(Self::function_type()));
+        holds(Type::Primitive(PrimitiveType::String))
+            && !holds(Type::Primitive(PrimitiveType::Str))
+            && (!holds(Type::str_ref()) || holds_for_every_reference())
     }
 
     pub fn hold_for_every(&self, bound: &Bound, implementor: &Type) -> bool {

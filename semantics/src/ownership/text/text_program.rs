@@ -2,6 +2,7 @@ pub mod site;
 pub mod sites;
 pub mod text_definitions;
 
+use std::cell::OnceCell;
 use std::rc::Rc;
 
 use super::text_names::TextNames;
@@ -16,7 +17,7 @@ pub struct TextProgram<'p> {
     program: &'p TypedProgram,
     definitions: TextDefinitions<'p>,
     written: WrittenBindings,
-    sites: Rc<Sites>,
+    sites: OnceCell<Rc<Sites>>,
 }
 
 impl<'p> TextProgram<'p> {
@@ -25,7 +26,7 @@ impl<'p> TextProgram<'p> {
             program,
             definitions: TextDefinitions::of(program),
             written: WrittenBindings::of(program),
-            sites: Rc::new(Sites::of(&program.modules)),
+            sites: OnceCell::new(),
         }
     }
 
@@ -34,7 +35,8 @@ impl<'p> TextProgram<'p> {
     }
 
     pub fn sites(&self) -> &Rc<Sites> {
-        &self.sites
+        self.sites
+            .get_or_init(|| Rc::new(Sites::of(&self.program.modules)))
     }
 
     pub fn written(&self) -> &WrittenBindings {

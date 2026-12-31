@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_borrow_that_its_source_holds_after_an_assignment.knv
+---
+error[L0518]: `b` changes while `kept` still borrows it
+  --> check/destructor_borrow_that_its_source_holds_after_an_assignment.knv:19:10
+   |
+15 |   (local kept (->view :shown (:held source)))
+   |          ---- `kept` is dropped at the end of its scope, after the change
+16 |   (println (len (:shown kept)))
+17 |   (set! source (->lent :held (ref b)))
+   |                                   - `kept` borrows `b` here
+18 |   (println (len (:held source)))
+19 |   (push! b 3)
+   |          ^ `b` changes here
+   |
+   = note: dropping `kept` runs a destructor, which can still use `b`
+   = help: end the scope of `kept` before changing `b`, with a `let` around its uses, or copy what you need out of `b` first
+   = note: run `knave doc L0518` for an explanation

@@ -15,16 +15,9 @@ impl RecordedDrops {
         &self.events
     }
 
-    pub fn loans<'e>(
-        &'e self,
-        graph: &PointGraph,
-        without_replacements: &ValueRegions,
-    ) -> DroppedLoans<'e> {
+    pub fn loans<'e>(&'e self, graph: &PointGraph, of_the_body: &ValueRegions) -> DroppedLoans<'e> {
         let ranges = DropRanges::of(graph, &self.events);
-        DroppedLoans::of(
-            ranges,
-            self.regions.as_ref().unwrap_or(without_replacements),
-        )
+        DroppedLoans::of(ranges, self.regions.as_ref().unwrap_or(of_the_body))
     }
 }
 

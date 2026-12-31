@@ -115,8 +115,7 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn dropped_loans(&self) -> DroppedLoans<'_> {
-        let without_replacements = self.record.regions_without_replacements();
-        self.drops.loans(&self.graph, without_replacements)
+        self.drops.loans(&self.graph, &self.record.regions)
     }
 
     fn each_access<'s>(

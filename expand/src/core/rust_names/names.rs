@@ -1,5 +1,4 @@
 use super::macro_calls::MacroCalls;
-use super::name_groups::NameGroup;
 use super::name_reader::{NameReader, ReadName};
 use super::rust_name::RustName;
 use super::rust_token::RustToken;
@@ -14,21 +13,13 @@ pub struct RustNames<'t> {
 }
 
 impl<'t> RustNames<'t> {
-    pub fn in_code(text: &'t str) -> Result<Self, Unsupported> {
-        Self::within(NameGroup::Code, text)
-    }
-
-    pub fn in_type(text: &'t str) -> Result<Self, Unsupported> {
-        Self::within(NameGroup::Types, text)
-    }
-
-    fn within(outermost: NameGroup, text: &'t str) -> Result<Self, Unsupported> {
+    pub fn of(text: &'t str) -> Result<Self, Unsupported> {
         let mut lexer = TemplateLexer::default();
         let lexemes = lexer.lex(text);
         if !lexer.in_code() {
             return Err(Unsupported);
         }
-        let names = NameReader::new(&RustToken::all_of(&lexemes), outermost).read();
+        let names = NameReader::new(&RustToken::all_of(&lexemes)).read()?;
         Ok(Self { lexemes, names })
     }
 
@@ -59,17 +50,17 @@ mod tests {
 
     impl NamesFixture {
         fn paths(text: &str) -> Vec<&str> {
-            let names = RustNames::in_code(text).expect("the text is Rust code");
+            let names = RustNames::of(text).expect("the text is Rust code");
             names.in_paths().map(|name| name.first()).collect()
         }
 
         fn types(text: &str) -> Vec<&str> {
-            let names = RustNames::in_type(text).expect("the text is a Rust type");
+            let names = RustNames::of(text).expect("the text is a Rust type");
             names.all().map(|name| name.first()).collect()
         }
 
         fn macros(text: &str) -> Vec<&str> {
-            let names = RustNames::in_code(text).expect("the text is Rust code");
+            let names = RustNames::of(text).expect("the text is Rust code");
             names.of_called_macros().collect()
         }
     }
@@ -79,34 +70,13 @@ mod tests {
         for (text, roots) in [
             ("a::b::c(d)", vec!["a"]),
             ("a :: b", vec!["a"]),
-            ("::a::b", vec!["a"]),
-            ("return ::a::b", vec!["a"]),
+            ("return a::b", vec!["a"]),
             ("x.b::<c::D>()", vec!["c"]),
             ("x.b()", vec![]),
             ("0..a::B", vec!["a"]),
             ("x..a::B", vec!["a"]),
             ("r#a::b", vec!["a"]),
-            ("{ let x: ::a::B = c; }", vec!["a"]),
-        ] {
-            assert_eq!(NamesFixture::paths(text), roots, "{text}");
-        }
-    }
-
-    #[test]
-    fn a_path_continues_after_its_type_arguments() {
-        for (text, roots) in [
-            ("a::<b>::c()", vec!["a", "b"]),
-            ("a::<b::C>::d()", vec!["a", "b"]),
-            ("a::b::<c>::d()", vec!["a", "c"]),
-            ("a::<b<c>>::d()", vec!["a", "b", "c"]),
-            ("a::<dyn Fn(b) -> c>::d()", vec!["a", "Fn", "b", "c"]),
-            ("a::<(b<c>, e)>::d()", vec!["a", "b", "c", "e"]),
-            ("a::<b, { c < e }>::d()", vec!["a", "b", "c", "e"]),
-            ("a::<{ b.c }>::d()", vec!["a", "b"]),
-            (
-                "a::<[b; (c < e) as usize]>::d()",
-                vec!["a", "b", "c", "e", "usize"],
-            ),
+            ("x as a::B", vec!["a"]),
             ("a::<b>()", vec![]),
             ("a::b::<c>()", vec!["a"]),
         ] {
@@ -115,34 +85,26 @@ mod tests {
     }
 
     #[test]
-    fn a_qualified_path_is_named_by_its_type_and_its_trait() {
+    fn a_text_is_refused_when_a_separator_follows_no_segment_of_a_path() {
         for text in [
-            "<a as b>::c()",
-            "x + <a as b>::c()",
-            "return <a as b>::c()",
-            "{ x => <a as b>::c() }",
-            "<a as b<D = e>>::c()",
-            "<&'x a as b>::c()",
-        ] {
-            assert_eq!(NamesFixture::paths(text)[..2], ["a", "b"], "{text}");
-        }
-        assert_eq!(NamesFixture::paths("<a as b<D = e>>::c()"), ["a", "b", "e"]);
-    }
-
-    #[test]
-    fn a_path_after_a_comparison_is_a_path_of_its_own() {
-        for text in [
-            "x > ::a::b",
-            "x < y && z > ::a::b",
-            "1 < y && z > ::a::b",
-            "f() < y && z > ::a::b",
-            "f(x < y && z > ::a::b)",
-            "x << y > ::a::b",
-            "x.await < y && z > ::a::b",
-            "r#match < y && z > ::a::b",
+            "::a::b",
+            "return ::a::b",
+            "{ let x: ::a::B = c; }",
             "|x| -> ::a::b { x }",
+            "x > ::a::b",
+            "[b; (c < d && 4 > ::a::E) as usize]",
+            "a::<b>::c()",
+            "<a as b>::c()",
+            "dyn for<'x> ::a::B<'x>",
+            "&'x ::a::B",
+            "&'r#x ::a::B",
+            "break 'x ::a::b()",
+            "{ use ::a::b; c }",
+            "{ use ::{a::b, c}; d }",
+            "{ use ::{a::{b, c}, d}; e }",
+            "{ use {::{a::b}, c}; d }",
         ] {
-            assert_eq!(NamesFixture::paths(text), ["a"], "{text}");
+            assert!(RustNames::of(text).is_err(), "{text}");
         }
     }
 
@@ -155,6 +117,8 @@ mod tests {
             ("{ use a::*; b }", vec!["a"]),
             ("{ use a::{b::c, d::{e, f}, g as h}; i }", vec!["a"]),
             ("{ use {a::b, c}; d }", vec!["a", "c"]),
+            ("{ use {a::{b, c}, d}; e }", vec!["a", "d"]),
+            ("{ use a::{b, c}; d::e }", vec!["a", "d"]),
             ("{ extern crate a as b; c }", vec!["a"]),
             ("{ pub(crate) struct A; b }", vec![]),
         ] {
@@ -170,7 +134,7 @@ mod tests {
             "r#\"a::b\"#",
             "{ // a::b!()\n x }",
         ] {
-            let names = RustNames::in_code(text).expect("the text is Rust code");
+            let names = RustNames::of(text).expect("the text is Rust code");
             assert_eq!(names.in_paths().count(), 0, "{text}");
             assert_eq!(names.of_called_macros().count(), 0, "{text}");
             assert!(!names.include_the_word("impl"), "{text}");
@@ -199,9 +163,8 @@ mod tests {
             ("a<b, [c; 4]>", vec!["a", "b", "c"]),
             ("&'x mut dyn a<B = c>", vec!["a", "c"]),
             ("extern \"C\" fn(a) -> b", vec!["a", "b"]),
-            ("a<<b as c>::D>", vec!["a", "b", "c"]),
-            ("(a<<b as c>::D>, e)", vec!["a", "b", "c", "e"]),
-            ("a: ::b::C", vec!["a", "b"]),
+            ("&'r#x a", vec!["a"]),
+            ("a: b::C", vec!["a", "b"]),
         ] {
             assert_eq!(NamesFixture::types(text), names, "{text}");
         }
@@ -209,8 +172,8 @@ mod tests {
 
     #[test]
     fn a_name_holds_its_second_segment() {
-        for (text, second) in [("a::b::c", Some("b")), ("a::<c>::b", None), ("a::*", None)] {
-            let names = RustNames::in_code(text).expect("the text is Rust code");
+        for (text, second) in [("a::b::c", Some("b")), ("a::<c>", None), ("a::*", None)] {
+            let names = RustNames::of(text).expect("the text is Rust code");
             let first = names.all().next().expect("the text holds a name");
             assert_eq!(first.second(), second, "{text}");
         }
@@ -219,7 +182,7 @@ mod tests {
     #[test]
     fn a_text_that_ends_in_a_string_or_a_comment_is_refused() {
         for text in ["\"a", "a /* b", "r#\"a\""] {
-            assert!(RustNames::in_code(text).is_err(), "{text}");
+            assert!(RustNames::of(text).is_err(), "{text}");
         }
     }
 }

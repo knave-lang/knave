@@ -1,5 +1,4 @@
 mod macro_calls;
-mod name_groups;
 mod name_reader;
 mod names;
 mod rust_name;

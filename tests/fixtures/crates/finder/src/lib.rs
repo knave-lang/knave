@@ -47,6 +47,14 @@ pub trait Marked {
 
 impl<T> Marked for T {}
 
+pub trait Held<'a> {
+    fn captures_size(&self) -> i64 {
+        992
+    }
+}
+
+impl<'a> Held<'a> for i64 {}
+
 pub struct Guard(i64);
 
 impl Guard {

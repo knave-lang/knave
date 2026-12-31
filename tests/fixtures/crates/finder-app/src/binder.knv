@@ -1,0 +1,15 @@
+(deftype held
+  (rust "&'static (dyn for<'a> ::finder::Held<'a>)"))
+
+(def look
+  (rust "{{ let h: &'static (dyn for<'a> ::finder::Held<'a>) = &5i64; h }}"
+    (fn () held)))
+
+(deftrait captures
+  (size! (fn ((mut self)) int)))
+
+(impl captures held (size! (h) 7))
+
+(defn main ()
+  (local h (look))
+  (println (size! h)))

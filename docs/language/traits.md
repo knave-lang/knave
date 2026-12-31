@@ -177,7 +177,9 @@ If the program may use a crate, each new name holds the module and ends in a num
 
 The rule counts each text of the program, whether or not it stands near a call of the method. A template that names a type or a trait of the program by a path, as `"Showing::label({0})"` does, counts as well. A template that only calls methods, as `"{0}.label()"` does, does not count.
 
-A path is judged by its root and by each name in its type arguments or its `<T as Trait>` part, so `"Vec::<i64>::new()"` does not count.
+A `::` that does not follow the name of a path segment counts too, whatever stands after it, as in `"::std::mem::take({0})"`, `"Vec::<i64>::new()"` or `"<i64 as Default>::default()"`.
+
+In a template, a bare name in type arguments does not count, so `"std::mem::size_of::<Parcel>()"` does not.
 
 A string literal or a comment names nothing.
 

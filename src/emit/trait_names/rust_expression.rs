@@ -17,7 +17,7 @@ impl RustExpression {
     }
 
     pub fn is_surely_standard(&self) -> bool {
-        RustNames::in_code(&self.text).is_ok_and(|names| {
+        RustNames::of(&self.text).is_ok_and(|names| {
             Self::surely_defines_no_method(&names)
                 && Self::surely_names_only_the_standard_library(&names)
         })
@@ -56,13 +56,9 @@ mod tests {
             "println!(\"hello! {{}}\", {0})",
             "std::format!(\"<{{}}>\", {0})",
             "{{ use std::fmt::{{self, Write}}; {0} }}",
-            "{{ use ::core::fmt::*; {0} }}",
+            "{{ use core::fmt::*; {0} }}",
             "{{ use crate::rt::Shown; {0} }}",
             "{{ use std::{{fmt::Write, io}}; {0} }}",
-            "Vec::<i64>::new()",
-            "std::collections::HashMap::<i64, i64>::new()",
-            "<i64 as Default>::default()",
-            "<Vec<i64> as IntoIterator>::Item::from({0})",
             "std::mem::size_of::<Parcel>()",
             "dbg!({0})",
             "unimplemented!()",
@@ -100,6 +96,18 @@ mod tests {
             "{{ use std::fmt; use finder::Marked; {0} }}",
             "{{ use {{std::fmt, finder}}; {0} }}",
             "crate::Marked::mark({0})",
+        ] {
+            assert!(!RustExpression::of(text).is_surely_standard(), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_template_whose_separator_follows_no_segment_is_not_surely_standard() {
+        for text in [
+            "{{ use ::{{finder::Marked}}; {0} }}",
+            "{{ use ::core::fmt::*; {0} }}",
+            "Vec::<i64>::new()",
+            "<i64 as Default>::default()",
         ] {
             assert!(!RustExpression::of(text).is_surely_standard(), "{text}");
         }

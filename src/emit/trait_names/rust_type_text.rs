@@ -20,7 +20,7 @@ impl RustTypeText {
     }
 
     pub fn is_surely_standard(&self) -> bool {
-        RustNames::in_type(&self.text)
+        RustNames::of(&self.text)
             .is_ok_and(|names| names.all().all(|name| StandardRust::surely_holds(&name)))
     }
 }
@@ -38,14 +38,11 @@ mod tests {
             "[u8; 4]",
             "std::time::Duration",
             "std::collections::hash_map::HashMap<i64, i64>",
-            "::core::cell::Cell<i64>",
             "Box<dyn Fn(&'static str) -> String>",
             "extern \"C\" fn(i64) -> i64",
             "crate::rt::Number",
             "Box<dyn Iterator<Item = i64>>",
             "std::ops::Range<i64>: Iterator<Item = i64>",
-            "<Vec<i64> as IntoIterator>::Item",
-            "std::sync::Arc<<Vec<i64> as IntoIterator>::Item>",
             "Vec<i64 /* finder::Pattern */>",
         ] {
             let template = ParsedTemplate::parse(text).expect("a valid template");
@@ -65,6 +62,11 @@ mod tests {
             "Box<dyn Fn() -> ::finder::Pattern>",
             "<finder::Patterns as IntoIterator>::Item",
             "<Vec<i64> as finder::Held>::Item",
+            "&'static (dyn for<'a> ::finder::Held<'a>)",
+            "Box<dyn for<'a> Fn(&'a ::finder::Guard)>",
+            "[u8; (i64::MAX < 3 && 4 > ::finder::LOW) as usize]",
+            "::core::cell::Cell<i64>",
+            "<Vec<i64> as IntoIterator>::Item",
             "Vec<i64> /* finder",
         ] {
             assert!(!RustTypeText::of_path(text).is_surely_standard(), "{text}");

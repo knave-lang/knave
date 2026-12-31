@@ -16,13 +16,13 @@ use crate::types::forms::{
     ShallowResolution, SmallCopies, TextViewing, TypeArguments, TypeFitting, TypeUnification,
     UnknownResolution, VariantOwners,
 };
+use crate::types::signatures::WrittenExtent;
 use crate::types::ty::{OwnerName, Type};
 use crate::types::typed::{
     ArmCoverage, TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
     TypedPattern, TypedPatternKind,
 };
 use crate::types::unification::{Unifier, UnifyError};
-use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) const SHAPE: BindingId = BindingId::from_index(10);
 pub(in crate::types) const COLOR: BindingId = BindingId::from_index(11);

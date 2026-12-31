@@ -43,9 +43,9 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{ArgumentTyping, ExpressionForm, RecurTargets};
     use crate::types::recur_target::RecurTarget;
+    use crate::types::signatures::WrittenExtent;
     use crate::types::ty::Type;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
-    use crate::types::written_parameters::WrittenExtent;
 
     #[derive(Default)]
     struct RecurFixture {

@@ -9,9 +9,9 @@ use crate::types::declarations::{DeclaredPartTypes, VariantPayloads};
 use crate::types::expectation::Expectation;
 use crate::types::passing::PassingTables;
 use crate::types::patterns::ShortPattern;
+use crate::types::signatures::WrittenParts;
 use crate::types::ty::{NameDisplay, Type};
 use crate::types::unification::{Unification, Unifier};
-use crate::types::written_parameters::WrittenParts;
 
 pub(in crate::types) struct VariantCandidates<'a> {
     tables: PassingTables<'a>,

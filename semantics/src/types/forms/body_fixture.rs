@@ -14,9 +14,9 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::bounds::BoundOrigins;
 use crate::types::expectation::Expectation;
+use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
-use crate::types::written_parameters::WrittenExtent;
 
 #[derive(Default)]
 pub(in crate::types) struct BodyFixture {

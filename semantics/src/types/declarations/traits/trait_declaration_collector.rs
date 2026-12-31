@@ -2,12 +2,11 @@ use super::collected_rust_trait::CollectedRustTrait;
 use super::collected_trait::CollectedTrait;
 use crate::core::{BindingId, RustTraitDeclaration};
 use crate::diagnostic::Diagnostic;
-use crate::types::method_signature::MethodSignature;
-use crate::types::selfless_method::SelflessMethod;
+use crate::types::signatures::{
+    MethodSignature, SelflessMethod, WrittenTypeFacts, WrittenTypeLowering,
+};
 use crate::types::traits::UserTrait;
 use crate::types::ty::Bound;
-use crate::types::written_type_facts::WrittenTypeFacts;
-use crate::types::written_type_lowering::WrittenTypeLowering;
 use crate::types::{
     LoweredRows, ProjectionTable, RustTrait, TypedAssociatedType, TypedTrait, TypedTraitMethod,
 };
@@ -115,10 +114,9 @@ mod tests {
 
     use crate::core::{ReferenceKind, TraitAssociatedType};
     use crate::types::ReceiverKind;
-    use crate::types::traits::TraitFixture;
-    use crate::types::traits::UserTrait;
+    use crate::types::signatures::WrittenTypeFixture as Fixture;
+    use crate::types::traits::{TraitFixture, UserTrait};
     use crate::types::ty::Bound;
-    use crate::types::written_type_fixture::WrittenTypeFixture as Fixture;
 
     #[test]
     fn a_user_trait_enters_its_definition_methods_and_synthetic_bindings() {

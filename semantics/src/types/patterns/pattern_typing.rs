@@ -14,10 +14,10 @@ use crate::types::literal_kind::LiteralKind;
 use crate::types::locals::Locals;
 use crate::types::passing::PassingTables;
 use crate::types::patterns::{VariantArmReference, VariantCandidates, VariantTarget};
+use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedBinder, TypedPattern, TypedPatternKind};
 use crate::types::unification::{Unification, Unifier};
-use crate::types::written_parameters::WrittenExtent;
 use crate::types::{BoxedPayload, NameDisplay, PayloadPosition};
 
 mod matched_value;

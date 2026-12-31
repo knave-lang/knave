@@ -1,5 +1,5 @@
 use crate::core::BindingId;
-use crate::types::receiver_kind::ReceiverKind;
+use crate::types::signatures::ReceiverKind;
 
 #[derive(Clone, Copy)]
 pub struct TypedImplMethod {

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::{BindingId, RustTraitDeclaration};
-use crate::types::method_signature::MethodSignature;
+use crate::types::signatures::MethodSignature;
 use crate::types::{ProjectionTable, RustTrait, TraitMethodInfo};
 
 pub(in crate::types) struct CollectedRustTrait<'a> {
@@ -42,8 +42,8 @@ impl<'a> CollectedRustTrait<'a> {
 mod tests {
     use super::CollectedRustTrait;
     use crate::core::ReferenceKind;
+    use crate::types::signatures::WrittenTypeFixture as Fixture;
     use crate::types::traits::TraitFixture;
-    use crate::types::written_type_fixture::WrittenTypeFixture as Fixture;
     use crate::types::{ProjectionTable, ReceiverKind, RustTrait};
 
     #[test]

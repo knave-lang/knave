@@ -11,10 +11,10 @@ use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::passing::PassingBorrows;
 use crate::types::patterns::{PatternTyping, VariantArmReference};
 use crate::types::recur_target::RecurTarget;
+use crate::types::signatures::WrittenExtent;
 use crate::types::try_target::TryTarget;
 use crate::types::ty::Type;
 use crate::types::typed::{FunctionCopy, TypedExpr, TypedExprKind, TypedLeaf, TypedPattern};
-use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) trait ScopeAccess {
     fn scope(&self) -> &BodyScope;

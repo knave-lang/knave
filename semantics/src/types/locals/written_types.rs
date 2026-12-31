@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
-use crate::types::written_parameters::WrittenExtent;
+use crate::types::signatures::WrittenExtent;
 
 #[derive(Default)]
 pub(in crate::types) struct WrittenTypes {

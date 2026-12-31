@@ -79,7 +79,7 @@ mod tests {
     use super::SelfPlace;
     use crate::core::{BindingId, ReferenceKind, TypeExpr};
     use crate::types::projection::{AssociatedType, ProjectionTable};
-    use crate::types::written_type_fixture::WrittenTypeFixture as Fixture;
+    use crate::types::signatures::WrittenTypeFixture as Fixture;
     use crate::types::{ClosureKind, Type};
 
     struct PlaceFixture {

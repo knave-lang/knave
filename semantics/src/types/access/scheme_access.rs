@@ -2,7 +2,6 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use super::receiver_scheme::ReceiverScheme;
 use super::{BindingAccess, DeclarationAccess, FactAccess, GenericAccess, SubstitutionAccess};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -20,6 +19,7 @@ use crate::types::obligations::{ObligationPass, ObligationSolver};
 use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::scheme_environment::SchemeEnvironment;
+use crate::types::signatures::ReceiverScheme;
 use crate::types::ty::{Scheme, Type, TypePaster, TypeVar};
 use crate::types::unification::{ResultReopening, TypeVariables, VariableLinking};
 

@@ -5,9 +5,9 @@ use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::labeled_fields::LabeledFields;
+use crate::types::signatures::{WrittenExtent, WrittenParts};
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
-use crate::types::written_parameters::{WrittenExtent, WrittenParts};
 
 pub(in crate::types) struct StructFields {
     owner: BindingId,

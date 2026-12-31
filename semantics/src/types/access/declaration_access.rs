@@ -182,8 +182,8 @@ impl<C: DeclarationAccess + ShallowResolution> StructBases for C {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::forms::{BoxedTypes, StructDeclarations};
+    use crate::types::signatures::CollectedProgramFixture;
 
     #[test]
     fn only_the_box_of_the_prelude_is_a_box() {

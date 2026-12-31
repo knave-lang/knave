@@ -2,11 +2,10 @@ use super::TypingSession;
 use crate::source::Span;
 use crate::types::access::GenericAccess;
 use crate::types::declarations::{GenericDeclarations, GenericRegistry};
-use crate::types::definition_signatures::DefinitionSignatures;
 use crate::types::generalization::{Generalization, ReadVariables, SchemeGenerics};
-use crate::types::written_type_facts::WrittenTypeFacts;
-use crate::types::written_type_lowering::WrittenTypeLowering;
-use crate::types::written_type_owners::WrittenTypeOwners;
+use crate::types::signatures::{
+    DefinitionSignatures, WrittenTypeFacts, WrittenTypeLowering, WrittenTypeOwners,
+};
 
 impl GenericAccess for TypingSession<'_> {
     fn generics(&self) -> &GenericRegistry {

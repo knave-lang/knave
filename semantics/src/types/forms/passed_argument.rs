@@ -5,9 +5,9 @@ use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::{Expectation, ExpectedOrigin};
 use crate::types::macros::BuiltinFunctions;
 use crate::types::problems::MismatchContext;
+use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedExpr};
-use crate::types::written_parameters::WrittenExtent;
 
 pub(super) struct PassedArgument<'a> {
     parameter: &'a Type,

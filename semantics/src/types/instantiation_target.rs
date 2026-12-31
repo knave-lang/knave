@@ -1,9 +1,9 @@
 use rustc_hash::FxHashMap;
 
 use super::function_uses::{LiteralGenerics, UseTypes};
+use super::signatures::WrittenSignatures;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedProgram};
-use super::written_signatures::WrittenSignatures;
 use crate::core::BindingId;
 
 pub(super) struct InstantiationTarget {

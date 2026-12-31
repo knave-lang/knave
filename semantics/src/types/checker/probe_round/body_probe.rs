@@ -56,12 +56,12 @@ mod tests {
     use super::BodyProbe;
     use crate::core::{BindingId, PrimitiveType};
     use crate::types::checker::TypeChecker;
-    use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::component::ComponentCheck;
     use crate::types::macros::MacroCallSites;
     use crate::types::obligations::{Obligation, ObligationSite};
     use crate::types::program::{Definition, DefinitionGraph};
     use crate::types::rust_definition::RustDefinition;
+    use crate::types::signatures::CollectedProgramFixture;
     use crate::types::ty::{Bound, Type};
     use crate::types::unification::DeferredEquality;
 

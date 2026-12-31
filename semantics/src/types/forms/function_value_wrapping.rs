@@ -8,9 +8,9 @@ use crate::source::Span;
 use crate::types::access::FormContext;
 use crate::types::expectation::Expectation;
 use crate::types::passing::ParameterSlot;
+use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) struct FunctionValueWrapping<'c, C> {
     context: &'c mut C,
@@ -164,9 +164,9 @@ mod tests {
     use crate::types::named_functions::{FunctionValueWrapper, PreparedFunctionValue};
     use crate::types::passing::ParameterSlot;
     use crate::types::problems::TypeProblems;
+    use crate::types::signatures::WrittenExtent;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-    use crate::types::written_parameters::WrittenExtent;
 
     #[derive(Default)]
     struct WrappingFixture {

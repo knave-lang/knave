@@ -5,8 +5,8 @@ use crate::core::{BindingId, ClosureKind, PrimitiveType};
 use crate::source::{SourceId, Span};
 use crate::typed_fixtures::TypedSource;
 use crate::types::instantiation_target::InstantiationTarget;
+use crate::types::signatures::WrittenSignatures;
 use crate::types::ty::{GenericId, Type};
-use crate::types::written_signatures::WrittenSignatures;
 use crate::types::{DefinitionGraph, TypedProgram};
 
 pub(in crate::types) struct FunctionUsesFixture {

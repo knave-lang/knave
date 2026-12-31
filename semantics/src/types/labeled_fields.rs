@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::signatures::WrittenParts;
 use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::{Diagnostic, SimilarName};
 use crate::source::Span;
@@ -9,7 +10,6 @@ use crate::types::forms::{Bindings, ExpectedChildTyping};
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
-use crate::types::written_parameters::WrittenParts;
 
 pub(super) struct LabeledFields<'f> {
     owner: BindingId,

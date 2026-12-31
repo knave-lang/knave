@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use crate::core::BindingId;
 use crate::types::impls::SelfPlace;
-use crate::types::receiver_kind::ReceiverKind;
+use crate::types::signatures::ReceiverKind;
 
 pub struct TraitMethodInfo {
     pub trait_binding: BindingId,

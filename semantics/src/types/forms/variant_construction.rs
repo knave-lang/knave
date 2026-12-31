@@ -140,9 +140,9 @@ mod tests {
     };
     use crate::types::patterns::VariantSite;
     use crate::types::problems::TypeProblems;
+    use crate::types::signatures::WrittenParts;
     use crate::types::ty::{GenericId, OwnerName, Type, TypeVar};
     use crate::types::typed::{TryErrorConversion, TypedExpr, TypedExprKind};
-    use crate::types::written_parameters::WrittenParts;
 
     struct VariantFixture {
         result_ok: bool,

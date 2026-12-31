@@ -89,9 +89,9 @@ mod tests {
     use crate::types::forms::{Bindings, ExpectedChildTyping, ExpressionForm, VariantSites};
     use crate::types::patterns::VariantSite;
     use crate::types::problems::TypeProblems;
+    use crate::types::signatures::WrittenParts;
     use crate::types::ty::{OwnerName, Type};
     use crate::types::typed::{TypedExpr, TypedExprKind};
-    use crate::types::written_parameters::WrittenParts;
 
     struct LabeledVariantFixture {
         labels: Option<Vec<Rc<str>>>,

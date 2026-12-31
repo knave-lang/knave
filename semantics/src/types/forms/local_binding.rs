@@ -3,8 +3,8 @@ use crate::core::{Binder, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::types::expectation::Expectation;
 use crate::types::problems::MismatchContext;
+use crate::types::signatures::WrittenExtent;
 use crate::types::typed::{TypedBinder, TypedBodyItem};
-use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) struct LocalBinding<'e> {
     binder: &'e Binder,
@@ -60,9 +60,9 @@ mod tests {
     use crate::core::{Literal, PrimitiveType};
     use crate::types::forms::body_fixture::BodyFixture;
     use crate::types::forms::form_fixtures::FormFixtures;
+    use crate::types::signatures::WrittenExtent;
     use crate::types::ty::Type;
     use crate::types::typed::TypedBodyItem;
-    use crate::types::written_parameters::WrittenExtent;
 
     struct LetFixture;
 

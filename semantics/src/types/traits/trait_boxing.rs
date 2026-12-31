@@ -1,6 +1,6 @@
 use crate::core::{BindingArena, BindingId};
 use crate::types::declarations::{DeclaredTraits, TraitDeclarations};
-use crate::types::receiver_kind::ReceiverKind;
+use crate::types::signatures::ReceiverKind;
 use crate::types::typed::TypedTrait;
 
 pub(in crate::types) struct TraitBoxing<'a> {

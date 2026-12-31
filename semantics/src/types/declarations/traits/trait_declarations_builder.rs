@@ -6,7 +6,7 @@ use super::collected_trait::CollectedTrait;
 use super::trait_declarations::TraitDeclarations;
 use crate::core::{BindingArena, BindingId, BindingInfo};
 use crate::types::fields::FieldTrait;
-use crate::types::selfless_methods::SelflessMethods;
+use crate::types::signatures::SelflessMethods;
 use crate::types::traits::StructuralTrait;
 
 pub(in crate::types) struct TraitDeclarationsBuilder<'a> {

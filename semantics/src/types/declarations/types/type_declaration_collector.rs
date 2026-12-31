@@ -19,9 +19,9 @@ use crate::types::declarations::{
 use crate::types::fields::FieldParameters;
 use crate::types::passing::ParameterUsage;
 use crate::types::problems::TypeProblems;
+use crate::types::signatures::WrittenTypeLowering;
 use crate::types::text_views::TextViewRow;
 use crate::types::ty::{GenericId, GenericParam, Type};
-use crate::types::written_type_lowering::WrittenTypeLowering;
 use crate::types::{NameDisplay, RustType, StructDefinition};
 
 type LoweredFields = Vec<(Rc<str>, Type)>;
@@ -397,8 +397,8 @@ mod tests {
         RustTypeDeclaration, VariantPayload,
     };
     use crate::types::declarations::EnumItem;
+    use crate::types::signatures::WrittenTypeFixture as Fixture;
     use crate::types::ty::Type;
-    use crate::types::written_type_fixture::WrittenTypeFixture as Fixture;
 
     #[test]
     fn a_struct_keeps_its_lifetimes_and_lowers_fields_with_its_params() {

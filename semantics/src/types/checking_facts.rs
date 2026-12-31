@@ -1,8 +1,6 @@
 use super::rust_types::{PreludeDefinitions, ProgramRustTypes};
-use super::selfless_methods::SelflessMethods;
-use super::trait_arguments::TraitArguments;
+use super::signatures::{SelflessMethods, TraitArguments, WrittenParameters};
 use super::vector_modes::VectorModes;
-use super::written_parameters::WrittenParameters;
 use crate::scope::Phase;
 
 #[derive(Default)]

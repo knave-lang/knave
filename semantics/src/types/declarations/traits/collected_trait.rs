@@ -1,5 +1,5 @@
 use crate::core::BindingId;
-use crate::types::selfless_method::SelflessMethod;
+use crate::types::signatures::SelflessMethod;
 use crate::types::{RustTrait, TypedTrait};
 
 pub(in crate::types) struct CollectedTrait {

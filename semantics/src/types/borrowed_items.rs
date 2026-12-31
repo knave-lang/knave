@@ -1,10 +1,10 @@
 use super::borrowed_items_sources::BorrowedItemsSources;
 use super::problems::TypeProblems;
 use super::rust_types::{Pipelines, RustTypeTable};
+use super::signatures::WrittenParameters;
 use super::ty::{PastedType, Type, TypeDisplay, TypePaster};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use super::unification::Unifier;
-use super::written_parameters::WrittenParameters;
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 
@@ -151,9 +151,9 @@ impl<'a> BorrowedItemsHelp<'a> {
 mod tests {
     use super::{BorrowedItemsHelp, BorrowedItemsSources};
     use crate::types::declarations::DeclarationsFixture;
+    use crate::types::signatures::WrittenParameters;
     use crate::types::ty::{Type, TypeDisplay};
     use crate::types::unification::Unifier;
-    use crate::types::written_parameters::WrittenParameters;
 
     struct ItemsFixture {
         declared: DeclarationsFixture,

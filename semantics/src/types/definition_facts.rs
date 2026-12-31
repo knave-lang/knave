@@ -1,6 +1,6 @@
 use super::collected_facts::CollectedFacts;
 use super::program::Definition;
-use super::written_parameters::{WrittenExtent, WrittenParameter};
+use super::signatures::{WrittenExtent, WrittenParameter};
 use crate::core::{
     BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, StructExpr, TypeExpr, TypeExprKind,
 };

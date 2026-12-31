@@ -1,7 +1,7 @@
 use crate::types::expectation::ExpectedOrigin;
 use crate::types::problems::MismatchContext;
+use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;
-use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) struct ExpectedFunction<'a> {
     pub parameters: &'a [Type],

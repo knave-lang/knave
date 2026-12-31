@@ -1,5 +1,5 @@
+use super::signatures::WrittenExtent;
 use super::ty::Type;
-use super::written_parameters::WrittenExtent;
 
 #[derive(Clone)]
 pub(super) struct RecurTarget {

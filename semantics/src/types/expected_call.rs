@@ -1,7 +1,7 @@
 use super::forms::UnknownResolution;
 use super::recur_target::RecurTarget;
+use super::signatures::WrittenExtent;
 use super::ty::Type;
-use super::written_parameters::WrittenExtent;
 
 pub(super) struct ExpectedCall<'a> {
     parameters: &'a [Type],

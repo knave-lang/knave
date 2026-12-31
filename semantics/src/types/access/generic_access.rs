@@ -4,15 +4,14 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::copy::CopyRules;
 use crate::types::declarations::{GenericDeclarations, GenericRegistry};
-use crate::types::definition_signatures::DefinitionSignatures;
 use crate::types::fields::FieldRead;
 use crate::types::forms::{AnnotationLowering, DeclaredFieldReads};
 use crate::types::generalization::{Generalization, ReadVariables, SchemeGenerics};
 use crate::types::open_read::OpenRead;
+use crate::types::signatures::{
+    DefinitionSignatures, UnsizedArguments, WrittenTypeFacts, WrittenTypeLowering,
+};
 use crate::types::ty::Type;
-use crate::types::unsized_arguments::UnsizedArguments;
-use crate::types::written_type_facts::WrittenTypeFacts;
-use crate::types::written_type_lowering::WrittenTypeLowering;
 
 pub(in crate::types) trait GenericAccess {
     fn generics(&self) -> &GenericRegistry;

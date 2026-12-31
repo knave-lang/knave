@@ -5,7 +5,7 @@ use crate::core::{
 use crate::types::declarations::{
     CollectedRustTrait, CollectedTrait, DeclarationLowerings, TraitDeclarationCollector,
 };
-use crate::types::written_type_fixture::WrittenTypeFixture;
+use crate::types::signatures::WrittenTypeFixture;
 
 pub(in crate::types) struct TraitFixture {
     pub(in crate::types) types: WrittenTypeFixture,

@@ -19,10 +19,10 @@ use crate::types::read_settlements::ReadSettlements;
 use crate::types::reader_shape::ReaderShape;
 use crate::types::refusal_wording::RefusalWording;
 use crate::types::refused_read::RefusedRead;
+use crate::types::signatures::WrittenSignatures;
 use crate::types::ty::{Type, Unborrowed};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 use crate::types::written_refusal::{ReadRefusal, WrittenRefusal};
-use crate::types::written_signatures::WrittenSignatures;
 
 pub struct FieldReadSettlement<'r> {
     report: &'r InstantiationReport,

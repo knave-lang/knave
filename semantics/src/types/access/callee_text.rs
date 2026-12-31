@@ -1,9 +1,9 @@
 use super::{DeclarationAccess, FactAccess, ScopeAccess};
 use crate::core::FieldLabel;
 use crate::types::forms::{CalleeTexts, ReferenceLayers};
+use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
-use crate::types::written_parameters::WrittenExtent;
 
 struct FieldCallee<'e> {
     owner: &'e TypedExpr,

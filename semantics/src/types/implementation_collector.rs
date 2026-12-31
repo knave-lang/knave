@@ -1,9 +1,8 @@
 use std::rc::Rc;
 
-use super::declarations::CollectedImpl;
-use super::declarations::DeclaredTraits;
+use super::declarations::{CollectedImpl, DeclaredTraits};
 use super::impls::ImplItem;
-use super::lowered_impl::LoweredImpl;
+use super::signatures::LoweredImpl;
 use super::ty::{Scheme, Type};
 use super::{Implementor, TypedImplMethod, TypedTraitImpl};
 use crate::core::BindingId;
@@ -87,8 +86,7 @@ mod tests {
     use crate::types::Type;
     use crate::types::declarations::DeclarationsFixture;
     use crate::types::impls::ImplItem;
-    use crate::types::lowered_impl::LoweredImpl;
-    use crate::types::written_type_fixture::WrittenTypeFixture;
+    use crate::types::signatures::{LoweredImpl, WrittenTypeFixture};
 
     const SOURCE: &str = "(use kernel trait)\n\
                           (trait container (type item) (size (fn ((ref self)) usize)))\n\

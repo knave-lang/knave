@@ -19,11 +19,11 @@ use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::problems::MismatchContext;
 use crate::types::recur_target::RecurTarget;
+use crate::types::signatures::WrittenExtent;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{
     TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda,
 };
-use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) struct Fit {
     pub(in crate::types) expected: Type,

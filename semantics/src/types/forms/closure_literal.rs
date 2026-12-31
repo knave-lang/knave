@@ -15,9 +15,9 @@ use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::recur_target::RecurTarget;
 use crate::types::result_span::ResultSpan;
 use crate::types::returned_call::ReturnedCall;
+use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
-use crate::types::written_parameters::WrittenExtent;
 use crate::types::{ClosureFacts, ClosureKind};
 
 pub(in crate::types) struct ClosureLiteral<'e> {
@@ -248,14 +248,13 @@ impl<C: FormContext> ClosureArguments for C {
 mod tests {
     use crate::core::PrimitiveType;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::ClosureKind;
-    use crate::types::TypedProgram;
     use crate::types::expectation::ExpectedOrigin;
     use crate::types::forms::closure_fixture::ClosureFixture;
     use crate::types::forms::form_fixtures::FormFixtures;
+    use crate::types::signatures::WrittenExtent;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedBinder, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda};
-    use crate::types::written_parameters::WrittenExtent;
+    use crate::types::{ClosureKind, TypedProgram};
 
     #[test]
     fn an_unexpected_closure_takes_unknown_parameters_and_result() {

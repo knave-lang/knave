@@ -26,7 +26,6 @@ use super::declarations::{
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
 use super::definition_outcomes::DefinitionOutcomes;
-use super::definition_signatures::DefinitionSignatures;
 use super::field_copies::CopyCheck;
 use super::fields::StructFieldTraits;
 use super::finalize::Finalizer;
@@ -47,6 +46,9 @@ use super::projection_facts::ProjectionFacts;
 use super::reports::Reports;
 use super::runs::RoundFacts;
 use super::scheme_environment::SchemeEnvironment;
+use super::signatures::{
+    DefinitionSignatures, WrittenTypeFacts, WrittenTypeLowering, WrittenTypeOwners,
+};
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources};
 use super::ty::TypeDisplay;
@@ -54,9 +56,6 @@ use super::typed::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unifier;
 use super::vector_parameters::VectorParameters;
-use super::written_type_facts::WrittenTypeFacts;
-use super::written_type_lowering::WrittenTypeLowering;
-use super::written_type_owners::WrittenTypeOwners;
 use crate::core::{BindingArena, BindingId};
 use typing_session::TypingSession;
 
@@ -325,11 +324,11 @@ mod tests {
     use crate::core::{BindingArena, FieldLabel, FieldSpelling, WritingModule};
     use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
-    use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::component::{DefinitionChecks, NoProbes};
     use crate::types::forms::MacroFieldReads;
     use crate::types::impls::ImplAbsorption;
     use crate::types::macros::{MacroCallSites, MacroOrigins};
+    use crate::types::signatures::CollectedProgramFixture;
 
     struct FieldReadFixture {
         checker: TypeChecker,

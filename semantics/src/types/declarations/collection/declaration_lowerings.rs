@@ -1,9 +1,8 @@
 use crate::types::declarations::{
     GenericDeclarations, TraitDeclarationCollector, TypeDeclarationCollector,
 };
-use crate::types::definition_signatures::DefinitionSignatures;
 use crate::types::implementation_collector::ImplementationCollector;
-use crate::types::written_type_lowering::WrittenTypeLowering;
+use crate::types::signatures::{DefinitionSignatures, WrittenTypeLowering};
 
 pub(in crate::types) trait DeclarationLowerings {
     fn type_collector(&mut self) -> TypeDeclarationCollector<'_>;

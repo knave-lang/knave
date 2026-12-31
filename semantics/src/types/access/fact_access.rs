@@ -230,8 +230,8 @@ impl<'a> MovedFieldBase<'a> {
 mod tests {
     use crate::core::PrimitiveType;
     use crate::types::Type;
-    use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::forms::SmallCopies;
+    use crate::types::signatures::CollectedProgramFixture;
 
     #[test]
     fn a_string_is_no_small_copy() {

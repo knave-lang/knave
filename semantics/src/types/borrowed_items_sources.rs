@@ -1,7 +1,7 @@
 use super::rust_types::RustTypeTable;
+use super::signatures::WrittenParameters;
 use super::ty::TypeDisplay;
 use super::unification::Unifier;
-use super::written_parameters::WrittenParameters;
 use crate::core::BindingArena;
 
 pub(super) struct BorrowedItemsSources<'a> {

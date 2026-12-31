@@ -1,6 +1,6 @@
 use super::problems::MismatchContext;
+use super::signatures::WrittenExtent;
 use super::ty::Type;
-use super::written_parameters::WrittenExtent;
 use crate::core::TypeExpr;
 use crate::source::Span;
 

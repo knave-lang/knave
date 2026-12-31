@@ -13,11 +13,11 @@ use crate::types::function_uses::{
 };
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::program::{DefinitionGraph, ProgramDefinitions};
+use crate::types::signatures::WrittenSignatures;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{
     TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
-use crate::types::written_signatures::WrittenSignatures;
 
 #[derive(Default)]
 pub struct InstantiationReport {

@@ -11,9 +11,10 @@ The compiler tries the edits in this order and gives the first one that works:
 1. `(x (ref _))`
 2. `(x (mut _))` together with the type of the function value, `(f (fn-mut ((mut _)) _))`. The keyword is `fn-once` when the body calls `f` once.
 
-It tries an edit only where both of these hold:
+It tries an edit only where all of these hold:
 
 - The user wrote the function and the parameter, and the parameter has no written type. The same holds for `f` in the second edit.
+- No macro of the program receives the written name of the parameter, or of `f` in the second edit, and no other form of the expanded program comes from that name, so the checked copy is the program that the edit gives.
 - Each use that owns `x` passes it to a function value, or to a definition whose parameter is itself passed on that way. In the second case the edit is to the definition's parameter.
 
 It tries no edit for an error that the edits already suggested fix. Two suggested edits never write the type of the same parameter, and each further edit has to work together with those already suggested. An edit that does not gives way to `clone`.

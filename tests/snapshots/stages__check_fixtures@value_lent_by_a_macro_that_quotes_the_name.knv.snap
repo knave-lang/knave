@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_by_a_macro_that_quotes_the_name.knv
+---
+error[L0501]: use of moved value `y`
+  --> check/value_lent_by_a_macro_that_quotes_the_name.knv:12:31
+   |
+12 | (def-named twice g y (g y) (g y))
+   |                         -     ^ value used here after it moved
+   |                         |
+   |                         value moved here
+   |
+help: clone the value if both places need it
+   |
+12 - (def-named twice g y (g y) (g y))
+12 + (def-named twice g y (g (clone y)) (g y))
+   |
+   = note: run `knave doc L0501` for an explanation

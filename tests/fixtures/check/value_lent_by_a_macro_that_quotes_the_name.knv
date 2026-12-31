@@ -1,0 +1,14 @@
+(use code symbol-name)
+
+(defn show (items)
+  (println (len items)))
+
+(defmacro def-named (name f x first second)
+  (template (defn (unquote name) ((unquote f) (unquote x))
+              (println (unquote (symbol-name x)))
+              (unquote first)
+              (unquote second))))
+
+(def-named twice g y (g y) (g y))
+
+(defn main () (twice show (vec 1)))

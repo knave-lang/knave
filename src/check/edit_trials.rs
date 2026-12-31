@@ -52,7 +52,7 @@ impl<'d, Edited: EditedProgram> EditTrials<'d, Edited> {
         edit: &'d ProposedEdit,
         error: &'d Diagnostic,
     ) -> Option<GivenEdits<'d>> {
-        let is_open = !self.given.write_a_parameter_of(edit);
+        let is_open = !self.given.write_a_parameter_of(edit) && self.program.takes_as_text(edit);
         if !is_open || !self.alone(edit).fixes(error) {
             return None;
         }
@@ -102,6 +102,10 @@ mod tests {
     }
 
     impl EditedProgram for &TrialsFixture {
+        fn takes_as_text(&self, edit: &ProposedEdit) -> bool {
+            edit.help.message() != TrialsFixture::OF_A_MACRO
+        }
+
         fn errors_with(&self, edits: &[&ProposedEdit]) -> Diagnostics {
             self.check(edits)
         }
@@ -112,6 +116,7 @@ mod tests {
         const CHANGED: &str = "borrow what `once` changes";
         const OTHER: &str = "borrow what `twice` reads";
         const LAST: &str = "borrow what `thrice` reads";
+        const OF_A_MACRO: &str = "borrow what a macro names";
         const OWN: &str = "clone the value";
         const LENDER: BindingId = BindingId::from_index(7);
         const OTHER_FUNCTION: BindingId = BindingId::from_index(8);
@@ -510,5 +515,16 @@ mod tests {
                 (Fixture::SECOND, Fixture::OWN)
             ])
         );
+    }
+
+    #[test]
+    fn an_edit_that_the_text_does_not_take_is_not_tried() {
+        let edits = [(Fixture::OF_A_MACRO, Fixture::ONCE)];
+        let trials = Fixture::of([Fixture::at_the_parameter(Fixture::FIRST, edits)]);
+        assert_eq!(
+            trials.advice(),
+            Fixture::helps([(Fixture::FIRST, Fixture::OWN)])
+        );
+        assert!(trials.checked.borrow().is_empty());
     }
 }

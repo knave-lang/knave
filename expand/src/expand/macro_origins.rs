@@ -48,6 +48,7 @@ impl MacroOrigins {
         MacroCalls {
             origins: Rc::new(self.calls),
             form_writers: self.form_writers,
+            expansions: Rc::new(self.introducing_macros),
         }
     }
 

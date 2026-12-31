@@ -179,7 +179,7 @@ use notes_module::NotesModule;
 pub use prelude_state::{PreludeState, UninstalledPrelude, UnreadablePrelude};
 use problem_report::ProblemReport;
 pub use problems::ExpandProblems;
-pub use program::{AnnotatedProgram, ProgramEntry, ShadowedNames};
+pub use program::{AnnotatedProgram, LoneNames, ProgramEntry, ShadowedNames};
 use recorded_inputs::RecordedInputs;
 pub use recorded_inputs::{BoundName, LoadedModule};
 use recovered_errors::RecoveredErrors;

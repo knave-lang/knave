@@ -1,26 +1,32 @@
 use rustc_hash::FxHashMap;
 
-use super::assemblies::Assemblies;
 use super::opaque_passage::OpaquePassage;
+use crate::emit::called_templates::CalledTemplates;
+use crate::emit::plan::EmitPlan;
 use crate::emit::type_position::TypePosition;
 use crate::emit::unnamed_type::UnnamedType;
 use crate::ownership::TailLoop;
-use crate::types::{OpaqueTypes, Type, TypeVar, TypedDefinition, TypedExpr, TypedLambda};
+use crate::types::{
+    OpaqueTypes, Type, TypeVar, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+};
 
 pub(super) struct OpaqueFunctions<'a> {
-    assemblies: Assemblies<'a>,
+    templates: CalledTemplates<'a>,
     opaque_types: OpaqueTypes<'a>,
     passage: OpaquePassage<'a>,
     results: FxHashMap<TypeVar, Type>,
 }
 
 impl<'a> OpaqueFunctions<'a> {
-    pub(super) fn within(assemblies: Assemblies<'a>, definition: &TypedDefinition) -> Self {
-        let types = assemblies.program().declarations.types();
+    pub(super) fn within(
+        (program, plan): (&'a TypedProgram, &'a EmitPlan<'a>),
+        definition: &TypedDefinition,
+    ) -> Self {
+        let types = program.declarations.types();
         Self {
-            assemblies,
+            templates: CalledTemplates::new(program, plan),
             opaque_types: OpaqueTypes::new(types.rust_types()),
-            passage: OpaquePassage::from_result_of(assemblies, definition),
+            passage: OpaquePassage::from_result_of((program, plan), definition),
             results: FxHashMap::default(),
         }
     }
@@ -64,7 +70,7 @@ impl<'a> OpaqueFunctions<'a> {
 
     pub(super) fn type_of_part(&mut self, built: &TypedExpr, declared: &Type, part: &Type) -> Type {
         match declared {
-            Type::Named(..) if self.assemblies.called_template(built).is_none() => {
+            Type::Named(..) if self.templates.called_by(built).is_none() => {
                 self.with_open_parts(declared, part)
             }
             _ => declared.clone(),

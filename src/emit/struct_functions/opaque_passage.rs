@@ -1,21 +1,27 @@
 use rustc_hash::FxHashSet;
 
-use super::assemblies::Assemblies;
 use crate::core::{ParsedTemplate, TupleTemplate};
+use crate::emit::called_templates::CalledTemplates;
+use crate::emit::plan::EmitPlan;
 use crate::ownership::TailLoop;
 use crate::types::{
-    PassedCall, TypedBlock, TypedControl, TypedDefinition, TypedExpr, TypedExprKind,
+    PassedCall, TypedBlock, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
 };
 
 pub(super) struct OpaquePassage<'a> {
-    assemblies: Assemblies<'a>,
+    program: &'a TypedProgram,
+    templates: CalledTemplates<'a>,
     closures: FxHashSet<*const TypedExpr>,
 }
 
 impl<'a> OpaquePassage<'a> {
-    pub(super) fn from_result_of(assemblies: Assemblies<'a>, definition: &TypedDefinition) -> Self {
+    pub(super) fn from_result_of(
+        (program, plan): (&'a TypedProgram, &'a EmitPlan<'a>),
+        definition: &TypedDefinition,
+    ) -> Self {
         let mut passage = Self {
-            assemblies,
+            program,
+            templates: CalledTemplates::new(program, plan),
             closures: FxHashSet::default(),
         };
         if let Some(lambda) = definition.value.lambda_value() {
@@ -65,9 +71,7 @@ impl<'a> OpaquePassage<'a> {
         match control {
             TypedControl::Block(_) => true,
             TypedControl::If(..) => false,
-            TypedControl::Match(matched) => {
-                matched.sole_sure_arm(self.assemblies.program()).is_some()
-            }
+            TypedControl::Match(matched) => matched.sole_sure_arm(self.program).is_some(),
         }
     }
 
@@ -91,7 +95,7 @@ impl<'a> OpaquePassage<'a> {
     }
 
     fn sides_in_place(&self, call: &TypedExpr) -> Vec<usize> {
-        (self.assemblies.called_template(call))
+        (self.templates.called_by(call))
             .and_then(|template| ParsedTemplate::parse(&template.template).ok())
             .map(|template| TupleTemplate::arguments_written_in_place(&template))
             .unwrap_or_default()

@@ -39,7 +39,10 @@ impl<'a> ExpectedTypeSearch<'a> {
                 .within(&definition.value),
             untyped_positions: UntypedPositions::new(&assemblies.program().templates.borrows),
             untyped_locals: UntypedLocals::new(assemblies),
-            opaque_functions: OpaqueFunctions::within(assemblies, definition),
+            opaque_functions: OpaqueFunctions::within(
+                (assemblies.program(), assemblies.plan()),
+                definition,
+            ),
             settled_functions: SettledFunctions::within(assemblies, definition.binding),
             recurring: Vec::new(),
             cast: FxHashSet::default(),

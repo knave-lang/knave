@@ -47,7 +47,7 @@ impl<'a> Assemblies<'a> {
     }
 
     pub(super) fn called_template(&self, value: &TypedExpr) -> Option<Rc<RustTemplate>> {
-        CalledTemplates::new(self.program, self.plan).of(PassedCall::of(value)?.callee)
+        CalledTemplates::new(self.program, self.plan).called_by(value)
     }
 
     pub(super) fn of<'e>(&self, value: &'e TypedExpr) -> Option<Assembly<'e>> {

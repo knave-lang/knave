@@ -224,3 +224,17 @@ fn an_impl_of_a_trait_of_the_module_for_a_misspelled_type_stops_only_the_users_o
     outside.assert_runs("(mk)", "(->point :x 2)\n");
     outside.assert_runs("(->own 1)", "(->own :y 1)\n");
 }
+
+#[test]
+fn a_malformed_impl_of_an_imported_type_stops_no_type_of_the_module() {
+    let sound = format!("{ONE_USE}\n(defstruct own :y int)");
+    OutsideImpl::beside(&sound, "eval_impl_beside_own_type", "(impl show point 3)")
+        .assert_runs("(->own 1)", "(->own :y 1)\n");
+}
+
+#[test]
+fn a_derive_of_a_trait_of_the_module_stops_no_imported_type() {
+    let sound = format!("{ONE_USE}\n{OWN_SIZED}");
+    OutsideImpl::beside(&sound, "eval_derive_of_own_trait", "(derive sized clone)")
+        .assert_runs("(mk)", "(->point :x 2)\n");
+}

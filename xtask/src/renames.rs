@@ -1,4 +1,8 @@
+mod folder_moves;
+
 use std::collections::BTreeMap;
+
+use folder_moves::FolderMoves;
 
 use crate::failure::TaskFailure;
 use crate::git::Git;
@@ -6,6 +10,7 @@ use crate::ratchet::Counts;
 
 pub struct Renames {
     new_paths: BTreeMap<String, String>,
+    folder_moves: FolderMoves,
 }
 
 impl Renames {
@@ -32,23 +37,38 @@ impl Renames {
         {
             new_paths.insert(old.to_string(), new.to_string());
         }
-        Self { new_paths }
+        Self {
+            folder_moves: FolderMoves::of_renamed_files(&new_paths),
+            new_paths,
+        }
     }
 
-    pub fn carry(&self, base: Counts) -> Counts {
-        base.into_iter()
-            .map(|(subject, count)| (self.current_subject(subject), count))
-            .collect()
+    pub fn carry(&self, base: &Counts, head: &Counts) -> Counts {
+        let mut carried = Counts::new();
+        for (subject, &count) in base {
+            let current = self
+                .subject_in_renamed_file(subject)
+                .or_else(|| self.moved_folder(subject, base, head))
+                .unwrap_or_else(|| subject.clone());
+            let largest = carried.entry(current).or_default();
+            *largest = count.max(*largest);
+        }
+        carried
     }
 
-    fn current_subject(&self, subject: String) -> String {
+    fn subject_in_renamed_file(&self, subject: &str) -> Option<String> {
         let file = subject
             .split_once(Self::SUBJECT_SEPARATOR)
-            .map_or(subject.as_str(), |(file, _)| file);
-        match self.new_paths.get(file) {
-            Some(new) => format!("{new}{}", &subject[file.len()..]),
-            None => subject,
-        }
+            .map_or(subject, |(file, _)| file);
+        let new = self.new_paths.get(file)?;
+        Some(format!("{new}{}", &subject[file.len()..]))
+    }
+
+    fn moved_folder(&self, folder: &str, base: &Counts, head: &Counts) -> Option<String> {
+        let destination = self.folder_moves.sole_destination(folder)?;
+        let is_vacated = !head.contains_key(folder);
+        let is_destination_new = !base.contains_key(destination);
+        (is_vacated && is_destination_new).then(|| destination.to_string())
     }
 }
 
@@ -92,6 +112,7 @@ mod tests {
             "src/area.rs::Shape::area",
             "src/kept.rs::Kept",
         ]);
-        assert_eq!(MovedFile::renames("renames-carry").carry(base), carried);
+        let renames = MovedFile::renames("renames-carry");
+        assert_eq!(renames.carry(&base, &carried), carried);
     }
 }

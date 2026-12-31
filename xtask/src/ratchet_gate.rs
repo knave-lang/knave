@@ -67,24 +67,21 @@ struct BaseComparison<'a> {
 impl BaseComparison<'_> {
     fn ratchets(&self, census: &dyn Census) -> Result<Vec<Box<dyn Check>>, TaskFailure> {
         let head = census.measure(self.head_root)?;
-        let base = self.base_measurements(census)?;
+        let base = census.measure(self.tree.root())?;
         Ok(Self::compare(head, base)
             .into_iter()
+            .map(|comparison| self.follow_renames(comparison))
             .map(|comparison| {
                 Box::new(Ratchet::new(comparison, &self.rise_approvals)) as Box<dyn Check>
             })
             .collect())
     }
 
-    fn base_measurements(&self, census: &dyn Census) -> Result<Vec<Measurement>, TaskFailure> {
-        let measurements = census.measure(self.tree.root())?;
-        Ok(measurements
-            .into_iter()
-            .map(|measurement| Measurement {
-                counts: self.renames.carry(measurement.counts),
-                ..measurement
-            })
-            .collect())
+    fn follow_renames(&self, comparison: Comparison) -> Comparison {
+        Comparison {
+            base: self.renames.carry(&comparison.base, &comparison.head),
+            ..comparison
+        }
     }
 
     fn limit_guard(&self) -> Result<LimitGuard, TaskFailure> {

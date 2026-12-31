@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/lent_text_inside_a_result_refused_at_its_call.knv
+---
+error[L0503]: the text inside this value is a reference to text, but the text inside `names` needs owned text
+  --> check/lent_text_inside_a_result_refused_at_its_call.knv:33:19
+   |
+33 |   (println (total (each-name (ref names))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make each text owned, as `(collect (map (iter (each-name (ref names))) str))` does
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: the text inside this value is a reference to text, but the text inside `name` needs owned text
+  --> check/lent_text_inside_a_result_refused_at_its_call.knv:34:18
+   |
+34 |   (println (size (first-name (ref names)))))
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make each text inside it owned with `(str ...)`
+   = note: run `knave doc L0503` for an explanation

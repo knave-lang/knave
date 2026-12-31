@@ -1,0 +1,34 @@
+(type each-name
+  (where ('a)
+    (fn ((ref 'a (vec (own str))))
+      (vec (ref 'a (own str))))))
+
+(defn each-name (names)
+  (collect (iter names)))
+
+(type first-name
+  (where ('a)
+    (fn ((ref 'a (vec (own str))))
+      (result (ref 'a (own str)) int))))
+
+(defn first-name (names)
+  (match (first names)
+    ((some name) (ok name))
+    (none (err 0))))
+
+(type total (fn ((vec (own str))) int))
+
+(defn total (names) (len names))
+
+(type size
+  (fn ((result (own str) int)) int))
+
+(defn size (name)
+  (match name
+    ((ok text) (len text))
+    ((err code) code)))
+
+(defn main ()
+  (local names (vec (str "a")))
+  (println (total (each-name (ref names))))
+  (println (size (first-name (ref names)))))

@@ -41,6 +41,8 @@ A slot that needs owned text refuses each value that is not owned, `L0503`. A li
 
 The primary label is on the refused value, a second label is on the value or the use that made the slot owned, and the help makes owned text, as `(str (:name u))`. For text inside a value, the help maps `str` over the vector, the iterator or the `option`.
 
+Text that a call gives is refused at the call, never inside the function called.
+
 When no value made the slot owned, as for a written `(own str)`, there is no second label. A call that needs owned text by a bound, as `(clone name)` on a view, is labeled itself.
 
 `knave` never writes the copy, because an allocation is always written.

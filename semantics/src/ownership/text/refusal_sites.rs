@@ -61,6 +61,7 @@ impl<'r, 'g> RefusalSites<'r, 'g> {
         );
         flow.transfer == Transfer::Move
             && match stored.owner() {
+                SlotOwner::Result(_) => false,
                 SlotOwner::Value(_) => !stored.is_whole(),
                 SlotOwner::Variable(..) => !stored.is_whole() || !target.is_whole(),
                 _ => !stored.is_whole() && !self.copies(flow),

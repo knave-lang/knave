@@ -1,4 +1,5 @@
-use super::{CopyValues, OptionShapes, SyntheticCalls, UnknownResolution};
+use super::{CopyValues, OptionShapes, UnknownResolution};
+use crate::types::forms::SyntheticCalls;
 
 pub(in crate::types) trait CopiedOptionTyping:
     UnknownResolution + OptionShapes + CopyValues + SyntheticCalls

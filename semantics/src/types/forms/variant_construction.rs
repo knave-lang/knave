@@ -4,10 +4,10 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
 use crate::types::fields::FieldOrder;
+use crate::types::patterns::VariantSite;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TryErrorConversion, TypedExpr, TypedExprKind};
-use crate::types::variant_site::VariantSite;
 
 pub(in crate::types) struct VariantConstruction<'e> {
     binding: BindingId,
@@ -138,10 +138,10 @@ mod tests {
     use crate::types::forms::{
         Bindings, ExpectedChildTyping, ExpressionForm, ShallowResolution, VariantSites,
     };
+    use crate::types::patterns::VariantSite;
     use crate::types::problems::{OwnerName, TypeProblems};
     use crate::types::ty::{GenericId, Type, TypeVar};
     use crate::types::typed::{TryErrorConversion, TypedExpr, TypedExprKind};
-    use crate::types::variant_site::VariantSite;
     use crate::types::written_parameters::WrittenParts;
 
     struct VariantFixture {

@@ -3,10 +3,10 @@ use crate::core::{BindingId, BindingKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
+use crate::types::patterns::VariantArmReference;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::types::variant_arm_reference::VariantArmReference;
 
 pub(in crate::types) struct VariableReference {
     binding: BindingId,
@@ -91,10 +91,10 @@ mod tests {
     use crate::types::forms::{
         Bindings, ExpressionForm, GlobalReferences, LocalTypes, VariantArms,
     };
+    use crate::types::patterns::VariantArmReference;
     use crate::types::problems::{OwnerName, TypeProblems};
     use crate::types::ty::Type;
     use crate::types::typed::TypedExpr;
-    use crate::types::variant_arm_reference::VariantArmReference;
 
     struct VariableFixture {
         kinds: FxHashMap<BindingId, BindingKind>,

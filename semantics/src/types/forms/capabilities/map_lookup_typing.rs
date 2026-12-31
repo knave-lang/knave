@@ -1,4 +1,5 @@
-use super::{KeyBorrows, MapKeys, OptionShapes, SyntheticCalls, Unknowns};
+use super::{KeyBorrows, MapKeys, OptionShapes, Unknowns};
+use crate::types::forms::SyntheticCalls;
 
 pub(in crate::types) trait MapLookupTyping:
     MapKeys + KeyBorrows + Unknowns + OptionShapes + SyntheticCalls

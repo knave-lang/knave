@@ -1,7 +1,6 @@
 mod assumed_collection_problems;
 mod borrowed_struct;
 mod bounded_owner_problems;
-mod case_problems;
 mod clause_problems;
 mod destructor_problems;
 mod destructor_site;
@@ -28,7 +27,6 @@ mod value_cycle_problems;
 pub(super) use assumed_collection_problems::AssumedCollectionProblems;
 pub(super) use borrowed_struct::BorrowedStruct;
 pub(super) use bounded_owner_problems::BoundedOwnerProblems;
-pub(super) use case_problems::CaseProblems;
 pub(super) use clause_problems::ClauseProblems;
 pub(super) use destructor_problems::DestructorProblems;
 pub(super) use destructor_site::DestructorSite;

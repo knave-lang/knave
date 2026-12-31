@@ -1,17 +1,16 @@
+use super::missing_case_search::MissingCaseSearch;
+use super::missing_cases::MissingCases;
+use super::query::Query;
+use super::usefulness::Usefulness;
 use crate::core::{BindingId, Literal, PrimitiveType};
 use crate::source::{SourceId, Span};
 use crate::types::Type;
-use crate::types::coverage::constructor_catalog::ConstructorCatalog;
-use crate::types::coverage::constructor_tag::ConstructorTag;
-use crate::types::coverage::cover_pattern::CoverPattern;
-use crate::types::coverage::missing_case_search::MissingCaseSearch;
-use crate::types::coverage::missing_cases::MissingCases;
-use crate::types::coverage::pattern_matrix::PatternMatrix;
-use crate::types::coverage::query::Query;
-use crate::types::coverage::usefulness::Usefulness;
 use crate::types::declarations::TypeDeclarations;
 use crate::types::enum_table::EnumTable;
 use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
+use crate::types::patterns::coverage::{
+    ConstructorCatalog, ConstructorTag, CoverPattern, PatternMatrix,
+};
 use crate::types::payload_lowering::PayloadLowering;
 use crate::types::peeling::ReferencePeeling;
 use crate::types::structs::{StructDefinition, StructTable};

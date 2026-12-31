@@ -47,8 +47,7 @@ mod tests {
     use super::CoverageVerdict;
     use crate::diagnostic::Diagnostics;
     use crate::source::{SourceId, Span};
-    use crate::types::coverage::exhaustiveness::Exhaustiveness;
-    use crate::types::coverage::unreachable_arm::UnreachableArm;
+    use crate::types::patterns::coverage::{Exhaustiveness, UnreachableArm};
 
     struct VerdictFixture {
         diagnostics: Diagnostics,

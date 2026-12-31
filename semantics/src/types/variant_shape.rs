@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::pattern_fields::PatternFields;
+use super::patterns::PatternFields;
 use super::ty::Type;
 use super::unifier::Unifier;
 use crate::core::{Expr, FieldLabel};

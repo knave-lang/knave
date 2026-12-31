@@ -1,8 +1,8 @@
 use super::{
     BorrowedItemsExplanations, ChangedArguments, CollectionItemLookups, CopyOnlyUnknowns,
-    CopyTypes, IteratorItems, IteratorShapes, LiteralKinds, ShallowResolution, SyntheticCalls,
-    TypeFitting,
+    CopyTypes, IteratorItems, IteratorShapes, LiteralKinds, ShallowResolution, TypeFitting,
 };
+use crate::types::forms::SyntheticCalls;
 
 pub(in crate::types) trait IteratedArgumentTyping:
     CollectionItemLookups

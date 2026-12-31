@@ -1,46 +1,25 @@
-mod column_head;
-mod constructor;
-mod constructor_catalog;
-mod constructor_tag;
-mod cover_pattern;
-mod coverage_verdict;
-mod exhaustiveness;
-mod missing_case_search;
-mod missing_cases;
-mod pattern_guard;
-mod pattern_matrix;
-mod query;
-#[cfg(test)]
-mod search_fixture;
-mod unreachable_arm;
-mod usefulness;
-mod witness;
-mod witness_text;
-
-pub(super) use constructor_catalog::ConstructorCatalog;
-use cover_pattern::CoverPattern;
-use coverage_verdict::CoverageVerdict;
-use exhaustiveness::Exhaustiveness;
-use missing_case_search::MissingCaseSearch;
-use pattern_guard::PatternGuard;
-use pattern_matrix::PatternMatrix;
-use query::Query;
-use unreachable_arm::UnreachableArm;
-use usefulness::Usefulness;
-pub(super) use witness_text::WitnessText;
-
+use super::coverage_verdict::CoverageVerdict;
+use super::exhaustiveness::Exhaustiveness;
+use super::missing_case_search::MissingCaseSearch;
+use super::query::Query;
+use super::unreachable_arm::UnreachableArm;
+use super::usefulness::Usefulness;
+use super::witness_text::WitnessText;
 use crate::core::BindingArena;
 use crate::source::Span;
+use crate::types::patterns::coverage::{
+    ConstructorCatalog, CoverPattern, PatternGuard, PatternMatrix,
+};
 use crate::types::{Type, TypedArm};
 
-pub(super) struct MatchCoverage<'a> {
+pub(in crate::types) struct MatchCoverage<'a> {
     bindings: &'a BindingArena,
     catalog: ConstructorCatalog<'a>,
     text: WitnessText<'a>,
 }
 
 impl<'a> MatchCoverage<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         bindings: &'a BindingArena,
         catalog: ConstructorCatalog<'a>,
         text: WitnessText<'a>,
@@ -52,7 +31,7 @@ impl<'a> MatchCoverage<'a> {
         }
     }
 
-    pub(super) fn judge(&self, scrutinee: &Type, arms: &[TypedArm]) -> CoverageVerdict {
+    pub(in crate::types) fn judge(&self, scrutinee: &Type, arms: &[TypedArm]) -> CoverageVerdict {
         let scrutinee = self.catalog.peeled(scrutinee);
         let usefulness = Usefulness::new(&self.catalog);
         let mut matrix = PatternMatrix::default();

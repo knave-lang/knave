@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::enums::VariantDefinition;
-use super::pattern_fields::PatternFields;
+use super::patterns::PatternFields;
 use super::ty::Type;
 use super::undeclared_variant::UndeclaredVariant;
 use super::unifier::Unifier;

@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
 use super::pattern_fields::PatternFields;
-use super::problems::{OwnerName, TypeProblems};
 use crate::core::{FieldLabel, Pattern, PatternArguments, PatternKind};
 use crate::diagnostic::{Diagnostic, SimilarName};
 use crate::source::Span;
+use crate::types::problems::{OwnerName, TypeProblems};
 
 pub type ShowOwnerName<'o> = &'o dyn Fn() -> String;
 

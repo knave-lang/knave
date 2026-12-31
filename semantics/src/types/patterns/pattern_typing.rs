@@ -1,32 +1,32 @@
-use super::declared_types::DeclaredPartTypes;
-use super::enums::VariantPayload;
-use super::expectation::Expectation;
-use super::forms::{LiteralUnknowns, LiteralValue};
-use super::locals::Locals;
-use super::passing::PassingTables;
+use super::pattern_fields::PatternFields;
+use super::pattern_placement::PatternPlacement;
 use super::short_pattern::ShortPattern;
-use super::ty::Type;
-use super::typed::{TypedBinder, TypedPattern, TypedPatternKind};
-use super::unification::Unification;
-use super::unifier::{LiteralKind, Unifier};
-use super::variant_arm_reference::VariantArmReference;
-use super::variant_candidates::VariantCandidates;
-use super::variant_payloads::VariantPayloads;
-use super::variant_target::VariantTarget;
-use super::written_parameters::WrittenExtent;
-use super::{BoxedPayload, NameDisplay, PayloadPosition};
-use super::{pattern_fields::PatternFields, pattern_placement::PatternPlacement};
 use crate::core::{
     BindingId, BindingKind, Literal, Pattern, PatternArguments, PatternKind, PrimitiveType,
     ReferenceKind,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::declared_types::DeclaredPartTypes;
+use crate::types::enums::VariantPayload;
+use crate::types::expectation::Expectation;
+use crate::types::forms::{LiteralUnknowns, LiteralValue};
+use crate::types::literal_kind::LiteralKind;
+use crate::types::locals::Locals;
+use crate::types::passing::PassingTables;
+use crate::types::patterns::{VariantArmReference, VariantCandidates, VariantTarget};
+use crate::types::ty::Type;
+use crate::types::typed::{TypedBinder, TypedPattern, TypedPatternKind};
+use crate::types::unification::Unification;
+use crate::types::unifier::Unifier;
+use crate::types::variant_payloads::VariantPayloads;
+use crate::types::written_parameters::WrittenExtent;
+use crate::types::{BoxedPayload, NameDisplay, PayloadPosition};
 
 mod matched_value;
 use matched_value::MatchedValue;
 
-pub(super) struct PatternTyping<'a> {
+pub(in crate::types) struct PatternTyping<'a> {
     tables: PassingTables<'a>,
     unifier: &'a mut Unifier,
     locals: &'a mut Locals,
@@ -55,7 +55,7 @@ struct PayloadPatterns<'a> {
 }
 
 impl<'a> PatternTyping<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         tables: PassingTables<'a>,
         unifier: &'a mut Unifier,
         locals: &'a mut Locals,
@@ -67,7 +67,7 @@ impl<'a> PatternTyping<'a> {
         }
     }
 
-    pub(super) fn lower_pattern(
+    pub(in crate::types) fn lower_pattern(
         &mut self,
         pattern: &Pattern,
         expected: &Type,
@@ -410,15 +410,15 @@ impl LiteralUnknowns for PatternTyping<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::locals::Locals;
-    use super::super::passing::PassingFixture;
-    use super::super::ty::Type;
-    use super::super::typed::{TypedPattern, TypedPatternKind};
     use crate::core::{
         BindingId, Literal, Pattern, PatternArguments, PatternKind, PatternPart, ReferenceKind,
     };
     use crate::diagnostic::Diagnostic;
     use crate::reader::{Number, NumberValue};
+    use crate::types::locals::Locals;
+    use crate::types::passing::PassingFixture;
+    use crate::types::ty::Type;
+    use crate::types::typed::{TypedPattern, TypedPatternKind};
 
     struct PatternTypingFixture {
         passing: PassingFixture,

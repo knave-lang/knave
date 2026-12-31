@@ -10,12 +10,11 @@ use crate::types::forms::{
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::passing::PassingBorrows;
-use crate::types::pattern_typing::PatternTyping;
+use crate::types::patterns::{PatternTyping, VariantArmReference};
 use crate::types::recur_target::RecurTarget;
 use crate::types::try_target::TryTarget;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedPattern};
-use crate::types::variant_arm_reference::VariantArmReference;
 use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) trait ScopeAccess {

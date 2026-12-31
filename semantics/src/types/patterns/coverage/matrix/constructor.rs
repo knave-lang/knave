@@ -2,29 +2,35 @@ use super::constructor_tag::ConstructorTag;
 use super::cover_pattern::CoverPattern;
 use crate::types::Type;
 
-pub(super) struct Constructor {
+pub(in crate::types::patterns::coverage) struct Constructor {
     tag: ConstructorTag,
     arguments: Vec<Type>,
 }
 
 impl Constructor {
-    pub(super) fn new(tag: ConstructorTag, arguments: Vec<Type>) -> Self {
+    pub(in crate::types::patterns::coverage) fn new(
+        tag: ConstructorTag,
+        arguments: Vec<Type>,
+    ) -> Self {
         Self { tag, arguments }
     }
 
-    pub(super) fn tag(&self) -> ConstructorTag {
+    pub(in crate::types::patterns::coverage) fn tag(&self) -> ConstructorTag {
         self.tag
     }
 
-    pub(super) fn arity(&self) -> usize {
+    pub(in crate::types::patterns::coverage) fn arity(&self) -> usize {
         self.arguments.len()
     }
 
-    pub(super) fn columns_with(&self, rest: &[Type]) -> Vec<Type> {
+    pub(in crate::types::patterns::coverage) fn columns_with(&self, rest: &[Type]) -> Vec<Type> {
         [&self.arguments[..], rest].concat()
     }
 
-    pub(super) fn arguments_of(&self, pattern: &CoverPattern) -> Option<Vec<CoverPattern>> {
+    pub(in crate::types::patterns::coverage) fn arguments_of(
+        &self,
+        pattern: &CoverPattern,
+    ) -> Option<Vec<CoverPattern>> {
         pattern.kind().specialized_by(self.tag, self.arity())
     }
 }
@@ -34,8 +40,7 @@ mod tests {
     use super::Constructor;
     use crate::core::{BindingId, Literal, PrimitiveType};
     use crate::types::Type;
-    use crate::types::coverage::constructor_tag::ConstructorTag;
-    use crate::types::coverage::cover_pattern::CoverPattern;
+    use crate::types::patterns::coverage::matrix::{ConstructorTag, CoverPattern};
 
     struct ConstructorFixture {
         owner: BindingId,

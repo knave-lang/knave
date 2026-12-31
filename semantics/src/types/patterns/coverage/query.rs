@@ -1,6 +1,5 @@
-use super::constructor::Constructor;
-use super::cover_pattern::CoverPattern;
 use crate::types::Type;
+use crate::types::patterns::coverage::{Constructor, CoverPattern};
 
 #[derive(Clone, Copy)]
 pub(super) struct Query<'q> {
@@ -57,9 +56,7 @@ mod tests {
     use super::Query;
     use crate::core::{Literal, PrimitiveType};
     use crate::types::Type;
-    use crate::types::coverage::constructor::Constructor;
-    use crate::types::coverage::constructor_tag::ConstructorTag;
-    use crate::types::coverage::cover_pattern::CoverPattern;
+    use crate::types::patterns::coverage::{Constructor, ConstructorTag, CoverPattern};
 
     struct QueryFixture {
         patterns: Vec<CoverPattern>,

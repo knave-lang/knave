@@ -1,5 +1,5 @@
-use super::constructor::Constructor;
 use super::witness::Witness;
+use crate::types::patterns::coverage::Constructor;
 
 #[derive(Clone, Default)]
 pub(super) struct MissingCases {

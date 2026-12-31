@@ -1,4 +1,5 @@
-use super::{IteratorShapes, SliceShapes, SyntheticCalls, Unknowns};
+use super::{IteratorShapes, SliceShapes, Unknowns};
+use crate::types::forms::SyntheticCalls;
 
 pub(in crate::types) trait SliceIterationTyping:
     Unknowns + SliceShapes + IteratorShapes + SyntheticCalls

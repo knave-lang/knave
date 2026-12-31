@@ -55,9 +55,9 @@ mod tests {
     use super::WitnessText;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId};
     use crate::source::{SourceId, Span};
-    use crate::types::coverage::witness::Witness;
     use crate::types::enum_table::EnumTable;
     use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
+    use crate::types::patterns::coverage::Witness;
     use crate::types::payload_lowering::PayloadLowering;
 
     struct TextFixture {

@@ -81,42 +81,44 @@ mod write_collection;
 
 pub(super) use application::Application;
 pub(super) use association::Association;
-pub(super) use body::Body;
+use body::Body;
 pub(super) use borrowing::Borrowing;
 pub(super) use capabilities::{
-    AnnotationLowering, ArgumentListTyping, ArgumentPassings, ArgumentTyping, AssociationTyping,
-    Bindings, BodyTyping, BorrowedItemsExplanations, BorrowedStringViews, BoxCoercion, BoxedTypes,
-    CalleeFunctions, CalleeParameterFacts, CalleePassings, CalleeTexts, ChangedArguments,
-    ChildTyping, ClosureArguments, ClosureResultViewing, CollectionAssumptions,
-    CollectionCallTyping, CollectionItemLookups, CollectionItems, CollectionIterationTyping,
-    CollectionLookups, CopiedOptionTyping, CopiedOptions, CopyDemands, CopyOnlyUnknowns, CopyTypes,
-    CopyValues, DeclaredFieldReads, DeferredCallChecks, DeferredKeyBorrows, ExpectedBorrows,
-    ExpectedChildTyping, FieldAccessTyping, FieldMoves, FieldOwnerTyping, FieldReadSources,
-    FieldStepTyping, FieldSteps, FunctionCopying, FunctionFrames, FunctionValueWrappers,
-    FunctionValues, GlobalReferences, IteratedArgumentTyping, IteratedArguments, IteratorItems,
-    IteratorShapes, KeyBorrows, LiteralChecks, LiteralDefaultNotes, LiteralKinds,
-    LiteralParameterDefaults, LiteralUnknowns, LocalScope, LocalTypes, MacroFieldReads,
-    MacroOriginLookups, MapIterationTyping, MapKeyTraits, MapKeys, MapLookupTyping, MatchJudging,
-    MissingTraitReports, Obligations, OpenSetAtSelection, OpenSetAtTyping, OpenUnknowns,
-    OpenWrites, OperandTyping, OptionShapes, PairPartTyping, PairParts, PairShapes,
-    ParameterSharing, PastedTypes, PathWalkTyping, PathWalks, PathWriteTyping, PatternLowering,
-    PlaceReads, PlaceWrites, PlainTypeDisplays, PrivateFields, ProgramRustTypeLookups,
-    RecurTargets, RecursiveTryWarnings, ReferenceLayers, ReferentCollections, ReportedErrors,
-    SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
-    SliceIterationTyping, SliceShapes, SmallCopies, StringPushTyping, StringViewRules, StructBases,
-    StructConstructionTyping, StructDeclarations, StructUpdateTyping, SyntheticCallSteps,
-    SyntheticCalls, TemplateSchemes, TextViewing, TraitSatisfaction, TryConversions, TrySources,
-    TryTargets, TypeArguments, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, UnificationTrials, UnknownResolution, Unknowns, UpdateBounds, VariableTyping,
-    VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes,
-    WholePlaceWriteTyping, WriteCollectionTyping,
+    AnnotationLowering, ArgumentPassings, Bindings, BorrowedItemsExplanations, BorrowedStringViews,
+    BoxCoercion, BoxedTypes, CalleeFunctions, CalleeParameterFacts, CalleePassings, CalleeTexts,
+    ChangedArguments, ChildTyping, ClosureResultViewing, CollectionAssumptions,
+    CollectionCallTyping, CollectionLookups, CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues,
+    DeclaredFieldReads, DeferredCallChecks, DeferredKeyBorrows, ExpectedBorrows,
+    ExpectedChildTyping, FieldMoves, FieldOwnerTyping, FieldReadSources, FunctionCopying,
+    FunctionFrames, FunctionValueWrappers, GlobalReferences, IteratorItems, IteratorShapes,
+    LiteralChecks, LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns,
+    LocalScope, LocalTypes, MacroFieldReads, MacroOriginLookups, MapKeyTraits, MatchJudging,
+    MissingTraitReports, Obligations, OpenUnknowns, OpenWrites, OperandTyping, OptionShapes,
+    PairParts, PairShapes, ParameterSharing, PastedTypes, PatternLowering, PlaceReads,
+    PlainTypeDisplays, PrivateFields, ProgramRustTypeLookups, RecurTargets, RecursiveTryWarnings,
+    ReferenceLayers, ReferentCollections, ReportedErrors, SchemeInstantiation, ShallowResolution,
+    SharedPassingRules, SliceShapes, SmallCopies, StringViewRules, StructBases, StructDeclarations,
+    TemplateSchemes, TextViewing, TraitSatisfaction, TryConversions, TrySources, TryTargets,
+    TypeArguments, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    UnificationTrials, UnknownResolution, Unknowns, UpdateBounds, VariantArms, VariantOwners,
+    VariantSites, VectorBases, VectorShapes,
+};
+use capabilities::{
+    ArgumentListTyping, ArgumentTyping, AssociationTyping, BodyTyping, ClosureArguments,
+    CollectionItemLookups, CollectionItems, CollectionIterationTyping, CopiedOptionTyping,
+    CopiedOptions, FieldAccessTyping, FieldStepTyping, FieldSteps, FunctionValues,
+    IteratedArgumentTyping, IteratedArguments, KeyBorrows, MapIterationTyping, MapKeys,
+    MapLookupTyping, OpenSetAtSelection, OpenSetAtTyping, PairPartTyping, PathWalkTyping,
+    PathWalks, PathWriteTyping, PlaceWrites, SliceGetTyping, SliceIterationTyping,
+    StringPushTyping, StructConstructionTyping, StructUpdateTyping, SyntheticCallSteps,
+    VariableTyping, VectorPushTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
-pub(super) use copied_items::CopiedItems;
+use copied_items::CopiedItems;
 pub(super) use dereference::Dereference;
-pub(super) use entered_field::EnteredField;
+use entered_field::EnteredField;
 pub(super) use expected_child::ExpectedChild;
 pub(super) use expected_function::ExpectedFunction;
 pub(super) use expression_form::ExpressionForm;
@@ -130,25 +132,25 @@ pub(super) use map_iteration::MapIteration;
 pub(super) use map_key_rules::MapKeyRules;
 pub(super) use map_lookup::MapLookup;
 pub(super) use map_update::MapUpdate;
-pub(super) use matched_text::MatchedText;
+use matched_text::MatchedText;
 pub(super) use open_set_at::OpenSetAt;
 pub(super) use pair_part_read::PairPartRead;
 pub(super) use path_write::PathWrite;
 pub(super) use pattern_match::PatternMatch;
-pub(super) use place_type::PlaceType;
+use place_type::PlaceType;
 pub(super) use propagation::Propagation;
 pub(super) use recurrence::Recurrence;
 pub(super) use sequence::Sequence;
 pub(super) use slice_get::SliceGet;
-pub(super) use slice_iteration::SliceIteration;
+use slice_iteration::SliceIteration;
 pub(super) use string_push::StringPush;
 pub(super) use struct_construction::StructConstruction;
 pub(super) use struct_update::StructUpdate;
-pub(super) use synthetic_call::SyntheticCall;
+use synthetic_call::{SyntheticCall, SyntheticCalls};
 pub(super) use type_text_request::TypeTextRequest;
 pub(super) use variable_reference::VariableReference;
 pub(super) use variant_construction::VariantConstruction;
 pub(super) use vector_push::VectorPush;
-pub(super) use walked_path::WalkedPath;
+use walked_path::WalkedPath;
 pub(super) use whole_place_write::WholePlaceWrite;
 pub(super) use write_collection::WriteCollection;

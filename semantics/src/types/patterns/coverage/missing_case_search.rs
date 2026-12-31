@@ -4,12 +4,10 @@ use std::cell::RefCell;
 
 use rustc_hash::FxHashMap;
 
-use super::constructor::Constructor;
-use super::constructor_catalog::ConstructorCatalog;
 use super::missing_cases::MissingCases;
-use super::pattern_matrix::PatternMatrix;
 use super::witness::Witness;
 use crate::types::Type;
+use crate::types::patterns::coverage::{Constructor, ConstructorCatalog, PatternMatrix};
 
 type SearchedColumns = (PatternMatrix, Vec<Type>);
 
@@ -109,10 +107,7 @@ impl<'c, 'a> MissingCaseSearch<'c, 'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::coverage::cover_pattern::CoverPattern;
-    use crate::types::coverage::missing_cases::MissingCases;
-    use crate::types::coverage::search_fixture::SearchFixture;
-    use crate::types::coverage::witness::Witness;
+    use crate::types::patterns::coverage::{CoverPattern, MissingCases, SearchFixture, Witness};
 
     const MOST_MATRICES_FOR_WIDE_ARMS: usize = 100;
     const MOST_MATRICES_FOR_FLAG_ARMS: usize = 250;

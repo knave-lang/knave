@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use crate::core::{Expr, FieldLabel};
 use crate::types::enums::{EnumDefinition, VariantDefinition};
-use crate::types::pattern_fields::PatternFields;
+use crate::types::patterns::PatternFields;
 use crate::types::ty::Type;
 use crate::types::unifier::Unifier;
 use crate::types::variant_shape::VariantShape;

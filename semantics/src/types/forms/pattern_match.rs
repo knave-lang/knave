@@ -9,7 +9,7 @@ use crate::core::{Arm, BindingId, Expr, ModulePath, Pattern, PatternKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::problems::CaseProblems;
+use crate::types::patterns::CaseProblems;
 use crate::types::result_span::ResultSpan;
 use crate::types::ty::Type;
 use crate::types::typed::{
@@ -318,7 +318,7 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::match_fixture::{CIRCLE, COLOR, MATCH_AT, MatchFixture, RED, SHAPE};
     use crate::types::forms::{LiteralChecks, UnknownResolution};
-    use crate::types::problems::CaseProblems;
+    use crate::types::patterns::CaseProblems;
     use crate::types::ty::{GenericId, Type};
     use crate::types::unifier::LiteralKind;
 

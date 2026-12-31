@@ -1,7 +1,7 @@
-use super::declared_types::EnumCases;
-use super::ty::Type;
-use super::typed::{TypedPattern, TypedPatternKind, TypedProgram};
 use crate::core::BindingId;
+use crate::types::declared_types::EnumCases;
+use crate::types::ty::Type;
+use crate::types::typed::{TypedPattern, TypedPatternKind, TypedProgram};
 
 pub struct PatternPartTypes<'p> {
     program: &'p TypedProgram,

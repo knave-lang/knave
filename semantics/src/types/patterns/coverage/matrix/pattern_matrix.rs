@@ -4,7 +4,7 @@ use super::cover_pattern::CoverPattern;
 use crate::core::Literal;
 
 #[derive(Clone, Default, PartialEq, Eq, Hash)]
-pub(super) struct PatternMatrix {
+pub(in crate::types::patterns::coverage) struct PatternMatrix {
     rows: Vec<Vec<CoverPattern>>,
 }
 
@@ -15,33 +15,39 @@ impl FromIterator<CoverPattern> for PatternMatrix {
 }
 
 impl PatternMatrix {
-    pub(super) fn push(&mut self, pattern: CoverPattern) {
+    pub(in crate::types::patterns::coverage) fn push(&mut self, pattern: CoverPattern) {
         self.rows.push(vec![pattern]);
     }
 
-    pub(super) fn is_empty(&self) -> bool {
+    pub(in crate::types::patterns::coverage) fn is_empty(&self) -> bool {
         self.rows.is_empty()
     }
 
-    pub(super) fn has_wild_row(&self) -> bool {
+    pub(in crate::types::patterns::coverage) fn has_wild_row(&self) -> bool {
         self.rows
             .iter()
             .any(|row| row.iter().all(|pattern| pattern.kind().is_wild()))
     }
 
-    pub(super) fn specialize(&self, constructor: &Constructor) -> Self {
+    pub(in crate::types::patterns::coverage) fn specialize(
+        &self,
+        constructor: &Constructor,
+    ) -> Self {
         self.keep_rows(|first| constructor.arguments_of(first))
     }
 
-    pub(super) fn specialize_literal(&self, literal: &Literal) -> Self {
+    pub(in crate::types::patterns::coverage) fn specialize_literal(
+        &self,
+        literal: &Literal,
+    ) -> Self {
         self.keep_rows(|first| first.kind().matches_literal(literal).then(Vec::new))
     }
 
-    pub(super) fn default_rows(&self) -> Self {
+    pub(in crate::types::patterns::coverage) fn default_rows(&self) -> Self {
         self.keep_rows(|first| first.kind().is_wild().then(Vec::new))
     }
 
-    pub(super) fn heads_name(&self, tag: ConstructorTag) -> bool {
+    pub(in crate::types::patterns::coverage) fn heads_name(&self, tag: ConstructorTag) -> bool {
         self.rows
             .iter()
             .any(|row| row.first().is_some_and(|first| first.kind().names(tag)))
@@ -70,9 +76,7 @@ mod tests {
     use super::PatternMatrix;
     use crate::core::{BindingId, Literal, PrimitiveType};
     use crate::types::Type;
-    use crate::types::coverage::constructor::Constructor;
-    use crate::types::coverage::constructor_tag::ConstructorTag;
-    use crate::types::coverage::cover_pattern::CoverPattern;
+    use crate::types::patterns::coverage::matrix::{Constructor, ConstructorTag, CoverPattern};
 
     struct MatrixFixture {
         owner: BindingId,

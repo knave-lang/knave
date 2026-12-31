@@ -13,6 +13,7 @@ use crate::types::forms::{
 };
 use crate::types::function_shape::FunctionShape;
 use crate::types::passing::SharedVariables;
+use crate::types::patterns::{VariantCandidates, VariantSite};
 use crate::types::peeling::ReferencePeeling;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::{Type, TypeVar};
@@ -21,8 +22,6 @@ use crate::types::unification::Unification;
 use crate::types::unification_trial::UnificationTrial;
 use crate::types::unifier::{LiteralKind, Unifier, UnifyError};
 use crate::types::variable_linking::VariableLinking;
-use crate::types::variant_candidates::VariantCandidates;
-use crate::types::variant_site::VariantSite;
 
 pub(in crate::types) trait SubstitutionAccess {
     fn unifier(&self) -> &Unifier;

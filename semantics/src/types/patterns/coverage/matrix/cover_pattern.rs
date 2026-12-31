@@ -7,27 +7,27 @@ use crate::reader::NumberValue;
 use crate::types::{TypedPattern, TypedPatternKind};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-pub(super) enum CoverPattern {
+pub(in crate::types::patterns::coverage) enum CoverPattern {
     Wild(WildPattern),
     Constructed(ConstructedPattern),
     Literal(LiteralPattern),
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-pub(super) struct WildPattern;
+pub(in crate::types::patterns::coverage) struct WildPattern;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-pub(super) struct ConstructedPattern {
+pub(in crate::types::patterns::coverage) struct ConstructedPattern {
     tag: ConstructorTag,
     arguments: Vec<CoverPattern>,
 }
 
 #[derive(Clone)]
-pub(super) struct LiteralPattern {
+pub(in crate::types::patterns::coverage) struct LiteralPattern {
     literal: Literal,
 }
 
-pub(super) trait ColumnPattern {
+pub(in crate::types::patterns::coverage) trait ColumnPattern {
     fn head(&self) -> ColumnHead<'_>;
     fn is_wild(&self) -> bool;
     fn names(&self, tag: ConstructorTag) -> bool;
@@ -36,7 +36,10 @@ pub(super) trait ColumnPattern {
 }
 
 impl CoverPattern {
-    pub(super) fn of(pattern: &TypedPattern, bindings: &BindingArena) -> Self {
+    pub(in crate::types::patterns::coverage) fn of(
+        pattern: &TypedPattern,
+        bindings: &BindingArena,
+    ) -> Self {
         match &pattern.kind {
             TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => Self::wild(),
             TypedPatternKind::Variant(binding, arguments) => {
@@ -57,15 +60,18 @@ impl CoverPattern {
         }
     }
 
-    pub(super) fn wild() -> Self {
+    pub(in crate::types::patterns::coverage) fn wild() -> Self {
         Self::Wild(WildPattern)
     }
 
-    pub(super) fn constructed(tag: ConstructorTag, arguments: Vec<CoverPattern>) -> Self {
+    pub(in crate::types::patterns::coverage) fn constructed(
+        tag: ConstructorTag,
+        arguments: Vec<CoverPattern>,
+    ) -> Self {
         Self::Constructed(ConstructedPattern { tag, arguments })
     }
 
-    pub(super) fn kind(&self) -> &dyn ColumnPattern {
+    pub(in crate::types::patterns::coverage) fn kind(&self) -> &dyn ColumnPattern {
         match self {
             Self::Wild(pattern) => pattern,
             Self::Constructed(pattern) => pattern,
@@ -206,7 +212,7 @@ mod tests {
     };
     use crate::reader::{Number, NumberValue};
     use crate::source::{SourceId, Span};
-    use crate::types::coverage::constructor_tag::ConstructorTag;
+    use crate::types::patterns::coverage::matrix::ConstructorTag;
     use crate::types::{Type, TypedBinder, TypedPattern, TypedPatternKind};
 
     struct PatternFixture {

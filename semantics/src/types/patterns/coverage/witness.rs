@@ -1,6 +1,5 @@
-use super::constructor::Constructor;
-use super::constructor_tag::ConstructorTag;
 use crate::core::BindingId;
+use crate::types::patterns::coverage::{Constructor, ConstructorTag};
 
 #[derive(Clone)]
 pub(super) enum Witness {
@@ -38,8 +37,7 @@ impl Witness {
 mod tests {
     use super::Witness;
     use crate::core::BindingId;
-    use crate::types::coverage::constructor::Constructor;
-    use crate::types::coverage::constructor_tag::ConstructorTag;
+    use crate::types::patterns::coverage::{Constructor, ConstructorTag};
 
     struct WitnessFixture {
         owner: BindingId,

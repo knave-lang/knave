@@ -26,7 +26,7 @@ impl<'a> ConstructorCatalog<'a> {
         }
     }
 
-    pub(super) fn constructors_named_by(
+    pub(in crate::types::patterns::coverage) fn constructors_named_by(
         &self,
         ty: &Type,
         matrix: &PatternMatrix,
@@ -38,7 +38,10 @@ impl<'a> ConstructorCatalog<'a> {
         })
     }
 
-    pub(super) fn constructors(&self, ty: &Type) -> Option<Vec<Constructor>> {
+    pub(in crate::types::patterns::coverage) fn constructors(
+        &self,
+        ty: &Type,
+    ) -> Option<Vec<Constructor>> {
         match self.peeled(ty) {
             Type::Primitive(PrimitiveType::Bool) => Some(Self::booleans()),
             Type::Named(owner, arguments) => self.named_constructors(owner, &arguments),
@@ -46,7 +49,7 @@ impl<'a> ConstructorCatalog<'a> {
         }
     }
 
-    pub(super) fn peeled(&self, ty: &Type) -> Type {
+    pub(in crate::types::patterns::coverage) fn peeled(&self, ty: &Type) -> Type {
         self.peeling.peel(ty).0
     }
 
@@ -99,8 +102,8 @@ impl<'a> ConstructorCatalog<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::coverage::cover_pattern::CoverPattern;
-    use crate::types::coverage::search_fixture::SearchFixture;
+    use crate::types::patterns::coverage::SearchFixture;
+    use crate::types::patterns::coverage::matrix::CoverPattern;
 
     #[test]
     fn a_column_whose_rows_name_every_constructor_is_split_by_all_of_them() {

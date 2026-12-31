@@ -1,32 +1,32 @@
-use super::declared_types::DeclaredPartTypes;
-use super::display::NameDisplay;
-use super::expectation::Expectation;
-use super::passing::PassingTables;
-use super::problems::CaseProblems;
-use super::short_pattern::ShortPattern;
-use super::ty::Type;
-use super::unification::Unification;
-use super::unifier::Unifier;
+use super::case_problems::CaseProblems;
 use super::variant_names::VariantNames;
-use super::variant_payloads::VariantPayloads;
 use super::variant_site::VariantSite;
 use super::variant_target::VariantTarget;
-use super::written_parameters::WrittenParts;
 use crate::core::{BindingId, BindingKind, QualifiedName, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::declared_types::DeclaredPartTypes;
+use crate::types::display::NameDisplay;
+use crate::types::expectation::Expectation;
+use crate::types::passing::PassingTables;
+use crate::types::patterns::ShortPattern;
+use crate::types::ty::Type;
+use crate::types::unification::Unification;
+use crate::types::unifier::Unifier;
+use crate::types::variant_payloads::VariantPayloads;
+use crate::types::written_parameters::WrittenParts;
 
-pub(super) struct VariantCandidates<'a> {
+pub(in crate::types) struct VariantCandidates<'a> {
     tables: PassingTables<'a>,
     unifier: &'a mut Unifier,
 }
 
 impl<'a> VariantCandidates<'a> {
-    pub(super) fn new(tables: PassingTables<'a>, unifier: &'a mut Unifier) -> Self {
+    pub(in crate::types) fn new(tables: PassingTables<'a>, unifier: &'a mut Unifier) -> Self {
         Self { tables, unifier }
     }
 
-    pub(super) fn variant_site(
+    pub(in crate::types) fn variant_site(
         &mut self,
         binding: BindingId,
         hint: Option<&Expectation>,
@@ -58,7 +58,7 @@ impl<'a> VariantCandidates<'a> {
         }
     }
 
-    pub(super) fn short_pattern_target(
+    pub(in crate::types) fn short_pattern_target(
         &mut self,
         short: &ShortPattern<'_>,
         matched: &Type,
@@ -120,7 +120,7 @@ impl<'a> VariantCandidates<'a> {
         by_owner
     }
 
-    pub(super) fn unique_candidate(
+    pub(in crate::types) fn unique_candidate(
         &self,
         candidates: &[BindingId],
         span: Span,
@@ -143,14 +143,14 @@ impl<'a> VariantCandidates<'a> {
         NameDisplay::new(self.tables.bindings).show(owner)
     }
 
-    pub(super) fn variant_info(&self, binding: BindingId) -> VariantInfo {
+    pub(in crate::types) fn variant_info(&self, binding: BindingId) -> VariantInfo {
         match self.tables.bindings.get(binding).kind() {
             BindingKind::Variant(_, info) => info,
             _ => unreachable!("a variant pattern names a variant binding"),
         }
     }
 
-    pub(super) fn variant_name(&self, binding: BindingId) -> &'a str {
+    pub(in crate::types) fn variant_name(&self, binding: BindingId) -> &'a str {
         let name = self.tables.bindings.get(binding).name();
         QualifiedName::new(name).last_segment().unwrap_or(name)
     }
@@ -166,12 +166,12 @@ impl<'a> VariantCandidates<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::passing::PassingFixture;
-    use super::super::short_pattern::ShortPattern;
-    use super::super::ty::Type;
     use crate::core::{BindingId, PatternArguments, VariantInfo};
     use crate::diagnostic::FinishedMessage;
     use crate::types::expectation::Expectation;
+    use crate::types::passing::PassingFixture;
+    use crate::types::patterns::ShortPattern;
+    use crate::types::ty::Type;
 
     struct VariantCandidatesFixture {
         passing: PassingFixture,

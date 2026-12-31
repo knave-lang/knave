@@ -6,10 +6,10 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
 use crate::types::labeled_fields::LabeledFields;
+use crate::types::patterns::VariantSite;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind};
-use crate::types::variant_site::VariantSite;
 
 pub(in crate::types) struct LabeledVariantConstruction<'e> {
     binding: BindingId,
@@ -87,10 +87,10 @@ mod tests {
     use crate::types::fields::FieldOrder;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{Bindings, ExpectedChildTyping, ExpressionForm, VariantSites};
+    use crate::types::patterns::VariantSite;
     use crate::types::problems::{OwnerName, TypeProblems};
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind};
-    use crate::types::variant_site::VariantSite;
     use crate::types::written_parameters::WrittenParts;
 
     struct LabeledVariantFixture {

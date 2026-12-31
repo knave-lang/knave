@@ -1,10 +1,8 @@
-use super::column_head::ColumnHead;
-use super::constructor::Constructor;
-use super::constructor_catalog::ConstructorCatalog;
-use super::constructor_tag::ConstructorTag;
-use super::pattern_matrix::PatternMatrix;
 use super::query::Query;
 use crate::core::Literal;
+use crate::types::patterns::coverage::{
+    ColumnHead, Constructor, ConstructorCatalog, ConstructorTag, PatternMatrix,
+};
 
 pub(super) struct Usefulness<'c, 'a> {
     catalog: &'c ConstructorCatalog<'a>,
@@ -75,8 +73,7 @@ impl<'c, 'a> Usefulness<'c, 'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::coverage::cover_pattern::CoverPattern;
-    use crate::types::coverage::search_fixture::SearchFixture;
+    use crate::types::patterns::coverage::{CoverPattern, SearchFixture};
 
     #[test]
     fn columns_of_one_type_are_searched_apart() {

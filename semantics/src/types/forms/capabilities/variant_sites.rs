@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use crate::core::{BindingId, Expr, FieldLabel, VariantInfo};
 use crate::types::expectation::Expectation;
-use crate::types::variant_site::VariantSite;
+use crate::types::patterns::VariantSite;
 
 pub(in crate::types) trait VariantSites {
     fn variant_site(&mut self, binding: BindingId, hint: Option<&Expectation>) -> VariantSite;

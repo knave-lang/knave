@@ -1,16 +1,16 @@
 use crate::core::{Literal, PrimitiveType};
 use crate::types::{Type, TypedPattern, TypedPatternKind};
 
-pub(super) struct PatternGuard<'p> {
+pub(in crate::types::patterns::coverage) struct PatternGuard<'p> {
     pattern: &'p TypedPattern,
 }
 
 impl<'p> PatternGuard<'p> {
-    pub(super) fn of(pattern: &'p TypedPattern) -> Self {
+    pub(in crate::types::patterns::coverage) fn of(pattern: &'p TypedPattern) -> Self {
         Self { pattern }
     }
 
-    pub(super) fn is_needed(&self) -> bool {
+    pub(in crate::types::patterns::coverage) fn is_needed(&self) -> bool {
         self.tests_a_value() && (self.pattern.boxed || self.has_guarded_part())
     }
 

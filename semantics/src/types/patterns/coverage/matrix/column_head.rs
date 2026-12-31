@@ -1,7 +1,7 @@
 use super::constructor_tag::ConstructorTag;
 use crate::core::Literal;
 
-pub(super) enum ColumnHead<'p> {
+pub(in crate::types::patterns::coverage) enum ColumnHead<'p> {
     Any,
     Constructor(ConstructorTag),
     Literal(&'p Literal),

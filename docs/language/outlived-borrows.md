@@ -118,8 +118,7 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow of a temporary in a `local` with a written type, when the value calls a template that binds its arguments and whose text ends in a method call without arguments, such as `{1}.trim_start_matches({0}).trim()`, and a block gives that `local` to the code around it
 - a borrow that `collect` puts in the vector it builds
 - a borrow that a struct in a `local` held before a `set!` replaced the struct, which rustc still counts
-- a borrow in a part, such as `(second both)`, of a value that holds several borrows side by side
-- a borrow of a name that itself holds a borrow, when a closure captures the name or a `match` arm binds it
+- a borrow of a name that itself holds a borrow, when a closure captures the name
 - a borrow that a `local` holds in a field or a half, when a closure reads it there, as `(fn (n) (+ n (len (:text held))))` does with a `held` that is dropped first
 - a borrow of a temporary that is itself a borrow, such as `(ref (as-str own))`
 - a borrow that `ref` takes again of a value read with `deref`, as `(ref (deref (same (ref (->held :id 1)))))` does

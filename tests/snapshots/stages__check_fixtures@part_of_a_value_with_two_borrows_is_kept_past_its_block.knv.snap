@@ -1,0 +1,62 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/part_of_a_value_with_two_borrows_is_kept_past_its_block.knv
+---
+error[L0525]: `b` is dropped while a borrow of it is still in use
+ --> check/part_of_a_value_with_two_borrows_is_kept_past_its_block.knv:6:36
+  |
+5 |     (local b (vec 1))
+  |            - this local is dropped at the end of its block
+6 |     (local both (pair (ref a) (ref b)))
+  |                                    ^ this borrows `b`
+7 |     (match both ((pair p q) (push! seen q))))
+8 |   (println (len seen)))
+  |                 ---- `seen` still holds the borrow here
+  |
+  = help: bind `b` outside the block that drops it, or keep an owned copy instead of the borrow
+  = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `a` is dropped while a borrow of it is still in use
+  --> check/part_of_a_value_with_two_borrows_is_kept_past_its_block.knv:15:32
+   |
+13 |     (local a (vec 1))
+   |            - this local is dropped at the end of its block
+14 |     (local b (vec 1))
+15 |     (local all (vec (pair (ref a) (ref b))))
+   |                                ^ this borrows `a`
+16 |     (push! seen (first (at all 0))))
+17 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `a` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `b` is dropped while a borrow of it is still in use
+  --> check/part_of_a_value_with_two_borrows_is_kept_past_its_block.knv:24:36
+   |
+23 |     (local b (vec 1))
+   |            - this local is dropped at the end of its block
+24 |     (local both (pair (ref a) (ref b)))
+   |                                    ^ this borrows `b`
+...
+27 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `b` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `b` is dropped while a borrow of it is still in use
+  --> check/part_of_a_value_with_two_borrows_is_kept_past_its_block.knv:35:32
+   |
+33 |     (local b (vec 1))
+   |            - this local is dropped at the end of its block
+34 |     (local nested
+35 |       (pair (pair (ref a) (ref b)) 1))
+   |                                ^ this borrows `b`
+36 |     (push! seen (second (first nested))))
+37 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `b` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

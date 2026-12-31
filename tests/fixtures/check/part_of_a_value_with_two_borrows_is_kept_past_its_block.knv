@@ -1,0 +1,43 @@
+(defn matched-half ()
+  (local seen (vec))
+  (do
+    (local a (vec 1))
+    (local b (vec 1))
+    (local both (pair (ref a) (ref b)))
+    (match both ((pair p q) (push! seen q))))
+  (println (len seen)))
+
+(defn half-of-an-element ()
+  (local seen (vec))
+  (do
+    (local a (vec 1))
+    (local b (vec 1))
+    (local all (vec (pair (ref a) (ref b))))
+    (push! seen (first (at all 0))))
+  (println (len seen)))
+
+(defn half-through-a-borrow ()
+  (local seen (vec))
+  (do
+    (local a (vec 1))
+    (local b (vec 1))
+    (local both (pair (ref a) (ref b)))
+    (local lent (ref both))
+    (push! seen (second lent)))
+  (println (len seen)))
+
+(defn half-of-a-half ()
+  (local seen (vec))
+  (do
+    (local a (vec 1))
+    (local b (vec 1))
+    (local nested
+      (pair (pair (ref a) (ref b)) 1))
+    (push! seen (second (first nested))))
+  (println (len seen)))
+
+(defn main ()
+  (matched-half)
+  (half-of-an-element)
+  (half-through-a-borrow)
+  (half-of-a-half))

@@ -4,6 +4,8 @@
 
   When a `local`, or a temporary that a call or a template binds, holds a borrow of such a value, and Rust would drop the value at the end of the statement, the value goes into an `owner` binding.
 
+  A name of the pattern of a `let-match`, or of a `match` whose only arm always matches, keeps such a value in the same way, under the conditions of [matched-temporaries.md](matched-temporaries.md).
+
   A temporary has an effect when its drop can run code that the program can see, such as a `destructor` or the drop of a program's own `deftype`. A closure, a trait object, an iterator, a type parameter that is not `copy` and a prelude type whose `deftype` does not write `(drop none)` count too.
 
   If a definition never mentions the name of a `let` or a `local`, the statement goes into its own Rust block, so each `owner` drops before the body runs. `(let (p (pair (peek (lock-it c)) 1)) (println (free? c)))` emits `{ let owner = ...; let p = (peek(&owner), 1); }` ahead of the `println!`.
@@ -42,8 +44,6 @@
   A template that a macro of the program writes counts, and so does a template of a program's own module under a `prelude/` directory. The templates of the prelude do not count, and a string literal is no Rust text.
 
   In every other case the temporaries live until the body ends. So `(let (x (push-view! v (peek (lock-it c)))) ...)` keeps the lock, and so does `(let (x (ref (lock-it c))) ...)`.
-
-  A name of the pattern of a `let-match`, or of a `match` whose only arm always matches, keeps such a value in the same way, under the conditions of [matched-temporaries.md](matched-temporaries.md).
 
   By default the `let` first declares `owner` and the value is assigned to it where it is written, as `{ owner = value; &owner }`, so every form runs where and as often as it is written: a value in a branch of an `if` or a `match`, the last form of a block or an argument of a template runs only when its code does.
 

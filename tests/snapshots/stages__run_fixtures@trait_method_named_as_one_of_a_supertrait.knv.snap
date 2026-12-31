@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_named_as_one_of_a_supertrait.knv
+---
+9
+6

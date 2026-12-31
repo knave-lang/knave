@@ -1,0 +1,19 @@
+(export stretched)
+
+(defstruct pallet
+  :weight int)
+
+(deftrait stretchy
+  (stretch!
+    (fn ((mut self) int) int)))
+
+(impl stretchy pallet
+  (stretch! (p n)
+    (set! (:weight p) (+ n (:weight p)))
+    (:weight p)))
+
+(type stretched (fn (int) int))
+
+(defn stretched (weight)
+  (local p (->pallet :weight weight))
+  (stretch! p 1))

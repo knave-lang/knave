@@ -116,6 +116,8 @@ A call that names its trait does not dereference its argument as a method call d
 
 A type parameter can have the Rust name of the trait, and inside its function the bare name then means the parameter. In `fn f<Item>(names: &[String])`, rustc refuses `Item::size(&names[0])`. The call then writes `self::Item::size(&names[0])`, which reaches a trait that the module defines and one that it imports with `use` (ruling rm-252a). Where no type parameter has the name, the path stays short.
 
+A `(mut self)` trait method takes no path, because `Showing::extend(&mut xs, xs.len())` borrows `xs` before the argument reads it, and rustc refuses the read. The project owner chose a new name for such a method instead (decision rm-0471, option `rename`). `(extend! xs (len xs))` emits `xs.showing_extend(crate::rt::length(xs.len()))`, and the trait holds the method under that name. [Names of methods that change their receiver](../docs/language/traits.md#names-of-methods-that-change-their-receiver) states when a method takes one.
+
 A marked receiver takes its type as an unmarked one does, so `(clone (ref r))` is a `string` for `r : (ref string)` with a `"{&0}.clone()"` template as with a `"{0}.clone()"` one.
 
 ## Rejected options and why

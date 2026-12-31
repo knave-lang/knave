@@ -1,0 +1,20 @@
+(deftrait digested
+  (hash! (fn ((mut self) int) int)))
+
+(defstruct crate
+  :weight int)
+
+(derive crate clone partial-eq eq hash)
+
+(impl digested crate
+  (hash! (c n)
+    (set! (:weight c) (* n (:weight c)))
+    (:weight c)))
+
+(type digest!
+  (where ((a digested hash)) (fn (a) int)))
+
+(defn digest! (item) (hash! item 3))
+
+(defn main ()
+  (println (digest! (->crate :weight 5))))

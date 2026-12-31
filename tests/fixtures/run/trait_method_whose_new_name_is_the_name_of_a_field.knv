@@ -1,0 +1,34 @@
+(deftrait showing
+  (extend! (fn ((mut self) int) int)))
+
+(defstruct crate
+  :showing-extend int)
+
+(defstruct pallet
+  :showing-extend int)
+
+(impl showing crate
+  (extend! (c n)
+    (set! (:showing-extend c)
+          (+ n (:showing-extend c)))
+    (:showing-extend c)))
+
+(impl showing pallet
+  (extend! (p n)
+    (set! (:showing-extend p)
+          (* n (:showing-extend p)))
+    (:showing-extend p)))
+
+(type extend-any!
+  (where ((a showing (has :showing-extend int)))
+    (fn ((mut a)) int)))
+
+(defn extend-any! (item)
+  (local size (:showing-extend item))
+  (extend! item size))
+
+(defn main ()
+  (local c (->crate :showing-extend 4))
+  (local p (->pallet :showing-extend 5))
+  (println (extend-any! (mut c))
+           (extend-any! (mut p))))

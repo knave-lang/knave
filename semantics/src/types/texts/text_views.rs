@@ -19,6 +19,10 @@ pub struct TextViews {
 }
 
 impl TextViews {
+    pub fn templates(&self) -> impl Iterator<Item = &RustTemplate> {
+        self.rows.iter().map(|row| row.template.as_ref())
+    }
+
     pub(in crate::types) fn add(&mut self, mut row: TextViewRow) -> Result<(), Diagnostic> {
         row.lent = row.lent.without_written_lifetimes();
         if !LentText::new(&row.lent).has_a_view() {

@@ -1,0 +1,15 @@
+(deftrait showing
+  (extend! (fn ((mut self) int) int)))
+
+(impl showing (vec int)
+  (extend! (xs n)
+    (push! xs n)
+    (len xs)))
+
+(def extended!
+  (rust "{0}.showing_extend({1})"
+    (fn ((mut (vec int)) int) int)))
+
+(defn main ()
+  (local xs (vec 1))
+  (println (extended! (mut xs) 5)))

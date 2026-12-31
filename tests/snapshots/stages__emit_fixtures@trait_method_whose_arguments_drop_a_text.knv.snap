@@ -22,11 +22,11 @@ fn main() {
     let mut xs: Vec<i64> = vec![1_i64, 2_i64];
     println!(
         "{}",
-        xs.weigh(text_length("ab".to_string().as_str()), xs.size())
+        xs.shaped_weigh(text_length("ab".to_string().as_str()), xs.size())
     );
     println!(
         "{}",
-        xs.weigh(
+        xs.shaped_weigh(
             name_length(&Crate {
                 name: "c".to_string()
             }),
@@ -35,14 +35,14 @@ fn main() {
     );
     println!(
         "{}",
-        xs.weigh(
+        xs.shaped_weigh(
             crate::rt::count(xs.iter().filter(|n: &&i64| **n > 1)),
             xs.size()
         )
     );
     println!(
         "{}",
-        xs.weigh(
+        xs.shaped_weigh(
             {
                 println!("text");
                 text_length("ab".to_string().as_str())
@@ -54,14 +54,14 @@ fn main() {
 
 trait Shaped {
     fn size(&self) -> i64;
-    fn weigh(&mut self, _: i64, _: i64) -> i64;
+    fn shaped_weigh(&mut self, _: i64, _: i64) -> i64;
 }
 
 impl Shaped for Vec<i64> {
     fn size(&self) -> i64 {
         crate::rt::length(self.len())
     }
-    fn weigh(&mut self, added: i64, n: i64) -> i64 {
+    fn shaped_weigh(&mut self, added: i64, n: i64) -> i64 {
         self.push(added);
         n + added
     }
@@ -259,4 +259,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_whose_arguments_drop_a_text.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#.4#%,''#:@#7?'##(G$#7:'$%$%#7$'&#:>#;B'##(E$#;='$%$%#;$'(#D$I$#>5'##K$P$#>7'##?Q$#>0'&#,.#?7'##5@#@8'##AQ$#@L$###AZ$#@D$'##5[$#@7'##]$_$#A=###]$F%#A7#$$,(#?/'#&()#?&'&#,.#B7'$#0;#C$8'$#:I$#C$X$'$%<1#C$D$'#%02#C$7'$#02#D$=#$$0,#D$7#$),(#B/'#+()#B&'&#,.#E$7'$#AC$#F$L$###AJ$#F$F$'##^$`$#G$K$'##]$`$#G$K$'##C%D%#G$U$###]$D%#G$H$'##R$D%#G$@###AE%#F$>'##0F%#F$7'$#02#H$=#$$0,#H$7#$',(#E$/'#)()#E$&'&#,.#I$7'%#4D$#K$9'$#4?#L$:'##@P$#L$N$###@Y$#L$F$'##4Z$#L$9'$&01#J$7'$#02#M$=#$$0,#M$7#$*,(#I$/'#,()#I$&'$E$$%#=$',#>B#.6'##,I$#.1'$%()#.&'%#,0#1/'##6;#12###,<#1('$#,-#2+'##05#2-$##,5#2('$&()#0&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_whose_arguments_drop_a_text.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#.4#%,''#:@#7?'##(G$#7:'$%$%#7$'&#:>#;B'##(E$#;='$%$%#;$'(#D$I$#>5'##K$P$#>7'##?Q$#>0'&#,.#?7'##<G$#@8'##H$X$#@L$###H$a$#@D$'##<b$#@7'##D%F%#A=###D%M%#A7#$$,(#?/'#&()#?&'&#,.#B7'$#0;#C$8'$#:I$#C$X$'$%<1#C$D$'#%02#C$7'$#02#D$=#$$0,#D$7#$),(#B/'#+()#B&'&#,.#E$7'$#AC$#F$L$###AJ$#F$F$'##^$`$#G$K$'##]$`$#G$K$'##C%D%#G$U$###]$D%#G$H$'##R$D%#G$@###AE%#F$>'##0F%#F$7'$#02#H$=#$$0,#H$7#$',(#E$/'#)()#E$&'&#,.#I$7'%#4D$#K$9'$#4?#L$:'##@P$#L$N$###@Y$#L$F$'##4Z$#L$9'$&01#J$7'$#02#M$=#$$0,#M$7#$*,(#I$/'#,()#I$&'$E$$%#=$',#>B#.6'##,I$#.1'$%()#.&'%#,0#1/'##6;#12###,<#1('$#,-#2+'##05#2-$##,5#2('$&()#0&"; }

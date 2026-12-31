@@ -1,5 +1,6 @@
 use super::lexeme::Lexeme;
 use super::piece::Piece;
+use super::rust_names::MacroCalls;
 use super::template::ParsedTemplate;
 use super::template_lexer::TemplateLexer;
 
@@ -10,12 +11,6 @@ pub struct TemplateCode<'t> {
 impl<'t> TemplateCode<'t> {
     const BLOCK: Lexeme<'static> = Lexeme::Symbol('{');
     const CLOSURE_BAR: Lexeme<'static> = Lexeme::Symbol('|');
-    const MACRO_MARK: Lexeme<'static> = Lexeme::Symbol('!');
-    const MACRO_OPENERS: [Lexeme<'static>; 3] = [
-        Lexeme::Symbol('('),
-        Lexeme::Symbol('['),
-        Lexeme::Symbol('{'),
-    ];
     const MACROS_THAT_EVALUATE_EACH_ARGUMENT: [&'static str; 8] = [
         "eprint", "eprintln", "format", "print", "println", "vec", "write", "writeln",
     ];
@@ -49,12 +44,8 @@ impl<'t> TemplateCode<'t> {
     }
 
     fn calls_another_macro(&self) -> bool {
-        self.lexemes.windows(3).any(|call| {
-            matches!(call, [Lexeme::Word(name), mark, opener]
-                if *mark == Self::MACRO_MARK
-                    && Self::MACRO_OPENERS.contains(opener)
-                    && !Self::MACROS_THAT_EVALUATE_EACH_ARGUMENT.contains(name))
-        })
+        MacroCalls::named_in(&self.lexemes)
+            .any(|name| !Self::MACROS_THAT_EVALUATE_EACH_ARGUMENT.contains(&name))
     }
 }
 

@@ -15,7 +15,7 @@ pub struct ClosureFacts {
 
 #[derive(Clone, Debug, Default)]
 pub struct CaptureFacts {
-    pub copied: Vec<BindingId>,
+    pub lent: Vec<BindingId>,
     pub result_captures: Vec<BindingId>,
 }
 
@@ -41,10 +41,10 @@ impl ClosureFacts {
         FirstCaptures::new(changed, moved).behind(kind)
     }
 
-    pub fn copied_captures(&self) -> &[BindingId] {
+    pub fn lent_captures(&self) -> &[BindingId] {
         self.captures
             .as_deref()
-            .map_or(&[], |captures| &captures.copied)
+            .map_or(&[], |captures| &captures.lent)
     }
 
     pub fn result_captures(&self) -> &[BindingId] {

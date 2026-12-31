@@ -43,7 +43,7 @@ impl TakingClosures {
     fn write_facts(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
         if let Some(captures) = self.captures.get(&lambda) {
             facts.capture_mode = CaptureMode::ByMove;
-            facts.captures_mut().copied.clone_from(captures);
+            facts.captures_mut().lent.clone_from(captures);
         }
     }
 }

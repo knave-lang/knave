@@ -1250,8 +1250,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn global(&mut self, binding: BindingId, ty: &Type, span: Span) -> Code {
         if let Some(method) = TraitMethod::of(self.program, binding) {
-            let path = self.trait_paths().name(method.info());
-            return Code::atom(format!("{path}::{}", method.rust_name()));
+            return Code::atom(self.trait_paths().method(binding, method.info()));
         }
         if let Some(template) = self.called_templates().of_definition(binding, ty) {
             let types = self.definition_type_arguments(binding, ty);

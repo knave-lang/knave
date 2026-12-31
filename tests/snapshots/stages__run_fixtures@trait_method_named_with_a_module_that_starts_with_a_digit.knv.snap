@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_named_with_a_module_that_starts_with_a_digit.knv
+---
+3

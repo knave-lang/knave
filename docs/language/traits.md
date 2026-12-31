@@ -99,6 +99,8 @@ Such a method emits a Rust receiver, `fn area(&self) -> f64`, and a call emits `
 
 On an indexed element, the call names its trait instead when Rust could pick another method of the same name, as [Call sites](arguments.md#call-sites) says.
 
+A `(mut self)` method takes a name of its own in the emitted Rust when Rust could mistake it for another method, as [Names of methods that change their receiver](#names-of-methods-that-change-their-receiver) says.
+
 Every other method has no receiver and emits an associated function, `Shape::name(...)`.
 
 A call picks the implementor from the type of a parameter or the result that is `self`, so a method whose signature never mentions `self` is an error at each call and each method value, `L0456`.
@@ -140,6 +142,54 @@ An `impl` may name a trait and a struct or enum from any visible module.
 Every module of a program is one Rust crate, so Rust's coherence rule never rejects such an `impl`.
 
 A method name is a top-level name, so two traits in one module cannot share one; `use` picks between modules.
+
+## Names of methods that change their receiver
+
+A `(mut self)` method whose Rust name could be mistaken for another method emits under a name made of the trait and the method: `(extend! xs (len xs))`, with `extend!` a method of a trait `showing` on a vector, emits `xs.showing_extend(crate::rt::length(xs.len()))`.
+
+The trait holds one method, with the new name, and each `impl`, call and method value uses it.
+
+The call stays a method call, so Rust lends the receiver only after the arguments run, and an argument may read the receiver.
+
+The method takes the new name in each of these cases:
+
+- An `impl` of the trait names a type from Rust, such as a number, text or a vector, because Rust may define any method there.
+- A trait that Rust's prelude brings into every file has a method of that name, such as `max` or `into`.
+- Another trait with a method of that name that has a receiver is in scope in the same emitted Rust module. A trait is in scope in a module that defines it, and in a module that calls one of its methods that have a receiver.
+- The bounds of one type parameter, or the supertraits of one trait, bring both this trait and another trait with a method of that name.
+- The bounds or the supertraits bring this trait and a Rust trait whose methods the compiler does not know, such as `hash`: a `deftrait` with a `rust` clause that declares no method and that is not a trait of Rust's prelude.
+
+Every other `(mut self)` method keeps its name, so `(grow! c 1)` on a struct emits `c.grow(1)`.
+
+If the new name could be another method too, it also holds the last segment of the module's path, as in `counters_tally_reset`. That happens in each of these cases:
+
+- Two methods of the program would take the same new name, such as those of a trait `tally` in each of two modules.
+- A method of a trait of the program, with or without a receiver, or the getter of a `has` field already has that name.
+- The name starts with a word that starts a longer method name of Rust, as `push_str` does for a trait `push` with a method `str!`.
+
+If the name with the module could still be another method for one of these reasons, it also ends in a number, as in `main_tally_reset_2`. A module `shrink` with a trait `to` and a method `fit!` gives `shrink_to_fit_2`, because `shrink_to_fit` is a method of a vector.
+
+If the program may use a crate, each new name holds the module and ends in a number, as in `main_captures_size_2`, because the compiler does not read the methods of a crate. A program may use a crate in each of these cases:
+
+- The `rust` text of a type or a trait does not surely name the standard library: it holds a path outside `std`, `core`, `alloc` and `crate::rt`, or a name that is not a Rust keyword, a built-in type or a name of Rust's prelude.
+- A `rust` template, one of its clauses or a `text-view` holds such a path, as `"finder::mark({0})"` does, a `use` of anything outside those roots, a call of a macro that the standard library does not define, or a call of `include!`, which brings in code from another file.
+- A `rust` template defines a trait, an `impl` or a macro, because that Rust may hold a method too.
+
+The rule counts each text of the program, whether or not it stands near a call of the method. A template that names a type or a trait of the program by a path, as `"Showing::label({0})"` does, counts as well. A template that only calls methods, as `"{0}.label()"` does, does not count.
+
+A `::` that does not follow the name of a path segment counts too, whatever stands after it, as in `"::std::mem::take({0})"`, `"Vec::<i64>::new()"` or `"<i64 as Default>::default()"`.
+
+In a template, a bare name in type arguments does not count, so `"std::mem::size_of::<Parcel>()"` does not.
+
+A string literal or a comment names nothing. A string or a character directly after another literal or a `#`, as in `"concat!(\"a\" \"b\")"`, counts too, because Rust may read its first letters as a part of what comes before it.
+
+A new name whose first word cannot start a Rust identifier, such as that of a module `2048`, starts with `_`, as in `_2048_push_label`.
+
+A trait with a `rust` clause keeps its names, because Rust or a library defines it.
+
+A `rust` template that calls such a method writes the new name, as `"{0}.showing_extend({1})"`. If it names the trait by a path, the name holds the module and a number, as in `"Showing::main_showing_extend_2({0}, {1})"`.
+
+A template that writes the old name, as `"{0}.extend({1})"`, calls Rust's method or fails in rustc.
 
 ## Traits across modules and as objects
 

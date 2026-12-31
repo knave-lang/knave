@@ -1,0 +1,26 @@
+(deftrait grown
+  (extend!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl grown (vec int)
+  (extend! (xs shorten n)
+    (push! xs (len (shorten " abc ")))
+    n))
+
+(type extended! (fn ((ref str)) int))
+
+(defn extended! (text)
+  (local xs (vec 1))
+  (extend! xs
+           (do
+             (local prefix text)
+             (println prefix)
+             (fn ((x (ref str)))
+               (println (len prefix))
+               (trim x)))
+           (len xs)))
+
+(defn main () (println (extended! "a")))

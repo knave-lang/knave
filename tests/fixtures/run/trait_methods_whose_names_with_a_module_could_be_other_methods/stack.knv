@@ -1,0 +1,24 @@
+(export stacked)
+
+(deftrait push
+  (str! (fn ((mut self) int) int)))
+
+(deftrait stack
+  (push-str!
+    (fn ((mut self) int) int)))
+
+(impl push (vec int)
+  (str! (xs n)
+    (push! xs n)
+    100))
+
+(impl stack (vec int)
+  (push-str! (xs n)
+    (push! xs n)
+    200))
+
+(type stacked (fn () int))
+
+(defn stacked ()
+  (local xs (vec 1))
+  (+ (str! xs 4) (* 10 (push-str! xs 4))))

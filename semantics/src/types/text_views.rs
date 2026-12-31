@@ -58,6 +58,10 @@ impl TextViewRow {
 }
 
 impl TextViews {
+    pub fn templates(&self) -> impl Iterator<Item = &RustTemplate> {
+        self.rows.iter().map(|row| row.template.as_ref())
+    }
+
     pub(super) fn add(&mut self, mut row: TextViewRow) -> Result<(), Diagnostic> {
         row.lent = row.lent.without_written_lifetimes();
         if !Self::is_lent_text(&row.lent) {

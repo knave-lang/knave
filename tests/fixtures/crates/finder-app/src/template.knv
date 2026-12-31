@@ -1,0 +1,16 @@
+(def plus-mark
+  (rust "{{ use finder::Marked; {0} + {1}.mark() }}"
+    (fn (int int) int)))
+
+(deftrait picked
+  (max! (fn ((mut self)) int)))
+
+(defstruct parcel
+  :weight int)
+
+(impl picked parcel
+  (max! (p) (:weight p)))
+
+(defn main ()
+  (local p (->parcel 7))
+  (println (plus-mark (max! p) 1)))

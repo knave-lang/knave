@@ -1,4 +1,4 @@
-use crate::core::BindingId;
+use crate::core::{BindingId, ModuleId};
 use crate::types::constants::{ConstantAnswers, ConstantDefinitions};
 use crate::types::{DefinitionEntry, DefinitionTable, TypedDefinition, TypedExpr, TypedProgram};
 
@@ -27,6 +27,15 @@ impl<'p> PlannedDefinitions<'p> {
 
     pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
         self.table.definition(binding)
+    }
+
+    pub fn of_bodies(
+        &self,
+        bodies: Vec<(ModuleId, BindingId)>,
+    ) -> Vec<(ModuleId, &'p TypedDefinition)> {
+        (bodies.into_iter())
+            .filter_map(|(module, body)| Some((module, self.definition(body)?)))
+            .collect()
     }
 
     pub fn is_const_evaluable(&self, value: &TypedExpr) -> bool {

@@ -1,0 +1,24 @@
+(deftrait raw
+  (extend! (fn ((mut self) int) int)))
+
+(impl raw string
+  (extend! (text count)
+    (push! text "!")
+    (+ count (len text))))
+
+(defstruct label
+  :text string)
+
+(type parameter-extend!
+  (fn ((mut string)) int))
+
+(defn parameter-extend! (text)
+  (extend! text (len text)))
+
+(defn main ()
+  (local s (str "abc"))
+  (local label (->label :text (str "abcd")))
+  (println (extend! s 10))
+  (println (parameter-extend! (mut s)))
+  (println (extend! (:text label) 20))
+  (println (extend! (:text label) 1)))

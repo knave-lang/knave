@@ -1,5 +1,5 @@
 mod defining_modules;
-mod folder_files;
+pub mod folder_files;
 mod module_address;
 mod module_graph;
 mod module_names;
@@ -233,6 +233,16 @@ mod tests {
             self.repository.remove(&Self::file(number));
         }
 
+        fn move_files(&self, numbers: Range<usize>, folder: &str) {
+            for number in numbers {
+                let old = Self::file(number);
+                self.repository
+                    .write(&format!("{folder}/file_{number}.rs"), "");
+                self.repository.remove(&old);
+            }
+            self.repository.git(&["add", "."]);
+        }
+
         fn file(number: usize) -> String {
             format!("tests/support/file_{number}.rs")
         }
@@ -303,6 +313,96 @@ mod tests {
     fn a_folder_over_the_limit_may_lower_its_number() {
         let branch = FolderBranch::forked_with("folder-over-lowers", 17);
         branch.remove_file(0);
+        assert_eq!(branch.refusals(), "");
+    }
+
+    #[test]
+    fn a_moved_folder_over_the_limit_keeps_its_count() {
+        let branch = FolderBranch::forked_with("folder-moved", 17);
+        branch.move_files(0..17, "crates/shapes/support");
+        assert_eq!(branch.refusals(), "");
+    }
+
+    #[test]
+    fn a_moved_folder_over_the_limit_may_not_gain_a_file() {
+        let branch = FolderBranch::forked_with("folder-moved-gains", 17);
+        branch.move_files(0..17, "crates/shapes/support");
+        branch.repository.write("crates/shapes/support/new.rs", "");
+        assert!(branch.refusals().starts_with(
+            "  crates/shapes/support has 18 Rust files directly inside, over the limit of 15, and 17 at the base."
+        ));
+    }
+
+    #[test]
+    fn a_folder_that_keeps_some_files_carries_no_count_to_the_new_folder() {
+        let branch = FolderBranch::forked_with("folder-partial-move", 17);
+        branch.move_files(0..16, "crates/shapes/support");
+        assert!(branch.refusals().starts_with(
+            "  crates/shapes/support has 16 Rust files directly inside, over the limit of 15, and none at the base."
+        ));
+    }
+
+    #[test]
+    fn a_folder_that_keeps_some_files_may_not_pass_its_own_count() {
+        let branch = FolderBranch::forked_with("folder-partial-move-regrows", 17);
+        branch.move_files(0..1, "crates/shapes/support");
+        branch.add_files(17..19);
+        assert!(branch.refusals().starts_with(
+            "  tests/support has 18 Rust files directly inside, over the limit of 15, and 17 at the base."
+        ));
+    }
+
+    #[test]
+    fn a_folder_split_between_two_new_folders_carries_no_count() {
+        let branch = FolderBranch::forked_with("folder-split", 32);
+        branch.move_files(0..16, "crates/first");
+        branch.move_files(16..32, "crates/second");
+        let refusals = branch.refusals();
+        for folder in ["crates/first", "crates/second"] {
+            assert!(
+                refusals.contains(&format!(
+                    "  {folder} has 16 Rust files directly inside, over the limit of 15, and none at the base."
+                )),
+                "{refusals}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_folder_moved_into_an_existing_folder_leaves_that_folder_its_own_count() {
+        let branch = FolderBranch::forked_with("folder-moved-into-existing", 17);
+        branch.repository.write("crates/shapes/area.rs", "");
+        branch.repository.commit_all();
+        branch.move_files(0..17, "crates/shapes");
+        assert!(branch.refusals().starts_with(
+            "  crates/shapes has 18 Rust files directly inside, over the limit of 15, and 1 at the base."
+        ));
+    }
+
+    #[test]
+    fn two_folders_moved_into_one_carry_the_larger_count_and_not_the_sum() {
+        let branch = FolderBranch::forked_with("folder-merged", 17);
+        branch.repository.write("tests/units/unit.rs", "");
+        branch.repository.commit_all();
+        branch.move_files(0..17, "crates/shapes");
+        branch
+            .repository
+            .git(&["mv", "tests/units/unit.rs", "crates/shapes/unit.rs"]);
+        assert!(branch.refusals().starts_with(
+            "  crates/shapes has 18 Rust files directly inside, over the limit of 15, and 17 at the base."
+        ));
+    }
+
+    #[test]
+    fn a_file_of_another_kind_that_moves_elsewhere_leaves_the_folder_move_whole() {
+        let branch = FolderBranch::forked_with("folder-moved-without-notes", 17);
+        branch.repository.write("tests/support/notes.md", "Notes\n");
+        branch.repository.commit_all();
+        branch.move_files(0..17, "crates/shapes/support");
+        branch.repository.write("docs/index.md", "");
+        branch
+            .repository
+            .git(&["mv", "tests/support/notes.md", "docs/notes.md"]);
         assert_eq!(branch.refusals(), "");
     }
 

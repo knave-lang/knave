@@ -1,0 +1,8 @@
+(use trait_methods_with_one_name_in_two_modules/counters count!)
+(use trait_methods_with_one_name_in_two_modules/odometers drive!)
+
+(defn main ()
+  (local readings (vec 1200 3400))
+  (println (count! (mut readings)))
+  (println (drive! (mut readings)))
+  (println (at readings 0) (len readings)))

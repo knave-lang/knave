@@ -1,0 +1,21 @@
+(deftype pattern (rust "finder::Pattern"))
+
+(def start-pattern
+  (rust "finder::Pattern::start()" (fn () pattern)))
+
+(deftrait captures
+  (size! (fn ((mut self)) int)))
+
+(impl captures pattern (size! (p) 7))
+
+(deftrait packed
+  (weigh! (fn ((mut self)) int)))
+
+(impl packed (box pattern)
+  (weigh! (p) 8))
+
+(defn main ()
+  (local p (start-pattern))
+  (println (size! p))
+  (local boxed (box (start-pattern)))
+  (println (weigh! boxed)))

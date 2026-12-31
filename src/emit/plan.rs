@@ -27,8 +27,7 @@ use super::planned_definitions::PlannedDefinitions;
 use super::planned_items::PlannedItems;
 use super::problems::EmitProblems;
 use super::template::PlanTemplates;
-use super::trait_scope::TraitScope;
-use super::trait_scopes::TraitScopes;
+use super::trait_names::PlannedTraits;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
@@ -48,7 +47,7 @@ pub struct EmitPlan<'p> {
     items: PlannedItems,
     module_index: ModuleIndex<'p>,
     emitted_modules: FxHashSet<ModuleId>,
-    trait_scopes: TraitScopes<'p>,
+    traits: PlannedTraits<'p>,
     templates: PlanTemplates,
 }
 
@@ -77,7 +76,7 @@ impl<'p> EmitPlan<'p> {
             items: PlannedItems::default(),
             module_index: ModuleIndex::new(program),
             emitted_modules: FxHashSet::default(),
-            trait_scopes: TraitScopes::new(program),
+            traits: PlannedTraits::new(program, &[]),
             templates: PlanTemplates::default(),
         };
         plan.entry.name_body(plan.choose_main_body_name());
@@ -86,8 +85,8 @@ impl<'p> EmitPlan<'p> {
             .group_by_module(program.ownership.field_copies.placed());
         let declarations = ModuleDeclarations::new(program, plan.items.by_module());
         plan.emitted_modules = declarations.walked_modules();
-        let bodies = declarations.bodies();
-        plan.record_trait_uses(bodies);
+        let bodies = plan.definitions.of_bodies(declarations.bodies());
+        plan.traits = PlannedTraits::new(program, &bodies);
         Ok(plan)
     }
 
@@ -171,16 +170,8 @@ impl<'p> EmitPlan<'p> {
         segments.join("::")
     }
 
-    pub(super) fn trait_scope(&self, module: ModuleId) -> TraitScope<'_> {
-        self.trait_scopes.of_module(module)
-    }
-
-    fn record_trait_uses(&mut self, bodies: Vec<(ModuleId, BindingId)>) {
-        for (module, body) in bodies {
-            if let Some(definition) = self.definition(body) {
-                self.trait_scopes.record_uses(module, &definition.value);
-            }
-        }
+    pub(super) fn traits(&self) -> &PlannedTraits<'p> {
+        &self.traits
     }
 
     fn module_segments(&self, module: ModuleId) -> Vec<String> {
@@ -201,6 +192,7 @@ impl<'p> EmitPlan<'p> {
         let bindings = &self.program.bindings;
         (self.items.iter())
             .map(|(binding, info)| (info.name.as_str(), bindings.get(*binding).name()))
+            .chain(self.traits.method_names().renamed())
     }
 
     fn assign_items(&mut self) -> Result<(), Diagnostics> {

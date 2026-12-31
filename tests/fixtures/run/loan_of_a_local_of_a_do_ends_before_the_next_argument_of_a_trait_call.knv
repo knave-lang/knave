@@ -1,0 +1,80 @@
+(deftype (drained a) (rust "std::vec::Drain<'_, {0}>"))
+
+(def drain!
+  (rust "{0}.drain(..)"
+    (where (a)
+      (fn ((mut (vec a))) (drained a)))))
+
+(defstruct crate
+  :weight int)
+
+(deftrait shaped
+  (last!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl shaped crate
+  (last! (c f n)
+    (set! (:weight c)
+          (+ n (len (f " abc "))))
+    (:weight c)))
+
+(impl shaped (vec int)
+  (last! (c f n)
+    (push! c n)
+    (+ n (len (f " abc ")))))
+
+(type on-a-struct! (fn ((ref str)) int))
+
+(defn on-a-struct! (text)
+  (local c (->crate :weight 5))
+  (local ys (vec 1 2))
+  (last! c
+         (do
+           (local d (drain! (mut ys)))
+           (local r text)
+           (fn ((s (ref str)))
+             (println (len r))
+             (trim s)))
+         (+ (:weight c) (len ys))))
+
+(type on-a-vector! (fn ((ref str)) int))
+
+(defn on-a-vector! (text)
+  (local c (vec 1 2))
+  (local ys (vec 1 2))
+  (last! c
+         (do
+           (local d (drain! (mut ys)))
+           (local r text)
+           (fn ((s (ref str)))
+             (println (len r))
+             (trim s)))
+         (+ (len c) (len ys))))
+
+(defstruct (held a)
+  :g a
+  :r (ref str))
+
+(type struct-with-a-drain!
+  (fn ((ref str)) int))
+
+(defn struct-with-a-drain! (text)
+  (local c (vec 1 2))
+  (local ys (vec 1 2))
+  (last! c
+         (do
+           (local h
+             (->held :g (drain! (mut ys)) :r text))
+           (println "open")
+           (fn ((s (ref str)))
+             (println (len (:r h)))
+             (trim s)))
+         (+ (len c) (len ys))))
+
+(defn main ()
+  (println (on-a-struct! "outer"))
+  (println (on-a-vector! "outer"))
+  (println (struct-with-a-drain! "outer")))

@@ -108,3 +108,21 @@ fn loose_files_in_a_project_with_crates_share_the_built_crates() {
     }
     assert_eq!(sandbox.built_libraries_of("answer"), 1);
 }
+
+#[test]
+fn a_trait_method_never_runs_a_method_of_a_crate_with_its_new_name() {
+    let sandbox = Sandbox::admitted("crate_method_names").with_fixture_tree("crates");
+    for (file, printed) in [
+        ("src/main.knv", "7\n8\n"),
+        ("src/bounds.knv", "7\n8\n9\n"),
+        ("src/scope.knv", "17\n"),
+        ("src/template.knv", "8\n"),
+        ("src/guard.knv", "7\n"),
+        ("src/import.knv", "8\n"),
+        ("src/binder.knv", "7\n"),
+        ("src/escape.knv", "8\n"),
+    ] {
+        let run = sandbox.compiler_in("finder-app", &["run", file]);
+        assert_eq!(run.assert_exit_code(0).stdout(), printed, "{file}");
+    }
+}

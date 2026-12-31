@@ -47,3 +47,62 @@ impl<'a> DisputedVariables<'a> {
         declared.first().copied().map(Bound::plain)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::DisputedVariables;
+    use crate::core::{BindingId, FloatingTrait, NumberTrait};
+    use crate::types::literal_defaults::DisputedLiterals;
+    use crate::types::ty::{Bound, Type};
+    use crate::types::unifier::{LiteralKind, Unifier};
+    use crate::types::{LoweredRows, RustTrait, TraitTable};
+
+    struct NumberTraitsFixture {
+        traits: TraitTable,
+    }
+
+    impl NumberTraitsFixture {
+        const NUMBER: BindingId = BindingId::from_index(0);
+        const FLOATING: BindingId = BindingId::from_index(1);
+
+        fn new() -> Self {
+            let mut traits = TraitTable::default();
+            traits.add(Self::NUMBER, Self::rust_trait(NumberTrait::PATH));
+            traits.add(Self::FLOATING, Self::rust_trait(FloatingTrait::PATH));
+            Self { traits }
+        }
+
+        fn rust_trait(path: &str) -> RustTrait {
+            RustTrait::written(path.into(), None, LoweredRows::new(Vec::new(), Vec::new()))
+        }
+
+        fn bound_of(&self, kind: LiteralKind) -> Option<Bound> {
+            let mut unifier = Unifier::default();
+            let Type::Var(literal) = unifier.fresh_literal(kind) else {
+                panic!("a fresh literal is a variable");
+            };
+            let disputed = DisputedLiterals::default();
+            DisputedVariables::new(&disputed, &unifier, &self.traits).number_bound(literal)
+        }
+    }
+
+    #[test]
+    fn a_number_literal_takes_the_bound_of_its_kind() {
+        let fixture = NumberTraitsFixture::new();
+        assert_eq!(
+            fixture.bound_of(LiteralKind::Integer),
+            Some(Bound::plain(NumberTraitsFixture::NUMBER))
+        );
+        assert_eq!(
+            fixture.bound_of(LiteralKind::Float),
+            Some(Bound::plain(NumberTraitsFixture::FLOATING))
+        );
+    }
+
+    #[test]
+    fn a_text_or_boolean_literal_takes_no_number_bound() {
+        let fixture = NumberTraitsFixture::new();
+        assert_eq!(fixture.bound_of(LiteralKind::Text), None);
+        assert_eq!(fixture.bound_of(LiteralKind::Boolean), None);
+    }
+}

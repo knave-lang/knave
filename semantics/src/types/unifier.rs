@@ -408,7 +408,7 @@ impl LinkSources for Unifier {
 
 #[cfg(test)]
 mod tests {
-    use super::{LiteralKind, Unifier};
+    use super::{LiteralKind, Unifier, UnifyError};
     use crate::core::{BindingId, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::ty::{Bound, Type, TypeVar};
@@ -494,5 +494,16 @@ mod tests {
             };
             assert_eq!(unifier.literal_kind(merged), Some(LiteralKind::Float));
         }
+    }
+
+    #[test]
+    fn a_literal_merges_with_a_plain_variable_and_with_no_literal_of_another_kind() {
+        let mut unifier = Unifier::default();
+        let (plain, integer) = (unifier.fresh(), unifier.fresh_literal(LiteralKind::Integer));
+        let text = unifier.fresh_literal(LiteralKind::Text);
+        let span = MergedBoundsFixture::span();
+        assert!(unifier.unify(&plain, &integer, span).is_ok());
+        let refused = unifier.unify(&plain, &text, span);
+        assert!(matches!(refused, Err(UnifyError::Mismatch)));
     }
 }

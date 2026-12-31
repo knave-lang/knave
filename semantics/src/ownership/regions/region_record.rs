@@ -1,3 +1,6 @@
+use rustc_hash::FxHashMap;
+
+use super::content_lenders::ContentLenders;
 use super::covered_definition::CoveredDefinition;
 use super::function_lending::FunctionLending;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
@@ -7,8 +10,8 @@ use super::result_borrows::ResultBorrows;
 use super::result_held_parameters::ResultHeldParameters;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, TypedExprKind,
-    TypedLambda, TypedProgram,
+    DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, StoredFlows, Type,
+    TypedExprKind, TypedLambda, TypedProgram,
 };
 
 pub(super) struct RegionRecord<'a> {
@@ -17,10 +20,13 @@ pub(super) struct RegionRecord<'a> {
     lending: FunctionLending<'a>,
     held: ResultHeldParameters<'a>,
     left_out: LeftOutParameters<'a>,
+    content: ContentLenders<'a>,
     regions: Regions,
 }
 
 impl<'a> RegionRecord<'a> {
+    const CROSSED_BY_A_STORED_REFERENCE: usize = 0;
+
     pub(super) fn new(
         program: &'a TypedProgram,
         definitions: &'a DefinitionTable<'a>,
@@ -32,6 +38,7 @@ impl<'a> RegionRecord<'a> {
             lending: FunctionLending::new(flows, definitions),
             held: ResultHeldParameters::new(program, definitions),
             left_out: LeftOutParameters::new(program),
+            content: ContentLenders::new(flows, definitions),
             regions: Regions::default(),
         }
     }
@@ -67,6 +74,9 @@ impl<'a> RegionRecord<'a> {
             lambda,
             self.lending.sharing(function, lambda),
         );
+        let lending_content = self.content.among(&flows.flows, lambda);
+        self.regions
+            .record(ParameterRole::LendsContentAlone, lambda, lending_content);
         self.lambda(lambda, flows);
         let shared = self.flows.analyse_shared_arguments(lambda);
         self.regions
@@ -91,7 +101,25 @@ impl<'a> RegionRecord<'a> {
             stored.looked_up_keys().clone(),
         );
         self.regions
-            .record_store_targets(lambda, stored.crossed_references_by_target());
+            .record_store_targets(lambda, &Self::store_targets(stored, lambda));
+    }
+
+    fn store_targets(stored: &StoredFlows, lambda: &TypedLambda) -> FxHashMap<BindingId, usize> {
+        (stored.crossed_references_by_target().iter())
+            .map(|(target, crossed)| {
+                if Self::stores_whole(stored, lambda, *target) {
+                    (*target, Self::CROSSED_BY_A_STORED_REFERENCE)
+                } else {
+                    (*target, *crossed)
+                }
+            })
+            .collect()
+    }
+
+    fn stores_whole(stored: &StoredFlows, lambda: &TypedLambda, target: BindingId) -> bool {
+        stored.values().contains(&target)
+            && (lambda.params.iter())
+                .any(|param| param.binding == target && !matches!(param.ty, Type::Mut(..)))
     }
 
     fn lambda(&mut self, lambda: &TypedLambda, flows: LambdaFlows) {
@@ -157,7 +185,8 @@ mod tests {
                 ParameterRole::FlowsToResult => Some(ParameterRole::FlowsThroughSharedArguments),
                 ParameterRole::FlowsThroughSharedArguments => Some(ParameterRole::HeldByResult),
                 ParameterRole::HeldByResult => Some(ParameterRole::LeftOutOfResult),
-                ParameterRole::LeftOutOfResult => Some(ParameterRole::HigherRanked),
+                ParameterRole::LeftOutOfResult => Some(ParameterRole::LendsContentAlone),
+                ParameterRole::LendsContentAlone => Some(ParameterRole::HigherRanked),
                 ParameterRole::HigherRanked => Some(ParameterRole::Reassigned),
                 ParameterRole::Reassigned => Some(ParameterRole::StoredValue),
                 ParameterRole::StoredValue => Some(ParameterRole::LookedUpKey),

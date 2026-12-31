@@ -8,6 +8,7 @@ mod callee_visit;
 #[cfg(test)]
 mod checked_program;
 mod closure_ties;
+mod content_lenders;
 mod covariant_parameters;
 mod covered_definition;
 mod crossed_references;

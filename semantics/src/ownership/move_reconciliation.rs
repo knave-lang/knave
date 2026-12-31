@@ -36,6 +36,17 @@ impl<'p> MoveReconciliation<'p> {
         }
     }
 
+    pub fn of_each(
+        &self,
+        reports: impl Iterator<Item = (&'p TypedDefinition, MoveReport)>,
+    ) -> ReconciledMoves {
+        let mut moves = ReconciledMoves::default();
+        for (definition, report) in reports {
+            moves.extend(self.of(definition, report));
+        }
+        moves
+    }
+
     pub fn of(&self, definition: &'p TypedDefinition, report: MoveReport) -> ReconciledMoves {
         let out_of_destructors = self.out_of_destructors(&definition.value);
         let unexplained = (report.problems.into_iter())

@@ -3,19 +3,20 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::body_flows::BodyFlows;
+use super::body_flows::{BodyFlows, StoringBody};
 use super::callee_parameters::{CalleeParameters, OpenCallees};
 use super::callee_visit::CalleeVisit;
-use super::definition_stores::DefinitionStores;
+use super::definition_stores::{DefinitionStores, GenericStores};
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::parameter_joins::ParameterJoins;
 use super::region_rules::RegionRules;
 use super::remembered_stores::RememberedStores;
-use super::store_sites::StoreSites;
+use super::store_sites::{StoreSite, StoreSites};
 use super::value_parameters::ValueParameters;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, StoredFlows, TailCalls, Type, TypedExprKind, TypedLambda, TypedProgram,
+    DefinitionTable, StoredFlows, TailCalls, Type, TypedBinder, TypedExprKind, TypedLambda,
+    TypedProgram,
 };
 
 pub(super) struct ResultBorrows<'a> {
@@ -42,7 +43,7 @@ impl<'a> ResultBorrows<'a> {
     }
 
     pub fn analyse(&self, lambda: &TypedLambda) -> LambdaFlows {
-        BodyFlows::of(self, lambda, None)
+        StoringBody::analysed(self, lambda)
     }
 
     pub fn analyse_shared_arguments(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
@@ -85,19 +86,29 @@ impl<'a> ResultBorrows<'a> {
         if sites.is_empty() {
             return StoredFlows::default();
         }
+        let receives_a_borrow =
+            (lambda.params.iter()).any(|param| self.receives_a_borrow(param, &sites));
+        if !receives_a_borrow {
+            return StoredFlows::default();
+        }
         ParameterJoins::of_stores(self, lambda, &sites)
     }
 
+    fn receives_a_borrow(&self, param: &TypedBinder, sites: &[StoreSite]) -> bool {
+        match param.ty {
+            Type::Ref(..) => (sites.iter()).any(|site| site.target.root() == Some(param.binding)),
+            _ => self.referent_holds_borrow(&param.ty),
+        }
+    }
+
     fn may_receive_store(&self, lambda: &TypedLambda) -> bool {
-        lambda
-            .params
-            .iter()
-            .any(|param| self.referent_holds_borrow(&param.ty))
+        GenericStores::of(lambda).may_exist()
+            || (lambda.params.iter()).any(|param| self.referent_holds_borrow(&param.ty))
     }
 
     fn referent_holds_borrow(&self, ty: &Type) -> bool {
         match ty {
-            Type::Ref(..) => false,
+            Type::Ref(_, held) => held.is_held_as_view(),
             Type::Mut(_, referent) => self.program.type_holds_borrow(referent),
             owned => self.program.type_holds_borrow(owned),
         }

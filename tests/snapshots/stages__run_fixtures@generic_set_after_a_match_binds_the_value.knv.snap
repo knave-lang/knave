@@ -1,0 +1,44 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_after_a_match_binds_the_value.knv
+---
+1
+1
+true
+true
+2false
+1
+1
+true
+true
+2false
+1
+1
+true
+true
+2false
+1
+2
+2
+true
+false
+false
+2false
+1
+(some 1)
+true
+(some true)
+none none
+3
+3
+4
+"ann"
+1
+1
+"ann"
+"ann"
+true
+true
+"ann"
+ann2false

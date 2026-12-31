@@ -1,0 +1,14 @@
+(defn add-one-to-left (both)
+  (match both
+    ((pair left right) (pair (+ 1 left) right))))
+
+(defn step! (both)
+  (set! both (add-one-to-left both)))
+
+(defn main ()
+  (let (name (pair 120 (str "x"))
+        ready (pair 1 true))
+    (step! name)
+    (step! ready)
+    (prn name)
+    (prn ready)))

@@ -8,6 +8,7 @@ use crate::source::Span;
 use crate::types::argument_adoption::ArgumentAdoption;
 use crate::types::bounds::{BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds};
 use crate::types::boxed_object_bounds::BoxedObjectBounds;
+use crate::types::copy::CopyRules;
 use crate::types::fields::FieldReadSelection;
 use crate::types::obligations::Obligation;
 use crate::types::row_settlement::RowSettlement;
@@ -87,6 +88,7 @@ impl<'a> ObligationSolver<'a> {
                 requirements,
                 argument,
             } => self.adopt_selection(obligation, requirements, argument),
+            Selection::Missing if self.is_copied_as_a_view(&obligation) => {}
             Selection::Missing
                 if self
                     .missing_row_decision()
@@ -100,6 +102,15 @@ impl<'a> ObligationSolver<'a> {
             }
             Selection::Undecided | Selection::Missing => self.leave_unresolved(obligation),
         }
+    }
+
+    fn is_copied_as_a_view(&self, obligation: &Obligation) -> bool {
+        let SolverSources {
+            declarations,
+            generics,
+        } = self.sources;
+        obligation.implementor.is_held_as_view()
+            && obligation.bound.binding == CopyRules::new(declarations, generics).copy_trait()
     }
 
     fn adopt_selection(
@@ -202,6 +213,22 @@ mod tests {
     fn a_type_without_the_trait_is_missing_it() {
         let mut fixture = Fixture::new();
         let obligation = fixture.obligation(fixture.trait_bound("display"), fixture.point());
+        let events = fixture.discharge(vec![obligation], ObligationPass::Final);
+        assert_eq!(Fixture::kinds(&events), ["missing trait"]);
+    }
+
+    #[test]
+    fn bare_text_is_copied_as_the_view_that_holds_it() {
+        let mut fixture = Fixture::new();
+        let obligation = fixture.obligation(fixture.trait_bound("copy"), Fixture::text());
+        let events = fixture.discharge(vec![obligation], ObligationPass::Final);
+        assert!(events.is_empty());
+    }
+
+    #[test]
+    fn bare_text_is_missing_another_trait_that_it_does_not_implement() {
+        let mut fixture = Fixture::new();
+        let obligation = fixture.obligation(fixture.trait_bound("clone"), Fixture::text());
         let events = fixture.discharge(vec![obligation], ObligationPass::Final);
         assert_eq!(Fixture::kinds(&events), ["missing trait"]);
     }

@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::body_flows::BodyFlows;
+use super::body_flows::StoringBody;
 use super::borrow_reach::BorrowReach;
 use super::escaping_borrows::EscapingBorrows;
 use super::kept_borrow_rules::KeptBorrowRules;
@@ -86,7 +86,7 @@ impl<'a> ClosureTies<'a> {
         if captures.result_may_borrow_the_source(closure) {
             return FxHashSet::default();
         }
-        let flows = BodyFlows::of(self.rules, closure, None).flows;
+        let flows = StoringBody::analysed(self.rules, closure).flows;
         let cannot_name_a_result = (closure.params.iter())
             .filter(|param| flows.contains(&param.binding))
             .any(|param| self.is_function_of_a_borrow(&param.ty));

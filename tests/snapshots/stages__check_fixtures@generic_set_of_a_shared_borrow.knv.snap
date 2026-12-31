@@ -1,0 +1,52 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_of_a_shared_borrow.knv
+---
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+  --> check/generic_set_of_a_shared_borrow.knv:12:38
+   |
+ 2 |   (let (old place) (set! place old)))
+   |                    ---------------- `renew!` changes its parameter here
+...
+12 | (defn renew-borrowed (count) (renew! count))
+   |                                      ^^^^^ this value is borrowed, not passed as a place
+   |
+   = help: change it in place with `set!`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+  --> check/generic_set_of_a_shared_borrow.knv:18:18
+   |
+ 6 |     (set! place next)
+   |     ----------------- `keep-and-set!` changes its parameter here
+...
+18 |   (keep-and-set! count next))
+   |                  ^^^^^ this value is borrowed, not passed as a place
+   |
+   = help: change it in place with `set!`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+  --> check/generic_set_of_a_shared_borrow.knv:24:40
+   |
+ 2 |   (let (old place) (set! place old)))
+   |                    ---------------- `renew!` changes its parameter here
+...
+24 |         renew-later (fn (lent) (renew! lent) (println lent))
+   |                                        ^^^^ this value is borrowed, not passed as a place
+   |
+   = help: change it in place with `set!`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+  --> check/generic_set_of_a_shared_borrow.knv:25:50
+   |
+ 6 |     (set! place next)
+   |     ----------------- `keep-and-set!` changes its parameter here
+...
+25 |         set-later (fn (lent next) (keep-and-set! lent next)))
+   |                                                  ^^^^ this value is borrowed, not passed as a place
+   |
+   = help: change it in place with `set!`
+   = note: run `knave doc L0514` for an explanation

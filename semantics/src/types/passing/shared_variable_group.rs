@@ -6,11 +6,12 @@ use super::shared_call::SharedCall;
 use super::shared_group::SharedGroup;
 use crate::types::bounds::DeclaredGenericBounds;
 use crate::types::callee_borrows::CalleeBorrows;
+use crate::types::copy::ChangedValueBounds;
 use crate::types::group_depths::GroupDepths;
 use crate::types::place_types::PlaceTypes;
 use crate::types::reference_depth::ReferenceDepth;
 use crate::types::ty::{Bound, Type, TypeVar};
-use crate::types::typed::TypedArgument;
+use crate::types::typed::{Borrow, TypedArgument};
 use crate::types::unifier::Unifier;
 use crate::types::written_argument::WrittenArgument;
 
@@ -75,7 +76,7 @@ impl<'a> SharedVariableGroup<'a> {
         referent: &Type,
         depths: &GroupDepths,
     ) -> ReferenceDepth {
-        if self.copies_out(referent) {
+        if self.copies_out(referent) || self.passes_a_changed_value(referent) {
             ReferenceDepth::VALUE
         } else if depths.depths_agree() {
             let depth = depths.first().depth;
@@ -88,6 +89,24 @@ impl<'a> SharedVariableGroup<'a> {
             ReferenceDepth::VALUE
         } else {
             ReferenceDepth::new(1)
+        }
+    }
+
+    pub(in crate::types) fn borrow_into(
+        &self,
+        target: ReferenceDepth,
+        chosen: &Type,
+        argument: &WrittenArgument,
+    ) -> Borrow {
+        let references = argument.resolved.reference_depth();
+        let references_to_the_value = references.saturating_sub(chosen.reference_depth());
+        let reads_a_changed_value = references_to_the_value > 0
+            && ChangedValueBounds::new(self.unifier)
+                .hold_on_any(self.group.members().iter().map(|member| member.var));
+        if reads_a_changed_value {
+            Borrow::Deref(references_to_the_value)
+        } else {
+            target.borrow_from(argument.depth)
         }
     }
 
@@ -163,6 +182,12 @@ impl<'a> SharedVariableGroup<'a> {
                     && !self.group_fails_bounds(referent)
             }
         }
+    }
+
+    fn passes_a_changed_value(&self, referent: &Type) -> bool {
+        !self.tables.declared_types().is_held_as_view(referent)
+            && ChangedValueBounds::new(self.unifier)
+                .hold_on_any(self.group.members().iter().map(|member| member.var))
     }
 
     fn group_fails_bounds(&self, referent: &Type) -> bool {

@@ -9,6 +9,7 @@ use crate::types::borrowed_items_sources::BorrowedItemsSources;
 use crate::types::bounds::BoundOrigins;
 use crate::types::collected_facts::CollectedFacts;
 use crate::types::collection_assumption::CollectionAssumption;
+use crate::types::copy::CopyingUse;
 use crate::types::copy_requirement::CopyRequirement;
 use crate::types::field_copies::CopyContext;
 use crate::types::forms::{
@@ -20,6 +21,7 @@ use crate::types::forms::{
 use crate::types::literal_defaults::LiteralDefault;
 use crate::types::literal_parameters::LiteralParameters;
 use crate::types::literal_state::LiteralState;
+use crate::types::obligations::ObligationSite;
 use crate::types::passing::{PassingFacts, PassingTables};
 use crate::types::pasted_type::PastedType;
 use crate::types::place_types::PlaceTypes;
@@ -80,8 +82,8 @@ impl<C: FactAccess> CollectionAssumptions for C {
 }
 
 impl<C: FactAccess + SubstitutionAccess> CopyDemands for C {
-    fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
-        self.collected().literals.copied_again_at(binding)
+    fn copying_use(&self, binding: BindingId) -> Option<CopyingUse> {
+        self.collected().literals.copying_use(binding)
     }
 }
 
@@ -113,9 +115,9 @@ impl<C: FactAccess> TypeArguments for C {
 }
 
 impl<C: FactAccess + SubstitutionAccess> Obligations for C {
-    fn require_copy(&mut self, value: &Type, origins: BoundOrigins) {
+    fn require_copy(&mut self, value: &Type, origins: BoundOrigins, site: ObligationSite) {
         let copy_trait = self.collected().copy_trait;
-        CopyRequirement::new(copy_trait, self.unifier_mut()).require(value, origins);
+        CopyRequirement::new(copy_trait, self.unifier_mut()).require(value, origins, site);
     }
 }
 

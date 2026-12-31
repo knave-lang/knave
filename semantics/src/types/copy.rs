@@ -1,3 +1,8 @@
+mod changed_value_bounds;
+mod copying_use;
+mod inferred_copies;
+mod needed_copies;
+
 use rustc_hash::FxHashMap;
 
 use super::declarations::Declarations;
@@ -6,32 +11,11 @@ use super::size::TypeSizes;
 use super::traits::TraitTable;
 use super::ty::{GenericId, GenericParam, Type};
 use crate::core::{BindingArena, BindingId, CopyTrait};
-use crate::source::Span;
 
-#[derive(Clone, Debug, Default)]
-pub struct InferredCopies {
-    parameters: FxHashMap<BindingId, Span>,
-}
-
-impl InferredCopies {
-    pub fn insert(&mut self, binding: BindingId, copied_again: Span) {
-        self.parameters.entry(binding).or_insert(copied_again);
-    }
-
-    pub fn extend(&mut self, other: InferredCopies) {
-        for (binding, copied_again) in other.parameters {
-            self.insert(binding, copied_again);
-        }
-    }
-
-    pub fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
-        self.parameters.get(&binding).copied()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.parameters.is_empty()
-    }
-}
+pub(in crate::types) use changed_value_bounds::ChangedValueBounds;
+pub use copying_use::CopyingUse;
+pub use inferred_copies::InferredCopies;
+pub use needed_copies::NeededCopies;
 
 pub struct CopyRules<'a> {
     traits: &'a TraitTable,
@@ -100,9 +84,8 @@ impl<'a> CopyRules<'a> {
 mod tests {
     use rustc_hash::FxHashMap;
 
-    use super::{CopyRules, InferredCopies};
-    use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
-    use crate::source::{SourceId, Span};
+    use super::CopyRules;
+    use crate::core::{BindingArena, BindingInfo, BindingKind, ModuleId, PrimitiveType};
     use crate::types::Type;
     use crate::types::obligations::Implementor;
     use crate::types::traits::LoweredRows;
@@ -172,16 +155,5 @@ mod tests {
             assert_eq!(some_instance.next(), Some(true));
             assert_eq!(some_instance.next(), Some(false));
         }
-    }
-
-    #[test]
-    fn a_parameter_keeps_the_first_use_that_copies_it_again() {
-        let parameter = BindingId::from_index(0);
-        let second_use = Span::new(SourceId::new(0), 10..11);
-        let third_use = Span::new(SourceId::new(0), 12..13);
-        let mut copies = InferredCopies::default();
-        copies.insert(parameter, second_use);
-        copies.insert(parameter, third_use);
-        assert_eq!(copies.copied_again_at(parameter), Some(second_use));
     }
 }

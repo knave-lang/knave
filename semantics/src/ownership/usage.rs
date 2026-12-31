@@ -14,6 +14,7 @@ pub struct UsageCollector<'a> {
     required: FxHashMap<BindingId, ParamMode>,
     callees: FxHashSet<BindingId>,
     owning_uses: FxHashMap<BindingId, Span>,
+    changing_uses: FxHashMap<BindingId, Span>,
 }
 
 pub struct Usage {
@@ -21,6 +22,7 @@ pub struct Usage {
     pub kinds: FxHashMap<BindingId, ValueKind>,
     pub callees: FxHashSet<BindingId>,
     pub owning_uses: FxHashMap<BindingId, Span>,
+    pub changing_uses: FxHashMap<BindingId, Span>,
 }
 
 impl<'a> UsageCollector<'a> {
@@ -38,6 +40,7 @@ impl<'a> UsageCollector<'a> {
             required: FxHashMap::default(),
             callees: FxHashSet::default(),
             owning_uses: FxHashMap::default(),
+            changing_uses: FxHashMap::default(),
         }
     }
 
@@ -48,6 +51,7 @@ impl<'a> UsageCollector<'a> {
             kinds: self.tracked,
             callees: self.callees,
             owning_uses: self.owning_uses,
+            changing_uses: self.changing_uses,
         }
     }
 }
@@ -75,8 +79,14 @@ impl ModeDemands for UsageCollector<'_> {
         let needed = kind.need(mode);
         let required = self.required.entry(binding).or_insert(ParamMode::Copy);
         *required = kind.stronger(*required, needed);
-        if needed == ParamMode::Own {
-            self.owning_uses.entry(binding).or_insert(span);
+        match needed {
+            ParamMode::Own => {
+                self.owning_uses.entry(binding).or_insert(span);
+            }
+            ParamMode::Mut => {
+                self.changing_uses.entry(binding).or_insert(span);
+            }
+            ParamMode::Copy | ParamMode::Ref => {}
         }
     }
 

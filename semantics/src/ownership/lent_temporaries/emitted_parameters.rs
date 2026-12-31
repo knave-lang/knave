@@ -3,13 +3,13 @@ use crate::types::{
     CopyRules, ExtraLayers, ParamMode, Type, TypedArgument, TypedBinder, TypedProgram,
 };
 
-pub(super) struct EmittedParameters<'p> {
+pub(in crate::ownership) struct EmittedParameters<'p> {
     program: &'p TypedProgram,
     copy: CopyRules<'p>,
 }
 
 impl<'p> EmittedParameters<'p> {
-    pub(super) fn new(program: &'p TypedProgram) -> Self {
+    pub(in crate::ownership) fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
             copy: CopyRules::new(&program.declarations, &program.generics),
@@ -29,7 +29,7 @@ impl<'p> EmittedParameters<'p> {
             .count_after_the_pin()
     }
 
-    pub(super) fn passes_by_copy(&self, parameter: &TypedBinder) -> bool {
+    pub(in crate::ownership) fn passes_by_copy(&self, parameter: &TypedBinder) -> bool {
         self.is_lent_by_its_mode(parameter)
             && !self.instantiated(parameter).referent().is_reference()
             && (self.emitted_type(parameter)).is_some_and(|emitted| !emitted.is_reference())

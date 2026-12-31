@@ -97,7 +97,8 @@ where
         let passing = self.context.shared_member_passing(self.callee);
         for argument in depths.arguments() {
             let at = argument.position;
-            let borrow = target.borrow_from(argument.depth);
+            let borrow = (self.context.shared_variable_group(group, self.callee))
+                .borrow_into(target, &chosen, argument);
             arguments[at].borrow =
                 passing.dereference_where_rust_borrows(at, borrow, &arguments[at]);
         }

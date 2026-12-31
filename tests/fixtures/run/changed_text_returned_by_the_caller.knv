@@ -1,0 +1,97 @@
+(defn longer! (best next)
+  (when (> next best) (set! best next)))
+
+(defn show-again! (place next)
+  (let (old place)
+    (set! place next)
+    (prn next)
+    (set! place old)))
+
+(defn latest! (best next)
+  (longer! best next)
+  best)
+
+(defstruct tag
+  :label (ref str)
+  :size int)
+
+(defn longest! (first second)
+  (longer! first second)
+  first)
+
+(defn longest-clone! (first second)
+  (longer! first second)
+  (clone first))
+
+(defn longest-found! (first second)
+  (longer! first second)
+  (some first))
+
+(defn longest-of-two! (first second) (latest! first second))
+
+(defn longest-beside-a-literal! (first)
+  (longer! first "b")
+  first)
+
+(defn longest-of-pairs! (first second)
+  (longer! first second)
+  first)
+
+(defn longest-in-a-pair! (first second)
+  (longer! first second)
+  (match first ((pair text _) text)))
+
+(defn same-text! (first second)
+  (show-again! first second)
+  first)
+
+(defn label-of! (first second)
+  (show-again! first second)
+  (:label first))
+
+(defn longest-in-a-loop! (first second)
+  (longer! first second)
+  (if (> second first)
+    (longest-in-a-loop! first second)
+    first))
+
+(defn main ()
+  (let (size 9)
+    (longer! size 1)
+    (show-again! size 2)
+    (latest! size 3)
+    (prn size))
+  (let (name "z")
+    (println (longest! name "b"))
+    (println (longest! name "c"))
+    (println name))
+  (let (name "z"
+        kept (longest-clone! name "b"))
+    (prn name kept))
+  (let (name "z"
+        kept (longest-found! name "b"))
+    (prn name kept))
+  (let (name "z"
+        kept (longest-of-two! name "b"))
+    (prn name kept))
+  (let (name "a"
+        kept (longest-of-two! name "b"))
+    (prn name kept))
+  (let (name "z"
+        kept (longest-beside-a-literal! name))
+    (prn name kept))
+  (let (entry (pair "z" 1)
+        kept (longest-of-pairs! entry (pair "b" 2)))
+    (prn entry kept))
+  (let (entry (pair "z" 1)
+        kept (longest-in-a-pair! entry (pair "b" 2)))
+    (prn entry kept))
+  (let (name "z"
+        kept (same-text! name "b"))
+    (prn name kept))
+  (let (entry (->tag "z" 1)
+        kept (label-of! entry (->tag "b" 2)))
+    (prn (:label entry) kept))
+  (let (name "z"
+        kept (longest-in-a-loop! name "b"))
+    (prn name kept)))

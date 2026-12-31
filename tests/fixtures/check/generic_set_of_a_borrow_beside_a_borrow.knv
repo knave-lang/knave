@@ -1,0 +1,11 @@
+(defn longer! (best next)
+  (when (> next best) (set! best next)))
+
+(defn main ()
+  (let (name "a"
+        place (ref name))
+    (longer! place (ref name))
+    (prn name))
+  (let (size 9)
+    (longer! size 1)
+    (prn size)))

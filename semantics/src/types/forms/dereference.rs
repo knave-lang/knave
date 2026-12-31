@@ -7,6 +7,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::bounds::{BoundOrigin, BoundOrigins};
 use crate::types::expectation::Expectation;
+use crate::types::obligations::ObligationSite;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind};
 
@@ -42,6 +43,7 @@ where
         context.require_copy(
             &referent,
             BoundOrigins::of(BoundOrigin::BorrowCopied(self.span)),
+            ObligationSite { span: self.span },
         );
         if let Type::Mut(_, inner) = context.resolve(&value.ty) {
             context.fit(Expectation::plain(&referent), &inner, value.span)?;
@@ -70,6 +72,7 @@ mod tests {
         ChildTyping, ExpressionForm, FunctionCopying, Obligations, TypeFitting, UnknownResolution,
         Unknowns,
     };
+    use crate::types::obligations::ObligationSite;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -150,7 +153,7 @@ mod tests {
     }
 
     impl Obligations for DereferenceFixture {
-        fn require_copy(&mut self, value: &Type, _origins: BoundOrigins) {
+        fn require_copy(&mut self, value: &Type, _origins: BoundOrigins, _site: ObligationSite) {
             self.copies.push(value.clone());
         }
     }

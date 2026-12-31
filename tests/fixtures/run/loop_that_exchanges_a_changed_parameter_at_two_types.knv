@@ -1,0 +1,16 @@
+(defn swap-in! (place next)
+  (set! place
+        (loop (held place
+               other next
+               count 0)
+          (if (< count 1)
+            (recur other held (+ count 1))
+            held))))
+
+(defn main ()
+  (let (place (some "a"))
+    (swap-in! place (some "b"))
+    (prn place))
+  (let (place 1)
+    (swap-in! place 2)
+    (prn place)))

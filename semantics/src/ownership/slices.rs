@@ -502,7 +502,7 @@ mod tests {
     use crate::ownership::inferred_modes::InferredModes;
     use crate::ownership::modes::ModeInference;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::{CopyRules, TypedProgram};
+    use crate::types::TypedProgram;
 
     struct SelectionFixture {
         program: TypedProgram,
@@ -556,8 +556,8 @@ mod tests {
         fn new(source: &str) -> Self {
             let program = TypedSource::expand(source).typed();
             let functions = FunctionTable::collect(&program);
-            let copy = CopyRules::new(&program.declarations, &program.generics);
-            let inferred = ModeInference::new(&functions, copy, &CopiedParameters::default()).run();
+            let copied = CopiedParameters::default();
+            let inferred = ModeInference::new(&program, &functions, &copied).run();
             Self {
                 program,
                 functions,

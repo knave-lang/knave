@@ -6,6 +6,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::block_calls::{DeclaredCallee, EmittedOrder};
 use super::call_ties::CallTies;
 use super::kept_by_result::KeptByResult;
+use super::lent_temporaries::EmittedParameters;
 use super::loan_slots::{
     CalleeSignatures, FlowSource, FunctionResult, PassedFunctions, SlotLinks, SlotMove,
     TemplateLinks,
@@ -14,7 +15,7 @@ use super::signature_ties::SignatureTies;
 use crate::core::BindingId;
 use crate::types::{
     LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -22,6 +23,7 @@ pub struct ResultTies<'p> {
     callees: CalleeSignatures<'p>,
     pipelines: Pipelines<'p>,
     order: EmittedOrder<'p>,
+    emitted_parameters: EmittedParameters<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
     links_by_parameter: RefCell<FxHashMap<(BindingId, usize), Rc<SlotLinks>>>,
     links_by_template: TemplateLinks,
@@ -47,8 +49,7 @@ impl CallTies for ResultTies<'_> {
     }
 
     fn references_declared(&self, callee: &TypedExpr, position: usize) -> usize {
-        (self.callees.function(callee))
-            .and_then(|(_, lambda)| lambda.params.get(position))
+        self.declared_parameter(callee, position)
             .map_or(0, |parameter| parameter.ty.depth_of_references_and_muts())
     }
 
@@ -56,6 +57,11 @@ impl CallTies for ResultTies<'_> {
         let definition = self.callees.definition(callee);
         DeclaredCallee::new(self.program, callee, definition)
             .lends_a_written_mut_at_the_call(position)
+    }
+
+    fn takes_a_copy(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.declared_parameter(callee, position)
+            .is_some_and(|parameter| self.emitted_parameters.passes_by_copy(parameter))
     }
 
     fn emitted_order(&self, call: PassedCall<'_>) -> Vec<usize> {
@@ -74,6 +80,7 @@ impl<'p> ResultTies<'p> {
             callees: CalleeSignatures::new(program),
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             order: EmittedOrder::new(program),
+            emitted_parameters: EmittedParameters::new(program),
             ties_by_function: RefCell::default(),
             links_by_parameter: RefCell::default(),
             links_by_template: TemplateLinks::default(),
@@ -88,6 +95,11 @@ impl<'p> ResultTies<'p> {
         let (definition, lambda) = self.callees.function(callee)?;
         let ties = SignatureTies::of(self.program, definition, lambda);
         Some((ties, &definition.value.ty))
+    }
+
+    fn declared_parameter(&self, callee: &TypedExpr, position: usize) -> Option<&'p TypedBinder> {
+        let (_, lambda) = self.callees.function(callee)?;
+        lambda.params.get(position)
     }
 
     pub fn links_through(
@@ -182,10 +194,28 @@ impl<'p> ResultTies<'p> {
             return TemplateTies::default();
         };
         let mut lent = self.signature_lent(lambda, result);
-        if function_result.written().is_none() {
-            lent.extend(self.sharing_positions(lambda, result));
+        if function_result.written().is_some() {
+            return TemplateTies::new(&lent, &[]);
         }
-        TemplateTies::new(&lent, &[])
+        lent.extend(self.sharing_positions(lambda, result));
+        if lent.is_empty() {
+            return TemplateTies::default();
+        }
+        let untied = ResultRegions::of(self.regions(), lambda).untied_references();
+        let (content, whole): (Vec<usize>, Vec<usize>) = (lent.into_iter())
+            .partition(|position| untied.contains_key(&lambda.params[*position].binding));
+        let whole = TemplateTies::new(&whole, &[]);
+        if content.is_empty() {
+            return whole;
+        }
+        whole | Self::content_ties(lambda, content)
+    }
+
+    fn content_ties(lambda: &TypedLambda, content: Vec<usize>) -> TemplateTies {
+        let parameters: Vec<Type> = (lambda.params.iter())
+            .map(|parameter| parameter.ty.clone())
+            .collect();
+        TemplateTies::holding(&parameters, content)
     }
 
     fn beneath_stored_lenders(

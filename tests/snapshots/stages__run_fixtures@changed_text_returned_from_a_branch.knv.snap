@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/changed_text_returned_from_a_branch.knv
+---
+z
+z
+none
+z
+9

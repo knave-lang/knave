@@ -1,0 +1,36 @@
+(defn keep (value) value)
+
+(defn add-one-to-left (both)
+  (match both
+    ((pair left right) (pair (+ 1 left) right))))
+
+(defn step! (both)
+  (set! both (add-one-to-left both)))
+
+(defn pass-before! (both)
+  (keep both)
+  (set! both (add-one-to-left both)))
+
+(defn store! (both)
+  (let (kept (vec))
+    (push! kept both)
+    (set! both (add-one-to-left both))
+    (len kept)))
+
+(defn call! (both)
+  (step! both)
+  (keep both))
+
+(defn main ()
+  (let (years (pair 1 2))
+    (pass-before! years)
+    (println "pass-before")
+    (prn years))
+  (let (years (pair 1 2))
+    (store! years)
+    (println "store")
+    (prn years))
+  (let (years (pair 1 2))
+    (call! years)
+    (println "call")
+    (prn years)))

@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_of_a_field.knv
+---
+"a"
+(->duo :left "c" :right "b")
+"c"
+(->duo :left "b" :right "b")
+1
+(->duo :left 3 :right 2)
+3
+(->duo :left 2 :right 2)
+1
+true
+"a"
+(->duo :left 2 :right 2) (->duo :left false :right false) (->duo :left "b" :right "b")
+"a"
+b
+"b"
+bc
+(->duo :left "b" :right "a") (->duo :left 2 :right 1)

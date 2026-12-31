@@ -1,0 +1,11 @@
+(defn swap! (left right)
+  (let (old left)
+    (set! left right)
+    (set! right old))
+  (some left))
+
+(defn main ()
+  (let (count 1)
+    (prn (swap! count count)))
+  (let (ready true)
+    (prn (swap! ready ready))))

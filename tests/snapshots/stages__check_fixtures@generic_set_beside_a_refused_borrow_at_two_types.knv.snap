@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_beside_a_refused_borrow_at_two_types.knv
+---
+error[L0506]: `q` is taken as a copy, so this borrow cannot pass
+ --> check/generic_set_beside_a_refused_borrow_at_two_types.knv:9:25
+  |
+9 |       (show-then-set! m (ref b)))
+  |                         ^^^^^^^ this passes a borrow
+  |
+  = note: the callee's body decides whether the parameter takes a borrow
+  = help: pass the value without `ref`, or write the parameter's type
+  = note: run `knave doc L0506` for an explanation

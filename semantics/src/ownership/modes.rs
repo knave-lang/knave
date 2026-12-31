@@ -10,25 +10,31 @@ use super::value_kinds::ValueKind;
 use super::worklist::Worklist;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{CopyRules, TailCalls, TailRecurrence};
+use crate::types::{CopyRules, InferredCopies, TailCalls, TailRecurrence, TypedProgram};
 
 pub struct ModeInference<'a> {
     functions: &'a FunctionTable,
     copy: CopyRules<'a>,
     copied: &'a CopiedParameters,
+    copies: InferredCopies,
 }
 
 impl<'a> ModeInference<'a> {
     pub fn new(
+        program: &'a TypedProgram,
         functions: &'a FunctionTable,
-        copy: CopyRules<'a>,
         copied: &'a CopiedParameters,
     ) -> Self {
         Self {
             functions,
-            copy,
+            copy: CopyRules::new(&program.declarations, &program.generics),
             copied,
+            copies: InferredCopies::default(),
         }
+    }
+
+    pub fn assume_copies(&mut self, copies: InferredCopies) {
+        self.copies.extend(copies);
     }
 
     pub fn run(&self) -> InferredModes {
@@ -79,7 +85,7 @@ impl<'a> ModeInference<'a> {
             FunctionTable::fixed_mode(slot, &self.copy)
         } else {
             let rebuilt = rebuilt.contains(&slot.binding) && !slot.ty.is_held_as_view();
-            ValueKind::of(&slot.ty, &self.copy).starting_mode(rebuilt)
+            self.kind(slot).starting_mode(rebuilt)
         }
     }
 
@@ -92,10 +98,7 @@ impl<'a> ModeInference<'a> {
             .params
             .iter()
             .filter(|slot| slot.inferable && !slot.ty.is_held_as_view())
-            .map(|slot| {
-                let kind = ValueKind::of(&slot.ty, &self.copy);
-                (slot.binding, kind.held_as(modes[&slot.binding]))
-            })
+            .map(|slot| (slot.binding, self.kind(slot).held_as(modes[&slot.binding])))
             .collect();
         let next_values = self.next_value_modes(function, modes);
         let recurrence = TailRecurrence::of(binding, &function.lambda, next_values);
@@ -125,13 +128,20 @@ impl<'a> ModeInference<'a> {
     }
 
     fn next_value_mode(&self, slot: &ParamSlot, mode: ParamMode) -> ParamMode {
-        let written_through = mode == ParamMode::Mut
-            && slot.inferable
-            && ValueKind::of(&slot.ty, &self.copy) != ValueKind::Moving;
+        let written_through =
+            mode == ParamMode::Mut && slot.inferable && self.kind(slot) != ValueKind::Moving;
         if written_through {
             ParamMode::Copy
         } else {
             mode
+        }
+    }
+
+    fn kind(&self, slot: &ParamSlot) -> ValueKind {
+        if self.copies.include(slot.binding) {
+            ValueKind::SmallCopy
+        } else {
+            ValueKind::of(&slot.ty, &self.copy)
         }
     }
 }
@@ -143,7 +153,7 @@ mod tests {
     use crate::ownership::copied_parameters::CopiedParameters;
     use crate::ownership::functions::FunctionTable;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::{CopyRules, TypedProgram};
+    use crate::types::TypedProgram;
 
     struct SeedFixture {
         program: TypedProgram,
@@ -176,9 +186,8 @@ mod tests {
         }
 
         fn seeded_order(&self) -> Vec<BindingId> {
-            let copy = CopyRules::new(&self.program.declarations, &self.program.generics);
-            let mut seed =
-                ModeInference::new(&self.functions, copy, &CopiedParameters::default()).seed();
+            let copied = CopiedParameters::default();
+            let mut seed = ModeInference::new(&self.program, &self.functions, &copied).seed();
             std::iter::from_fn(|| seed.pop()).collect()
         }
     }

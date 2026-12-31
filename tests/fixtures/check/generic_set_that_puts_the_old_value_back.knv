@@ -1,0 +1,18 @@
+(defn show! (place next)
+  (let (old place)
+    (set! place next)
+    (prn place)
+    (set! place old)))
+
+(defn twice (change place next)
+  (change place next)
+  (change place next))
+
+(defn main ()
+  (let (count 1
+        ready true)
+    (show! count 2)
+    (show! ready false)
+    (show! 7 8)
+    (twice show! 7 8)
+    (prn count)))

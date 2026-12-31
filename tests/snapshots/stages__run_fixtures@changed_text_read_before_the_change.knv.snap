@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/changed_text_read_before_the_change.knv
+---
+"z"
+"z"
+"b"
+z
+"z"
+(vec "y" "z") "z"
+(vec "b" "z")
+(vec (some "b") (some "z"))
+(some "z")
+9

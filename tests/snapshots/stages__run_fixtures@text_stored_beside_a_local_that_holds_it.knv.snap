@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/text_stored_beside_a_local_that_holds_it.knv
+---
+(vec "b" "c")
+(vec "a" "b")
+(vec (pair "f" 3) (pair "e" 2))
+(vec (pair "d" 1) (pair "f" 3))

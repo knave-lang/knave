@@ -1,0 +1,16 @@
+(defstruct (crate a)
+  :size int
+  :item a)
+
+(defn keep (value) value)
+
+(defn refill! (place item)
+  (keep place)
+  (set! place (->crate 9 item)))
+
+(defn main ()
+  (let (years (->crate 1 2)
+        ready (->crate 1 true))
+    (refill! years 3)
+    (refill! ready false)
+    (prn years ready)))

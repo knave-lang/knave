@@ -9,6 +9,7 @@ use super::ty::{Type, TypeVar};
 use super::unifier::Unifier;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::obligations::ObligationSite;
 use crate::types::typed::Borrow;
 
 pub(super) struct PendingBorrowDecision<'s, 'a> {
@@ -96,6 +97,7 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
         CopyRequirement::new(self.tables.collected.copy_trait, self.unifier).require(
             parameter,
             BoundOrigins::of(BoundOrigin::BorrowCopied(copied)),
+            ObligationSite { span: copied },
         );
         Borrow::Deref(argument.reference_depth())
     }

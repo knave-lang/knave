@@ -76,12 +76,15 @@ use crate::types::{
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
+pub(super) mod coerced_exits;
 mod compound_assignment;
 mod compound_operators;
+mod rebound_parameters;
 mod tail_loop;
 mod tied_lets;
 mod type_cast;
 
+use rebound_parameters::ReboundParameters;
 use type_cast::TypeCast;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -380,6 +383,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn uncast(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         self.emission.emitted_expressions += 1;
+        let expr = self.expected_types.without_coercion(expr);
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),
             TypedExprKind::Fn(lambda) => self.closure(lambda, &expr.ty),
@@ -743,11 +747,9 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn pattern_binding(&mut self, binder: &TypedBinder) -> String {
         let name = self.bind_name(binder);
-        if self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
-            format!("mut {name}")
-        } else {
-            name
-        }
+        let bindings = self.definition_locals.mutable_bindings();
+        let mutability = Self::mutability(bindings.hold_the_value_of(binder));
+        format!("{mutability}{name}")
     }
 
     fn boxed_shape(&mut self, pattern: &TypedPattern, place: PatternPlace<'_>) -> PatternShape {
@@ -768,15 +770,12 @@ impl<'a> ExpressionEmitter<'a> {
         }
         let name = self.bind_name(binder);
         let expression = place.hidden(&name).unboxed();
-        let peeled =
-            match self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
-                true => format!("mut {name}"),
-                false => name.clone(),
-            };
+        let bindings = self.definition_locals.mutable_bindings();
+        let mutability = Self::mutability(bindings.hold_the_value_of(binder));
         PatternShape {
             prologue: vec![Prologue::Peel {
                 binding: binder.binding,
-                statement: format!("let {peeled} = {expression};"),
+                statement: format!("let {mutability}{name} = {expression};"),
                 expression,
             }],
             ..PatternShape::bound(Code::atom(name))
@@ -1195,7 +1194,7 @@ impl<'a> ExpressionEmitter<'a> {
         let binder = &self.unnamed_closures.annotated(binder, value);
         if let Some(closure) = TiedClosure::of(self.program, binder, value) {
             let signature = TiedSignatureBuilder::new(self.program, self.types, self.types())
-                .of(&closure, self.definition_locals.borrowed_functions());
+                .of(&closure, &self.definition_locals);
             return TiedLet::new(binder, closure, signature).code(self);
         }
         let value = value.let_block_value().unwrap_or(value);
@@ -1657,8 +1656,10 @@ impl<'a> ExpressionEmitter<'a> {
             return self.argument(argument, context, role);
         }
         match self.without_own_borrow(argument, context, role) {
-            Some(code) => Self::dereferenced(code, levels - 1, span),
-            None => Self::dereferenced(self.argument(argument, context, role), levels, span),
+            Some(code) => PrefixedCode::dereferenced(code, levels - 1, span),
+            None => {
+                PrefixedCode::dereferenced(self.argument(argument, context, role), levels, span)
+            }
         }
     }
 
@@ -1685,13 +1686,6 @@ impl<'a> ExpressionEmitter<'a> {
             }
             _ => None,
         }
-    }
-
-    fn dereferenced(code: Code, levels: usize, span: Span) -> Code {
-        if levels == 0 {
-            return code;
-        }
-        PrefixedCode::of(&"*".repeat(levels), code).spanned(span)
     }
 
     fn with_fresh_template_binders(&mut self, template: Template) -> Template {
@@ -1883,7 +1877,7 @@ impl<'a> ExpressionEmitter<'a> {
         let span = argument.value.span;
         let place = self.field_place(owner, label).spanned(span);
         let stripped = levels.saturating_sub(own_reference);
-        Some(Self::dereferenced(place, stripped, span))
+        Some(PrefixedCode::dereferenced(place, stripped, span))
     }
 
     fn argument_value(
@@ -1947,6 +1941,7 @@ impl<'a> ExpressionEmitter<'a> {
     ) -> Code {
         let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
         self.locals.enter();
+        let rebound = ReboundParameters::of(lambda, &mut self.definition_locals);
         let inferred = ClosureAnnotations::new(self.program).are_left_out(lambda);
         let params: Vec<String> = lambda
             .params
@@ -1962,7 +1957,11 @@ impl<'a> ExpressionEmitter<'a> {
                 }
             })
             .collect();
-        let body = self.closure_body(lambda, result_annotation.is_some());
+        let body = if rebound.is_empty() {
+            self.closure_body(lambda, result_annotation.is_some())
+        } else {
+            rebound.ahead_of(self.function_body(&lambda.body), &self.locals)
+        };
         self.locals.leave();
         self.tail_loop = previous;
         let capture = if lambda.facts.is_move() { "move " } else { "" };

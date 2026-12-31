@@ -1,0 +1,30 @@
+(defn add-one-to-left (both)
+  (match both
+    ((pair left right) (pair (+ 1 left) right))))
+
+(defn step! (both)
+  (set! both (add-one-to-left both)))
+
+(defstruct (tin a)
+  :item a)
+
+(defn step-and-print! (both)
+  (step! both)
+  (prn both))
+
+(defn main ()
+  (let (years (pair 1 2)
+        ready (pair 1 true))
+    (step-and-print! years)
+    (step-and-print! ready)
+    (prn years ready))
+  (let (years (pair 1 2)
+        ready (pair 1 true))
+    (let (step-both! (fn () (step! years) (step! ready)))
+      (step-both!))
+    (prn years ready))
+  (let (years (->tin (pair 1 2))
+        ready (->tin (pair 1 true)))
+    (step! (:item years))
+    (step! (:item ready))
+    (prn years ready)))

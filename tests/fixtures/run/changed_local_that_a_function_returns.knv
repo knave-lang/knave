@@ -1,0 +1,15 @@
+(defn longer! (best next)
+  (when (> next best) (set! best next)))
+
+(defn longest (first second)
+  (let (kept first) (longer! kept second) kept))
+
+(defn show-letters (first second)
+  (longer! first second)
+  (println (count (chars first))))
+
+(defn main ()
+  (let (owned (str "owned"))
+    (println (longest "borrowed" (as-str owned)))
+    (show-letters "x" (as-str owned)))
+  (let (n 1) (longer! n 2) (prn n)))

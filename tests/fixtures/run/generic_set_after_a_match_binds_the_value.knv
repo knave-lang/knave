@@ -1,0 +1,80 @@
+(defn keep (value) value)
+
+(defn show-then-set! (target next)
+  (let (old target)
+    (set! target next)
+    (prn old)))
+
+(defn show-first! (target next)
+  (match target (whole (prn whole)))
+  (show-then-set! target next))
+
+(defn keep-first! (target next)
+  (match target
+    (whole (prn (keep whole))))
+  (show-then-set! target next))
+
+(defn show-after! (target next)
+  (match target
+    (whole (show-then-set! target next) (prn whole))))
+
+(defn show-other! (target next)
+  (match target
+    ((some inner) (prn inner))
+    (other (prn other)))
+  (show-then-set! target next))
+
+(defn show-count! (count next)
+  (match count
+    (1 (println "one"))
+    (other (println other)))
+  (show-then-set! count next))
+
+(defn show-twice! (target next)
+  (show-then-set! target next)
+  (loop (turn 0)
+    (when (< turn 2)
+      (match target (whole (prn whole)))
+      (recur (+ turn 1)))))
+
+(defn show-beside! (label target next)
+  (match label (whole (prn whole)))
+  (match target (whole (prn whole)))
+  (show-then-set! target next)
+  (prn label))
+
+(defn main ()
+  (let (count 1
+        ready true)
+    (show-first! count 2)
+    (show-first! ready false)
+    (println count ready))
+  (let (count 1
+        ready true)
+    (keep-first! count 2)
+    (keep-first! ready false)
+    (println count ready))
+  (let (count 1
+        ready true)
+    (show-after! count 2)
+    (show-after! ready false)
+    (println count ready))
+  (let (count 1
+        ready true)
+    (show-twice! count 2)
+    (show-twice! ready false)
+    (println count ready))
+  (let (size (some 1)
+        choice (some true))
+    (show-other! size none)
+    (show-other! choice none)
+    (prn size choice))
+  (let (count 3)
+    (show-count! count 4)
+    (println count))
+  (let (label (str "ann")
+        count 1
+        ready true)
+    (show-beside! label count 2)
+    (show-beside! label ready false)
+    (println label count ready)))

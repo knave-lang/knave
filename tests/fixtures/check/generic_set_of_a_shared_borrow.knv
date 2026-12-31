@@ -1,0 +1,31 @@
+(defn renew! (place)
+  (let (old place) (set! place old)))
+
+(defn keep-and-set! (place next)
+  (let (old place)
+    (set! place next)
+    (println old)))
+
+(type renew-borrowed
+  (fn ((ref int)) unit))
+
+(defn renew-borrowed (count) (renew! count))
+
+(type set-from-borrowed
+  (fn ((ref int) (ref int)) unit))
+
+(defn set-from-borrowed (count next)
+  (keep-and-set! count next))
+
+(defn main ()
+  (let (count 1
+        other 2
+        ready true
+        renew-later (fn (lent) (renew! lent) (println lent))
+        set-later (fn (lent next) (keep-and-set! lent next)))
+    (renew! ready)
+    (keep-and-set! ready false)
+    (renew-borrowed count)
+    (set-from-borrowed count other)
+    (renew-later (ref count))
+    (set-later (ref count) (ref other))))

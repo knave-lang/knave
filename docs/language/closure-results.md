@@ -58,6 +58,8 @@ Its bound is `Fn`, `FnMut` or `FnOnce`, whichever the closure's body decides.
 
 The parameters whose borrows can reach the result share `'a` with the result, and every other parameter stays elided, so `(fn ((items (ref (vec int))) (label (ref str))) (println label) (at items 0))` gives `for<'a> Fn(&'a [i64], &str) -> &'a i64`.
 
+A borrow that the body stores in a parameter or a `local` that the result returns can reach the result too. So with `(defn put! (kept next) (set! kept next))`, both parameters of `(fn (a b) (put! a b) a)` share `'a`, and so do those of a function.
+
 A function-typed parameter whose result can reach the closure's result names `'a` in its own result: `(let (show (fn (make) (:make (make)))) ...)` gives `for<'a> Fn(&mut dyn FnMut() -> Car<'a>) -> &'a str`.
 
 When a function-typed parameter's result holds a borrow that cannot reach the closure's result and its parameters hold none, that borrow takes a lifetime of its own, `'b`.

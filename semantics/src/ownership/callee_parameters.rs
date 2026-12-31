@@ -8,3 +8,12 @@ pub struct CalleeParameters<'a> {
     pub types: &'a FxHashMap<BindingId, Vec<Type>>,
     pub owners: &'a OwningParameters<'a>,
 }
+
+impl<'a> CalleeParameters<'a> {
+    pub fn new(
+        types: &'a FxHashMap<BindingId, Vec<Type>>,
+        owners: &'a OwningParameters<'a>,
+    ) -> Self {
+        Self { types, owners }
+    }
+}

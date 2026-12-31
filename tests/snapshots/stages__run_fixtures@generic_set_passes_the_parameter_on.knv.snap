@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_passes_the_parameter_on.knv
+---
+(pair 121 340)
+(pair 2 true)

@@ -1,0 +1,12 @@
+(defn flip (p)
+  (match p ((pair a b) (pair (+ 1 a) b))))
+
+(defn step! (p) (set! p (flip p)))
+
+(defn main ()
+  (let (m (pair 120 340)
+        n (pair 1 true))
+    (step! m)
+    (step! n)
+    (prn m)
+    (prn n)))

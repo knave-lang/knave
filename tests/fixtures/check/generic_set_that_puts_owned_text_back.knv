@@ -1,0 +1,12 @@
+(defn show! (place next)
+  (let (old place)
+    (set! place next)
+    (prn place)
+    (set! place old)))
+
+(defn main ()
+  (let (ready true
+        name (str "x"))
+    (show! ready false)
+    (show! name (str "y"))
+    (prn name)))

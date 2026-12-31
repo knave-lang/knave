@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_beside_the_same_value_at_two_types.knv
+---
+error[L0518]: `m` changes while the call still borrows it
+  --> check/generic_set_beside_the_same_value_at_two_types.knv:10:19
+   |
+10 |     (step-beside! m m)
+   |                   ^ - the call borrows `m` here
+   |                   |
+   |                   `m` changes here
+   |
+   = help: bind a `clone` of `m` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `n` changes while the call still borrows it
+  --> check/generic_set_beside_the_same_value_at_two_types.knv:13:19
+   |
+13 |     (step-beside! n n)
+   |                   ^ - the call borrows `n` here
+   |                   |
+   |                   `n` changes here
+   |
+   = help: bind a `clone` of `n` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

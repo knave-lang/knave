@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_after_a_new_value.knv
+---
+error[L0404]: `(own str)` does not implement `copy`
+  --> check/generic_set_after_a_new_value.knv:11:13
+   |
+ 6 |     (set! value fresh)))
+   |           ----- this changes the caller's value, which the loop also replaces
+...
+11 |     (reset! name (str "bo") 1)
+   |             ^^^^ this needs `copy`
+   |
+   = note: `copy` is implemented for: bool, char, unit, i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, duration, instant, (where (a) (ref a)), (where ((a copy)) (option a)), (where ((a copy) (b copy)) (result a b)), (where ((a copy) (b copy)) (pair a b))
+   = note: run `knave doc L0404` for an explanation

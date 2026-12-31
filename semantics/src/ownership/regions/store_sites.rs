@@ -1,3 +1,4 @@
+use super::crossed_references::CrossedReferences;
 use super::looked_up_key::LookedUpKey;
 use super::region_rules::RegionRules;
 use super::store::{Store, StoredPart};
@@ -5,7 +6,8 @@ use super::store_target::StoreTarget;
 use super::stored_arguments::StoredArguments;
 use crate::core::BindingId;
 use crate::types::{
-    AccessStep, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    AccessStep, Type, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf,
 };
 
 pub(super) struct StoreSite<'e> {
@@ -69,7 +71,7 @@ impl<'r, 'e> StoreSites<'r, 'e> {
     fn stores_of(&self, callee: &TypedExpr) -> Vec<Store> {
         let mut stores = self.stores_in_the_body_of(callee);
         let by_type = StoredArguments::of(&callee.ty).stores(self.rules.program());
-        for store in by_type {
+        for store in (by_type.into_iter()).chain(self.stores_of_the_generics_of(callee)) {
             if !stores
                 .iter()
                 .any(|known| known.joins_the_arguments_of(&store))
@@ -86,6 +88,28 @@ impl<'r, 'e> StoreSites<'r, 'e> {
                 self.rules.stores_of(binding).positions.clone()
             }
             _ => Vec::new(),
+        }
+    }
+
+    fn stores_of_the_generics_of(&self, callee: &TypedExpr) -> Vec<Store> {
+        let (TypedExprKind::Leaf(TypedLeaf::Global(binding, _)), Type::Function(_, instances, _)) =
+            (&callee.kind, &callee.ty)
+        else {
+            return Vec::new();
+        };
+        (self.rules.stores_of(*binding).generic.iter())
+            .map(|store| Self::at_instance(store, &instances[store.target]))
+            .collect()
+    }
+
+    fn at_instance(store: &Store, target: &Type) -> Store {
+        let referent = match target {
+            Type::Mut(_, referent) => referent,
+            referent => referent,
+        };
+        Store {
+            leading_references: store.leading_references + CrossedReferences::leading(referent),
+            ..store.clone()
         }
     }
 

@@ -98,6 +98,7 @@ mod lent_text_origin;
 mod loan_slots;
 mod loans;
 mod local_borrows;
+mod lost_writes;
 mod map_field;
 mod marked_lambda_walk;
 mod matched_place;
@@ -224,7 +225,7 @@ mod written_updates;
 
 use crate::types::owners::{BuiltParts, MovingOwners};
 use crate::types::{
-    CopyRules, DefinitionTable, Destructors, InferredCopies, InstantiationReport, ParameterModes,
+    CopyRules, DefinitionTable, Destructors, InstantiationReport, NeededCopies, ParameterModes,
     Pipelines, ProgramDefinitions, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
@@ -247,9 +248,10 @@ use kept_temporaries::KeptTemporaries;
 use kind_mismatch::KindMismatch;
 use kind_sources::KindSources;
 use kinds::ClosureKinds;
+use lost_writes::LostWrites;
 use modes::ModeInference;
 use move_causes::MoveCauses;
-use move_reconciliation::{MoveReconciliation, ReconciledMoves};
+use move_reconciliation::MoveReconciliation;
 use move_rules::MoveRules;
 use names::ChangingFunctionNames;
 use ownership_findings::OwnershipFindings;
@@ -267,7 +269,8 @@ use values::FunctionValueModes;
 use written_modes::WrittenModes;
 
 pub use block_calls::{
-    BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
+    BorrowedFunctions, CallForm, ChangedBorrows, ConflictingArguments, DefinitionLocals,
+    ParameterRebinder, TailLoop,
 };
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
@@ -290,7 +293,7 @@ pub use subtree::Subtree;
 pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
-pub use verdict::{DecidedErrors, OwnershipErrors, OwnershipVerdict};
+pub use verdict::{DecidedErrors, OwnershipErrors, OwnershipVerdict, RefusedCalls};
 
 pub struct OwnershipChecker;
 
@@ -305,7 +308,7 @@ impl OwnershipChecker {
     pub fn waived(
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
-    ) -> InferredCopies {
+    ) -> OwnershipVerdict {
         Self::findings(program, instantiations).waived(program)
     }
 
@@ -319,8 +322,10 @@ impl OwnershipChecker {
     ) -> OwnershipFindings {
         let functions = FunctionTable::collect(program);
         let copied = CopiedParameters::of(program.ownership.field_copies.placed());
-        let copy = CopyRules::new(&program.declarations, &program.generics);
-        let inferred = ModeInference::new(&functions, copy, &copied).run();
+        let inference = ModeInference::new(program, &functions, &copied);
+        let inferred = inference.run();
+        let beside_writes =
+            LostWrites::new(program, &functions).copies_that_keep_them(&inferred, inference);
         let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());
         let mut diagnostics = WrittenModes::new(program, &functions, modes).check();
@@ -342,9 +347,8 @@ impl OwnershipChecker {
             HeldViewArguments::of(program, &functions, &rewrite).borrow_in(program);
         }
         let copy = CopyRules::new(&program.declarations, &program.generics);
-        diagnostics.extend(
-            PlaceArguments::new(program, &functions, rewrite.function_params(), &copy).check(),
-        );
+        let places = PlaceArguments::new(program, &functions, rewrite.function_params(), &copy);
+        let refused_calls = places.report_into(&mut diagnostics);
         diagnostics.extend(AliasedChanges::new(program, rewrite.function_params()).check());
         diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
         slices.rewrite_declarations(program);
@@ -380,14 +384,8 @@ impl OwnershipChecker {
             MoveCauses::new(program, &owners, &moving_owners),
             DestructorMoves::among(program, &destroyed),
         );
-        let mut moves = ReconciledMoves::default();
-        for (reader, report) in definition_moves.of_replaced_readers() {
-            moves.extend(reconciliation.of(reader, report));
-        }
-        let callees = CalleeParameters {
-            types: rewrite.function_params(),
-            owners: &owners,
-        };
+        let mut moves = reconciliation.of_each(definition_moves.of_replaced_readers());
+        let callees = CalleeParameters::new(rewrite.function_params(), &owners);
         let mut local_borrows = LocalBorrowsInRun::default();
         for definition in ProgramDefinitions::new(program).judged() {
             let returned = returned_borrows.check_definition(definition);
@@ -409,11 +407,11 @@ impl OwnershipChecker {
         diagnostics.extend(DeferredTemporaries::new(program).check());
         OwnershipFindings::new(
             diagnostics.distinct(),
-            moves.inferred_copies,
+            NeededCopies::new(moves.inferred_copies, beside_writes),
             moves.part_moves,
         )
         .with_kept_values(KeptTemporaries::new(tables).check_beside(local_borrows))
-        .with_postponed(postponed.distinct())
+        .with_postponed(postponed.distinct(), refused_calls)
         .with_warnings(ChangingFunctionNames::check(program).distinct())
         .with_kept_arm_binders(loans.kept_arm_binders)
     }

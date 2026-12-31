@@ -1,0 +1,13 @@
+(defstruct dog
+  :age int)
+
+(defn show-then-set! (p q)
+  (prn p)
+  (set! p q))
+
+(defn main ()
+  (let (a (->dog :age 1)
+        b (->dog :age 2))
+    (let (m (ref a))
+      (show-then-set! m (ref b)))
+    (prn a b)))

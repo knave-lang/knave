@@ -1,0 +1,22 @@
+(defstruct (tin a)
+  :item a)
+
+(defn keep (value) value)
+
+(defn keep-and-set! (place next)
+  (keep place)
+  (set! place next))
+
+(defn set-item! (tin next)
+  (keep-and-set! (:item tin) next))
+
+(defn main ()
+  (let (count (->tin 1)
+        flag (->tin true)
+        nested (->tin (->tin 5)))
+    (set-item! count 2)
+    (set-item! flag false)
+    (set-item! nested (->tin 6))
+    (prn count)
+    (prn flag)
+    (prn nested)))

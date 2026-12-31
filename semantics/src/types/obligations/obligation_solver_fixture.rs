@@ -93,6 +93,10 @@ impl ObligationSolverFixture {
         Type::Primitive(PrimitiveType::I64)
     }
 
+    pub(in crate::types) fn text() -> Type {
+        Type::Primitive(PrimitiveType::Str)
+    }
+
     pub(in crate::types) fn boolean() -> Type {
         Type::Primitive(PrimitiveType::Bool)
     }

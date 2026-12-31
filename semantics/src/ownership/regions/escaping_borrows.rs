@@ -62,7 +62,8 @@ impl<'r> EscapingBorrows<'r> {
     fn is_outside(&self, changed: &ArgumentChange, closure: &TypedLambda) -> bool {
         changed.root().is_none_or(|root| {
             self.captures.may_hold_the_source(root)
-                || closure.parameter_bindings().any(|param| param == root)
+                || (closure.params.iter())
+                    .any(|param| param.binding == root && self.storing.include(&param.ty))
         })
     }
 }

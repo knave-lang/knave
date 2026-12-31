@@ -1,0 +1,11 @@
+(defn keep (value) value)
+
+(defn replace! (place next)
+  (match place (whole (prn (keep whole))))
+  (set! place next))
+
+(defn main ()
+  (let (count 1
+        ready true)
+    (replace! count 2)
+    (replace! ready false)))

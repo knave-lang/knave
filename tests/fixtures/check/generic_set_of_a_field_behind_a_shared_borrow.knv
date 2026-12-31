@@ -1,0 +1,41 @@
+(defn keep-and-set! (place next)
+  (let (old place)
+    (set! place next)
+    (println old)))
+
+(defstruct tin
+  :item int)
+
+(defstruct lent
+  :count (ref int)
+  :tin (ref tin))
+
+(defstruct shelf
+  :tin tin)
+
+(type set-item (fn ((ref tin)) unit))
+
+(defn set-item (tin)
+  (keep-and-set! (:item tin) 3))
+
+(defn set-lent! (lent next)
+  (keep-and-set! (:count lent) next))
+
+(defn set-nested! (lent)
+  (keep-and-set! (:item (:tin lent)) 4))
+
+(type set-deep (fn ((ref shelf)) unit))
+
+(defn set-deep (shelf)
+  (keep-and-set! (:item (:tin shelf)) 6))
+
+(defn main ()
+  (let (ready true
+        count 1
+        tin (->tin :item 2)
+        lent (->lent :count (ref count) :tin (ref tin)))
+    (keep-and-set! ready false)
+    (set-item tin)
+    (set-lent! lent 5)
+    (set-nested! lent)
+    (set-deep (->shelf :tin tin))))

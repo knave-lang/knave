@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_through_a_text_parameter.knv
+---
+a!
+"a"
+q
+"q"
+"a"
+b
+(some "a")
+(some "b")
+b
+(vec "a" "b") (vec 1 2)
+a
+true
+"b"
+ab
+"b" "a" 2 1
+1
+false
+3

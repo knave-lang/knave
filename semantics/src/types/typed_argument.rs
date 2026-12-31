@@ -5,7 +5,11 @@ use crate::core::{BindingId, ReferenceKind};
 
 impl TypedArgument {
     pub fn lends_its_value(&self) -> bool {
-        matches!(self.borrow, Borrow::Shared | Borrow::Mutable) && !self.value.ty.is_reference()
+        match self.borrow {
+            Borrow::Shared => !self.value.ty.is_reference(),
+            Borrow::Mutable => !matches!(self.value.ty, Type::Mut(..)),
+            _ => false,
+        }
     }
 
     pub fn layers_collapsed_onto_a_shared_reference(&self) -> Option<usize> {
@@ -34,7 +38,10 @@ impl TypedArgument {
     }
 
     fn lends_its_place(&self) -> bool {
-        matches!(self.borrow, Borrow::Passthrough | Borrow::Mutable)
+        matches!(
+            self.borrow,
+            Borrow::Passthrough | Borrow::Deref(1) | Borrow::Mutable
+        )
     }
 
     fn passes_field_place(&self) -> bool {

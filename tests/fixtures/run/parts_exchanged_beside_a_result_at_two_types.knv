@@ -1,0 +1,26 @@
+(defn swap! (both label)
+  (match both
+    ((pair left right) (set! both (pair right left))))
+  label)
+
+(defn print-swapped! (both label)
+  (prn (swap! both label))
+  (prn both))
+
+(defn swap-each! (one other label)
+  (prn (swap! one label))
+  (prn (swap! other label))
+  label)
+
+(defn main ()
+  (let (both (pair "left" "right")
+        more (pair "up" "down"))
+    (let (label (str "short"))
+      (print-swapped! both (as-str label))
+      (prn (swap-each! both more (as-str label))))
+    (prn both more))
+  (let (both (pair 1 2)
+        more (pair 3 4))
+    (print-swapped! both 5)
+    (prn (swap-each! both more 6))
+    (prn both more)))

@@ -27,10 +27,10 @@ impl RefusedCheck {
         })
     }
 
-    pub(super) fn inferred_copies(&self) -> Option<&InferredCopies> {
+    pub(super) fn repeated_copies(&self) -> Option<&InferredCopies> {
         match self {
             Self::Typing(_) => None,
-            Self::Ownership(refused) => Some(&refused.ownership.inferred_copies),
+            Self::Ownership(refused) => Some(&refused.ownership.needed_copies.repeated),
         }
     }
 }

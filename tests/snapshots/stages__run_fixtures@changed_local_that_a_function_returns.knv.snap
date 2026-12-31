@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_local_that_a_function_returns.knv
+---
+owned
+1
+2

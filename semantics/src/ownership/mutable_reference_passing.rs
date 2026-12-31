@@ -10,6 +10,9 @@ impl<'t> MutableReferencePassing<'t> {
     }
 
     pub(super) fn borrow(&self, argument: &TypedArgument) -> Option<Borrow> {
+        if self.changes_a_reference_in_place(argument) {
+            return Some(Borrow::Mutable);
+        }
         if !Self::passes_unborrowed_mutable_reference(argument) {
             return None;
         }
@@ -18,6 +21,15 @@ impl<'t> MutableReferencePassing<'t> {
             Type::Ref(_, _) => Some(Borrow::Passthrough),
             _ => None,
         }
+    }
+
+    fn changes_a_reference_in_place(&self, argument: &TypedArgument) -> bool {
+        let may_change_a_reference = matches!(
+            self.param,
+            Type::Mut(_, changed) if matches!(**changed, Type::Generic(_) | Type::Ref(..))
+        );
+        may_change_a_reference
+            && matches!(&argument.value.ty, Type::Ref(_, held) if held.is_held_as_view())
     }
 
     fn passes_unborrowed_mutable_reference(argument: &TypedArgument) -> bool {

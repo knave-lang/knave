@@ -1,4 +1,4 @@
-use super::argument_passing::{PassedArgument, Passing};
+use super::argument_passing::{Holds, PassedArgument, Passing};
 use super::body_builder::BodyBuilder;
 use super::lender::Lender;
 use super::loan_rules::LoanRules;
@@ -24,7 +24,11 @@ impl<'w> FittedPassing<'w> {
         parameter: &TakenParameter<'_>,
         rules: &LoanRules<'_>,
     ) -> Self {
-        let passing = <dyn Passing>::of(argument, parameter.ty(), rules);
+        let passing = if parameter.takes_a_copy() {
+            &Holds
+        } else {
+            <dyn Passing>::of(argument, parameter.ty(), rules)
+        };
         let layers_taken_off = rules.values().layers_taken_off(argument, parameter.ty());
         let references = argument.value.ty.depth_of_references_and_muts();
         let hidden = parameter.references_hidden(references.saturating_sub(layers_taken_off));

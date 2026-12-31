@@ -1,7 +1,14 @@
+mod changed_borrows;
+mod parameter_rebinder;
+
 use rustc_hash::FxHashSet;
+
+pub use changed_borrows::ChangedBorrows;
+pub use parameter_rebinder::ParameterRebinder;
 
 use super::borrowed_functions::BorrowedFunctions;
 use super::call_form::CallForm;
+use super::mutable_bindings::MutableBindings;
 use super::mutable_locals::MutableLocals;
 use super::reused_locals::ReusedLocals;
 use crate::core::BindingId;
@@ -10,6 +17,7 @@ use crate::types::{PassedCall, TypedBinder, TypedExpr, TypedProgram};
 pub struct DefinitionLocals<'p> {
     program: &'p TypedProgram,
     mutable: FxHashSet<BindingId>,
+    rebound: FxHashSet<BindingId>,
     borrowed_functions: BorrowedFunctions<'p>,
     reused: ReusedLocals,
 }
@@ -19,6 +27,7 @@ impl<'p> DefinitionLocals<'p> {
         Self {
             program,
             mutable: FxHashSet::default(),
+            rebound: FxHashSet::default(),
             borrowed_functions: BorrowedFunctions::none_in(program),
             reused: ReusedLocals::default(),
         }
@@ -35,18 +44,22 @@ impl<'p> DefinitionLocals<'p> {
         Self {
             program,
             mutable: mutable.into_set(),
+            rebound: FxHashSet::default(),
             borrowed_functions,
             reused,
         }
     }
 
-    pub fn is_mutable(&self, local: BindingId) -> bool {
-        self.mutable.contains(&local)
+    pub fn mutable_bindings(&self) -> MutableBindings<'_> {
+        MutableBindings::new(&self.mutable)
     }
 
     pub fn changes_in_place(&self, param: &TypedBinder) -> bool {
-        self.is_mutable(param.binding)
-            && !param.ty.is_reference()
+        self.is_changed(param) && !self.rebound.contains(&param.binding)
+    }
+
+    fn is_changed(&self, param: &TypedBinder) -> bool {
+        self.mutable_bindings().hold_the_value_of(param)
             && (self.borrowed_functions())
                 .parameter_borrow(param.binding)
                 .is_none()
@@ -66,7 +79,7 @@ impl<'p> DefinitionLocals<'p> {
         template_of: impl FnOnce(&'e TypedExpr) -> Option<T>,
     ) -> CallForm<'e, T> {
         CallForm::of((self.program, call), template_of, |local| {
-            self.is_mutable(local)
+            self.mutable_bindings().contain(local)
         })
     }
 }

@@ -2,7 +2,7 @@ use super::held_refusals::HeldRefusals;
 use super::refused_runs::RefusedRuns;
 use super::refused_typing::RefusedTyping;
 use crate::diagnostic::Diagnostics;
-use crate::ownership::{KeptValueReports, OwnershipErrors, PostponedErrors};
+use crate::ownership::{KeptValueReports, OwnershipErrors, PostponedErrors, RefusedCalls};
 use crate::types::TypedProgram;
 
 #[derive(Default)]
@@ -10,6 +10,7 @@ pub(super) struct CarriedErrors {
     refusals: HeldRefusals,
     kept_values: KeptValueReports,
     postponed: PostponedErrors,
+    refused_calls: RefusedCalls,
     of_the_latest_run: Diagnostics,
 }
 
@@ -21,15 +22,17 @@ impl CarriedErrors {
             && self.of_the_latest_run.is_empty()
     }
 
-    pub(super) fn followed_by(self, later: OwnershipErrors, program: &TypedProgram) -> Self {
+    pub(super) fn followed_by(mut self, later: OwnershipErrors, program: &TypedProgram) -> Self {
         let refusals = self.refusals.judged_again(later.refusals, program);
         let kept_values = ((self.kept_values)
             .retaining_local_borrows(|borrow| refusals.include(borrow)))
         .followed_by(later.kept_values);
+        self.refused_calls.extend(later.refused_calls);
         Self {
             refusals,
             kept_values,
             postponed: self.postponed.confirmed_by(later.postponed),
+            refused_calls: self.refused_calls,
             of_the_latest_run: later.of_the_latest_run,
         }
     }
@@ -40,16 +43,19 @@ impl CarriedErrors {
         if certain.is_empty() {
             let kept_values =
                 (self.kept_values.without_local_borrows()).followed_by(refused.kept_values);
-            return RefusedRuns::Typing(kept_values.joined_to(self.postponed.joined_to(found)));
+            let found = kept_values.joined_to(self.postponed.joined_to(found));
+            return RefusedRuns::Typing(self.refused_calls.with_one_error_each(found));
         }
         found.retain(|diagnostic| !diagnostic.severity().is_error());
         found.extend(certain);
-        RefusedRuns::Ownership(self.kept_values.joined_to(self.postponed.joined_to(found)))
+        let found = self.kept_values.joined_to(self.postponed.joined_to(found));
+        RefusedRuns::Ownership(self.refused_calls.with_one_error_each(found))
     }
 
     pub(super) fn into_errors(self) -> Diagnostics {
         let mut found = self.refusals.into_errors();
         found.extend(self.of_the_latest_run);
-        self.kept_values.joined_to(self.postponed.joined_to(found))
+        let found = self.kept_values.joined_to(self.postponed.joined_to(found));
+        self.refused_calls.with_one_error_each(found)
     }
 }

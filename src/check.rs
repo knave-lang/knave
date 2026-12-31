@@ -1,6 +1,7 @@
 mod carried_errors;
 mod changed_copies;
 mod checked_program;
+mod copy_decisions;
 mod failing_definitions;
 mod final_errors;
 mod held_refusals;
@@ -14,17 +15,18 @@ mod run_memory;
 
 use std::marker::PhantomData;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use carried_errors::CarriedErrors;
-use changed_copies::ChangedCopies;
 use checked_program::CheckedProgram;
+use copy_decisions::CopyDecisions;
 use failing_definitions::FailingDefinitions;
 use final_errors::FinalErrors;
 use ownership_run::OwnershipRun;
 use refused_check::RefusedCheck;
 use refused_program::RefusedProgram;
 use refused_runs::RefusedRuns;
+use refused_typing::RefusedTyping;
 use run_memory::RunMemory;
 
 use crate::core::BindingId;
@@ -75,8 +77,7 @@ impl ProgramChecker {
 struct CheckRuns<'a, Gate: OwnershipGate> {
     program: &'a Program,
     graph: DefinitionGraph<'a>,
-    blocked: FxHashSet<BindingId>,
-    inferred_copies: InferredCopies,
+    copies: CopyDecisions,
     carried: CarriedErrors,
     failing_definitions: FailingDefinitions,
     pinning: Pinning,
@@ -90,8 +91,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         Self {
             program,
             graph: DefinitionGraph::of(program),
-            blocked: FxHashSet::default(),
-            inferred_copies: InferredCopies::default(),
+            copies: CopyDecisions::default(),
             carried: CarriedErrors::default(),
             failing_definitions: FailingDefinitions::default(),
             pinning: Pinning::default(),
@@ -177,16 +177,13 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn learn_from(&mut self, first: &CheckedProgram) {
-        self.learned.without_pins = first.learned.clone();
-        self.learned.copies = InheritedRules::of_copies_in(&first.program);
-        self.blocked = ChangedCopies::of(&first.program);
-        self.inferred_copies = first.ownership.inferred_copies.clone();
+        self.learned.learn_from(first);
+        self.copies.learn_from(first);
         self.pinning.extend(Pinning::of(&first.instantiations));
     }
 
     fn is_settled(&self, first: &CheckedProgram) -> bool {
-        self.blocked.is_empty()
-            && self.inferred_copies.is_empty()
+        self.copies.need_no_other_run()
             && self.pinning.is_empty()
             && !first.program.generic_origins.has_literals()
     }
@@ -228,17 +225,31 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn attempt(&mut self, inherited: InheritedRules) -> Result<CheckedProgram, RefusedRuns> {
-        match (self.typed_with_known_copies_on_refusal(inherited)).or_else(RefusedCheck::held) {
+        match self.keeping_every_write(inherited) {
             Ok(checked) => Ok(self.carrying_errors_of(checked)),
             Err(mut refused) => {
-                let unreached = refused.run.unreached.clone();
-                self.learned.latest = self.learned.latest.knowing(unreached);
+                self.learned.learn_from_refused(&refused);
                 if let Some(latest) = refused.failing_definitions.take() {
                     self.failing_definitions = *latest;
                 }
                 (refused.run.diagnostics).extend(self.program.warnings.clone());
                 Err(std::mem::take(&mut self.carried).with_the_latest_run_replaced_by(refused))
             }
+        }
+    }
+
+    fn keeping_every_write(
+        &mut self,
+        inherited: InheritedRules,
+    ) -> Result<CheckedProgram, RefusedTyping> {
+        loop {
+            let checked = (self.typed_with_known_copies_on_refusal(inherited.clone()))
+                .or_else(RefusedCheck::held)?;
+            if self.copies.keep_every_write_of(&checked) {
+                return Ok(checked);
+            }
+            self.inferred_expressions += checked.program.checking.inferred_expressions;
+            self.copies.learn_lost_writes(&checked);
         }
     }
 
@@ -273,7 +284,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                 ownership.owned(run.check::<Gate::Schemes>(learned)?, &inherited, copied)
             };
             owned(learned, &InferredCopies::default()).or_else(|refused| {
-                match self.unlearned_copies(&refused) {
+                match self.copies.unlearned_repeated_in(&refused) {
                     Some(copied) => owned(&refused.known_beside(learned), copied),
                     None => Err(refused),
                 }
@@ -281,19 +292,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         })
     }
 
-    fn unlearned_copies<'r>(&self, refused: &'r RefusedCheck) -> Option<&'r InferredCopies> {
-        (refused.inferred_copies())
-            .filter(|copied| self.inferred_copies.is_empty() && !copied.is_empty())
-    }
-
     fn run(&self, pins: &FxHashMap<BindingId, Type>, inherited: InheritedRules) -> CheckRun<'_> {
-        let rules = RunRules {
-            changed_structs: self.blocked.clone(),
-            inferred_copies: self.inferred_copies.clone(),
-            pins: pins.clone(),
-            inherited,
-            ..RunRules::default()
-        };
+        let rules = self.copies.run_rules(pins, inherited);
         CheckRun::new(self.program, &self.graph, rules)
     }
 }
@@ -304,7 +304,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::{InheritedRules, LearnedFacts};
+    use crate::types::{InheritedRules, LearnedFacts, RunRules};
 
     struct RunsFixture {
         source: TypedSource,
@@ -551,12 +551,9 @@ mod tests {
             self.typed().closure_types.len()
         }
 
-        fn learned_in_place_change_count(&self) -> usize {
-            self.learned_runs().0.blocked.len()
-        }
-
-        fn learns_inferred_copies(&self) -> bool {
-            !self.learned_runs().0.inferred_copies.is_empty()
+        fn learned_rules(&self) -> RunRules {
+            let (runs, _) = self.learned_runs();
+            (runs.copies).run_rules(runs.pinning.pins(), InheritedRules::default())
         }
 
         fn open_signatures(&self) -> String {
@@ -777,7 +774,7 @@ mod tests {
     #[test]
     fn the_open_run_finds_the_in_place_changes_that_the_next_run_reads() {
         let fixture = RunsFixture::new(RunsFixture::STRUCT_CHANGED_IN_PLACE);
-        assert_eq!(fixture.learned_in_place_change_count(), 1);
+        assert_eq!(fixture.learned_rules().changed_structs.len(), 1);
     }
 
     #[test]
@@ -792,6 +789,6 @@ mod tests {
     #[test]
     fn the_open_run_infers_the_copies_that_the_next_run_reads() {
         let fixture = RunsFixture::new(RunsFixture::COPIED_GENERIC_BESIDE_A_PIN);
-        assert!(fixture.learns_inferred_copies());
+        assert!(!fixture.learned_rules().inferred_copies.is_empty());
     }
 }

@@ -1,0 +1,32 @@
+(type keep!
+  (fn ((mut (vec (ref str)))
+       (ref str)
+       (ref str))
+    unit))
+
+(defn keep! (names first second)
+  (local held (vec second))
+  (push! held first)
+  (push! names second)
+  (prn held))
+
+(type keep-pair!
+  (fn ((mut (vec (pair (ref str) int)))
+       (pair (ref str) int)
+       (pair (ref str) int))
+    unit))
+
+(defn keep-pair! (entries first second)
+  (local held (vec second))
+  (push! held first)
+  (push! entries second)
+  (prn held))
+
+(defn main ()
+  (let (names (vec "a")
+        owned (str "b"))
+    (keep! names "c" (as-str owned))
+    (prn names))
+  (let (entries (vec (pair "d" 1)))
+    (keep-pair! entries (pair "e" 2) (pair "f" 3))
+    (prn entries)))

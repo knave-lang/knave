@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/changed_place_lent_by_a_call.knv
+---
+1
+a
+"a" "a"
+c
+"c" "c"
+"e"
+(vec "none" "g")
+"i"

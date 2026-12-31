@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_of_an_element.knv
+---
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+ --> check/generic_set_of_an_element.knv:8:20
+  |
+2 |   (set! place next)
+  |   ----------------- `replace!` changes its parameter here
+...
+8 |     (prn (replace! (at sizes 0) 5))
+  |                    ^^^^^^^^^^^^ this value is borrowed, not passed as a place
+  |
+  = help: change it in place with `set!`
+  = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+ --> check/generic_set_of_an_element.knv:9:20
+  |
+2 |   (set! place next)
+  |   ----------------- `replace!` changes its parameter here
+...
+9 |     (prn (replace! (at flags 0) false))
+  |                    ^^^^^^^^^^^^ this value is borrowed, not passed as a place
+  |
+  = help: change it in place with `set!`
+  = note: run `knave doc L0514` for an explanation

@@ -1,0 +1,100 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_of_a_literal_or_a_computed_value.knv
+---
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/generic_set_of_a_literal_or_a_computed_value.knv:20:18
+   |
+ 6 |   (set! both (add-one-to-left both)))
+   |   ---------------------------------- `step-literal!` changes its parameter here
+...
+20 |   (step-literal! (pair 1 2))
+   |                  ^^^^^^^^^^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value (pair 1 2)) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/generic_set_of_a_literal_or_a_computed_value.knv:21:18
+   |
+ 6 |   (set! both (add-one-to-left both)))
+   |   ---------------------------------- `step-literal!` changes its parameter here
+...
+21 |   (step-literal! (pair 1 true))
+   |                  ^^^^^^^^^^^^^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value (pair 1 true)) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/generic_set_of_a_literal_or_a_computed_value.knv:24:21
+   |
+ 9 |   (set! both (add-one-to-left both)))
+   |   ---------------------------------- `step-computed!` changes its parameter here
+...
+24 |     (step-computed! (add-one-to-left years))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value (add-one-to-left years)) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/generic_set_of_a_literal_or_a_computed_value.knv:26:19
+   |
+ 9 |   (set! both (add-one-to-left both)))
+   |   ---------------------------------- `step-computed!` changes its parameter here
+...
+26 |   (step-computed! (pair 1 true))
+   |                   ^^^^^^^^^^^^^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value (pair 1 true)) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/generic_set_of_a_literal_or_a_computed_value.knv:27:21
+   |
+12 |   (when (> next best) (set! best next))
+   |                       ---------------- `latest!` changes its parameter here
+...
+27 |   (println (latest! 1 4))
+   |                     ^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value 1) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/generic_set_of_a_literal_or_a_computed_value.knv:28:21
+   |
+12 |   (when (> next best) (set! best next))
+   |                       ---------------- `latest!` changes its parameter here
+...
+28 |   (println (latest! 1.5 2.5))
+   |                     ^^^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value 1.5) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/generic_set_of_a_literal_or_a_computed_value.knv:29:22
+   |
+16 |   (set! place next)
+   |   ----------------- `replace!` changes its parameter here
+...
+29 |   (println (replace! "a" "b"))
+   |                      ^^^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value "a") ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/generic_set_of_a_literal_or_a_computed_value.knv:30:22
+   |
+16 |   (set! place next)
+   |   ----------------- `replace!` changes its parameter here
+...
+30 |   (println (replace! 1 2)))
+   |                      ^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value 1) ...)`
+   = note: run `knave doc L0514` for an explanation

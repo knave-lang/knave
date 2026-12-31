@@ -1,0 +1,47 @@
+(defstruct spot
+  :size int)
+
+(defn keep (kept) kept)
+
+(defn flip (p)
+  (match p ((pair a b) (pair (+ 1 a) b))))
+
+(defn step-beside! (p q)
+  (set! p (flip p))
+  (prn p q))
+
+(defn keep-int! (p q)
+  (set! p (keep p))
+  (prn p q))
+
+(defn keep-bool! (p q)
+  (set! p (keep p))
+  (prn p q))
+
+(defn keep-option! (p q)
+  (set! p (keep p))
+  (prn p q))
+
+(defn keep-pair! (p q)
+  (set! p (keep p))
+  (prn p q))
+
+(defn keep-struct! (p q)
+  (set! p (keep p))
+  (prn p q))
+
+(defn main ()
+  (let (m (pair 1 2))
+    (step-beside! m m)
+    (prn m))
+  (let (m 1) (keep-int! m m) (prn m))
+  (let (m true) (keep-bool! m m) (prn m))
+  (let (m (some 1))
+    (keep-option! m m)
+    (prn m))
+  (let (m (pair 1 2))
+    (keep-pair! m m)
+    (prn m))
+  (let (m (->spot :size 1))
+    (keep-struct! m m)
+    (prn m)))

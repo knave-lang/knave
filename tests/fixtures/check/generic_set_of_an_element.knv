@@ -1,0 +1,10 @@
+(defn replace! (place next)
+  (set! place next)
+  place)
+
+(defn main ()
+  (let (sizes (vec 1)
+        flags (vec true))
+    (prn (replace! (at sizes 0) 5))
+    (prn (replace! (at flags 0) false))
+    (prn sizes flags)))

@@ -236,6 +236,11 @@ mod tests {
         const DECLARATIONS: &str = r#"
             (defn seven () 7)
             (defn eight () 8)
+            (defn add-up ((one int) (other int)) (+ one other))
+            (defn up ((one int)) (+ one 1))
+            (defn down ((one int)) (- one 1))
+            (def absolute (rust "i64::abs" (fn (int) int)))
+            (defn take-off ((one int) (other int)) (- one other))
             (defn width ((text (ref str))) (len text))
             (defn height ((text (ref str))) (+ 1 (len text)))
             (defn run-it ((action (fn () int))) (action))
@@ -282,6 +287,27 @@ mod tests {
             "(println (len (hash-map 0 (same (crate/packed seven eight)) 1 (crate/packed seven eight))))",
             "(println (len (vec (err 3) (if (= 1 1) (ok seven) (ok eight)))))",
             "(println (len (hash-map 0 (if (= 1 1) seven seven) 1 eight 2 seven)))",
+        ] {
+            assert_eq!(CastFixture::cast_count(body), 1, "{body}");
+        }
+    }
+
+    #[test]
+    fn a_payload_that_rust_checks_last_takes_no_cast() {
+        for body in [
+            "(println (some? (some (crate/packed + (if (= 1 1) add-up take-off)))))",
+            "(println (some? (some (crate/packed (rust \"{0} + {1}\" (fn (int int) int)) (if (= 1 1) add-up take-off)))))",
+            "(println (some? (some (crate/packed (fn () 1) (if (= 1 1) seven eight)))))",
+        ] {
+            assert_eq!(CastFixture::cast_count(body), 0, "{body}");
+        }
+    }
+
+    #[test]
+    fn a_named_payload_that_rust_checks_first_takes_a_cast() {
+        for body in [
+            "(println (some? (some (crate/packed seven (if (= 1 1) seven eight)))))",
+            "(println (some? (some (crate/packed absolute (if (= 1 1) up down)))))",
         ] {
             assert_eq!(CastFixture::cast_count(body), 1, "{body}");
         }

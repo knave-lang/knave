@@ -1,6 +1,6 @@
 use super::construction_form::ConstructionForm;
 use super::part_places::PartPlaces;
-use crate::types::{GenericId, Type, TypedExpr, TypedExprKind};
+use crate::types::{GenericId, Type, TypedExpr};
 
 pub(in crate::emit) struct Construction<'e> {
     pub(super) generics: Vec<GenericId>,
@@ -12,6 +12,7 @@ pub(in crate::emit) struct Construction<'e> {
 pub(in crate::emit) struct ConstructionPart<'e> {
     pub(in crate::emit) declared: Type,
     pub(in crate::emit) value: &'e TypedExpr,
+    pub(super) is_closure_literal: bool,
 }
 
 impl<'e> Construction<'e> {
@@ -19,8 +20,7 @@ impl<'e> Construction<'e> {
         &self,
     ) -> impl Iterator<Item = &ConstructionPart<'e>> {
         let is_last = |part: &&ConstructionPart<'e>| {
-            self.form == ConstructionForm::Arguments
-                && matches!(part.value.kind, TypedExprKind::Fn(_))
+            self.form == ConstructionForm::Arguments && part.is_closure_literal
         };
         let earlier = self.parts.iter().filter(move |part| !is_last(part));
         earlier.chain(self.parts.iter().filter(is_last))

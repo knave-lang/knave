@@ -1,13 +1,13 @@
 use super::expression_address::ExpressionAddress;
 use super::function_source::FunctionSource;
-use crate::core::{BindingId, ParsedTemplate, TextOrigin};
+use crate::core::{BindingId, ParsedTemplate, RustTemplate, TextOrigin};
 use crate::emit::called_templates::CalledTemplates;
 use crate::emit::item_kind::ItemKind;
 use crate::emit::plan::EmitPlan;
 use crate::emit::shared_functions::function_places::FunctionPlaces;
 use crate::emit::shared_functions::held_functions::HeldFunctions;
 use crate::ownership::{LambdaAddress, Subtree};
-use crate::types::{Type, TypedExpr, TypedLambda, TypedLeaf, TypedProgram};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram};
 
 pub(in crate::emit::shared_functions) struct FunctionSources<'a> {
     plan: &'a EmitPlan<'a>,
@@ -54,12 +54,28 @@ impl<'a> FunctionSources<'a> {
 
     fn of_template(&self, function: BindingId, mention: &TypedExpr) -> Option<HeldFunctions> {
         let template = self.templates.of(mention)?;
-        let is_path = ParsedTemplate::parse(&template.template).is_ok_and(|text| text.is_path());
-        Some(HeldFunctions::from(if is_path {
+        Some(HeldFunctions::from(if Self::is_path(&template) {
             FunctionSource::Named(function)
         } else {
             FunctionSource::TemplateClosure(ExpressionAddress::of(mention))
         }))
+    }
+
+    pub(in crate::emit::shared_functions) fn emits_closure_literal(
+        &self,
+        value: &TypedExpr,
+    ) -> bool {
+        match (&value.kind, &value.ty) {
+            (TypedExprKind::Fn(_), _) => true,
+            (TypedExprKind::Leaf(_), Type::Function(..)) => {
+                (self.templates.of(value)).is_some_and(|template| !Self::is_path(&template))
+            }
+            _ => false,
+        }
+    }
+
+    fn is_path(template: &RustTemplate) -> bool {
+        ParsedTemplate::parse(&template.template).is_ok_and(|text| text.is_path())
     }
 
     pub(in crate::emit::shared_functions) fn of_closure(

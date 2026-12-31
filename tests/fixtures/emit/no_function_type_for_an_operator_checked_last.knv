@@ -1,0 +1,70 @@
+(defenum (crate a)
+  (packed a a)
+  empty)
+
+(defn seven () 7)
+
+(defn add-up ((one int) (other int))
+  (+ one other))
+
+(type show-both
+  (fn ((crate (fn (int int) int))) unit))
+
+(defn show-both (operators)
+  (match operators
+    ((crate/packed one other) (println (one 1 2) (other 3 4)))
+    (crate/empty (println "empty"))))
+
+(defn beside-a-choice ()
+  (match (crate/packed + (if (= (seven) 7) - *))
+    ((crate/packed one other) (println (one 1 2) (other 3 4)))
+    (crate/empty (println "empty")))
+  (match (crate/packed +
+                       (match (seven) (1 -) (_ *)))
+    ((crate/packed one other) (println (one 1 2) (other 3 4)))
+    (crate/empty (println "empty")))
+  (match (crate/packed +
+                       (if (= (seven) 7) add-up -))
+    ((crate/packed one other) (println (one 1 2) (other 3 4)))
+    (crate/empty (println "empty"))))
+
+(defn beside-a-choice-of-comparisons ()
+  (match (crate/packed < (if (= (seven) 7) > =))
+    ((crate/packed one other) (println (one 1 2) (other 3 4)))
+    (crate/empty (println "empty"))))
+
+(defn beside-a-choice-of-closures ()
+  (match (crate/packed not
+                       (if (= (seven) 7)
+                         (fn ((flag bool)) flag)
+                         (fn ((_flag bool)) false)))
+    ((crate/packed one other) (println (one true) (other true)))
+    (crate/empty (println "empty"))))
+
+(defn after-a-choice ()
+  (match (crate/packed (if (= (seven) 7) - *) +)
+    ((crate/packed one other) (println (one 1 2) (other 3 4)))
+    (crate/empty (println "empty"))))
+
+(defn in-a-vec ()
+  (println (len (vec (crate/packed +
+                                   (if (= (seven) 7) add-up -))))))
+
+(defn in-a-let ()
+  (let (operators (crate/packed + (if (= (seven) 7) - *)))
+    (match operators
+      ((crate/packed one other) (println (one 1 2) (other 3 4)))
+      (crate/empty (println "empty")))))
+
+(defn in-a-result ()
+  (crate/packed + (if (= (seven) 7) - *)))
+
+(defn main ()
+  (beside-a-choice)
+  (beside-a-choice-of-comparisons)
+  (beside-a-choice-of-closures)
+  (after-a-choice)
+  (in-a-vec)
+  (in-a-let)
+  (show-both (in-a-result))
+  (show-both crate/empty))

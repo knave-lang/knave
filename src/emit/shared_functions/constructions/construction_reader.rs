@@ -4,6 +4,7 @@ use super::signatures::Signatures;
 use crate::core::{BindingId, ParsedTemplate, RustTemplate, TextOrigin, VectorTemplate};
 use crate::emit::called_templates::CalledTemplates;
 use crate::emit::plan::EmitPlan;
+use crate::emit::shared_functions::sources::FunctionSources;
 use crate::types::{
     DeclaredHolders, EnumCases, FieldOrder, PassedCall, Type, TypedExpr, TypedExprKind,
     TypedProgram,
@@ -13,6 +14,7 @@ pub(in crate::emit) struct ConstructionReader<'a> {
     program: &'a TypedProgram,
     signatures: Signatures<'a>,
     templates: CalledTemplates<'a>,
+    sources: FunctionSources<'a>,
     holders: DeclaredHolders<'a>,
 }
 
@@ -22,6 +24,7 @@ impl<'a> ConstructionReader<'a> {
             program,
             signatures: Signatures::new(program, plan),
             templates: CalledTemplates::new(program, plan),
+            sources: FunctionSources::new(program, plan),
             holders: DeclaredHolders::new(program.declarations.types(), &program.bindings),
         }
     }
@@ -46,10 +49,7 @@ impl<'a> ConstructionReader<'a> {
         let holder = declared.holder();
         let parts = payloads.iter().enumerate().map(|(written, value)| {
             let stored = declared.types()[order.field_of(written)];
-            ConstructionPart {
-                declared: self.without_compiler_box(stored, &value.ty).clone(),
-                value,
-            }
+            self.part(self.without_compiler_box(stored, &value.ty).clone(), value)
         });
         Some(Construction {
             generics: declared.generics().collect(),
@@ -88,13 +88,21 @@ impl<'a> ConstructionReader<'a> {
             template.origin == TextOrigin::Embedded && Self::holds_each(parameters, result);
         let arguments = call.arguments.iter().map(|argument| &argument.value);
         let parts = (parameters.iter().cloned().zip(arguments))
-            .map(|(declared, value)| ConstructionPart { declared, value });
+            .map(|(declared, value)| self.part(declared, value));
         constructs.then(|| Construction {
             generics: signature.params.iter().map(|param| param.id).collect(),
             result: result.as_ref().clone(),
             parts: parts.collect(),
             form: Self::template_form(&template),
         })
+    }
+
+    fn part<'e>(&self, declared: Type, value: &'e TypedExpr) -> ConstructionPart<'e> {
+        ConstructionPart {
+            declared,
+            value,
+            is_closure_literal: self.sources.emits_closure_literal(value),
+        }
     }
 
     fn holds_each(parameters: &[Type], result: &Type) -> bool {

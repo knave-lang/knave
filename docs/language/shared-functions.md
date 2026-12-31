@@ -47,7 +47,7 @@ If one expression puts two different functions into one place and nothing gives 
 The place can be in each of these, also when a `defn` returns the expression or a call takes it, as `len` does here:
 
 - a `vec`, a `hash-map` or a `sorted-map`
-- the payloads of one enum constructor, in the order that the source writes them
+- the payloads of one enum constructor, in the order that the source writes them. A constructor without labels counts its closures last, and an operator such as `+` is a closure in the emitted Rust
 - the branches of an `if` or a `match`
 
 The emitted Rust writes the `fn` type again where rustc does not carry it over:

@@ -1,0 +1,20 @@
+(defn longer! (best next)
+  (when (> next best) (set! best next)))
+
+(defn longest-or-next! (first second)
+  (longer! first second)
+  (if (= first second) second first))
+
+(defn longest-unless-x! (first second)
+  (longer! first second)
+  (match second ("x" "none") (_ first)))
+
+(defn main ()
+  (let (name "z")
+    (println (longest-or-next! name "b"))
+    (println (longest-unless-x! name "b"))
+    (println (longest-unless-x! name "x"))
+    (println name))
+  (let (size 9)
+    (longer! size 1)
+    (prn size)))

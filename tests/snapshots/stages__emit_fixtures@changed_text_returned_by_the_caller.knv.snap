@@ -11,7 +11,7 @@ fn longer<A: Copy + PartialOrd>(best: &mut A, next: A) {
 
 fn longest<'a>(first: &mut &'a str, second: &'a str) -> &'a str {
     longer(first, second);
-    *first
+    first
 }
 
 fn lend_longest<'a>(first: &'a mut &'a str, second: &'a str) -> &'a &'a str {
@@ -429,4 +429,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/changed_text_returned_by_the_caller.knv"]; const ENCODED: &'static str = r"'$#+/#%/'##27#%4###+7#%,'$#-1#%@'##48#%E$'##,8#%:'$%()#%&'$'$%#$$'&#(.#(''##/4#(/'##6<#(5'##(=#(&'$#(.#)&'$&$%#'$'&#(.#,''##/4#,/'##6<#,5'##(=#,&'$#(/#-&'$&$%#+$')#;>#01'$#;B#12'##H$L$#1;'##C$L$#1;'##N$Q$#1@'##;R$#11'##,S$#1('$#<H$#29'##N$R$#2G$'##I$R$#2G$'##T$W$#2L$'##<X$#28'##;X$#21'##,Y$#2('$'()#0&'$#<=#31'$#(.#4)'##48#41'##/8#41'##:;#46'##(<#4('$#I$M$#5-'##H$M$#5-'##(O$#5('$.$%#/$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/changed_text_returned_by_the_caller.knv"]; const ENCODED: &'static str = r"'$#+/#%/'##27#%4###+7#%,'$#-1#%@'##48#%E$'##,8#%:'$%()#%&'$'$%#$$'&#(.#(''##/4#(/'##6<#(5'##(=#(&'$#(-#)&'$&$%#'$'&#(.#,''##/4#,/'##6<#,5'##(=#,&'$#(/#-&'$&$%#+$')#;>#01'$#;B#12'##H$L$#1;'##C$L$#1;'##N$Q$#1@'##;R$#11'##,S$#1('$#<H$#29'##N$R$#2G$'##I$R$#2G$'##T$W$#2L$'##<X$#28'##;X$#21'##,Y$#2('$'()#0&'$#<=#31'$#(.#4)'##48#41'##/8#41'##:;#46'##(<#4('$#I$M$#5-'##H$M$#5-'##(O$#5('$.$%#/$"; }

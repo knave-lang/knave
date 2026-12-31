@@ -1,3 +1,4 @@
+use super::expressions::coerced_exits::CoercedExits;
 use super::generic_callees::GenericCallees;
 use super::open_instantiation::OpenInstantiation;
 use super::open_instantiations::OpenInstantiations;
@@ -11,6 +12,7 @@ use crate::types::{TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
+    coerced_exits: CoercedExits,
     open_instantiations: OpenInstantiations,
     open_literals: OpenLiterals,
     slice_coercions: Option<SliceCoercions<'a>>,
@@ -27,6 +29,7 @@ impl<'a> ExpectedTypes<'a> {
         'c: 'a,
     {
         Self {
+            coerced_exits: CoercedExits::of(item),
             open_instantiations: OpenInstantiations::of(program, callees, item),
             open_literals: OpenLiterals::of(program, callees, item),
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
@@ -43,6 +46,10 @@ impl<'a> ExpectedTypes<'a> {
 
     pub(super) fn need_function_type_at(&self, value: &TypedExpr) -> bool {
         self.struct_functions.need_type_at(value)
+    }
+
+    pub(super) fn without_coercion<'e>(&self, value: &'e TypedExpr) -> &'e TypedExpr {
+        self.coerced_exits.without_coercion(value)
     }
 
     pub(super) fn literal_context(&self, literal: &TypedExpr, context: TypeContext) -> TypeContext {

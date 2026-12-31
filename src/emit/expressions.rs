@@ -76,6 +76,7 @@ use crate::types::{
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
+pub(super) mod coerced_exits;
 mod compound_assignment;
 mod compound_operators;
 mod rebound_parameters;
@@ -382,6 +383,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn uncast(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         self.emission.emitted_expressions += 1;
+        let expr = self.expected_types.without_coercion(expr);
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),
             TypedExprKind::Fn(lambda) => self.closure(lambda, &expr.ty),

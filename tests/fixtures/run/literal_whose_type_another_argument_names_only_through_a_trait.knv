@@ -4,7 +4,13 @@
 
 (defn describe-error (_reason value) (str value))
 
+(type describe-problem (fn (parse-int-error) string))
+
+(defn describe-problem (problem)
+  (describe-error problem 3000000001))
+
 (defn main ()
   (local (answer (result i64 parse-int-error))
     (parse "oops"))
-  (println (describe-error (unwrap-err answer) 3000000000)))
+  (println (describe-error (unwrap-err (clone answer)) 3000000000))
+  (println (describe-problem (unwrap-err answer))))

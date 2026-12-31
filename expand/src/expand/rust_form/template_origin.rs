@@ -29,7 +29,7 @@ impl<'e, 'x> TemplateOrigin<'e, 'x> {
     }
 
     pub(in crate::expand) fn in_module(&self) -> TextOrigin {
-        let module = self.expander.current_module;
+        let module = self.expander.context.module;
         module.map_or(TextOrigin::Written, |module| self.origin_of(module))
     }
 

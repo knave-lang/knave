@@ -35,7 +35,7 @@ impl<'e, 'x> MacroCodeTrial<'e, 'x> {
     }
 
     fn enter(&mut self) {
-        self.expander.name_context.enter_trial();
+        self.expander.reports.naming.enter_trial();
         RecordedUses::of(&mut self.expander.tables.table).pause();
     }
 

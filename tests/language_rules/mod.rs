@@ -1,3 +1,5 @@
+mod lint_default_levels;
+
 use crate::support::{GuidePage, LanguageRules};
 
 struct SampleRules;

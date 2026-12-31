@@ -1,5 +1,6 @@
 mod exports;
 mod folder_modules;
+mod generated_modules;
 mod levels;
 mod linted_files;
 mod needless_derive;

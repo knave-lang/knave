@@ -11,7 +11,7 @@ struct AgentJobSlots {
 }
 
 impl AgentJobSlots {
-    const WORKFLOWS: [&str; 3] = ["crap-forecast.yml", "heavy-tests.yml", "pr-mutants.yml"];
+    const WORKFLOWS: [&str; 2] = ["heavy-tests.yml", "pr-mutants.yml"];
     const SLOT_COUNT: &str = "readonly AGENT_JOB_SLOTS=";
 
     fn read() -> Self {
@@ -36,7 +36,7 @@ impl AgentJobSlots {
             .workflows
             .iter_mut()
             .find(|(workflow, _)| *workflow == name)
-            .expect("the workflow is one of the three");
+            .expect("the workflow is one of the two");
         *workflow = Self::edited(workflow, old, new);
         self
     }
@@ -221,7 +221,7 @@ fn a_group_without_queue_max_is_a_fault() {
 #[test]
 fn a_chain_that_differs_is_a_fault() {
     let slots = AgentJobSlots::read().with_workflow_edit(
-        "crap-forecast.yml",
+        "heavy-tests.yml",
         "endsWith(github.run_number, '2')",
         "endsWith(github.run_id, '2')",
     );

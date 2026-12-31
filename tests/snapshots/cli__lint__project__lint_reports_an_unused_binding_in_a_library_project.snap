@@ -1,8 +1,8 @@
 ---
-source: tests/cli.rs
+source: tests/cli/lint/project.rs
 expression: lint.assert_exit_code(1).stderr()
 ---
-warning[L0801]: `unused` is never read
+error[L0801]: `unused` is never read
  --> src/lib.knv:3:28
   |
 3 | (defn shelve (count) (let (unused 1) (* 2 count)))

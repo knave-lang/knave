@@ -6,7 +6,7 @@ fn lint_prints_each_lint_that_every_other_command_keeps_silent() {
     let sandbox = LintedProject::with_every_reported_lint("lint", "");
     let stderr = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
     for code in LintedProject::LINT_CODES {
-        let heading = format!("warning[{code}]");
+        let heading = format!("error[{code}]");
         assert_eq!(stderr.matches(&heading).count(), 1, "{stderr}");
     }
 }

@@ -9,8 +9,6 @@ mod searched_function;
 mod straight_path;
 mod tail_call_clashes;
 
-use std::cell::OnceCell;
-
 use rustc_hash::FxHashSet;
 
 use self::lent_places::LentPlaces;
@@ -19,7 +17,6 @@ use self::operand_clashes::OperandClashes;
 use self::passed_functions::PassedFunctions;
 use self::plain_forms::PlainForms;
 use self::searched_function::SearchedFunction;
-use self::straight_path::StraightPath;
 use self::tail_call_clashes::TailCallClashes;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
@@ -58,15 +55,11 @@ impl<'p> ClosureClashes<'_, 'p> {
         let Some((_, lambda)) = definition.with_lambda() else {
             return Vec::new();
         };
-        let searched = SearchedFunction {
-            program: self.program,
-            places: self.places,
-            forms: &self.forms,
-            binding: definition.binding,
-            lambda,
-            path: StraightPath::through_block(&lambda.body),
-            locals: OnceCell::new(),
-        };
+        let searched = SearchedFunction::new(
+            self.program,
+            (self.places, &self.forms),
+            (definition.binding, lambda),
+        );
         let (operands, moved) = (OperandClashes(&searched), MovedCaptures(&searched));
         let mut found = PassedFunctions::new(&searched).found();
         found.extend(TailCallClashes(&searched).found());

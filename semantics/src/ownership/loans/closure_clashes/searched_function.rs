@@ -13,10 +13,26 @@ pub struct SearchedFunction<'s, 'p> {
     pub binding: BindingId,
     pub lambda: &'p TypedLambda,
     pub path: StraightPath<'p>,
-    pub locals: OnceCell<Vec<(&'p TypedBinder, &'p TypedExpr)>>,
+    locals: OnceCell<Vec<(&'p TypedBinder, &'p TypedExpr)>>,
 }
 
 impl<'s, 'p> SearchedFunction<'s, 'p> {
+    pub fn new(
+        program: &'p TypedProgram,
+        (places, forms): (&'s LentPlaces<'p>, &'s PlainForms<'s, 'p>),
+        (binding, lambda): (BindingId, &'p TypedLambda),
+    ) -> Self {
+        Self {
+            program,
+            places,
+            forms,
+            binding,
+            lambda,
+            path: StraightPath::through_block(&lambda.body),
+            locals: OnceCell::new(),
+        }
+    }
+
     pub fn name(&self, local: BindingId) -> &'p str {
         self.program.bindings.get(local).name()
     }

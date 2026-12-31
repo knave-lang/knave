@@ -1,9 +1,9 @@
 use rustc_hash::FxHashSet;
 
-use super::passing::ParameterNames;
-use super::ty::{SuggestedType, Type, TypeDisplay};
+use crate::types::passing::ParameterNames;
+use crate::types::ty::{SuggestedType, Type, TypeDisplay};
 
-pub(super) enum MissingRead {
+pub(in crate::types) enum MissingRead {
     Open(String),
     Known(SuggestedType),
 }
@@ -11,7 +11,11 @@ pub(super) enum MissingRead {
 impl MissingRead {
     const FIRST_OPEN_READ: char = 'r';
 
-    pub(super) fn of(read: &Type, display: &TypeDisplay, taken: &FxHashSet<&str>) -> Self {
+    pub(in crate::types) fn of(
+        read: &Type,
+        display: &TypeDisplay,
+        taken: &FxHashSet<&str>,
+    ) -> Self {
         match read {
             Type::Var(_) => Self::Open(ParameterNames::first_free_from(
                 Self::FIRST_OPEN_READ,

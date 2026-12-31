@@ -3,7 +3,7 @@ use super::field_read_selection::FieldReadSelection;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
-use crate::types::inferred_at::InferredAt;
+use crate::types::bounds::InferredAt;
 use crate::types::obligations::{MissingTrait, Selection};
 use crate::types::problems::InferredBoundProblems;
 use crate::types::shown_read_mismatch::ShownReadMismatch;

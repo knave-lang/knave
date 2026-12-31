@@ -1,6 +1,6 @@
-use super::bound_origins::{BoundOrigin, BoundOrigins};
 use crate::diagnostic::{Diagnostic, Label};
 use crate::source::Span;
+use crate::types::bounds::{BoundOrigin, BoundOrigins};
 
 pub(in crate::types) struct BoundOriginProblems;
 

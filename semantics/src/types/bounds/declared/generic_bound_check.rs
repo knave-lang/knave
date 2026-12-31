@@ -1,9 +1,7 @@
-use super::bound_proof::BoundProof;
+use super::admissible_types::AdmissibleTypes;
 use super::generic_bound_tables::GenericBoundTables;
-use super::implied_bounds::ImpliedBounds;
-use super::unified_bounds::UnifiedBounds;
 use crate::source::Span;
-use crate::types::admissible_types::AdmissibleTypes;
+use crate::types::bounds::{BoundProof, ImpliedBounds, UnifiedBounds};
 use crate::types::ty::{Bound, GenericId, Type};
 use crate::types::unification::Unifier;
 

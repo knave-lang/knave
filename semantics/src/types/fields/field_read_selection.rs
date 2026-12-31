@@ -1,4 +1,4 @@
-use crate::types::inferred_at::InferredAt;
+use crate::types::bounds::InferredAt;
 use crate::types::obligations::Selection;
 use crate::types::traits::TraitTable;
 use crate::types::ty::{Bound, Type, Unborrowed};

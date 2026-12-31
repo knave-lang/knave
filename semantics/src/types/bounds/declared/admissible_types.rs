@@ -1,25 +1,24 @@
 use rustc_hash::FxHashMap;
 
 use super::admissible::Admissible;
-use super::traits::RustTrait;
-use super::traits::TraitTable;
-use super::ty::{Bound, GenericId, GenericParam, Type};
 use crate::types::GenericAnswer;
+use crate::types::traits::{RustTrait, TraitTable};
+use crate::types::ty::{Bound, GenericId, GenericParam, Type};
 
-pub(super) struct AdmissibleTypes<'a> {
+pub(in crate::types) struct AdmissibleTypes<'a> {
     generics: &'a FxHashMap<GenericId, GenericParam>,
     traits: &'a TraitTable,
 }
 
 impl<'a> AdmissibleTypes<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         generics: &'a FxHashMap<GenericId, GenericParam>,
         traits: &'a TraitTable,
     ) -> Self {
         Self { generics, traits }
     }
 
-    pub(super) fn of(&self, generic: GenericId) -> Admissible {
+    pub(in crate::types) fn of(&self, generic: GenericId) -> Admissible {
         let traits = self.bounding_traits(generic);
         let Some((first, others)) = traits.split_first() else {
             return Admissible::Unbounded;
@@ -51,7 +50,7 @@ impl<'a> AdmissibleTypes<'a> {
         }
     }
 
-    pub(super) fn all_satisfy(&self, generic: GenericId, bound: &Bound) -> bool {
+    pub(in crate::types) fn all_satisfy(&self, generic: GenericId, bound: &Bound) -> bool {
         match self.of(generic) {
             Admissible::Closed(types) => {
                 !types.is_empty()
@@ -84,7 +83,7 @@ mod tests {
 
     use super::AdmissibleTypes;
     use crate::core::{BindingId, PrimitiveType};
-    use crate::types::admissible::Admissible;
+    use crate::types::bounds::declared::Admissible;
     use crate::types::{
         Bound, GenericId, GenericParam, Implementor, LoweredRows, RustTrait, Scheme, TraitTable,
         Type,

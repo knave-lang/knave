@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::bound_links::BoundLinks;
+use super::bounds::BoundLinks;
 use super::fields::FieldOwnerProblems;
 use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenedRead;

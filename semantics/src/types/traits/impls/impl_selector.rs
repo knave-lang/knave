@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::impl_search::ImplSearch;
 use super::impl_selection::ImplSelection;
 use crate::core::BindingId;
-use crate::types::boxed_object_bounds::BoxedObjectBounds;
+use crate::types::bounds::BoxedObjectBounds;
 use crate::types::declarations::Declarations;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};

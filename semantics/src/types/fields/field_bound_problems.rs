@@ -1,6 +1,6 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
-use crate::types::missing_read::MissingRead;
+use crate::types::bounds::MissingRead;
 use crate::types::ty::SuggestedType;
 
 pub(in crate::types) struct FieldBoundProblems {

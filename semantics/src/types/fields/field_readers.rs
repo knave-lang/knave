@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use super::field_reader::FieldReader;
+use crate::types::bounds::InferredAt;
 use crate::types::declarations::Declarations;
-use crate::types::inferred_at::InferredAt;
 use crate::types::program::ProgramDefinitions;
 use crate::types::typed::{TypedDefinition, TypedProgram};
 

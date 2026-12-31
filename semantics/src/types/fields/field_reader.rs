@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::BindingId;
-use crate::types::inferred_at::InferredAt;
+use crate::types::bounds::InferredAt;
 use crate::types::ty::{GenericId, Type};
 
 #[derive(Clone)]

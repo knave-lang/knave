@@ -1,7 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::bounds::InferredAt;
 use super::fields::FieldReader;
-use super::inferred_at::InferredAt;
 use super::pinning::InstantiationReport;
 use super::program::DefinitionGraph;
 use super::reaching_structs::ReachingStructs;

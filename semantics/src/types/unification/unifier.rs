@@ -9,7 +9,7 @@ use super::text_erasure::TextErasure;
 use super::text_meet::TextMeet;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::link_sources::LinkSources;
+use crate::types::bounds::LinkSources;
 use crate::types::literals::LiteralKind;
 use crate::types::obligations::{Obligation, ObligationQueue, ObligationSite};
 use crate::types::traits::ProjectionTable;

@@ -1,21 +1,21 @@
-use super::declarations::Declarations;
-use super::ty::{Bound, Type};
 use crate::core::BindingId;
+use crate::types::declarations::Declarations;
+use crate::types::ty::{Bound, Type};
 
-pub(super) struct BoxedObjectBounds<'d> {
+pub(in crate::types) struct BoxedObjectBounds<'d> {
     declarations: &'d Declarations,
 }
 
 impl<'d> BoxedObjectBounds<'d> {
-    pub(super) fn of(declarations: &'d Declarations) -> Self {
+    pub(in crate::types) fn of(declarations: &'d Declarations) -> Self {
         Self { declarations }
     }
 
-    pub(super) fn meets(&self, implementor: &Type, bound: &Bound) -> bool {
+    pub(in crate::types) fn meets(&self, implementor: &Type, bound: &Bound) -> bool {
         self.object_meeting(implementor, bound.binding).is_some()
     }
 
-    pub(super) fn object_meeting(
+    pub(in crate::types) fn object_meeting(
         &self,
         implementor: &Type,
         trait_binding: BindingId,

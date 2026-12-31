@@ -1,4 +1,4 @@
-use super::admissible_types::AdmissibleTypes;
+use super::bounds::AdmissibleTypes;
 use super::declarations::{Declarations, GenericRegistry};
 use super::passing::ViewArgumentBorrows;
 use super::templates::{IndexChecks, TemplateBorrows};

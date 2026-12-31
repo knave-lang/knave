@@ -1,4 +1,4 @@
-use super::bound_links::BoundLinks;
+use super::bounds::BoundLinks;
 use super::error_explanation::ErrorExplanation;
 use super::error_reach::ErrorReach;
 use super::schemes::SharedDefinitions;

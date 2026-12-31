@@ -1,6 +1,6 @@
+use super::inferred_read::InferredRead;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::inferred_read::InferredRead;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BoundOrigin {
@@ -82,7 +82,7 @@ impl BoundOrigins {
 mod tests {
     use super::{BoundOrigin, BoundOrigins};
     use crate::source::{SourceId, Span};
-    use crate::types::inferred_read::InferredRead;
+    use crate::types::bounds::InferredRead;
 
     #[test]
     fn a_read_inherited_twice_stays_one_origin() {

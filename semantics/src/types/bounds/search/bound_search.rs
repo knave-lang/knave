@@ -1,14 +1,14 @@
 use rustc_hash::FxHashMap;
 
 use super::boxed_object_bounds::BoxedObjectBounds;
-use super::declarations::Declarations;
 use super::examined_bounds::ExaminedBounds;
-use super::fields::FieldReadSelection;
-use super::traits::TraitTable;
-use super::ty::{Bound, Type, TypeVar};
-use super::unification::{TypeVariables, Unifier};
+use crate::types::declarations::Declarations;
+use crate::types::fields::FieldReadSelection;
+use crate::types::traits::TraitTable;
+use crate::types::ty::{Bound, Type, TypeVar};
+use crate::types::unification::{TypeVariables, Unifier};
 
-pub(super) trait BoundSearch<'c> {
+pub(in crate::types) trait BoundSearch<'c> {
     fn declarations(&self) -> &'c Declarations;
 
     fn unifier(&mut self) -> &mut Unifier;

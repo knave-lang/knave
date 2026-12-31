@@ -1,24 +1,24 @@
 use rustc_hash::FxHashMap;
 
 use super::bound_search::BoundSearch;
-use super::declarations::Declarations;
 use super::meetable_bounds::MeetableBounds;
-use super::obligations::Selection;
 use super::open_call::OpenCall;
-use super::ty::{Bound, GenericId, Scheme, Type};
 use crate::source::Span;
+use crate::types::declarations::Declarations;
+use crate::types::obligations::Selection;
+use crate::types::ty::{Bound, GenericId, Scheme, Type};
 
-pub(super) struct ChooserBounds<'c> {
+pub(in crate::types) struct ChooserBounds<'c> {
     declarations: &'c Declarations,
     open: Type,
 }
 
 impl<'c> ChooserBounds<'c> {
-    pub(super) fn new(declarations: &'c Declarations, open: Type) -> Self {
+    pub(in crate::types) fn new(declarations: &'c Declarations, open: Type) -> Self {
         Self { declarations, open }
     }
 
-    pub(super) fn unmet<'s>(
+    pub(in crate::types) fn unmet<'s>(
         &self,
         scheme: &'s Scheme,
         target: &Type,
@@ -89,7 +89,7 @@ impl<'c> ChooserBounds<'c> {
             .find_map(|call| (unmeetable.iter().copied()).find(|bound| call.refuses(bound)))
     }
 
-    pub(super) fn settled_parameters(
+    pub(in crate::types) fn settled_parameters(
         &self,
         scheme: &Scheme,
         target: &Type,

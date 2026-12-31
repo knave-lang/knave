@@ -4,12 +4,11 @@ use super::access::{
     BindingAccess, DeclarationAccess, DeferralAccess, FactAccess, FormContext, GenericAccess,
     RecordAccess, ReportAccess, SchemeAccess, SubstitutionAccess,
 };
-use super::bounds::{BoundOriginProblems, BoundOrigins};
+use super::bounds::{BoundOriginProblems, BoundOrigins, MissingRead};
 use super::discharge_context::DischargeContext;
 use super::discharge_rechecks::DischargeRechecks;
 use super::fields::{FieldBoundProblems, FieldReadSelection};
 use super::forms::{KeyBorrowCheck, MissingTraitReports, TypeUnification, UnknownResolution};
-use super::missing_read::MissingRead;
 use super::obligations::{
     MissingTrait, MissingTraitExplanation, ObligationPass, ObligationQueue, ObligationScheduler,
     OpenItemExplanation, SolverEvent,

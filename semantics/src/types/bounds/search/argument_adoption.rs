@@ -1,20 +1,20 @@
-use super::fields::FieldReadSelection;
-use super::traits::TraitTable;
-use super::ty::{Bound, Type};
-use super::unification::{Unifier, UnifyError};
 use crate::source::Span;
+use crate::types::fields::FieldReadSelection;
+use crate::types::traits::TraitTable;
+use crate::types::ty::{Bound, Type};
+use crate::types::unification::{Unifier, UnifyError};
 
-pub(super) struct ArgumentAdoption<'a> {
+pub(in crate::types) struct ArgumentAdoption<'a> {
     unifier: &'a mut Unifier,
     traits: &'a TraitTable,
 }
 
 impl<'a> ArgumentAdoption<'a> {
-    pub(super) fn new(unifier: &'a mut Unifier, traits: &'a TraitTable) -> Self {
+    pub(in crate::types) fn new(unifier: &'a mut Unifier, traits: &'a TraitTable) -> Self {
         Self { unifier, traits }
     }
 
-    pub(super) fn adopt(
+    pub(in crate::types) fn adopt(
         &mut self,
         bound: &Bound,
         argument: &Type,

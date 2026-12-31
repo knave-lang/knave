@@ -4,15 +4,15 @@ use rustc_hash::FxHashMap;
 
 use super::argument_adoption::ArgumentAdoption;
 use super::bound_search::BoundSearch;
-use super::declarations::Declarations;
 use super::examined_bounds::ExaminedBounds;
-use super::obligations::Implementor;
-use super::traits::TraitArguments;
-use super::ty::{Bound, GenericId, GenericParam, Type, TypeVar};
-use super::unification::{TypeVariables, Unifier};
 use crate::source::Span;
+use crate::types::declarations::Declarations;
+use crate::types::obligations::Implementor;
+use crate::types::traits::TraitArguments;
+use crate::types::ty::{Bound, GenericId, GenericParam, Type, TypeVar};
+use crate::types::unification::{TypeVariables, Unifier};
 
-pub(super) struct MeetableBounds<'c> {
+pub(in crate::types) struct MeetableBounds<'c> {
     declarations: &'c Declarations,
     unifier: Unifier,
     examined: ExaminedBounds,
@@ -20,7 +20,7 @@ pub(super) struct MeetableBounds<'c> {
 }
 
 impl<'c> MeetableBounds<'c> {
-    pub(super) fn new(declarations: &'c Declarations, span: Span) -> Self {
+    pub(in crate::types) fn new(declarations: &'c Declarations, span: Span) -> Self {
         let unifier = Unifier::from(Rc::clone(declarations.traits().table.projections()));
         Self {
             declarations,
@@ -30,7 +30,10 @@ impl<'c> MeetableBounds<'c> {
         }
     }
 
-    pub(super) fn opened(&mut self, params: &[GenericParam]) -> FxHashMap<GenericId, Type> {
+    pub(in crate::types) fn opened(
+        &mut self,
+        params: &[GenericParam],
+    ) -> FxHashMap<GenericId, Type> {
         params
             .iter()
             .map(|param| (param.id, self.unifier.fresh()))

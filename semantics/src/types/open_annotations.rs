@@ -2,8 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::bound_links::BoundLinks;
-use super::bounds::{BoundOrigins, HeldBound};
+use super::bounds::{BoundLinks, BoundOrigins, HeldBound};
 use super::fields::{FieldBoundProblems, JudgedReads, PossiblyPrivateRead};
 use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenReadFacts;

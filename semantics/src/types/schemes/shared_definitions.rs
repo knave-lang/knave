@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::schemes::Schemes;
-use crate::types::bound_links::BoundLinks;
+use crate::types::bounds::BoundLinks;
 use crate::types::program::DependencyGraph;
 use crate::types::ty::TypeVar;
 use crate::types::unification::TypeVariables;

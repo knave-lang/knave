@@ -1,7 +1,7 @@
-use super::ty::{Bound, Type};
+use crate::types::ty::{Bound, Type};
 
 #[derive(Default)]
-pub(super) struct ExaminedBounds {
+pub(in crate::types) struct ExaminedBounds {
     path: Vec<(Bound, Type)>,
     entered: usize,
 }
@@ -10,22 +10,22 @@ impl ExaminedBounds {
     const MAXIMUM_DEPTH: usize = 8;
     const MAXIMUM_ENTERED: usize = 1_000;
 
-    pub(super) fn repeats(&self, bound: &Bound, implementor: &Type) -> bool {
+    pub(in crate::types) fn repeats(&self, bound: &Bound, implementor: &Type) -> bool {
         self.path
             .iter()
             .any(|(examined, owner)| examined == bound && owner == implementor)
     }
 
-    pub(super) fn reaches_a_limit(&self) -> bool {
+    pub(in crate::types) fn reaches_a_limit(&self) -> bool {
         self.path.len() == Self::MAXIMUM_DEPTH || self.entered == Self::MAXIMUM_ENTERED
     }
 
-    pub(super) fn enter(&mut self, bound: Bound, implementor: Type) {
+    pub(in crate::types) fn enter(&mut self, bound: Bound, implementor: Type) {
         self.path.push((bound, implementor));
         self.entered += 1;
     }
 
-    pub(super) fn leave(&mut self) {
+    pub(in crate::types) fn leave(&mut self) {
         self.path.pop();
     }
 }

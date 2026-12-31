@@ -4,7 +4,7 @@ use super::obligation::Obligation;
 use super::obligation_pass::ObligationPass;
 use super::obligation_queue::ObligationQueue;
 use super::waiting_obligation::{OpenVariable, WaitingObligation};
-use crate::types::bound_links::BoundLinks;
+use crate::types::bounds::BoundLinks;
 use crate::types::ty::TypeVar;
 use crate::types::unification::{TypeVariables, Unifier};
 

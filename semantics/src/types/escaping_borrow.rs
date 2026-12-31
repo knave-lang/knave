@@ -65,8 +65,8 @@ mod tests {
     use super::EscapingBorrow;
     use crate::core::BindingId;
     use crate::typed_fixtures::TypedProgramFixture;
+    use crate::types::bounds::InferredAt;
     use crate::types::fields::{FieldReader, FieldTraitPlan};
-    use crate::types::inferred_at::InferredAt;
     use crate::types::read_kind::ReadKind;
     use crate::types::ty::Type;
 

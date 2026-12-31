@@ -3,9 +3,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::inferred_at::InferredAt;
 use super::inferred_read::{InferredRead, ReadStage};
 use super::link_sources::LinkSources;
-use super::ty::TypeVar;
-use super::unification::{TypeVariables, Unifier};
 use crate::source::Span;
+use crate::types::ty::TypeVar;
+use crate::types::unification::{TypeVariables, Unifier};
 
 #[derive(Default)]
 struct LinkedVariable {
@@ -14,12 +14,12 @@ struct LinkedVariable {
 }
 
 #[derive(Default)]
-pub(super) struct BoundLinks {
+pub(in crate::types) struct BoundLinks {
     linked: FxHashMap<TypeVar, LinkedVariable>,
 }
 
 impl BoundLinks {
-    pub(super) fn of(unifier: &Unifier) -> Self {
+    pub(in crate::types) fn of(unifier: &Unifier) -> Self {
         let variables = TypeVariables::new(unifier);
         let mut links = Self::default();
         for (implementor, bound) in unifier.variable_bounds() {
@@ -37,17 +37,17 @@ impl BoundLinks {
         links
     }
 
-    pub(super) fn link_without_reads(&mut self, variables: &FxHashSet<TypeVar>) {
+    pub(in crate::types) fn link_without_reads(&mut self, variables: &FxHashSet<TypeVar>) {
         self.link(variables, &[]);
     }
 
-    pub(super) fn reads_of(&self, vars: &[TypeVar]) -> Vec<Span> {
+    pub(in crate::types) fn reads_of(&self, vars: &[TypeVar]) -> Vec<Span> {
         let reached = self.reached_from(vars.to_vec());
         let linked = reached.iter().filter_map(|var| self.linked.get(var));
         linked.flat_map(|linked| &linked.reads).copied().collect()
     }
 
-    pub(super) fn reached_from(&self, vars: Vec<TypeVar>) -> FxHashSet<TypeVar> {
+    pub(in crate::types) fn reached_from(&self, vars: Vec<TypeVar>) -> FxHashSet<TypeVar> {
         let mut reached = FxHashSet::default();
         let mut pending = vars;
         while let Some(var) = pending.pop() {
@@ -74,8 +74,7 @@ mod tests {
     use super::BoundLinks;
     use crate::core::{BindingId, PrimitiveType};
     use crate::source::{SourceId, Span};
-    use crate::types::bounds::BoundOrigin;
-    use crate::types::inferred_read::InferredRead;
+    use crate::types::bounds::{BoundOrigin, InferredRead};
     use crate::types::unification::Unifier;
     use crate::types::{Bound, Type, TypeVar};
 

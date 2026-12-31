@@ -102,8 +102,8 @@ mod tests {
 
     use super::{SurveyedReader, SurveyedReads};
     use crate::core::BindingId;
+    use crate::types::bounds::InferredAt;
     use crate::types::fields::FieldReader;
-    use crate::types::inferred_at::InferredAt;
     use crate::types::ty::{GenericId, Type};
 
     #[test]

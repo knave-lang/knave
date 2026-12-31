@@ -10,7 +10,7 @@ use super::clause_problems::ClauseProblems;
 use super::template_clauses::ClauseTarget;
 use crate::core::{RustClause, RustTemplate};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::chooser_bounds::ChooserBounds;
+use crate::types::bounds::ChooserBounds;
 use crate::types::declarations::Declarations;
 use crate::types::ty::{GenericId, GenericParam, Scheme, Type, TypeDisplay};
 use clause_operands::ClauseOperands;

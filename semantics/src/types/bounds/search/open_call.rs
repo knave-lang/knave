@@ -4,15 +4,15 @@ use rustc_hash::FxHashMap;
 
 use super::argument_adoption::ArgumentAdoption;
 use super::bound_search::BoundSearch;
-use super::declarations::Declarations;
 use super::examined_bounds::ExaminedBounds;
-use super::obligations::{MissingRowDecision, ObligationPass, Requirement, Selection};
-use super::row_settlement::RowSettlement;
-use super::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
-use super::unification::Unifier;
 use crate::source::Span;
+use crate::types::declarations::Declarations;
+use crate::types::obligations::{MissingRowDecision, ObligationPass, Requirement, Selection};
+use crate::types::row_settlement::RowSettlement;
+use crate::types::ty::{Bound, GenericId, GenericParam, Scheme, Type, TypeVar};
+use crate::types::unification::Unifier;
 
-pub(super) struct OpenCall<'c> {
+pub(in crate::types) struct OpenCall<'c> {
     declarations: &'c Declarations,
     unifier: Unifier,
     examined: ExaminedBounds,
@@ -23,9 +23,13 @@ pub(super) struct OpenCall<'c> {
 }
 
 impl<'c> OpenCall<'c> {
-    pub(super) const DEFERRING_PASSES_OF_A_COMPONENT: usize = 2;
+    pub(in crate::types) const DEFERRING_PASSES_OF_A_COMPONENT: usize = 2;
 
-    pub(super) fn new(declarations: &'c Declarations, scheme: &Scheme, span: Span) -> Self {
+    pub(in crate::types) fn new(
+        declarations: &'c Declarations,
+        scheme: &Scheme,
+        span: Span,
+    ) -> Self {
         let mut unifier = Unifier::from(Rc::clone(declarations.traits().table.projections()));
         let solved = (scheme.params.iter())
             .map(|param| (param.id, unifier.fresh()))
@@ -41,7 +45,7 @@ impl<'c> OpenCall<'c> {
         }
     }
 
-    pub(super) fn choosing(mut self, chooser: &GenericParam, target: &Type) -> Self {
+    pub(in crate::types) fn choosing(mut self, chooser: &GenericParam, target: &Type) -> Self {
         if let Type::Var(chosen) = self.solved[&chooser.id] {
             for bound in &chooser.bounds {
                 (self.unifier).add_bound(chosen, bound.substituted(&self.solved));
@@ -61,7 +65,7 @@ impl<'c> OpenCall<'c> {
             .collect()
     }
 
-    pub(super) fn finished_after(mut self, deferring_passes: usize) -> Self {
+    pub(in crate::types) fn finished_after(mut self, deferring_passes: usize) -> Self {
         for _ in 0..deferring_passes {
             self.settle_parameters();
         }
@@ -84,11 +88,11 @@ impl<'c> OpenCall<'c> {
             .collect();
     }
 
-    pub(super) fn is_accepted(&self) -> bool {
+    pub(in crate::types) fn is_accepted(&self) -> bool {
         self.refused.is_empty()
     }
 
-    pub(super) fn refuses(&self, bound: &Bound) -> bool {
+    pub(in crate::types) fn refuses(&self, bound: &Bound) -> bool {
         self.refused.contains(&bound.substituted(&self.solved))
     }
 

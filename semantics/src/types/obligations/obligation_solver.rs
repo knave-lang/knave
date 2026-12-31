@@ -5,9 +5,10 @@ use super::solver_event::SolverEvent;
 use super::solver_sources::SolverSources;
 use super::solver_state::SolverState;
 use crate::source::Span;
-use crate::types::argument_adoption::ArgumentAdoption;
-use crate::types::bounds::{BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds};
-use crate::types::boxed_object_bounds::BoxedObjectBounds;
+use crate::types::bounds::{
+    ArgumentAdoption, BoundProof, BoxedObjectBounds, GenericBoundCheck, GenericBoundTables,
+    ImpliedBounds,
+};
 use crate::types::fields::FieldReadSelection;
 use crate::types::obligations::Obligation;
 use crate::types::row_settlement::RowSettlement;

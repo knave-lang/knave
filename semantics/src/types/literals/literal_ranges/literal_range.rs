@@ -4,7 +4,7 @@ use crate::core::PrimitiveType;
 use crate::diagnostic::Diagnostic;
 use crate::reader::Number;
 use crate::source::Span;
-use crate::types::admissible::Admissible;
+use crate::types::bounds::Admissible;
 use crate::types::finalizer_sources::FinalizerSources;
 use crate::types::finalizer_state::FinalizerState;
 use crate::types::problems::TypeProblems;

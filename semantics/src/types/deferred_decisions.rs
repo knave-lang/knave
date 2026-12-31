@@ -1,8 +1,8 @@
 use rustc_hash::FxHashSet;
 
+use super::collections::OpenWrite;
 use super::deferred_borrows::DeferredBorrows;
 use super::open_annotations::OpenAnnotations;
-use super::open_write::OpenWrite;
 use super::passing::ParameterCallRequest;
 use super::reopened_position::ReopenedPosition;
 use super::signatures::WrittenTypeRecords;

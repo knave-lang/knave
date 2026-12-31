@@ -1,21 +1,20 @@
 use rustc_hash::FxHashSet;
 
-use super::program::DefinitionGraph;
-use super::rust_types::PreludeTypes;
-use super::unification::Unifier;
+use super::collection::Collection;
+use super::open_write::OpenWrite;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::Program;
 use crate::source::Span;
 use crate::types::check_round::{CheckRound, RoundGrowth};
-use crate::types::collection::Collection;
 use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::expectation::Expectation;
-use crate::types::open_write::OpenWrite;
 use crate::types::passing::PassingTables;
 use crate::types::pinning::InstantiationReport;
 use crate::types::problems::{MismatchContext, TypeProblems};
-use crate::types::unification::Unification;
+use crate::types::program::DefinitionGraph;
+use crate::types::rust_types::PreludeTypes;
+use crate::types::unification::{Unification, Unifier};
 use crate::types::{GenericId, Type, TypedProgram};
 
 pub(in crate::types) struct OpenCollections<'a> {

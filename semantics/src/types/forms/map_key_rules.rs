@@ -5,7 +5,7 @@ use super::{
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::access::FormContext;
-use crate::types::collection::Collection;
+use crate::types::collections::Collection;
 use crate::types::problems::{MismatchContext, TypeProblems};
 use crate::types::ty::Bound;
 use crate::types::typed::TypedExpr;

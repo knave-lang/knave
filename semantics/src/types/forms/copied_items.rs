@@ -1,7 +1,6 @@
 use super::IteratedArgumentTyping;
 use crate::types::TypeVar;
-use crate::types::borrowed_items::ArgumentSite;
-use crate::types::collection_kind::CollectionKind;
+use crate::types::collections::{ArgumentSite, CollectionKind};
 use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::Type;
 

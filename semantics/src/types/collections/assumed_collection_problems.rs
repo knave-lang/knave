@@ -1,5 +1,5 @@
+use super::collection_assumption::CollectionAssumption;
 use crate::core::MapOperation;
-use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::ty::PastedType;
 
 pub struct AssumedCollectionProblems;

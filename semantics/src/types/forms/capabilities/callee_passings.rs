@@ -1,5 +1,5 @@
 use crate::diagnostic::Diagnostic;
-use crate::types::borrowed_items::ArgumentSite;
+use crate::types::collections::ArgumentSite;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedExpr};
 

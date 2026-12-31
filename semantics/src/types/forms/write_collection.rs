@@ -1,6 +1,6 @@
 use super::WriteCollectionTyping;
 use crate::diagnostic::Diagnostic;
-use crate::types::collection::Collection;
+use crate::types::collections::Collection;
 use crate::types::problems::{MismatchContext, TypeProblems};
 use crate::types::typed::TypedExpr;
 
@@ -48,7 +48,7 @@ mod tests {
     use crate::core::Literal;
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
-    use crate::types::collection::Collection;
+    use crate::types::collections::Collection;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{

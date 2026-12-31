@@ -9,7 +9,7 @@ use super::{
 use crate::core::BorrowTrait;
 use crate::source::Span;
 use crate::types::access::FormContext;
-use crate::types::collection::Collection;
+use crate::types::collections::Collection;
 use crate::types::key_borrow::KeyBorrow;
 use crate::types::ty::{Bound, Type};
 

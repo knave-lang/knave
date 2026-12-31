@@ -1,4 +1,4 @@
-use crate::types::positional_read::{PairPart, PositionalRead};
+use crate::types::collections::{PairPart, PositionalRead};
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 

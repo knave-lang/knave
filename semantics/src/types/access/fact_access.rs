@@ -4,11 +4,11 @@ use super::{BindingAccess, DeclarationAccess, SubstitutionAccess};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::borrowed_items::{ArgumentSite, BorrowedItemsHelp};
-use crate::types::borrowed_items_sources::BorrowedItemsSources;
 use crate::types::bounds::BoundOrigins;
 use crate::types::collected_facts::CollectedFacts;
-use crate::types::collection_assumption::CollectionAssumption;
+use crate::types::collections::{
+    ArgumentSite, BorrowedItemsHelp, BorrowedItemsSources, CollectionAssumption,
+};
 use crate::types::declarations::TypeArities;
 use crate::types::field_copies::CopyContext;
 use crate::types::forms::{

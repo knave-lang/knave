@@ -1,6 +1,6 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 use crate::types::access::FormContext;
-use crate::types::borrowed_items::ArgumentSite;
+use crate::types::collections::{ArgumentSite, AssumedCollectionProblems};
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
     ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts, CalleePassings,
@@ -8,7 +8,7 @@ use crate::types::forms::{
     UnknownResolution,
 };
 use crate::types::passing::{ParameterCallRequest, ParameterSlot};
-use crate::types::problems::{AssumedCollectionProblems, LiteralDefaultProblems};
+use crate::types::problems::LiteralDefaultProblems;
 use crate::types::ty::{PastedType, Type};
 use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr, TypedExprKind, TypedLeaf};
 

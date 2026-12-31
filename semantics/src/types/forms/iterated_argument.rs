@@ -4,8 +4,7 @@ use super::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::types::access::FormContext;
-use crate::types::borrowed_items::ArgumentSite;
-use crate::types::collection_item::CollectionItem;
+use crate::types::collections::{ArgumentSite, CollectionItem};
 use crate::types::expectation::Expectation;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;

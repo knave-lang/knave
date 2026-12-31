@@ -1,6 +1,6 @@
 use super::collection_kind::CollectionKind;
-use super::rust_types::RustTypeTable;
-use super::ty::Type;
+use crate::types::rust_types::RustTypeTable;
+use crate::types::ty::Type;
 
 pub struct MapType<'t> {
     kind: CollectionKind,

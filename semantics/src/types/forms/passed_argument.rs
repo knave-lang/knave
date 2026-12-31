@@ -1,7 +1,7 @@
 use super::{ArgumentListTyping, CalleePassings, CalleeTexts, ExpectedFunction};
 use crate::core::{Expr, ExprKind, Lambda};
 use crate::diagnostic::Diagnostic;
-use crate::types::borrowed_items::ArgumentSite;
+use crate::types::collections::ArgumentSite;
 use crate::types::expectation::{Expectation, ExpectedOrigin};
 use crate::types::macros::BuiltinFunctions;
 use crate::types::problems::MismatchContext;

@@ -18,6 +18,7 @@ use super::checked_program_assembly::CheckedProgramAssembly;
 use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
+use super::collections::UnsettledCollections;
 use super::component::{DefinitionChecks, NoProbes};
 use super::declarations::{
     DeclarationCollection, Declarations, DeclaredTraits, GenericDeclarations, GenericRegistry,
@@ -34,7 +35,6 @@ use super::finalizer_state::FinalizerState;
 use super::group_recording::GroupRecording;
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::ObligationPass;
-use super::open_collections::UnsettledCollections;
 use super::passing::{PassingTables, VectorParameters};
 use super::program::DefinitionGraph;
 use super::program_end_sources::ProgramEndSources;

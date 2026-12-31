@@ -1,4 +1,4 @@
-use crate::types::collection_item::CollectionItem;
+use crate::types::collections::CollectionItem;
 use crate::types::ty::Type;
 
 pub(in crate::types) trait CollectionItems {

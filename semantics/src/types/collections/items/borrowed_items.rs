@@ -1,34 +1,34 @@
 use super::borrowed_items_sources::BorrowedItemsSources;
-use super::problems::TypeProblems;
-use super::rust_types::{Pipelines, RustTypeTable};
-use super::signatures::WrittenParameters;
-use super::ty::{PastedType, Type, TypeDisplay, TypePaster};
-use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use super::unification::Unifier;
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
+use crate::types::problems::TypeProblems;
+use crate::types::rust_types::{Pipelines, RustTypeTable};
+use crate::types::signatures::WrittenParameters;
+use crate::types::ty::{PastedType, Type, TypeDisplay, TypePaster};
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::unification::Unifier;
 
-pub(super) struct ArgumentSite<'a> {
+pub(in crate::types) struct ArgumentSite<'a> {
     pub callee: Option<&'a TypedExpr>,
     pub position: usize,
 }
 
 impl<'a> ArgumentSite<'a> {
-    pub(super) const FIRST_POSITION: usize = 0;
+    pub(in crate::types) const FIRST_POSITION: usize = 0;
 
-    pub(super) fn of(callee: Option<&'a TypedExpr>, position: usize) -> Self {
+    pub(in crate::types) fn of(callee: Option<&'a TypedExpr>, position: usize) -> Self {
         Self { callee, position }
     }
 
-    pub(super) fn first_of(callee: &'a TypedExpr) -> Self {
+    pub(in crate::types) fn first_of(callee: &'a TypedExpr) -> Self {
         Self::of(Some(callee), Self::FIRST_POSITION)
     }
 
-    pub(super) fn without_callee(position: usize) -> Self {
+    pub(in crate::types) fn without_callee(position: usize) -> Self {
         Self::of(None, position)
     }
 
-    pub(super) fn other_parameters(&self) -> Vec<Type> {
+    pub(in crate::types) fn other_parameters(&self) -> Vec<Type> {
         let parameters = self.callee.and_then(|callee| callee.ty.parameters());
         parameters
             .into_iter()
@@ -40,7 +40,7 @@ impl<'a> ArgumentSite<'a> {
     }
 }
 
-pub(super) struct BorrowedItemsHelp<'a> {
+pub(in crate::types) struct BorrowedItemsHelp<'a> {
     written_parameters: &'a WrittenParameters,
     bindings: &'a BindingArena,
     unifier: &'a Unifier,
@@ -49,7 +49,7 @@ pub(super) struct BorrowedItemsHelp<'a> {
 }
 
 impl<'a> BorrowedItemsHelp<'a> {
-    pub(super) fn new(sources: BorrowedItemsSources<'a>) -> Self {
+    pub(in crate::types) fn new(sources: BorrowedItemsSources<'a>) -> Self {
         Self {
             written_parameters: sources.written_parameters,
             bindings: sources.bindings,
@@ -59,7 +59,7 @@ impl<'a> BorrowedItemsHelp<'a> {
         }
     }
 
-    pub(super) fn explain(
+    pub(in crate::types) fn explain(
         &self,
         site: &ArgumentSite<'_>,
         found: &Type,

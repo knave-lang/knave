@@ -4,7 +4,7 @@ use super::passed_argument::PassedArgument;
 use super::{ArgumentListTyping, ArgumentTyping};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
-use crate::types::borrowed_items::ArgumentSite;
+use crate::types::collections::ArgumentSite;
 use crate::types::expected_call::ExpectedCall;
 use crate::types::passing::{SharedArguments, SharedVariables};
 use crate::types::ty::Type;

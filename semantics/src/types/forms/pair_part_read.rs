@@ -1,7 +1,7 @@
 use super::PairPartTyping;
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
-use crate::types::positional_read::PositionalRead;
+use crate::types::collections::PositionalRead;
 use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct PairPartRead<'e> {
@@ -48,7 +48,7 @@ mod tests {
     use super::PairPartRead;
     use crate::core::{Expr, Literal, PairPosition};
     use crate::diagnostic::Diagnostic;
-    use crate::types::collection_assumption::CollectionAssumption;
+    use crate::types::collections::{CollectionAssumption, PairPart, PositionalRead};
     use crate::types::expected_call::ExpectedCall;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
@@ -57,7 +57,6 @@ mod tests {
         UnknownResolution,
     };
     use crate::types::function_shape::FunctionShape;
-    use crate::types::positional_read::{PairPart, PositionalRead};
     use crate::types::ty::Type;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
 

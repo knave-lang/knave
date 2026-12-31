@@ -1,27 +1,27 @@
 use super::collection::Collection;
 use super::collection_call::CollectionCall;
-use super::forms::{
+use super::positional_read::PositionalRead;
+use crate::core::{Expr, KeyedPath, MapOperation, Push};
+use crate::diagnostic::Diagnostic;
+use crate::source::Span;
+use crate::types::forms::{
     Association, CollectionCallTyping, CollectionIteration, ExpressionForm, MapIteration,
     MapKeyRules, MapLookup, MapUpdate, OpenSetAt, PairPartRead, PathWrite, SliceGet, StringPush,
     VectorPush, WholePlaceWrite, WriteCollection,
 };
-use super::positional_read::PositionalRead;
-use super::typed::TypedExpr;
-use crate::core::{Expr, KeyedPath, MapOperation, Push};
-use crate::diagnostic::Diagnostic;
-use crate::source::Span;
+use crate::types::typed::TypedExpr;
 
-pub(super) struct CollectionCallSelection<'e> {
+pub(in crate::types) struct CollectionCallSelection<'e> {
     call: CollectionCall<'e>,
     span: Span,
 }
 
 impl<'e> CollectionCallSelection<'e> {
-    pub(super) fn new(call: CollectionCall<'e>, span: Span) -> Self {
+    pub(in crate::types) fn new(call: CollectionCall<'e>, span: Span) -> Self {
         Self { call, span }
     }
 
-    pub(super) fn type_in<C: CollectionCallTyping>(
+    pub(in crate::types) fn type_in<C: CollectionCallTyping>(
         &self,
         context: &mut C,
     ) -> Result<TypedExpr, Diagnostic> {

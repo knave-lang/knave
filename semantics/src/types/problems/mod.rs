@@ -1,4 +1,3 @@
-mod assumed_collection_problems;
 mod borrowed_struct;
 mod bounded_owner_problems;
 mod clause_problems;
@@ -13,7 +12,6 @@ mod private_field_problems;
 mod problems;
 mod result_literal_default_problems;
 
-pub(super) use assumed_collection_problems::AssumedCollectionProblems;
 pub(super) use borrowed_struct::BorrowedStruct;
 pub(super) use bounded_owner_problems::BoundedOwnerProblems;
 pub(super) use clause_problems::ClauseProblems;

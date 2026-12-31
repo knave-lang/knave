@@ -1,5 +1,5 @@
 use super::access::FormContext;
-use super::borrowed_items::ArgumentSite;
+use super::collections::ArgumentSite;
 use super::forms::{ExpressionForm, InlineRust, TextViewing, UnknownResolution};
 use super::passing::CalleePassing;
 use super::ty::Type;

@@ -3,7 +3,7 @@ use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::ClosureKind;
-use crate::types::collection::Collection;
+use crate::types::collections::Collection;
 use crate::types::problems::TypeProblems;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;

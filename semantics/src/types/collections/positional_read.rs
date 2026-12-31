@@ -1,13 +1,13 @@
 use std::rc::Rc;
 
 use super::collection_assumption::CollectionAssumption;
-use super::problems::TypeProblems;
-use super::rust_types::RustTypeTable;
-use super::ty::Type;
-use super::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
 use crate::core::{Expr, FieldLabel, FieldSpelling, PairPosition, WritingModule};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::problems::TypeProblems;
+use crate::types::rust_types::RustTypeTable;
+use crate::types::ty::Type;
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct PositionalRead {
     position: PairPosition,

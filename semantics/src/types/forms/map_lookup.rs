@@ -3,7 +3,7 @@ use super::{MapLookupTyping, SyntheticCall};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::collection::Collection;
+use crate::types::collections::Collection;
 use crate::types::problems::TypeProblems;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
@@ -57,7 +57,7 @@ mod tests {
     use crate::core::{Expr, Literal};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
-    use crate::types::collection::Collection;
+    use crate::types::collections::Collection;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{

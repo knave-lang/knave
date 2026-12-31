@@ -7,7 +7,7 @@ use key_traits::KeyTraits;
 use crate::core::{BindingArena, BindingId};
 use crate::expand::Program;
 use crate::modules::EmbeddedModules;
-use crate::types::collection_kind::CollectionKind;
+use crate::types::collections::CollectionKind;
 
 #[derive(Clone, Default)]
 pub struct PreludeMaps {
@@ -63,7 +63,7 @@ impl PreludeMaps {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::collection_kind::CollectionKind;
+    use crate::types::collections::CollectionKind;
     use crate::types::declarations::DeclarationsFixture;
 
     struct MapFixture {

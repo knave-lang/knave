@@ -1,8 +1,8 @@
 use super::TypingSession;
 use crate::types::access::DeferralAccess;
+use crate::types::collections::OpenCollections;
 use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::fields::OpenFieldReads;
-use crate::types::open_collections::OpenCollections;
 use crate::types::passing::{ArgumentPassing, PassingBorrows, PassingTables};
 use crate::types::reopened_positions::ReopenedPositions;
 use crate::types::try_conversion::TryConversion;

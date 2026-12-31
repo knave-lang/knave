@@ -1,6 +1,6 @@
 use super::CheckRound;
 use crate::expand::Program;
-use crate::types::open_collections::UnsettledCollections;
+use crate::types::collections::UnsettledCollections;
 use crate::types::pinning::KnownUnreached;
 use crate::types::program::DefinitionGraph;
 use crate::types::typed::TypedProgram;

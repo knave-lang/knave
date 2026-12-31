@@ -5,7 +5,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::GenericAnswer;
 use crate::types::access::BindingAccess;
-use crate::types::collection::Collection;
+use crate::types::collections::{Collection, PairPart, PositionalRead};
 use crate::types::declarations::{Declarations, DeclaredPartTypes, DeclaredTypes};
 use crate::types::fields::{DeclaringStructs, FieldVisibility};
 use crate::types::forms::{
@@ -14,7 +14,6 @@ use crate::types::forms::{
     ReferentCollections, ShallowResolution, SliceShapes, StructBases, StructDeclarations,
     TraitSatisfaction, TrySources, VectorShapes,
 };
-use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::TypeProblems;
 use crate::types::rust_types::PreludeTypes;
 use crate::types::try_source::TrySource;

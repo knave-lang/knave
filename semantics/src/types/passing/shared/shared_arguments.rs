@@ -1,7 +1,7 @@
 use super::SharedGroup;
 use super::group_depths::GroupDepths;
 use crate::diagnostic::Diagnostic;
-use crate::types::borrowed_items::ArgumentSite;
+use crate::types::collections::ArgumentSite;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
     BorrowedStringViews, CalleePassings, PlaceReads, SharedPassingRules, TypeFitting,

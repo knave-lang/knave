@@ -65,7 +65,7 @@ mod tests {
     use crate::core::{Expr, ExprKind, KeyedPath, Leaf, Literal, PathStep};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
-    use crate::types::collection::Collection;
+    use crate::types::collections::Collection;
     use crate::types::expectation::Expectation;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;

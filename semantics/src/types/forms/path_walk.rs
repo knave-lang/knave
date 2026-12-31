@@ -5,8 +5,7 @@ use super::{PathWalkTyping, PathWalks};
 use crate::core::{Expr, FieldLabel, PathStep};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::collection::Collection;
-use crate::types::collection_kind::CollectionKind;
+use crate::types::collections::{Collection, CollectionKind};
 use crate::types::expectation::Expectation;
 use crate::types::fields::{AccessPath, AccessStep};
 use crate::types::problems::PathProblems;
@@ -171,7 +170,7 @@ mod tests {
     use crate::core::{BindingId, FieldLabel, FieldSpelling, Literal, PathStep, WritingModule};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
-    use crate::types::collection::Collection;
+    use crate::types::collections::Collection;
     use crate::types::expectation::Expectation;
     use crate::types::fields::AccessStep;
     use crate::types::forms::collection_fixtures::CollectionFixtures;

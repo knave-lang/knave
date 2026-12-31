@@ -1,9 +1,9 @@
 use rustc_hash::FxHashMap;
 
 use super::collection_assumption::CollectionAssumption;
-use super::passing::ParameterSlot;
-use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingId, Expr, ExprKind};
+use crate::types::passing::ParameterSlot;
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Default)]
 pub struct AssumedCollections {

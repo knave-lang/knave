@@ -1,5 +1,4 @@
-use super::assumed_collections::AssumedCollections;
-use super::collection_assumption::CollectionAssumption;
+use super::collections::{AssumedCollections, CollectionAssumption};
 use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
 use super::traits::InferredCopies;
@@ -74,7 +73,7 @@ mod tests {
     use crate::core::{BindingId, ExprKind, ReferenceKind};
     use crate::source::{SourceId, Span};
     use crate::typed_fixtures::TypedSource;
-    use crate::types::collection_assumption::CollectionAssumption;
+    use crate::types::collections::CollectionAssumption;
     use crate::types::program::DefinitionGraph;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};

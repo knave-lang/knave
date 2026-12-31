@@ -1,5 +1,5 @@
 use crate::core::BindingId;
-use crate::types::collection_assumption::CollectionAssumption;
+use crate::types::collections::CollectionAssumption;
 use crate::types::literal_defaults::LiteralDefault;
 use crate::types::ty::Type;
 

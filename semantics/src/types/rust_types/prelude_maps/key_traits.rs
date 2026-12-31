@@ -4,7 +4,7 @@ use std::rc::Rc;
 use crate::core::{BindingArena, BindingId, ExprKind, Leaf, RustTemplate, TypeExprKind};
 use crate::expand::{ExportedDefinitions, Program};
 use crate::modules::EmbeddedModules;
-use crate::types::collection_kind::CollectionKind;
+use crate::types::collections::CollectionKind;
 
 #[derive(Default)]
 pub struct KeyTraits {
@@ -61,7 +61,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::typed_fixtures::TypedSource;
     use crate::types::DefinitionGraph;
-    use crate::types::collection_kind::CollectionKind;
+    use crate::types::collections::CollectionKind;
     use crate::types::rust_types::PreludeMaps;
 
     struct KeyTraitsFixture {

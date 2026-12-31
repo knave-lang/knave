@@ -1,7 +1,6 @@
 use super::access::FactAccess;
 use super::checker::typing_session::TypingSession;
-use super::collection_call::CollectionCall;
-use super::collection_call_selection::CollectionCallSelection;
+use super::collections::{CollectionCall, CollectionCallSelection};
 use super::expectation::Expectation;
 use super::forms::{
     Application, Bindings, Borrowing, ClosureLiteral, Conditional, Dereference, ExpectedFunction,

@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::opaque_closures::{OpaqueClosure, OpaqueClosures};
+use super::owned_copies::OwnedCopies;
 use super::sole_captures::SoleCaptures;
 use super::written_body::WrittenBody;
 use crate::core::{BindingId, TakenArgument};
@@ -9,9 +10,7 @@ use crate::ownership::lambda_nesting::LambdaNesting;
 use crate::ownership::loans::BorrowHoldingTypes;
 use crate::ownership::marked_lambda_walk::MarkedLambdaWalk;
 use crate::types::owners::PlainDrop;
-use crate::types::{
-    CaptureMode, ClosureFacts, CopyRules, TypedExprKind, TypedLambda, TypedProgram,
-};
+use crate::types::{CaptureMode, ClosureFacts, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct TakingClosures {
     captures: FxHashMap<LambdaAddress, Vec<BindingId>>,
@@ -51,7 +50,7 @@ impl TakingClosures {
 
 struct TakingSearch<'p> {
     program: &'p TypedProgram,
-    copy: CopyRules<'p>,
+    copies: OwnedCopies<'p>,
     plain: PlainDrop<'p>,
     borrowing: BorrowHoldingTypes<'p>,
 }
@@ -60,7 +59,7 @@ impl<'p> TakingSearch<'p> {
     fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            copy: CopyRules::new(&program.declarations, &program.generics),
+            copies: OwnedCopies::new(program),
             plain: PlainDrop::new(program),
             borrowing: BorrowHoldingTypes::new(program),
         }
@@ -94,7 +93,7 @@ impl<'p> TakingSearch<'p> {
 
     fn may_end_with_the_call(&self, captures: &SoleCaptures<'_>) -> bool {
         let met = captures.met_types();
-        captures.move_as_copies(&self.copy)
+        captures.move_as_copies(&self.copies)
             && met.are_known(&self.plain)
             && !met.may_lend_a_capture_out(&self.plain, &self.borrowing)
     }

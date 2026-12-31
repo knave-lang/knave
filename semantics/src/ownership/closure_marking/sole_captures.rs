@@ -1,9 +1,10 @@
 use super::captured_place::CapturedPlace;
 use super::met_types::MetTypes;
+use super::owned_copies::OwnedCopies;
 use super::written_body::WrittenBody;
 use crate::core::BindingId;
 use crate::ownership::captured_reads::CapturedReads;
-use crate::types::{CopyRules, TypeDeclarations, TypedLambda};
+use crate::types::{TypeDeclarations, TypedLambda};
 
 pub struct SoleCaptures<'l> {
     closure: &'l TypedLambda,
@@ -35,8 +36,10 @@ impl<'l> SoleCaptures<'l> {
         (self.places.iter()).all(CapturedPlace::is_known_to_move_as_it_is_borrowed)
     }
 
-    pub fn move_as_copies(&self, copy: &CopyRules) -> bool {
-        self.places.iter().all(|place| place.moves_as_a_copy(copy))
+    pub fn move_as_copies(&self, copies: &OwnedCopies) -> bool {
+        self.places
+            .iter()
+            .all(|place| place.moves_as_a_copy(copies))
     }
 
     pub fn met_types(&self) -> MetTypes<'l> {

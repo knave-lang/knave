@@ -143,6 +143,7 @@ The same holds for a value of a `deftype` whose Rust type is not a reference:
 A call can also run the closure at once and keep nothing, and it can need a closure that is `Copy`. The text shows neither. Such a program runs when the closure borrows, so a closure that a text passes to a call takes its captures only if all of this holds:
 
 - Each capture is Copy, so the closure stays `Copy`. A shared borrow is Copy.
+- No owned capture has a type that is or holds a type parameter with a bound from outside the prelude, such as a `deftrait` of the program or of a library. `(deftrait calm (rust "std::panic::RefUnwindSafe") int)` lets the closure cross `catch_unwind` with a borrow of the value, but not with the value. This holds for a written and for an inferred bound.
 - The closure reaches no capture through a `mut` borrow, through two borrows or more, through a borrow that is not in a parameter of the `defn`, or as a field of a type parameter.
 - The closure returns no borrow and changes no capture that can hold one. A borrow of a capture could not leave a closure that took the capture.
 - No parameter has a type that holds, at any depth, a `mut` borrow of a value that can hold a borrow. `(mut (vec (ref int)))` is such a type, and so is that type in an option, a pair, a list, a map, a struct, an enum or another borrow.

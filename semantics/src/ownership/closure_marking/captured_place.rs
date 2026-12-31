@@ -1,8 +1,9 @@
+use super::owned_copies::OwnedCopies;
 use super::written_body::WrittenBody;
 use crate::core::BindingId;
 use crate::ownership::captured_reads::CapturedRead;
 use crate::ownership::part_types::PartTypes;
-use crate::types::{CopyRules, Type, TypeDeclarations};
+use crate::types::{Type, TypeDeclarations};
 
 pub struct CapturedPlace<'l> {
     local: BindingId,
@@ -42,8 +43,8 @@ impl<'l> CapturedPlace<'l> {
         self.moves_as_it_is_borrowed() && !self.reaches_a_deftype
     }
 
-    pub fn moves_as_a_copy(&self, copy: &CopyRules) -> bool {
-        self.moves_as_it_is_borrowed() && (!self.is_owned() || self.is_copy(copy))
+    pub fn moves_as_a_copy(&self, copies: &OwnedCopies) -> bool {
+        self.moves_as_it_is_borrowed() && (!self.is_owned() || self.is_copied_by(copies))
     }
 
     fn moves_as_it_is_borrowed(&self) -> bool {
@@ -68,8 +69,8 @@ impl<'l> CapturedPlace<'l> {
         steps.map(Type::depth_of_references_and_muts).sum()
     }
 
-    fn is_copy(&self, copy: &CopyRules) -> bool {
-        self.known_steps.last().is_some_and(|ty| copy.is_copy(ty))
+    fn is_copied_by(&self, copies: &OwnedCopies) -> bool {
+        (self.known_steps.last()).is_some_and(|ty| copies.may_move(ty))
     }
 
     fn is_a_deftype(step: &Type, types: &TypeDeclarations) -> bool {

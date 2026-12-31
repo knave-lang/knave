@@ -1,9 +1,11 @@
-use super::lasting_temporaries::LastingTemporaries;
-use super::lasting_temporary::LastingTemporary;
 use super::scope_notes::{BlockNote, ScopeNote};
+use super::temporaries::admitted_owners::AdmittedOwners;
+use super::temporaries::lasting_temporaries::LastingTemporaries;
+use super::temporaries::lasting_temporary::LastingTemporary;
+use crate::ownership::MatchedOwners;
 use crate::ownership::loans::call_rules::call_arguments::CallArguments;
 use crate::types::owners::LentLocals;
-use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
+use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedProgram};
 
 pub struct OwnerNotes<'r> {
     program: &'r TypedProgram,
@@ -23,6 +25,20 @@ impl<'r> OwnerNotes<'r> {
             ));
         }
         notes
+    }
+
+    pub fn of_a_match<'e>(self, matched: &'e TypedMatch) -> Option<ScopeNote<'e>> {
+        MatchedOwners::may_be_lent_by(self.program, matched).then(|| {
+            let owners = AdmittedOwners::OfAMatch {
+                owners: self.calls.matched_owners(),
+                calls: self.calls,
+            };
+            ScopeNote::Extended(LastingTemporaries::kept_by_a_match(
+                self.program,
+                owners,
+                &matched.value,
+            ))
+        })
     }
 
     pub fn of<'e>(&self, value: &'e TypedExpr) -> Option<ScopeNote<'e>> {

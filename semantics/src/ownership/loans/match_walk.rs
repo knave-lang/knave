@@ -5,9 +5,9 @@ use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::scopes::drop_scopes::{DropScopes, LeftValue};
-use super::scopes::extended_temporaries::ExtendedTemporaries;
 use super::scopes::scope_form::ScopeForm;
 use super::scopes::scope_notes::ScopeNote;
+use super::scopes::temporaries::extended_temporaries::ExtendedTemporaries;
 use super::walked::Walked;
 use super::walks::block_walk::BlockWalk;
 use crate::ownership::loan_slots::PatternLinks;
@@ -60,6 +60,10 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
         self.enter_arm(arm);
         let extended = ExtendedTemporaries::of(&matched.value, self.walk.rules());
         self.scopes().note(ScopeNote::Extended(extended));
+        let rules = self.walk.rules();
+        if let Some(kept) = rules.drops().notes().of_a_match(matched) {
+            self.scopes().note(kept);
+        }
         self.scopes().enter(ScopeForm::Binding);
         let value = self.value_of(matched, at);
         let bound = self.bound(arm, &matched.value, &value);

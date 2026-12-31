@@ -12,7 +12,6 @@ pub use local_borrow_in_run::{DroppedStorage, LocalBorrowInRun};
 pub use local_borrows_in_run::LocalBorrowsInRun;
 pub use returned_problems::ReturnedProblems;
 pub use returned_temporaries::ReturnedTemporaries;
-pub use values::{ComputedValues, RunningDefinitions};
 
 use rustc_hash::FxHashSet;
 

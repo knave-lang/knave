@@ -4,6 +4,12 @@ use crate::types::{ClauseChoice, PassedCall, TypedExpr, TypedExprKind, WrittenBo
 pub struct CancelledNegation;
 
 impl CancelledNegation {
+    pub fn written_value<'e>(value: &'e TypedExpr, clauses: &ClauseChoice<'_>) -> &'e TypedExpr {
+        let written = Self::written_alone(value, clauses);
+        Self::operand_left_by(written, clauses)
+            .map_or(written, |operand| Self::written_value(operand, clauses))
+    }
+
     pub fn operand_left_by<'e>(
         value: &'e TypedExpr,
         clauses: &ClauseChoice<'_>,

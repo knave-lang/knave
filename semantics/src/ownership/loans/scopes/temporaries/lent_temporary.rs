@@ -1,6 +1,6 @@
-use super::drop_scopes::DropScopes;
 use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::scopes::drop_scopes::DropScopes;
 use crate::types::owners::TemporaryValue;
 use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 

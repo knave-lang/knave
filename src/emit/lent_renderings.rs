@@ -5,7 +5,8 @@ use super::declared_parameters::DeclaredParameters;
 use super::plan::EmitPlan;
 use super::standalone_text::StandaloneText;
 use super::template::JudgedTemplates;
-use crate::core::{ReferenceKind, RustTemplate, TypeExpr, TypeExprKind};
+use crate::core::{ReferenceKind, RustTemplate};
+use crate::types::owners::LentView;
 use crate::types::{
     Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedProgram,
 };
@@ -33,7 +34,7 @@ impl<'p> LentRenderings<'p> {
         let form = Self::lent_value(argument)?;
         let template = self.template_of(form)?;
         let lent = template.lent.as_deref()?;
-        let written = Self::borrows(parameter(self.declared)?, &lent.target)
+        let written = LentView::new(&lent.target).is_taken_by(parameter(self.declared)?)
             && StandaloneText::new(&self.judged.parsed(&lent.template)).lends_no_argument();
         written.then(|| {
             let rendering = RustTemplate {
@@ -54,18 +55,5 @@ impl<'p> LentRenderings<'p> {
     fn template_of(&self, form: &TypedExpr) -> Option<Rc<RustTemplate>> {
         let callee = PassedCall::of(form).map_or(form, |call| call.callee);
         (self.called.of(callee)).filter(|_| !CalledTemplates::is_inline_with_clauses(callee))
-    }
-
-    fn borrows(parameter: &Type, view: &TypeExpr) -> bool {
-        let (Type::Ref(_, borrowed), TypeExprKind::Reference(_, _, viewed)) =
-            (parameter, view.kind())
-        else {
-            return false;
-        };
-        match (&**borrowed, viewed.kind()) {
-            (Type::Primitive(borrowed), TypeExprKind::Primitive(viewed)) => borrowed == viewed,
-            (Type::Named(borrowed, _), TypeExprKind::Named(viewed, _)) => borrowed == viewed,
-            _ => false,
-        }
     }
 }

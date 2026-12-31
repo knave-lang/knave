@@ -4,6 +4,7 @@ use crate::ownership::loans::point_id::PointId;
 use crate::ownership::loans::scopes::drop_scopes::{DropScopes, LeftValue};
 use crate::ownership::loans::scopes::scope_form::ScopeForm;
 use crate::ownership::loans::scopes::scope_notes::ScopeNote;
+use crate::ownership::loans::scopes::temporaries::extended_temporaries::ExtendedTemporaries;
 use crate::ownership::loans::walked::Walked;
 use crate::types::owners::OpenedTail;
 use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr};
@@ -85,6 +86,8 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         for note in self.walk.rules().drops().notes().of_a_let(value) {
             self.scopes().note(note);
         }
+        let extended = ExtendedTemporaries::of(value, self.walk.rules());
+        self.scopes().note(ScopeNote::Extended(extended));
         self.scopes().enter(ScopeForm::Binding);
         let read = self.walk.expr(value, at);
         self.walk.views().add_name(binder, value);

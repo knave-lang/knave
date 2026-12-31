@@ -20,12 +20,11 @@ A `loop` keeps a temporary that Rust extends to the `let` of a first value, as i
 - `(loop (left (:left (make-duo))) ...)`
 - `(loop (name (at (vec (str "Zoe")) 0)) ...)`
 
-A sole `match` arm that always matches emits a `let`, so a temporary of the matched value is dropped before the arm runs, as in `(match (shown (as-str (str "Zoe"))) (name ...))`, unless Rust extends it to that `let`, as in `(match (ref (str "Zoe")) (name ...))`.
+A sole `match` arm that always matches emits a `let`, so a temporary of the matched value is dropped before the arm runs, as in `(match (peek (if on 7 n)) (number ...))`. The temporary lives on where Rust extends it to that `let`, as in `(match (ref (str "Zoe")) (name ...))`, and where an `owner` keeps it, as [matched-temporaries.md](matched-temporaries.md) says of `(match (shown (as-str (str "Zoe"))) (name ...))`.
 
-The value of a `match` and the last step of a function or a `loop` that repeats declare no `owner` around them, so an `owner` that they need is dropped with the value, as in each of these errors:
+A value that Rust makes a constant lives for the whole program, so no borrow of it is an error. `check` reports a borrow of an unnamed temporary only when Rust certainly makes no constant of it: rustc alone checks a borrow of `(vec)` in `(match (size (vec)) (sizes ...))`.
 
-- `(match (split (shown (as-str (str "Zoe"))) ",") (parts (println (count parts))))`
-- `(match (some (longer (shown (as-str (str "Zoe"))) "z")) ((some q) (println q)) (none (println 1)))`
+The value of a `match` with several arms and the last step of a function or a `loop` that repeats declare no `owner` around them, so an `owner` that they need is dropped with the value. So `(match (some (longer (shown (as-str (str "Zoe"))) "z")) ((some q) (println q)) (none (println 1)))` is an error.
 
 When a call changes a value that a later argument reads, each argument up to that one, except a changed value, binds in a `let` first, so a temporary of such an argument is dropped at the end of that `let`, unless an `owner` keeps it or Rust extends it to the `let`.
 

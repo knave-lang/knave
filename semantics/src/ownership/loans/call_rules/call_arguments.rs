@@ -2,6 +2,7 @@ use super::argument_binding::ArgumentBinding;
 use super::coerced_arguments::{CoercedArgument, CoercedArguments};
 use super::template_arguments::TemplateArguments;
 use crate::core::RustTemplate;
+use crate::ownership::MatchedOwners;
 use crate::ownership::block_calls::{ConflictingArguments, TraitMethodCallee};
 use crate::types::{
     DefinitionTable, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
@@ -72,8 +73,19 @@ impl<'r> CallArguments<'r> {
         CoercedArguments::new(self.program, self.definitions).taken_by(call)
     }
 
+    pub fn called_template<'e>(&self, callee: &'e TypedExpr) -> Option<&'e RustTemplate>
+    where
+        'r: 'e,
+    {
+        self.definitions.called_template(callee)
+    }
+
+    pub fn matched_owners(&self) -> MatchedOwners<'r> {
+        MatchedOwners::new(self.program, self.definitions)
+    }
+
     pub fn defers(&self, callee: &TypedExpr, position: usize) -> bool {
-        (self.definitions.called_template(callee))
+        (self.called_template(callee))
             .is_some_and(|template| self.templates.deferred_by(template).defers(position))
     }
 

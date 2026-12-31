@@ -1,8 +1,8 @@
-use crate::core::{BindingId, FieldLabel, TemplateExpression, TemplateValue, UnpromotedCalls};
 use super::cancelled_negation::CancelledNegation;
+use crate::core::{BindingId, FieldLabel, TemplateExpression, TemplateValue, UnpromotedCalls};
 use crate::types::{
-    ClauseChoice, DefinitionTable, PassedCall, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram, TypedStructExpr,
+    ClauseChoice, DefinitionTable, PassedCall, TypedArgument, TypedBlock, TypedControl, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct RuntimeValues<'p> {
@@ -17,6 +17,13 @@ impl<'p> RuntimeValues<'p> {
             program,
             definitions,
             clauses: ClauseChoice::new(program),
+        }
+    }
+
+    pub fn include_borrowed(&self, value: &TypedExpr) -> bool {
+        match &value.kind {
+            TypedExprKind::Borrow(..) => self.is_no_constant(value),
+            _ => self.include_temporary(value),
         }
     }
 

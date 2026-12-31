@@ -2,8 +2,8 @@ use std::ptr;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::open_scope::{OpenScope, ScopeKind};
+use super::temporaries::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::value_results::ValueResults;
 use crate::core::BindingId;
 use crate::types::{TypedBlock, TypedExpr, TypedExprKind};

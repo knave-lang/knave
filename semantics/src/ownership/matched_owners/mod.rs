@@ -40,6 +40,10 @@ impl<'p> MatchedOwners<'p> {
             && self.values().include_temporary(temporary)
     }
 
+    pub fn are_computed_for(&self, borrowed: &TypedExpr) -> bool {
+        self.values().include_borrowed(borrowed)
+    }
+
     fn values(&self) -> &RuntimeValues<'p> {
         (self.values).get_or_init(|| RuntimeValues::new(self.program, self.definitions))
     }

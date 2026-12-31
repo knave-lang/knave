@@ -1,0 +1,114 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/match_that_always_matches_drops_what_rust_may_keep.knv
+---
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:42:16
+   |
+42 |   (match (peek (opened n))
+   |                ^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `peek` borrows from its parameter `value`
+43 |     (a (println (:id a)))))
+   |                      - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:46:16
+   |
+46 |   (match (peek (if (> n 1) 7 n))
+   |                ^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `peek` borrows from its parameter `value`
+47 |     (a (println a))))
+   |                 - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:50:16
+   |
+50 |   (match (peek (identity (match n (1 7) (_ 8))))
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `peek` borrows from its parameter `value`
+51 |     (a (println a))))
+   |                 - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:54:19
+   |
+54 |   (match (counted (vec 1 2))
+   |                   ^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `counted` borrows from its parameter `sizes`
+55 |     (a (println (count a)))))
+   |                        - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:58:18
+   |
+58 |   (match (passed (vec 1 2))
+   |                  ^^^^^^^^^ this temporary value is dropped before its borrow ends
+59 |     (a (println (count a)))))
+   |                        - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:62:18
+   |
+62 |   (match (leaves (assoc (vec 1 2) 0 7))
+   |                  ^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `leaves` borrows from its parameter `sizes`
+63 |     (a (println (count a)))))
+   |                        - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:66:16
+   |
+66 |   (match (peek (->sized :id 1 :sizes (vec 1 2)))
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `peek` borrows from its parameter `value`
+67 |     (a (println (:id a)))))
+   |                      - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:70:16
+   |
+70 |   (match (peek (->sized :id 1 :sizes (vec)))
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `peek` borrows from its parameter `value`
+71 |     (a (println (:id a)))))
+   |                      - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:74:16
+   |
+74 |   (match (peek (identity (the (option string) none)))
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `peek` borrows from its parameter `value`
+75 |     (a (println (none? a)))))
+   |                        - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:78:16
+   |
+78 |   (match (peek (some (if (> n 1) 7 8)))
+   |                ^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `peek` borrows from its parameter `value`
+79 |     (a (println (some? a)))))
+   |                        - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

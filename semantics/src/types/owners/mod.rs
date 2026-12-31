@@ -4,6 +4,7 @@ mod extended_temporaries;
 mod known_parts;
 mod lending_expression;
 mod lent_locals;
+mod lent_view;
 mod let_block_literal;
 mod loan;
 mod moving_owners;
@@ -18,6 +19,7 @@ pub use emitted::{EmittedBlock, OpenedTail, RepeatedTail, WrittenArm, WrittenBod
 pub use extended_temporaries::ExtendedTemporaries;
 pub use lending_expression::LendingExpression;
 pub use lent_locals::LentLocals;
+pub use lent_view::LentView;
 pub use let_block_literal::LetBlockLiteral;
 pub use loan::Loan;
 pub use moving_owners::{MovingOwner, MovingOwners, PassingCaller, UseKind};

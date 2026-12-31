@@ -11,7 +11,7 @@ use crate::ownership::loans::place_access::PlaceAccess;
 use crate::ownership::loans::place_holdings::PlaceHoldings;
 use crate::ownership::loans::place_walk::PlaceWalk;
 use crate::ownership::loans::point_id::PointId;
-use crate::ownership::loans::scopes::lent_temporary::LentTemporary;
+use crate::ownership::loans::scopes::temporaries::lent_temporary::LentTemporary;
 use crate::ownership::loans::walked::Walked;
 use crate::types::TypedExpr;
 

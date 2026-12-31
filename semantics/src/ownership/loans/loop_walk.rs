@@ -5,9 +5,9 @@ use super::holdings::Holdings;
 use super::outlived_borrows::OutlivedBorrows;
 use super::point_id::PointId;
 use super::scopes::drop_scopes::{DropScopes, EndedScopes, LeftValue};
-use super::scopes::extended_temporaries::ExtendedTemporaries;
 use super::scopes::scope_form::ScopeForm;
 use super::scopes::scope_notes::ScopeNote;
+use super::scopes::temporaries::extended_temporaries::ExtendedTemporaries;
 use super::walked::Walked;
 use crate::types::{TailCalls, TypedArgument, TypedBinder, TypedLambda};
 

@@ -35,10 +35,6 @@
         (some (shown (as-str (str "Zoe")))))
   (println (some? kept)))
 
-(defn in-a-sure-match ()
-  (match (shown (as-str (str "Zoe")))
-    (name (println name))))
-
 (defn in-a-self-call ((last (ref str)) (turn int))
   (if (< turn 1)
     (println last)
@@ -133,7 +129,6 @@
   (in-a-push)
   (in-a-recur)
   (in-a-set)
-  (in-a-sure-match)
   (in-a-self-call "none" 2)
   (in-an-unread-recur)
   (in-an-unread-self-call "none")

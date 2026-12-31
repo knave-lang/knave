@@ -1,11 +1,11 @@
 use rustc_hash::FxHashMap;
 
-use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::new_scope::NewScope;
 use super::open_scope::{OpenScope, ScopeKind};
 use super::scope_ending::{DroppedStorage, HeldTemporary, ScopeEnding};
 use super::scope_form::ScopeForm;
 use super::scope_notes::{LastingHome, ScopeNote, ScopeNotes};
+use super::temporaries::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use crate::core::BindingId;
 use crate::ownership::loans::arm_exit::ArmExit;
 use crate::ownership::loans::holdings::Holdings;

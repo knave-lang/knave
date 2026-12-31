@@ -76,6 +76,7 @@ impl<'r, 'e> ExtendedTemporaries<'r, 'e> {
         }
         match &root.kind {
             TypedExprKind::Borrow(_, borrowed) => self.borrowed(borrowed),
+            TypedExprKind::Deref(reference) => self.read_back(reference),
             _ => {
                 if let Some(call) = PassedCall::of(root) {
                     self.templates(call, |search, expression| {
@@ -83,6 +84,12 @@ impl<'r, 'e> ExtendedTemporaries<'r, 'e> {
                     });
                 }
             }
+        }
+    }
+
+    fn read_back(&mut self, reference: &'e TypedExpr) {
+        if let TypedExprKind::Borrow(_, borrowed) = &reference.kind {
+            self.borrowed(borrowed);
         }
     }
 

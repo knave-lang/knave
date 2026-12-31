@@ -1,0 +1,91 @@
+(type peek
+  (where (t) (fn ((ref t)) (ref t))))
+
+(defn peek (value) value)
+
+(defstruct held
+  :id int
+  :name (option string))
+
+(defstruct sized
+  :id int
+  :sizes (vec int))
+
+(type counted
+  (fn ((ref (vec int))) (ref (vec int))))
+
+(defn counted (sizes) sizes)
+
+(type leaves
+  (fn ((ref (slice int)))
+    (ref (slice int))))
+
+(defn leaves (sizes) sizes)
+
+(def passed
+  (rust "std::convert::identity({0})"
+    (fn ((ref (slice int)))
+      (ref (slice int)))))
+
+(defstruct session
+  :id int)
+
+(impl destructor session
+  (drop (self)
+    (println "closed" (:id self))))
+
+(type opened (fn (int) session))
+
+(defn opened (id) (->session :id id))
+
+(defn value-with-a-destructor ((n int))
+  (match (peek (opened n))
+    (a (println (:id a)))))
+
+(defn number-of-an-if ((n int))
+  (match (peek (if (> n 1) 7 n))
+    (a (println a))))
+
+(defn numbers-of-a-match ((n int))
+  (match (peek (identity (match n (1 7) (_ 8))))
+    (a (println a))))
+
+(defn vector-of-numbers ()
+  (match (counted (vec 1 2))
+    (a (println (count a)))))
+
+(defn vector-lent-to-a-template ()
+  (match (passed (vec 1 2))
+    (a (println (count a)))))
+
+(defn changed-vector ()
+  (match (leaves (assoc (vec 1 2) 0 7))
+    (a (println (count a)))))
+
+(defn vector-in-a-struct ()
+  (match (peek (->sized :id 1 :sizes (vec 1 2)))
+    (a (println (:id a)))))
+
+(defn empty-vector-in-a-struct ()
+  (match (peek (->sized :id 1 :sizes (vec)))
+    (a (println (:id a)))))
+
+(defn option-with-a-written-type ()
+  (match (peek (identity (the (option string) none)))
+    (a (println (none? a)))))
+
+(defn number-of-an-if-in-a-variant ((n int))
+  (match (peek (some (if (> n 1) 7 8)))
+    (a (println (some? a)))))
+
+(defn main ()
+  (value-with-a-destructor 1)
+  (number-of-an-if 1)
+  (numbers-of-a-match 1)
+  (vector-of-numbers)
+  (vector-lent-to-a-template)
+  (changed-vector)
+  (vector-in-a-struct)
+  (empty-vector-in-a-struct)
+  (option-with-a-written-type)
+  (number-of-an-if-in-a-variant 1))

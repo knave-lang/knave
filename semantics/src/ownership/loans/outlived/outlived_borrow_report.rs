@@ -1,3 +1,4 @@
+use super::dropped_temporaries::DroppedTemporaries;
 use super::lending_parameter::LendingParameters;
 use super::outlived_borrow_problems::{KeptBorrow, OutlivedBorrow, OutlivedBorrowProblems};
 use super::outlived_loans::{OutlivedLoan, OutlivedStorage};
@@ -10,13 +11,8 @@ use crate::ownership::loans::body_facts::BodyFacts;
 use crate::ownership::loans::labeled_spans::LabeledSpans;
 use crate::ownership::loans::loan_problems::LoanProblem;
 use crate::ownership::loans::loan_rules::LoanRules;
-use crate::ownership::loans::scopes::lasting_temporary::{LastingTemporary, TemporaryStorage};
-use crate::ownership::promoted_constants::PromotedConstants;
-use crate::ownership::returned::{ComputedValues, ReturnedTemporaries, RunningDefinitions};
-use crate::types::{
-    DeclaredTypes, DefinitionTable, TypedBinder, TypedControl, TypedDefinition, TypedExpr,
-    TypedExprKind, TypedProgram, TypedStructExpr,
-};
+use crate::ownership::returned::ReturnedTemporaries;
+use crate::types::{DeclaredTypes, DefinitionTable, TypedBinder, TypedDefinition, TypedProgram};
 
 pub struct OutlivedBorrowReport<'b> {
     program: &'b TypedProgram,
@@ -58,8 +54,10 @@ impl<'b> OutlivedBorrowReport<'b> {
                 (borrowed, dropped, Some(self.name(local.binding)))
             }
             OutlivedStorage::Temporary(temporary) => {
-                let dropped = self.dropped_temporary(temporary)?;
-                (temporary.value.span, dropped, None)
+                let borrowed = temporary.value.span;
+                (DroppedTemporaries::new(self.program, self.rules, self.definition)
+                    .include(temporary))
+                .then_some((borrowed, DroppedValue::Temporary(borrowed), None))?
             }
         };
         Some(OutlivedBorrow {
@@ -83,45 +81,6 @@ impl<'b> OutlivedBorrowReport<'b> {
         DefinitionLocals::of(self.program, &self.definition.value)
             .reused_by(parameter)
             .is_some()
-    }
-
-    fn dropped_temporary(&self, temporary: LastingTemporary<'_>) -> Option<DroppedValue> {
-        let LastingTemporary { value, storage } = temporary;
-        let is_dropped = !self.rules.drops().places().are_named_by(value)
-            && (storage == TemporaryStorage::Owner || !self.may_be_promoted(value));
-        is_dropped.then_some(DroppedValue::Temporary(value.span))
-    }
-
-    fn may_be_promoted(&self, value: &TypedExpr) -> bool {
-        PromotedConstants::new(self.program).is_promoted(value)
-            || self.may_be_promoted_by_its_parts(value)
-    }
-
-    fn may_be_promoted_by_its_parts(&self, value: &TypedExpr) -> bool {
-        let is_made_of_parts = matches!(
-            value.kind,
-            TypedExprKind::Struct(TypedStructExpr::New(..)) | TypedExprKind::Variant(..)
-        );
-        is_made_of_parts
-            && !self.rules.owned_types().move_when_read(&value.ty)
-            && !self.is_computed(value)
-            && !Self::has_a_branching_part(value)
-    }
-
-    fn is_computed(&self, value: &TypedExpr) -> bool {
-        let definitions = DefinitionTable::of(self.program);
-        ComputedValues::new(self.program, RunningDefinitions::new(&definitions)).include(value)
-    }
-
-    fn has_a_branching_part(value: &TypedExpr) -> bool {
-        (value.children().into_iter()).any(|part| match &part.kind {
-            TypedExprKind::Control(TypedControl::If(..)) => true,
-            TypedExprKind::Control(TypedControl::Match(matched)) => matched.arms.len() > 1,
-            TypedExprKind::Struct(_) | TypedExprKind::Variant(..) => {
-                Self::has_a_branching_part(part)
-            }
-            _ => false,
-        })
     }
 
     fn kept(&self, kept: KeptBy) -> KeptBorrow {

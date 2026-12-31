@@ -40,11 +40,6 @@
   (push! seen n)
   name)
 
-(def size-in-a-def
-  (match (longer (shown (as-str (str "Zoe")))
-                 "z")
-    (name (len name))))
-
 (defn kept-last! ((seen (mut (vec int)))
                   (n int)
                   (name (ref str)))
@@ -62,12 +57,6 @@
                       "z"))
     (0 (println "none"))
     (n (println n))))
-
-(defn match-after-another-form ()
-  (println "x")
-  (println (match (longer (shown (as-str (str "Zoe")))
-                          "z")
-             (name (len name)))))
 
 (defn loop-at-the-end-of-an-arm ()
   (match (some 1)
@@ -255,7 +244,6 @@
 (defn main ()
   (refutable-match)
   (value-of-a-match-read-at-once)
-  (match-after-another-form)
   (loop-at-the-end-of-an-arm)
   (exit-of-a-loop)
   (block-at-the-exit-of-a-loop)
@@ -278,5 +266,4 @@
   (written-type-in-an-argument-moved-before-its-call)
   (local-in-an-argument-moved-before-its-call)
   (block-of-a-local-in-an-argument-moved-before-its-call)
-  (argument-run-in-a-closure)
-  (println size-in-a-def))
+  (argument-run-in-a-closure))

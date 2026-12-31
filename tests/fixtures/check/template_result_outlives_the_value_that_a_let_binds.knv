@@ -6,11 +6,6 @@
 
 (defn shown ((name (ref str))) name)
 
-(defn parts-in-a-sure-match ()
-  (match (split (shown (as-str (str "Zoe,Di")))
-                ",")
-    (q (println (count q)))))
-
 (defn parts-as-a-first-value-of-a-loop ()
   (loop (i 0
          q (split (shown (as-str (str "Zoe,Di")))
@@ -23,11 +18,6 @@
   ((fn (q) (println (count q)))
    (split (shown (as-str (str "Zoe,Di")))
           ",")))
-
-(defn template-in-a-sure-match ()
-  (match (longer (shown (as-str (str "Zoe")))
-                 "z")
-    (q (println (len q)))))
 
 (defn template-as-a-first-value-of-a-loop ()
   (loop (i 0
@@ -42,10 +32,6 @@
    (longer (shown (as-str (str "Zoe")))
            "z")))
 
-(defn function-in-a-sure-match ()
-  (match (shown (longer (as-str (str "Zoe")) "z"))
-    (q (println (len q)))))
-
 (defn function-as-a-first-value-of-a-loop ()
   (loop (i 0
          q (shown (longer (as-str (str "Zoe")) "z")))
@@ -58,12 +44,9 @@
    (shown (longer (as-str (str "Zoe")) "z"))))
 
 (defn main ()
-  (parts-in-a-sure-match)
   (parts-as-a-first-value-of-a-loop)
   (parts-in-an-argument-of-a-called-literal)
-  (template-in-a-sure-match)
   (template-as-a-first-value-of-a-loop)
   (template-in-an-argument-of-a-called-literal)
-  (function-in-a-sure-match)
   (function-as-a-first-value-of-a-loop)
   (function-in-an-argument-of-a-called-literal))

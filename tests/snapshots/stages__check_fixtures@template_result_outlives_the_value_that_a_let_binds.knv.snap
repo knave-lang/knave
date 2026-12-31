@@ -1,44 +1,29 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: reports.report(path)
 input_file: tests/fixtures/check/template_result_outlives_the_value_that_a_let_binds.knv
 ---
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_the_value_that_a_let_binds.knv:10:32
+  --> check/template_result_outlives_the_value_that_a_let_binds.knv:11:34
    |
-10 |   (match (split (shown (as-str (str "Zoe,Di")))
-   |                        --------^^^^^^^^^^^^^^-
-   |                        |       |
-   |                        |       this temporary value is dropped before its borrow ends
-   |                        the result of `shown` borrows from its parameter `name`
-11 |                 ",")
-12 |     (q (println (count q)))))
-   |                        - `q` still holds the borrow here
-   |
-   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
-   = note: run `knave doc L0525` for an explanation
-
-error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_the_value_that_a_let_binds.knv:16:34
-   |
-16 |          q (split (shown (as-str (str "Zoe,Di")))
+11 |          q (split (shown (as-str (str "Zoe,Di")))
    |                          --------^^^^^^^^^^^^^^-
    |                          |       |
    |                          |       this temporary value is dropped before its borrow ends
    |                          the result of `shown` borrows from its parameter `name`
 ...
-20 |       (println (count q)))))
+15 |       (println (count q)))))
    |                       - `q` still holds the borrow here
    |
    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_the_value_that_a_let_binds.knv:24:26
+  --> check/template_result_outlives_the_value_that_a_let_binds.knv:19:26
    |
-23 |   ((fn (q) (println (count q)))
+18 |   ((fn (q) (println (count q)))
    |                            - `q` still holds the borrow here
-24 |    (split (shown (as-str (str "Zoe,Di")))
+19 |    (split (shown (as-str (str "Zoe,Di")))
    |                  --------^^^^^^^^^^^^^^-
    |                  |       |
    |                  |       this temporary value is dropped before its borrow ends
@@ -48,21 +33,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_the_value_that_a_let_binds.knv:28:33
+  --> check/template_result_outlives_the_value_that_a_let_binds.knv:24:35
    |
-28 |   (match (longer (shown (as-str (str "Zoe")))
-   |                         --------^^^^^^^^^^^-
-   |                         |       |
-   |                         |       this temporary value is dropped before its borrow ends
-   |                         the result of `shown` borrows from its parameter `name`
-   |
-   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
-   = note: run `knave doc L0525` for an explanation
-
-error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_the_value_that_a_let_binds.knv:34:35
-   |
-34 |          q (longer (shown (as-str (str "Zoe")))
+24 |          q (longer (shown (as-str (str "Zoe")))
    |                           --------^^^^^^^^^^^-
    |                           |       |
    |                           |       this temporary value is dropped before its borrow ends
@@ -72,9 +45,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_the_value_that_a_let_binds.knv:42:27
+  --> check/template_result_outlives_the_value_that_a_let_binds.knv:32:27
    |
-42 |    (longer (shown (as-str (str "Zoe")))
+32 |    (longer (shown (as-str (str "Zoe")))
    |                   --------^^^^^^^^^^^-
    |                   |       |
    |                   |       this temporary value is dropped before its borrow ends
@@ -84,21 +57,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_the_value_that_a_let_binds.knv:46:33
+  --> check/template_result_outlives_the_value_that_a_let_binds.knv:37:35
    |
-46 |   (match (shown (longer (as-str (str "Zoe")) "z"))
-   |                 ----------------^^^^^^^^^^^------
-   |                 |               |
-   |                 |               this temporary value is dropped before its borrow ends
-   |                 the result of `shown` borrows from its parameter `name`
-   |
-   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
-   = note: run `knave doc L0525` for an explanation
-
-error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_the_value_that_a_let_binds.knv:51:35
-   |
-51 |          q (shown (longer (as-str (str "Zoe")) "z")))
+37 |          q (shown (longer (as-str (str "Zoe")) "z")))
    |                   ----------------^^^^^^^^^^^------
    |                   |               |
    |                   |               this temporary value is dropped before its borrow ends
@@ -108,9 +69,9 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    = note: run `knave doc L0525` for an explanation
 
 error[L0525]: a temporary value is dropped while a borrow of it is still in use
-  --> check/template_result_outlives_the_value_that_a_let_binds.knv:58:27
+  --> check/template_result_outlives_the_value_that_a_let_binds.knv:44:27
    |
-58 |    (shown (longer (as-str (str "Zoe")) "z"))))
+44 |    (shown (longer (as-str (str "Zoe")) "z"))))
    |           ----------------^^^^^^^^^^^------
    |           |               |
    |           |               this temporary value is dropped before its borrow ends

@@ -7,7 +7,7 @@ use super::pending::PendingPoints;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
-use super::scopes::lent_temporary::LentTemporary;
+use super::scopes::temporaries::lent_temporary::LentTemporary;
 use super::walks::block_walk::BlockWalk;
 use crate::source::Span;
 use crate::types::{Borrow, TypedArgument, TypedExpr, TypedExprKind};

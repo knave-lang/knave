@@ -1,4 +1,4 @@
-use super::lasting_temporary::LastingTemporary;
+use super::temporaries::lasting_temporary::LastingTemporary;
 use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::loan_id::LoanId;
 use crate::ownership::loans::point_id::PointId;

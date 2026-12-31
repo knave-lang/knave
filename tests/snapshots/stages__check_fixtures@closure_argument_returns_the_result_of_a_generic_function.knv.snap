@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: reports.report(path)
 input_file: tests/fixtures/check/closure_argument_returns_the_result_of_a_generic_function.knv
 ---
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
@@ -125,8 +125,9 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
   --> check/closure_argument_returns_the_result_of_a_generic_function.knv:98:20
    |
-96 |         leaf (->car (as-str name) 2019)
+95 |   (let (name (str "Leaf")
    |         ---- this local is dropped at the end of its block
+96 |         leaf (->car (as-str name) 2019)
 97 |         size (fn (build) (len (build))))
    |                   ----- `size` needs a closure whose result outlives the function that calls it
 98 |     (println (size (fn () (literal leaf))))))

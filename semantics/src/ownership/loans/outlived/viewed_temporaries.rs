@@ -1,15 +1,17 @@
-use crate::ownership::loans::call_rules::call_arguments::CallArguments;
 use crate::types::owners::LentView;
-use crate::types::{PassedCall, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::{DefinitionTable, PassedCall, TypedArgument, TypedExpr, TypedExprKind};
 
 pub struct ViewedTemporaries<'b> {
-    calls: CallArguments<'b>,
+    definitions: &'b DefinitionTable<'b>,
     definition: &'b TypedExpr,
 }
 
 impl<'b> ViewedTemporaries<'b> {
-    pub fn new(calls: CallArguments<'b>, definition: &'b TypedExpr) -> Self {
-        Self { calls, definition }
+    pub fn new(definitions: &'b DefinitionTable<'b>, definition: &'b TypedExpr) -> Self {
+        Self {
+            definitions,
+            definition,
+        }
     }
 
     pub fn include(&self, temporary: &TypedExpr) -> bool {
@@ -27,9 +29,9 @@ impl<'b> ViewedTemporaries<'b> {
         let position = (call.arguments.iter())
             .position(|argument| std::ptr::eq(Self::lent_value(argument), temporary));
         position
-            .filter(|_| self.calls.called_template(call.callee).is_none())
+            .filter(|_| self.definitions.called_template(call.callee).is_none())
             .and_then(|position| call.callee.ty.parameters()?.get(position))
-            .zip(self.calls.called_template(Self::callee_of(temporary)))
+            .zip(self.definitions.called_template(Self::callee_of(temporary)))
             .is_some_and(|(parameter, template)| {
                 (template.lent.as_deref())
                     .is_some_and(|lent| LentView::new(&lent.target).is_taken_by(parameter))

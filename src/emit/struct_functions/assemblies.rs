@@ -102,7 +102,14 @@ impl<'a> Assemblies<'a> {
     fn holder_named(&self, leaf: &TypedLeaf) -> Option<Type> {
         match leaf {
             TypedLeaf::Rust(_) => Some(UnnamedType::placeholder()),
-            TypedLeaf::Global(named, _) => Some(self.plan.definition(*named)?.scheme.body.clone()),
+            TypedLeaf::Global(named, _) => Some(
+                self.plan
+                    .definitions()
+                    .definition(*named)?
+                    .scheme
+                    .body
+                    .clone(),
+            ),
             TypedLeaf::Literal(_) | TypedLeaf::Local(_) | TypedLeaf::MacroCode(_) => None,
         }
     }
@@ -122,7 +129,7 @@ impl<'a> Assemblies<'a> {
     fn signature(&self, callee: &TypedExpr) -> Option<&'a Type> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
-                Some(&self.plan.definition(*function)?.scheme.body)
+                Some(&self.plan.definitions().definition(*function)?.scheme.body)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                 let templates = self.program.templates.borrows.inline();
@@ -145,7 +152,12 @@ impl<'a> Assemblies<'a> {
         let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return None;
         };
-        let lambda = self.plan.definition(function)?.value.lambda_value()?;
+        let lambda = self
+            .plan
+            .definitions()
+            .definition(function)?
+            .value
+            .lambda_value()?;
         Some(StoringConstructor::of(lambda)?.owner())
     }
 }

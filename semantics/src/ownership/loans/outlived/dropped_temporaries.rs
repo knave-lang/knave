@@ -25,13 +25,13 @@ impl<'b> DroppedTemporaries<'b> {
         rules: &'b LoanRules<'b>,
         definition: &'b TypedDefinition,
     ) -> Self {
-        let calls = rules.drops().calls();
+        let definitions = rules.drops().calls().definitions();
         Self {
             rules,
             clauses: ClauseChoice::new(program),
             constants: PromotedConstants::new(program),
-            computed: calls.matched_owners(),
-            viewed: ViewedTemporaries::new(calls, &definition.value),
+            computed: MatchedOwners::new(program, definitions),
+            viewed: ViewedTemporaries::new(definitions, &definition.value),
         }
     }
 

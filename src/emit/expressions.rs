@@ -1490,6 +1490,7 @@ impl<'a> ExpressionEmitter<'a> {
         instantiated: &Type,
     ) -> Vec<(String, Type)> {
         self.plan
+            .definitions()
             .definition(binding)
             .map_or_else(Vec::new, |definition| {
                 SchemeBindings::new(&definition.scheme).of(instantiated)

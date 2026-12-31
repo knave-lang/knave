@@ -17,7 +17,7 @@ impl<'p> LentOwners<'p> {
     pub fn plain(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
         Self::Plain(PlainOwners {
             plan,
-            owners: MatchedOwners::new(program, plan.definition_table()),
+            owners: MatchedOwners::new(program, plan.definitions()),
         })
     }
 

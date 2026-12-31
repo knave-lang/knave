@@ -63,7 +63,7 @@ impl UnsizedParameters {
         actual: &Type,
         instances: &mut Vec<(GenericId, Type)>,
     ) {
-        let Some(definition) = plan.definition(binding) else {
+        let Some(definition) = plan.definitions().definition(binding) else {
             return;
         };
         if !matches!(definition.value.kind, TypedExprKind::Fn(_)) {

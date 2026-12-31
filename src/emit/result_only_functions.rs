@@ -45,7 +45,7 @@ impl ResultOnlyFunctions {
 
 impl ResultOnlyParameters {
     fn of(program: &TypedProgram, plan: &EmitPlan, function: BindingId) -> Option<Self> {
-        let definition = plan.definition(function)?;
+        let definition = plan.definitions().definition(function)?;
         let scheme = &definition.scheme;
         if scheme.params.is_empty() {
             return None;

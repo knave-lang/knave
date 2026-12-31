@@ -225,13 +225,11 @@ impl<'a> ItemEmitter<'a> {
             self.program.bindings.get(binding).name().to_string(),
         ));
         if self.plan.entry().is_result_main(binding) {
-            let definition = self
-                .plan
-                .definition(binding)
+            let definition = (self.plan.definitions().definition(binding))
                 .expect("a planned main has a definition");
             return self.result_main(definition, info);
         }
-        match (info.kind, self.plan.definition(binding)) {
+        match (info.kind, self.plan.definitions().definition(binding)) {
             (ItemKind::Struct, _) => self.structure(binding, info),
             (ItemKind::Enum, _) => self.enumeration(binding, info),
             (ItemKind::Function, definition) => self.function(
@@ -318,9 +316,7 @@ impl<'a> ItemEmitter<'a> {
     fn trait_method(&mut self, module: ModuleId, method: &TypedTraitMethod) -> Vec<Fragment> {
         let definition = match method.default {
             Some(body) => self.written_definition(body),
-            None => self
-                .plan
-                .definition(method.binding)
+            None => (self.plan.definitions().definition(method.binding))
                 .expect("a trait method has a definition"),
         };
         let Type::Function(_, parameters, result) = &definition.scheme.body else {
@@ -591,8 +587,7 @@ impl<'a> ItemEmitter<'a> {
             self.program.declarations.written_bodies().contains(body),
             "emit writes only the method bodies that `WrittenBodies` lists"
         );
-        self.plan
-            .definition(body)
+        (self.plan.definitions().definition(body))
             .expect("the checker checks every method body that emit writes")
     }
 

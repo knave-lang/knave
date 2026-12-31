@@ -107,7 +107,7 @@ impl<'p> EmitPlan<'p> {
     }
 
     fn choose_main_body_name(&self) -> Option<String> {
-        let main = self.definition(self.entry.function()?)?;
+        let main = self.definitions.definition(self.entry.function()?)?;
         let Type::Function(_, _, result) = &main.value.ty else {
             return None;
         };
@@ -121,12 +121,8 @@ impl<'p> EmitPlan<'p> {
         Some(MainBodyName::beside(taken.collect()).unused())
     }
 
-    pub fn definition_table(&self) -> &DefinitionTable<'p> {
+    pub fn definitions(&self) -> &DefinitionTable<'p> {
         self.definitions.table()
-    }
-
-    pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
-        self.definitions.definition(binding)
     }
 
     pub fn items_of(&self, module: ModuleId) -> &[BindingId] {
@@ -307,7 +303,7 @@ impl<'p> EmitPlan<'p> {
 
 impl<'p> DefinitionLookup<'p> for EmitPlan<'p> {
     fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
-        EmitPlan::definition(self, binding)
+        self.definitions.definition(binding)
     }
 }
 

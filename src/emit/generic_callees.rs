@@ -35,7 +35,7 @@ impl<'a> GenericCallees<'a> {
     }
 
     pub(super) fn positions_of(&self, callee: BindingId) -> Option<Rc<GenericPositions>> {
-        let scheme = &self.plan.definition(callee)?.scheme;
+        let scheme = &self.plan.definitions().definition(callee)?.scheme;
         if scheme.params.is_empty() {
             return None;
         }

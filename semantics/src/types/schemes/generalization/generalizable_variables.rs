@@ -50,8 +50,7 @@ mod tests {
     use crate::core::{BindingId, TypeExpr, TypeExprKind};
     use crate::source::Span;
     use crate::types::component::ComponentTypes;
-    use crate::types::generalization::generalization_fixture::GeneralizationFixture;
-    use crate::types::generalization::read_variables_fixture::ReadVariablesFixture;
+    use crate::types::schemes::generalization::{GeneralizationFixture, ReadVariablesFixture};
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
     use crate::types::{Bound, Type, TypeVar};
 

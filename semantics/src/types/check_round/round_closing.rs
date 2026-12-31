@@ -8,7 +8,7 @@ use crate::types::open_round_end::OpenRoundEnd;
 use crate::types::program::DependencyGraph;
 use crate::types::program_end_checks::ProgramEndChecks;
 use crate::types::round_errors::RoundErrors;
-use crate::types::shared_definitions::SharedDefinitions;
+use crate::types::schemes::SharedDefinitions;
 use crate::types::typed::TypedDefinition;
 
 pub(in crate::types) struct RoundClosing<'a> {

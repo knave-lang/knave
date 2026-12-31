@@ -1,39 +1,39 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{Scheme, Type};
 use crate::core::BindingId;
+use crate::types::ty::{Scheme, Type};
 
 #[derive(Default)]
-pub(super) struct Schemes {
+pub(in crate::types) struct Schemes {
     settled: FxHashMap<BindingId, Scheme>,
     pinned: FxHashMap<BindingId, Type>,
 }
 
 impl Schemes {
-    pub(super) fn new(pinned: FxHashMap<BindingId, Type>) -> Self {
+    pub(in crate::types) fn new(pinned: FxHashMap<BindingId, Type>) -> Self {
         Self {
             settled: FxHashMap::default(),
             pinned,
         }
     }
 
-    pub(super) fn settle(&mut self, binding: BindingId, scheme: Scheme) {
+    pub(in crate::types) fn settle(&mut self, binding: BindingId, scheme: Scheme) {
         self.settled.insert(binding, scheme);
     }
 
-    pub(super) fn scheme(&self, binding: BindingId) -> Option<&Scheme> {
+    pub(in crate::types) fn scheme(&self, binding: BindingId) -> Option<&Scheme> {
         self.settled.get(&binding)
     }
 
-    pub(super) fn settled(&self) -> impl Iterator<Item = (BindingId, &Scheme)> {
+    pub(in crate::types) fn settled(&self) -> impl Iterator<Item = (BindingId, &Scheme)> {
         (self.settled.iter()).map(|(binding, scheme)| (*binding, scheme))
     }
 
-    pub(super) fn pin(&mut self, binding: BindingId, body: Type) {
+    pub(in crate::types) fn pin(&mut self, binding: BindingId, body: Type) {
         self.pinned.insert(binding, body);
     }
 
-    pub(super) fn pinned(&self, binding: BindingId) -> Option<&Type> {
+    pub(in crate::types) fn pinned(&self, binding: BindingId) -> Option<&Type> {
         self.pinned.get(&binding)
     }
 }

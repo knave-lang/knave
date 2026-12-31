@@ -1,8 +1,8 @@
 use super::TypingSession;
 use crate::types::access::{DeferralAccess, SubstitutionAccess};
-use crate::types::entry_success::EntrySuccess;
 use crate::types::passing::PassingBorrows;
 use crate::types::patterns::VariantCandidates;
+use crate::types::schemes::EntrySuccess;
 use crate::types::unification::{Unification, Unifier, VariableLinking};
 
 impl SubstitutionAccess for TypingSession<'_> {

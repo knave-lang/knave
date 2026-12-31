@@ -40,8 +40,8 @@ impl GeneralizationRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::generalization::generalization_fixture::GeneralizationFixture;
     use crate::types::literals::LiteralParameters;
+    use crate::types::schemes::generalization::GeneralizationFixture;
 
     #[test]
     fn a_pinnable_literal_is_defaulted_when_literal_parameters_default() {

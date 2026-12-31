@@ -91,7 +91,7 @@ impl<'a> TypeVariables<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::generalization::GeneralizationFixture;
+    use crate::types::schemes::GeneralizationFixture;
     use crate::types::{ClosureKind, Type};
 
     #[test]

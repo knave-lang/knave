@@ -1,12 +1,12 @@
 use rustc_hash::FxHashSet;
 
+use super::entry_success::EntrySuccess;
 use super::generalizable_variables::GeneralizableVariables;
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
+use super::pinnable_variables::PinnableVariables;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::entry_success::EntrySuccess;
-use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::unification::{TypeVariables, VariableLinking};
 

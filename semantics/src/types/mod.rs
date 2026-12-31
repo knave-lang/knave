@@ -23,14 +23,11 @@ mod declarations;
 mod deferred_borrows;
 mod deferred_decisions;
 mod definition_facts;
-mod definition_order;
-mod definition_outcomes;
 mod definition_records;
 mod discharge_context;
 mod discharge_rechecks;
 mod enclosing_definition;
 mod endless_instantiation;
-mod entry_success;
 mod error_explanation;
 mod error_reach;
 mod error_sites;
@@ -49,9 +46,6 @@ mod forms;
 mod function_frame;
 mod function_shape;
 mod function_uses;
-mod generalization;
-mod generalized_parameters;
-mod global_types;
 mod group_recording;
 mod implementor_list;
 mod inferred_at;
@@ -60,8 +54,6 @@ mod inferred_span;
 mod inferred_text;
 mod inherited_refusals;
 mod inherited_rules;
-mod inline_schemes;
-mod instantiation;
 mod instantiation_target;
 mod key_borrow;
 mod labeled_fields;
@@ -87,7 +79,6 @@ mod owner_uses;
 pub mod owners;
 mod passing;
 mod patterns;
-mod pinnable_variables;
 mod pinned_owners;
 mod pinning;
 mod problems;
@@ -117,13 +108,10 @@ mod rust_definition;
 mod rust_scheme_assignment;
 mod rust_scheme_context;
 mod rust_types;
-mod scheme_environment;
 mod schemes;
 mod settled_read;
 mod settlement;
-mod shared_definitions;
 mod shown_read_mismatch;
-mod signature_names;
 mod signatures;
 mod templates;
 mod traits;
@@ -162,9 +150,7 @@ pub use fields::{
     FieldTraitPlan, FieldTraits, WrittenRoot,
 };
 pub use function_uses::UseKind;
-pub use generalization::MentionedGenerics;
 pub use inherited_rules::InheritedRules;
-pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use literals::LiteralPrimitives;
 pub use obligations::Implementor;
 pub use owners::{
@@ -187,6 +173,7 @@ pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, Run
 pub use rust_types::{
     BorrowingTypes, OpaqueTypes, Pipelines, RustDefinedTypes, RustType, RustTypeTable,
 };
+pub use schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes, MentionedGenerics};
 pub use signatures::ReceiverKind;
 pub use templates::{
     ClauseChoice, PositionTie, RustLeaf, SyntheticTemplate, TemplateBorrows, TemplateLeaf,

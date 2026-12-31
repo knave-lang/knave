@@ -74,7 +74,7 @@ mod tests {
     use crate::core::{BindingId, PrimitiveType};
     use crate::types::closures::WrappedFunction;
     use crate::types::declarations::DeclarationsFixture;
-    use crate::types::generalization::GeneralizationFixture;
+    use crate::types::schemes::GeneralizationFixture;
     use crate::types::templates::TemplateBorrows;
     use crate::types::traits::ImplSelection;
     use crate::types::ty::{Scheme, TypeVar};

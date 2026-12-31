@@ -18,7 +18,7 @@ use crate::types::collected_facts::CollectedFacts;
 use crate::types::declarations::{Declarations, GenericRegistry};
 use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::reports::Reports;
-use crate::types::scheme_environment::SchemeEnvironment;
+use crate::types::schemes::SchemeEnvironment;
 use crate::types::typing_records::TypingRecords;
 use crate::types::unification::Unifier;
 
@@ -45,11 +45,11 @@ mod tests {
     use crate::source::{SourceId, Span};
     use crate::types::DroppedInlineSchemes;
     use crate::types::checker::TypeChecker;
-    use crate::types::definition_order::DefinitionOrder;
     use crate::types::expectation::Expectation;
     use crate::types::forms::{
         ExpectedChildTyping, ExpressionForm, PlaceReads, TypeCoercions, VariableReference,
     };
+    use crate::types::schemes::DefinitionOrder;
     use crate::types::ty::Type;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 

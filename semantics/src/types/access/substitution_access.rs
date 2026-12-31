@@ -4,7 +4,6 @@ use super::DeclarationAccess;
 use crate::core::{BindingId, ClosureKind, Expr, FieldLabel, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::entry_success::EntrySuccess;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
     CalleeFunctions, LiteralChecks, LiteralKinds, LiteralUnknowns, OpenUnknowns, ParameterSharing,
@@ -16,6 +15,7 @@ use crate::types::literals::LiteralKind;
 use crate::types::passing::SharedVariables;
 use crate::types::patterns::{VariantCandidates, VariantSite};
 use crate::types::problems::TypeProblems;
+use crate::types::schemes::EntrySuccess;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::unification::{

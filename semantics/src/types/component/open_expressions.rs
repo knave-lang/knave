@@ -36,7 +36,7 @@ mod tests {
     use rustc_hash::FxHashSet;
 
     use super::OpenExpressions;
-    use crate::types::generalization::GeneralizationFixture;
+    use crate::types::schemes::GeneralizationFixture;
     use crate::types::typed::{TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind};
     use crate::types::{Type, TypeVar};
 

@@ -1,20 +1,20 @@
 use rustc_hash::FxHashSet;
 
-use super::ty::{Type, TypeVar};
-use super::typed::{TypedExpr, TypedExprKind};
-use super::unification::{TypeVariables, Unifier};
 use crate::core::BindingId;
+use crate::types::ty::{Type, TypeVar};
+use crate::types::typed::{TypedExpr, TypedExprKind};
+use crate::types::unification::{TypeVariables, Unifier};
 
-pub(super) struct PinnableVariables<'a> {
+pub(in crate::types) struct PinnableVariables<'a> {
     unifier: &'a Unifier,
 }
 
 impl<'a> PinnableVariables<'a> {
-    pub(super) fn new(unifier: &'a Unifier) -> Self {
+    pub(in crate::types) fn new(unifier: &'a Unifier) -> Self {
         Self { unifier }
     }
 
-    pub(super) fn of(&self, members: &[(BindingId, &TypedExpr)]) -> FxHashSet<TypeVar> {
+    pub(in crate::types) fn of(&self, members: &[(BindingId, &TypedExpr)]) -> FxHashSet<TypeVar> {
         let mut pinnable = self.parameter_vars(members);
         pinnable.extend(self.result_vars(members));
         pinnable
@@ -65,7 +65,7 @@ impl<'a> PinnableVariables<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::generalization::GeneralizationFixture;
+    use crate::types::schemes::generalization::GeneralizationFixture;
     use crate::types::{ClosureKind, Type};
 
     #[test]

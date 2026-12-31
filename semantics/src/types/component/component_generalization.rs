@@ -6,10 +6,9 @@ use crate::source::Span;
 use crate::types::discharge_context::DischargeContext;
 use crate::types::discharge_rechecks::DischargeRechecks;
 use crate::types::forms::{TypeUnification, UnknownResolution};
-use crate::types::generalization::GeneralizationContext;
-use crate::types::generalized_parameters::GeneralizedParameters;
 use crate::types::obligation_discharge::ObligationDischarge;
 use crate::types::obligations::ObligationPass;
+use crate::types::schemes::{GeneralizationContext, GeneralizedParameters};
 use crate::types::ty::TypeVar;
 use crate::types::typed::TypedExpr;
 

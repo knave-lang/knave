@@ -2,27 +2,27 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::bounds::ImpliedBounds;
-use super::component::ComponentTypes;
 use super::definition_order::DefinitionOrder;
 use super::definition_outcomes::DefinitionOutcomes;
-use super::pinning::{OpenScheme, UnreachedFunctions};
 use super::schemes::Schemes;
-use super::ty::Type;
 use crate::core::BindingId;
+use crate::types::bounds::ImpliedBounds;
+use crate::types::component::ComponentTypes;
+use crate::types::pinning::{OpenScheme, UnreachedFunctions};
+use crate::types::ty::Type;
 
 #[derive(Default)]
-pub(super) struct SchemeEnvironment {
-    pub(super) schemes: Schemes,
-    pub(super) component: ComponentTypes,
-    pub(super) order: DefinitionOrder,
-    pub(super) outcomes: DefinitionOutcomes,
-    pub(super) implied_bounds: ImpliedBounds,
+pub(in crate::types) struct SchemeEnvironment {
+    pub(in crate::types) schemes: Schemes,
+    pub(in crate::types) component: ComponentTypes,
+    pub(in crate::types) order: DefinitionOrder,
+    pub(in crate::types) outcomes: DefinitionOutcomes,
+    pub(in crate::types) implied_bounds: ImpliedBounds,
     unreached: Rc<UnreachedFunctions>,
 }
 
 impl SchemeEnvironment {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         pinned: FxHashMap<BindingId, Type>,
         unreached: Rc<UnreachedFunctions>,
     ) -> Self {
@@ -33,7 +33,7 @@ impl SchemeEnvironment {
         }
     }
 
-    pub(super) fn scheme_before_any_pin(&self, callee: BindingId) -> Option<&OpenScheme> {
+    pub(in crate::types) fn scheme_before_any_pin(&self, callee: BindingId) -> Option<&OpenScheme> {
         let caller = self.order.recursive_group().first()?;
         self.unreached.scheme_seen_by(*caller, callee)
     }

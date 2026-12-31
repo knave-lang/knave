@@ -5,8 +5,8 @@ use crate::source::Span;
 use crate::types::declarations::{GenericDeclarations, GenericRegistry};
 use crate::types::fields::FieldRead;
 use crate::types::forms::{AnnotationLowering, DeclaredFieldReads};
-use crate::types::generalization::{Generalization, ReadVariables, SchemeGenerics};
 use crate::types::open_read::OpenRead;
+use crate::types::schemes::{Generalization, ReadVariables, SchemeGenerics};
 use crate::types::signatures::{
     DefinitionSignatures, UnsizedArguments, WrittenTypeFacts, WrittenTypeLowering,
 };

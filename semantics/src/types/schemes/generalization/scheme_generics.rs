@@ -27,7 +27,7 @@ impl<'c> SchemeGenerics<'c> {
 #[cfg(test)]
 mod tests {
     use super::SchemeGenerics;
-    use crate::types::generalization::read_variables_fixture::ReadVariablesFixture;
+    use crate::types::schemes::generalization::ReadVariablesFixture;
     use crate::types::{Bound, Type};
 
     struct SchemeGenericsFixture {

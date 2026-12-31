@@ -87,8 +87,8 @@ impl<'a> Generalization<'a> {
 #[cfg(test)]
 mod tests {
     use crate::types::Type;
-    use crate::types::generalization::generalization_fixture::GeneralizationFixture;
     use crate::types::literals::{LiteralKind, LiteralParameters};
+    use crate::types::schemes::generalization::GeneralizationFixture;
 
     #[test]
     fn each_open_variable_becomes_the_next_named_generic() {

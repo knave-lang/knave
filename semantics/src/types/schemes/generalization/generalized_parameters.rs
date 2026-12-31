@@ -2,19 +2,22 @@ use std::cell::OnceCell;
 
 use rustc_hash::FxHashMap;
 
-use super::ty::{Type, TypeVar};
-use super::typed::{TypedBinder, TypedExpr, TypedExprKind};
-use super::unification::Unifier;
 use crate::core::BindingId;
+use crate::types::ty::{Type, TypeVar};
+use crate::types::typed::{TypedBinder, TypedExpr, TypedExprKind};
+use crate::types::unification::Unifier;
 
-pub(super) struct GeneralizedParameters<'m> {
+pub(in crate::types) struct GeneralizedParameters<'m> {
     members: &'m [(BindingId, &'m TypedExpr)],
     variables: &'m [TypeVar],
     holders: OnceCell<FxHashMap<TypeVar, &'m TypedBinder>>,
 }
 
 impl<'m> GeneralizedParameters<'m> {
-    pub(super) fn new(members: &'m [(BindingId, &'m TypedExpr)], variables: &'m [TypeVar]) -> Self {
+    pub(in crate::types) fn new(
+        members: &'m [(BindingId, &'m TypedExpr)],
+        variables: &'m [TypeVar],
+    ) -> Self {
         Self {
             members,
             variables,
@@ -22,7 +25,11 @@ impl<'m> GeneralizedParameters<'m> {
         }
     }
 
-    pub(super) fn holding(&self, variable: TypeVar, unifier: &Unifier) -> Option<&'m TypedBinder> {
+    pub(in crate::types) fn holding(
+        &self,
+        variable: TypeVar,
+        unifier: &Unifier,
+    ) -> Option<&'m TypedBinder> {
         let holders = self.holders.get_or_init(|| self.find_holders(unifier));
         holders.get(&variable).copied()
     }

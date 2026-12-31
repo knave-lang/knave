@@ -1,16 +1,16 @@
 use super::instantiation::Instantiation;
 use super::scheme_environment::SchemeEnvironment;
-use super::ty::Type;
 use crate::core::{BindingArena, BindingId};
+use crate::types::ty::Type;
 
-pub(super) struct GlobalTypes<'a> {
+pub(in crate::types) struct GlobalTypes<'a> {
     environment: &'a SchemeEnvironment,
     bindings: &'a BindingArena,
     instantiation: Instantiation<'a>,
 }
 
 impl<'a> GlobalTypes<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         environment: &'a SchemeEnvironment,
         bindings: &'a BindingArena,
         instantiation: Instantiation<'a>,
@@ -22,7 +22,7 @@ impl<'a> GlobalTypes<'a> {
         }
     }
 
-    pub(super) fn of(&mut self, binding: BindingId) -> Type {
+    pub(in crate::types) fn of(&mut self, binding: BindingId) -> Type {
         if let Some(expected) = self.environment.component.expected_if_member(binding) {
             return expected.clone();
         }
@@ -54,9 +54,7 @@ mod tests {
     use super::GlobalTypes;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId};
     use crate::types::declarations::GenericRegistry;
-    use crate::types::definition_outcomes::DefinitionOutcomes;
-    use crate::types::instantiation::Instantiation;
-    use crate::types::scheme_environment::SchemeEnvironment;
+    use crate::types::schemes::{DefinitionOutcomes, Instantiation, SchemeEnvironment};
     use crate::types::ty::{Scheme, Type};
     use crate::types::unification::Unifier;
 

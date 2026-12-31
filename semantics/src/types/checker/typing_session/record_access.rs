@@ -1,7 +1,7 @@
 use super::TypingSession;
 use crate::types::access::RecordAccess;
 use crate::types::declarations::Declarations;
-use crate::types::definition_order::DefinitionOrder;
+use crate::types::schemes::DefinitionOrder;
 use crate::types::templates::TemplateBorrows;
 use crate::types::traits::StructuralUses;
 use crate::types::typing_records::TypingRecords;

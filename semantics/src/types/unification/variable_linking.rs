@@ -80,7 +80,7 @@ impl<'a> VariableLinking<'a> {
 mod tests {
     use super::{TraitTable, Unifier, VariableLinking};
     use crate::types::Type;
-    use crate::types::generalization::GeneralizationFixture;
+    use crate::types::schemes::GeneralizationFixture;
 
     #[test]
     fn a_bound_that_links_its_argument_joins_two_variables() {

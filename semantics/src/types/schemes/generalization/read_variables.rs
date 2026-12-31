@@ -75,8 +75,7 @@ impl<'r> ReadVariables<'r> {
 #[cfg(test)]
 mod tests {
     use crate::core::BindingId;
-    use crate::types::generalization::mentioned_generics::MentionedGenerics;
-    use crate::types::generalization::read_variables_fixture::ReadVariablesFixture;
+    use crate::types::schemes::generalization::{MentionedGenerics, ReadVariablesFixture};
     use crate::types::{Bound, Type};
 
     const DISPLAY: BindingId = BindingId::from_index(1);

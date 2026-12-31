@@ -3,7 +3,7 @@ use crate::core::BindingId;
 use crate::types::access::FormContext;
 use crate::types::component::ComponentContext;
 use crate::types::group_recording::GroupRecording;
-use crate::types::scheme_environment::SchemeEnvironment;
+use crate::types::schemes::SchemeEnvironment;
 
 impl ComponentContext for TypeChecker {
     fn session(&mut self) -> impl FormContext {

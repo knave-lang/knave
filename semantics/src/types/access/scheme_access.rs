@@ -6,19 +6,15 @@ use super::{BindingAccess, DeclarationAccess, FactAccess, GenericAccess, Substit
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::entry_success::EntrySuccess;
 use crate::types::forms::{GlobalReferences, ReportedErrors, SchemeInstantiation};
-use crate::types::generalization::{
-    GeneralizableVariables, Generalization, GeneralizationContext, GeneralizationRules,
-};
-use crate::types::global_types::GlobalTypes;
-use crate::types::instantiation::Instantiation;
 use crate::types::literals::LiteralParameters;
 use crate::types::obligations::{ObligationPass, ObligationSolver};
 use crate::types::owners::DestructorProblems;
-use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::problems::TypeProblems;
-use crate::types::scheme_environment::SchemeEnvironment;
+use crate::types::schemes::{
+    EntrySuccess, GeneralizableVariables, Generalization, GeneralizationContext,
+    GeneralizationRules, GlobalTypes, Instantiation, PinnableVariables, SchemeEnvironment,
+};
 use crate::types::signatures::ReceiverScheme;
 use crate::types::traits::ExplanationSources;
 use crate::types::ty::{Scheme, Type, TypePaster, TypeVar};

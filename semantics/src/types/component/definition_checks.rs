@@ -4,10 +4,10 @@ use super::{ComponentCheck, ComponentContext, ComponentProbes, DefinitionContext
 use crate::core::BindingId;
 use crate::types::TypedDefinition;
 use crate::types::declarations::{CollectionReports, DeclarationLowerings};
-use crate::types::definition_order::DefinitionOrder;
 use crate::types::field_copies::{CopyCheck, CopyCheckContext};
 use crate::types::program::{Definition, DefinitionGraph};
 use crate::types::rust_scheme_context::RustSchemeContext;
+use crate::types::schemes::DefinitionOrder;
 use crate::types::traits::ImplAbsorption;
 
 pub(in crate::types) struct DefinitionChecks<'c, C, Probes> {

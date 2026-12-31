@@ -1,4 +1,4 @@
-use super::templates::{InlineTemplates, TemplateBorrows};
+use crate::types::templates::{InlineTemplates, TemplateBorrows};
 
 pub trait InlineSchemes {
     fn template_borrows() -> TemplateBorrows;

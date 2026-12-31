@@ -4,11 +4,11 @@ use rustc_hash::FxHashSet;
 
 use super::generalization::Generalization;
 use super::generalization_rules::GeneralizationRules;
+use super::pinnable_variables::PinnableVariables;
 use crate::core::{BindingId, PrimitiveType};
 use crate::source::{SourceId, Span};
 use crate::types::declarations::{DeclarationsFixture, GenericRegistry};
 use crate::types::literals::{LiteralKind, LiteralParameters};
-use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::ty::{Bound, GenericParam, Type, TypeVar};
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
 use crate::types::unification::{TypeVariables, Unifier, VariableLinking};

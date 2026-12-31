@@ -3,8 +3,8 @@ use rustc_hash::FxHashMap;
 use super::passed_struct::PassedStruct;
 use crate::types::fields::{FieldReader, FieldReaders};
 use crate::types::function_uses::StructPassage;
-use crate::types::generalization::MentionedGenerics;
 use crate::types::pinning::{GivenType, GivenTypes, InstantiationReport};
+use crate::types::schemes::MentionedGenerics;
 use crate::types::ty::{GenericId, SchemeMatch, Type};
 use crate::types::typed::TypedProgram;
 

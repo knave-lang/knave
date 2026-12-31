@@ -5,7 +5,6 @@ use crate::core::{FieldLabel, RustTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::{Declarations, TraitDeclarations};
-use crate::types::definition_order::DefinitionOrder;
 use crate::types::forms::{
     ExpectedBorrows, MacroFieldReads, MacroOriginLookups, SharedPassingRules, TemplateSchemes,
     TypeTextRecords,
@@ -14,6 +13,7 @@ use crate::types::passing::{
     CalleeBorrows, ExpectedBorrow, SharedCall, SharedGroup, SharedMemberPassing,
     SharedVariableGroup,
 };
+use crate::types::schemes::DefinitionOrder;
 use crate::types::templates::{TemplateBorrows, TemplateName};
 use crate::types::traits::{ImplBoundUse, StructuralUse, StructuralUseRecords, StructuralUses};
 use crate::types::ty::{Scheme, Type};

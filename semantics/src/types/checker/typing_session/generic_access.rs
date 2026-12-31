@@ -2,7 +2,7 @@ use super::TypingSession;
 use crate::source::Span;
 use crate::types::access::GenericAccess;
 use crate::types::declarations::{GenericDeclarations, GenericRegistry};
-use crate::types::generalization::{Generalization, ReadVariables, SchemeGenerics};
+use crate::types::schemes::{Generalization, ReadVariables, SchemeGenerics};
 use crate::types::signatures::{
     DefinitionSignatures, WrittenTypeFacts, WrittenTypeLowering, WrittenTypeOwners,
 };

@@ -1,20 +1,20 @@
 use rustc_hash::FxHashMap;
 
-use super::bounds::ImpliedBounds;
-use super::declarations::GenericRegistry;
-use super::literals::LiteralKind;
-use super::pinning::OpenScheme;
-use super::ty::{GenericId, Scheme, Type};
-use super::unification::Unifier;
+use crate::types::bounds::ImpliedBounds;
+use crate::types::declarations::GenericRegistry;
+use crate::types::literals::LiteralKind;
+use crate::types::pinning::OpenScheme;
+use crate::types::ty::{GenericId, Scheme, Type};
+use crate::types::unification::Unifier;
 
-pub(super) struct Instantiation<'a> {
+pub(in crate::types) struct Instantiation<'a> {
     generics: &'a GenericRegistry,
     implied: &'a ImpliedBounds,
     unifier: &'a mut Unifier,
 }
 
 impl<'a> Instantiation<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         generics: &'a GenericRegistry,
         implied: &'a ImpliedBounds,
         unifier: &'a mut Unifier,
@@ -26,14 +26,14 @@ impl<'a> Instantiation<'a> {
         }
     }
 
-    pub(super) fn instantiate(&mut self, scheme: &Scheme) -> Type {
+    pub(in crate::types) fn instantiate(&mut self, scheme: &Scheme) -> Type {
         let fresh: Vec<Type> = (scheme.params.iter())
             .map(|param| self.fresh_instance(self.generics.origins().literal(param.id)))
             .collect();
         self.instance_of(scheme, &fresh, self.implied)
     }
 
-    pub(super) fn instantiate_open(&mut self, open: &OpenScheme) -> Type {
+    pub(in crate::types) fn instantiate_open(&mut self, open: &OpenScheme) -> Type {
         let scheme = open.scheme();
         let fresh: Vec<Type> = (scheme.params.iter())
             .map(|param| self.fresh_instance(open.literal(param.id)))
@@ -67,7 +67,7 @@ impl<'a> Instantiation<'a> {
         }
     }
 
-    pub(super) fn fresh(&mut self) -> Type {
+    pub(in crate::types) fn fresh(&mut self) -> Type {
         self.unifier.fresh()
     }
 

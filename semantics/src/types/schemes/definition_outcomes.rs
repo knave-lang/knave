@@ -2,29 +2,29 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use super::program::DependencyGraph;
 use crate::core::BindingId;
+use crate::types::program::DependencyGraph;
 
 #[derive(Clone, Default)]
-pub(super) struct DefinitionOutcomes {
+pub(in crate::types) struct DefinitionOutcomes {
     failed: FxHashSet<BindingId>,
     after_errors: FxHashSet<BindingId>,
     unreached: Rc<FxHashSet<BindingId>>,
 }
 
 impl DefinitionOutcomes {
-    pub(super) fn new(unreached: Rc<FxHashSet<BindingId>>) -> Self {
+    pub(in crate::types) fn new(unreached: Rc<FxHashSet<BindingId>>) -> Self {
         Self {
             unreached,
             ..Self::default()
         }
     }
 
-    pub(super) fn fail(&mut self, bindings: impl IntoIterator<Item = BindingId>) {
+    pub(in crate::types) fn fail(&mut self, bindings: impl IntoIterator<Item = BindingId>) {
         self.failed.extend(bindings);
     }
 
-    pub(super) fn fail_when_blocked(
+    pub(in crate::types) fn fail_when_blocked(
         &mut self,
         dependencies: &DependencyGraph,
         group: &[BindingId],
@@ -36,7 +36,7 @@ impl DefinitionOutcomes {
         blocked
     }
 
-    pub(super) fn finish_group(
+    pub(in crate::types) fn finish_group(
         &mut self,
         dependencies: &DependencyGraph,
         group: &[BindingId],
@@ -46,11 +46,11 @@ impl DefinitionOutcomes {
         self.fail_group_when_a_member_failed(group);
     }
 
-    pub(super) fn follows_reported_error(&self, binding: BindingId) -> bool {
+    pub(in crate::types) fn follows_reported_error(&self, binding: BindingId) -> bool {
         self.after_errors.contains(&binding)
     }
 
-    pub(super) fn is_unreached(&self, binding: BindingId) -> bool {
+    pub(in crate::types) fn is_unreached(&self, binding: BindingId) -> bool {
         self.unreached.contains(&binding)
     }
 

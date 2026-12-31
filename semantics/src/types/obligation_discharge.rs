@@ -9,7 +9,6 @@ use super::discharge_context::DischargeContext;
 use super::discharge_rechecks::DischargeRechecks;
 use super::fields::{FieldBoundProblems, FieldReadSelection};
 use super::forms::{KeyBorrowCheck, MissingTraitReports, TypeUnification, UnknownResolution};
-use super::generalized_parameters::GeneralizedParameters;
 use super::missing_read::MissingRead;
 use super::obligations::{
     MissingTrait, MissingTraitExplanation, ObligationPass, ObligationQueue, ObligationScheduler,
@@ -17,7 +16,7 @@ use super::obligations::{
 };
 use super::problems::TypeProblems;
 use super::row_settlement::RowSettlement;
-use super::signature_names::SignatureNames;
+use super::schemes::{GeneralizedParameters, SignatureNames};
 use super::traits::{AssociatedValueCheck, StructuralTraitPass};
 use super::ty::{Bound, GenericId, Type, TypeVar};
 use super::unification::DeferredEquality;

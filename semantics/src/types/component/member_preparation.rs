@@ -5,8 +5,8 @@ use crate::types::access::{
     DeclarationAccess, DeferralAccess, FactAccess, GenericAccess, ReportAccess, SchemeAccess,
 };
 use crate::types::forms::Unknowns;
-use crate::types::generalization::MentionedGenerics;
 use crate::types::program::Definition;
+use crate::types::schemes::MentionedGenerics;
 use crate::types::ty::{GenericParam, Scheme, Type};
 
 pub(super) struct MemberPreparation<'c, C> {

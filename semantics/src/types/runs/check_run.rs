@@ -17,7 +17,7 @@ use crate::types::macros::MacroOrigins;
 use crate::types::open_annotations::OpenAnnotations;
 use crate::types::open_read_settlement::OpenReadSettlement;
 use crate::types::program::DefinitionGraph;
-use crate::types::scheme_environment::SchemeEnvironment;
+use crate::types::schemes::SchemeEnvironment;
 use crate::types::settlement::PrivateReadVerdict;
 use crate::types::traits::InferredCopies;
 use crate::types::ty::Type;

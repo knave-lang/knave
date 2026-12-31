@@ -1,5 +1,5 @@
 use super::declarations::Declarations;
-use super::signature_names::SignatureNames;
+use super::schemes::SignatureNames;
 use super::traits::ProjectionCheck;
 use super::ty::TypeDisplay;
 use super::unification::Unifier;

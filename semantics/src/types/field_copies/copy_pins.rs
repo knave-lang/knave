@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use crate::types::generalization::MentionedGenerics;
+use crate::types::schemes::MentionedGenerics;
 use crate::types::ty::{GenericId, Type};
 
 #[derive(Default)]

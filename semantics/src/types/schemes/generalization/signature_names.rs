@@ -1,19 +1,19 @@
 use rustc_hash::FxHashSet;
 
-use super::component::ComponentTypes;
-use super::declarations::GenericRegistry;
-use super::generalization::MentionedGenerics;
-use super::schemes::Schemes;
-use super::ty::{GenericId, Type};
+use super::mentioned_generics::MentionedGenerics;
+use crate::types::component::ComponentTypes;
+use crate::types::declarations::GenericRegistry;
+use crate::types::schemes::Schemes;
+use crate::types::ty::{GenericId, Type};
 
-pub(super) struct SignatureNames<'c> {
+pub(in crate::types) struct SignatureNames<'c> {
     schemes: &'c Schemes,
     component: &'c ComponentTypes,
     generics: &'c GenericRegistry,
 }
 
 impl<'c> SignatureNames<'c> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         schemes: &'c Schemes,
         component: &'c ComponentTypes,
         generics: &'c GenericRegistry,
@@ -25,7 +25,7 @@ impl<'c> SignatureNames<'c> {
         }
     }
 
-    pub(super) fn of(&self, generic: GenericId) -> FxHashSet<&'c str> {
+    pub(in crate::types) fn of(&self, generic: GenericId) -> FxHashSet<&'c str> {
         let signature = self.signature_of(generic).unwrap_or_else(|| vec![generic]);
         (signature.iter())
             .filter_map(|id| self.generics.param(*id))
@@ -33,7 +33,7 @@ impl<'c> SignatureNames<'c> {
             .collect()
     }
 
-    pub(super) fn declare(&self, generic: GenericId) -> bool {
+    pub(in crate::types) fn declare(&self, generic: GenericId) -> bool {
         !self.generics.origins().is_inferred(generic)
     }
 

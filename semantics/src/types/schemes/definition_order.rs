@@ -3,14 +3,17 @@ use rustc_hash::FxHashSet;
 use crate::core::BindingId;
 
 #[derive(Default)]
-pub(super) struct DefinitionOrder {
+pub(in crate::types) struct DefinitionOrder {
     unchecked: FxHashSet<BindingId>,
     entry_function: Option<BindingId>,
     recursive_group: Vec<BindingId>,
 }
 
 impl DefinitionOrder {
-    pub(super) fn new(unchecked: FxHashSet<BindingId>, entry_function: Option<BindingId>) -> Self {
+    pub(in crate::types) fn new(
+        unchecked: FxHashSet<BindingId>,
+        entry_function: Option<BindingId>,
+    ) -> Self {
         Self {
             unchecked,
             entry_function,
@@ -18,23 +21,26 @@ impl DefinitionOrder {
         }
     }
 
-    pub(super) fn is_unchecked(&self, binding: BindingId) -> bool {
+    pub(in crate::types) fn is_unchecked(&self, binding: BindingId) -> bool {
         self.unchecked.contains(&binding)
     }
 
-    pub(super) fn is_entry(&self, binding: BindingId) -> bool {
+    pub(in crate::types) fn is_entry(&self, binding: BindingId) -> bool {
         self.entry_function == Some(binding)
     }
 
-    pub(super) fn open_component(&mut self, members: impl IntoIterator<Item = BindingId>) {
+    pub(in crate::types) fn open_component(
+        &mut self,
+        members: impl IntoIterator<Item = BindingId>,
+    ) {
         self.recursive_group = members.into_iter().collect();
     }
 
-    pub(super) fn close_component(&mut self) {
+    pub(in crate::types) fn close_component(&mut self) {
         self.recursive_group.clear();
     }
 
-    pub(super) fn recursive_group(&self) -> &[BindingId] {
+    pub(in crate::types) fn recursive_group(&self) -> &[BindingId] {
         &self.recursive_group
     }
 }

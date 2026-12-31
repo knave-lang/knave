@@ -1,29 +1,29 @@
 use rustc_hash::FxHashSet;
 
-use super::bound_links::BoundLinks;
-use super::program::DependencyGraph;
 use super::schemes::Schemes;
-use super::ty::TypeVar;
-use super::unification::TypeVariables;
+use crate::types::bound_links::BoundLinks;
+use crate::types::program::DependencyGraph;
+use crate::types::ty::TypeVar;
+use crate::types::unification::TypeVariables;
 
-pub(super) struct SharedDefinitions<'d> {
+pub(in crate::types) struct SharedDefinitions<'d> {
     schemes: &'d Schemes,
     dependencies: &'d DependencyGraph,
 }
 
 impl<'d> SharedDefinitions<'d> {
-    pub(super) fn new(schemes: &'d Schemes, dependencies: &'d DependencyGraph) -> Self {
+    pub(in crate::types) fn new(schemes: &'d Schemes, dependencies: &'d DependencyGraph) -> Self {
         Self {
             schemes,
             dependencies,
         }
     }
 
-    pub(super) fn dependencies(&self) -> &'d DependencyGraph {
+    pub(in crate::types) fn dependencies(&self) -> &'d DependencyGraph {
         self.dependencies
     }
 
-    pub(super) fn tied_variables(
+    pub(in crate::types) fn tied_variables(
         &self,
         links: &BoundLinks,
         variables: TypeVariables,

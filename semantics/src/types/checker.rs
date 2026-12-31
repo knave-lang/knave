@@ -25,7 +25,6 @@ use super::declarations::{
 };
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
-use super::definition_outcomes::DefinitionOutcomes;
 use super::field_copies::CopyCheck;
 use super::fields::StructFieldTraits;
 use super::finalize::Finalizer;
@@ -39,7 +38,7 @@ use super::program::DefinitionGraph;
 use super::program_end_sources::ProgramEndSources;
 use super::reports::Reports;
 use super::runs::RoundFacts;
-use super::scheme_environment::SchemeEnvironment;
+use super::schemes::{DefinitionOutcomes, SchemeEnvironment};
 use super::signatures::{
     DefinitionSignatures, WrittenTypeFacts, WrittenTypeLowering, WrittenTypeOwners,
 };

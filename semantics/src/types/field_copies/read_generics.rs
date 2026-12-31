@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::types::fields::FieldReader;
-use crate::types::generalization::MentionedGenerics;
+use crate::types::schemes::MentionedGenerics;
 use crate::types::ty::{GenericId, Type};
 
 pub(in crate::types) struct ReadGenerics {

@@ -2,9 +2,9 @@ use std::mem;
 
 use crate::diagnostic::Diagnostics;
 use crate::types::checker::TypeChecker;
-use crate::types::definition_outcomes::DefinitionOutcomes;
 use crate::types::obligations::ObligationQueue;
 use crate::types::program::Definition;
+use crate::types::schemes::DefinitionOutcomes;
 use crate::types::unification::DeferredEquality;
 
 pub(super) struct SetAsideFacts {

@@ -5,8 +5,8 @@ use super::spread_links::{SpreadLinks, SpreadStep};
 use crate::core::BindingId;
 use crate::types::fields::FieldReader;
 use crate::types::function_uses::{DefinitionUses, SitedUse};
-use crate::types::generalization::MentionedGenerics;
 use crate::types::pinning::InstantiationReport;
+use crate::types::schemes::MentionedGenerics;
 use crate::types::ty::{GenericId, Type, Unborrowed};
 
 type OwnerKey = (BindingId, GenericId);

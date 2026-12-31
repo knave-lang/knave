@@ -1,0 +1,46 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/later_argument_uses_a_borrow_before_it_never_returns.knv
+---
+error[L0519]: `v` moves while the call still borrows it
+  --> check/later_argument_uses_a_borrow_before_it_never_returns.knv:26:47
+   |
+24 |   (println (counted v
+   |                     - the call borrows `v` here
+25 |                     (if (> (len v) 3)
+26 |                       (do (println (own-items v)) (stop!))
+   |                                               ^ `v` moves here
+   |
+   = help: bind a `clone` of `v` to a local before the call, and pass the local
+   = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `n` is read while `r` still borrows it as `mut`
+  --> check/later_argument_uses_a_borrow_before_it_never_returns.knv:32:23
+   |
+29 |   (local r (mut n))
+   |                 - `r` borrows `n` here
+...
+32 |       (do (println (+ n 1)) (stop!))
+   |                       ^ `n` is read here
+33 |       1))
+34 |   (add! r k)
+   |         - `r` is used here, after this read
+   |
+   = help: finish using `r` before reading `n`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `c.v` is read while `field` still borrows it as `mut`
+  --> check/later_argument_uses_a_borrow_before_it_never_returns.knv:40:23
+   |
+37 |   (local field (mut (:v c)))
+   |                     ------ `field` borrows `c.v` here
+...
+40 |       (do (println (+ (:v c) 1)) (stop!))
+   |                       ^^^^^^ `c.v` is read here
+41 |       1))
+42 |   (add! field more)
+   |         ----- `field` is used here, after this read
+   |
+   = help: finish using `field` before reading `c.v`
+   = note: run `knave doc L0518` for an explanation

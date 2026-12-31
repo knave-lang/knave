@@ -149,7 +149,7 @@ impl ScopedLoans {
             .filter(|(loan, fact)| {
                 let made = loans.loan(**loan);
                 made.lending().lent().is_exclusive()
-                    && entering.hold_entering(made.made_at(), **fact)
+                    && entering.hold_entering(made.life().made_at(), **fact)
             })
             .map(|(loan, _)| *loan)
             .collect()
@@ -162,7 +162,7 @@ impl ScopedLoans {
     ) -> FxHashMap<PointId, FactRow> {
         let mut lent: FxHashMap<BindingId, FactRow> = FxHashMap::default();
         for (loan, fact) in &self.facts {
-            (lent.entry(loans.lender_of(*loan)))
+            (lent.entry(loans.loan(*loan).root()))
                 .or_insert_with(|| self.empty_row())
                 .set(*fact);
         }

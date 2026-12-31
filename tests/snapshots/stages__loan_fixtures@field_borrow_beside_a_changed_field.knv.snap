@@ -1,7 +1,6 @@
 ---
 source: tests/stages.rs
-assertion_line: 102
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/field_borrow_beside_a_changed_field.knv
 ---
 main

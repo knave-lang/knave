@@ -5,10 +5,11 @@ use super::finished_body::FinishedBody;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
-use super::locals::{DefinedLocal, LocalValues, OwnedTypes};
+use super::locals::{LocalPoints, LocalValues, OwnedTypes};
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::losses::Losses;
+use super::mut_lending::PossibleMutLoans;
 use super::point_id::PointId;
 use super::scope::RestoredLoans;
 
@@ -27,21 +28,21 @@ impl<'w> BodyBuilder<'w> {
         self.graph.join(before)
     }
 
-    pub fn define(&mut self, point: PointId, local: DefinedLocal<'w>, held: &Holdings) {
-        self.locals.define(point, local, held);
-        self.graph.define(point, local.binding);
-    }
-
-    pub fn locals(&mut self) -> &mut LocalValues<'w> {
-        &mut self.locals
+    pub fn locals(&mut self) -> LocalPoints<'_, 'w> {
+        LocalPoints::new(&mut self.graph, &mut self.locals, &mut self.losses.awaited)
     }
 
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
-        Lender::new(&mut self.graph, &mut self.loans, point)
+        let loans = (&mut self.loans, &mut self.losses.awaited);
+        Lender::new(&mut self.graph, loans, point)
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {
         LoopScope::new(&mut self.graph, &mut self.loops)
+    }
+
+    pub fn possible_mut_loans(&self) -> PossibleMutLoans<'_, 'w> {
+        PossibleMutLoans::new(self.loans.roots_lent_as_mut(), &self.loops)
     }
 
     pub fn losses(&mut self) -> &mut Losses<'w> {
@@ -54,8 +55,9 @@ impl<'w> BodyBuilder<'w> {
 }
 
 impl<'w> From<(BodyBuilder<'w>, &OwnedTypes<'_>)> for FinishedBody<'w> {
-    fn from((built, types): (BodyBuilder<'w>, &OwnedTypes<'_>)) -> Self {
+    fn from((mut built, types): (BodyBuilder<'w>, &OwnedTypes<'_>)) -> Self {
         let locals = built.locals.resolved(types);
+        (built.losses.awaited).pass_over_each_wait(&mut built.loans, &locals.regions);
         let mut losses = built.losses;
         losses.defined = locals.lost;
         let record = BodyRecord {

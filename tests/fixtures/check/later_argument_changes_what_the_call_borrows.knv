@@ -1,0 +1,28 @@
+(defn bump! (text)
+  (set! text (str text "b"))
+  1)
+
+(defn append! (shown changed)
+  (set! changed (str changed "c"))
+  (len shown))
+
+(defn rebuild! (s)
+  (set! s (str s (bump! s))))
+
+(defn pass-twice! (s) (append! s s))
+
+(defn rebuild-a-local ()
+  (local s (str "a"))
+  (set! s (str s (bump! s)))
+  (println s))
+
+(defn pass-a-local-twice ()
+  (local s (str "a"))
+  (println (append! s s)))
+
+(defn main ()
+  (local s (str "a"))
+  (rebuild! s)
+  (println (pass-twice! s))
+  (rebuild-a-local)
+  (pass-a-local-twice))

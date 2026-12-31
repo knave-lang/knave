@@ -34,25 +34,31 @@ impl ConflictWording for LoanConflictProblems {
     }
 
     fn borrowed_while_lent_as_mut(&self) -> Diagnostic {
-        let (place, holder) = (&self.parts.place, self.holder());
-        self.labeled(
-            Diagnostic::error(
-                DiagnosticCode::CONFLICTS_WITH_LOAN,
-                format!("`{place}` is borrowed while {holder} still borrows it as `mut`"),
-                Label::new(
-                    self.parts.access_span,
-                    format!("`{place}` is borrowed here"),
-                ),
-            ),
-            "this borrow",
-        )
-        .with_help(self.finishing_help("borrowing"))
+        self.used_while_lent_as_mut("borrowed", "this borrow")
+            .with_help(self.finishing_help("borrowing"))
+    }
+
+    fn copied_while_lent_as_mut(&self) -> Diagnostic {
+        self.used_while_lent_as_mut("read", "this read")
+            .with_help(self.finishing_help("reading"))
     }
 }
 
 impl LoanConflictProblems {
     pub fn new(parts: ConflictParts) -> Self {
         Self { parts }
+    }
+
+    fn used_while_lent_as_mut(&self, used: &str, conflicting: &str) -> Diagnostic {
+        let (place, holder) = (&self.parts.place, self.holder());
+        self.labeled(
+            Diagnostic::error(
+                DiagnosticCode::CONFLICTS_WITH_LOAN,
+                format!("`{place}` is {used} while {holder} still borrows it as `mut`"),
+                Label::new(self.parts.access_span, format!("`{place}` is {used} here")),
+            ),
+            conflicting,
+        )
     }
 
     fn help(&self, acting: &str) -> String {
@@ -62,7 +68,7 @@ impl LoanConflictProblems {
                 "{finishing}, or copy what you need out of `{}` first",
                 self.parts.lent_place
             ),
-            NamedHolder::Call | NamedHolder::Result => finishing,
+            NamedHolder::Call | NamedHolder::ChangingCall | NamedHolder::Result => finishing,
         }
     }
 
@@ -75,6 +81,9 @@ impl LoanConflictProblems {
             NamedHolder::Call => {
                 format!("bind a `clone` of `{lent}` to a local before the call, and pass the local")
             }
+            NamedHolder::ChangingCall => format!(
+                "bind the argument that uses `{place}` to a local before the call, and pass the local"
+            ),
             NamedHolder::Result => format!(
                 "the result keeps this borrow of `{lent}` on every path, so `{place}` cannot change while it lives; return a fresh borrow made after the change instead"
             ),
@@ -96,14 +105,17 @@ impl LoanConflictProblems {
         let lent = format!("{} borrows `{}` here", self.holder(), self.parts.lent_place);
         match &self.parts.holder {
             NamedHolder::EarlierPass(_) => format!("{lent}, on an earlier pass of the loop"),
-            NamedHolder::Value(_) | NamedHolder::Call | NamedHolder::Result => lent,
+            NamedHolder::Value(_)
+            | NamedHolder::Call
+            | NamedHolder::ChangingCall
+            | NamedHolder::Result => lent,
         }
     }
 
     fn holder(&self) -> String {
         match &self.parts.holder {
             NamedHolder::Value(name) | NamedHolder::EarlierPass(name) => format!("`{name}`"),
-            NamedHolder::Call => "the call".to_string(),
+            NamedHolder::Call | NamedHolder::ChangingCall => "the call".to_string(),
             NamedHolder::Result => "the result".to_string(),
         }
     }

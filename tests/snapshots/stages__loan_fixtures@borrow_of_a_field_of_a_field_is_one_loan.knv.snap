@@ -1,7 +1,6 @@
 ---
 source: tests/stages.rs
-assertion_line: 107
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/borrow_of_a_field_of_a_field_is_one_loan.knv
 ---
 main

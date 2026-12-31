@@ -50,6 +50,6 @@ impl LostLenders {
     }
 
     fn lenders_of(held: &Holdings, record: &BodyRecord<'_>) -> impl Iterator<Item = BindingId> {
-        (record.regions.of_holdings(held).into_iter()).map(|loan| record.loans.lender_of(loan))
+        (record.regions.of_holdings(held).into_iter()).map(|loan| record.loans.loan(loan).root())
     }
 }

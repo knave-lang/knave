@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/later_argument_bound_before_a_function_call.knv
+---
+read
+read
+grow
+3
+read
+read
+grow
+3
+2
+5

@@ -194,6 +194,26 @@ A call that mutably borrows a variable evaluates its other arguments first.
 
 A borrow has no side effect, so the observable order stays the same.
 
+A computed `mut` argument, such as `(tapped! (mut ys) 1)`, stays in the call. If a later argument uses the place of a `mut` argument, that later argument runs before the computed one.
+
+So `(fill! (mut xs) (tapped! (mut ys) 1) (said (len xs)))` runs `said` before `tapped!`, even when `said` can observe what `tapped!` does. Item rm-4fc5 holds the change that runs such a call from left to right.
+
+To choose the order until then, put the later argument in a `local` before the call.
+
+Every other borrow that a parameter's type takes, including one that a computed argument returns, begins where its argument stands and lasts until the call, so a later argument that changes its place, or reads the place of a `mut` one, is `L0518`: `(str s (bump! s))`.
+
+The check reads the arguments in the order that they are written, even if the later argument runs before the computed one. So `(fill! (mut xs) (tapped! (mut ys) 1) (+ (len xs) (len ys)))` is `L0518` at the last `ys`.
+
+A computed argument returns each borrow that the signature of its callee in the emitted Rust ties to the result. The callee can be a generic function, a trait method or a function value, so `(fill! (mut xs) (same (mut ys)) (len ys))` is `L0518` at the last `ys` if `same` gives back its argument.
+
+A computed `mut` argument also lends each place that it can give back: a `mut` parameter, a field of one, or a local that holds a `mut` borrow. The place can stand in a branch of an `if`, a `cond` or a `match`, or at the end of a `do`. So `(fill! (mut xs) (if (> n 5) ys zs) (len zs))` is `L0518` at the last `zs`, whichever branch runs. A later argument that uses none of these places still runs.
+
+The type of a function value in a field, a parameter or a `def` has one lifetime for every borrow that it takes and returns with no written lifetime. So a call of that value returns each of those borrows. A `local` that only names a function keeps the ties of that function.
+
+This rule reads the written type of a Rust template and not its text. A template `{0}.len() as i64 + {1}` of type `(fn ((ref (vec int)) int) int)` finishes with its `ref` argument before its second one runs, and a later argument that changes the vector is still `L0518`.
+
 A call that passes a `mut` parameter on to a `mut` parameter evaluates first each later argument that passes the same parameter to a `mut` parameter, so `(f! s (bump! s))` emits `let call_argument_1 = bump(s);` before `f(s, call_argument_1)`.
 
 A later argument that only reads the parameter stays in place, so `(f! s (len s))` emits `f(s, crate::rt::length(s.len()))`.
+
+A Rust template runs its arguments in the order that Rust gives its text, so `(push! v (len v))` emits `v.push(..)` with no temporary. A later argument that changes the place of the `mut` argument stays in the text too, and rustc can refuse it.

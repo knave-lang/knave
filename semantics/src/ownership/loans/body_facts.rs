@@ -162,7 +162,7 @@ impl<'b> LiveLoanFinder<'b> {
                 let holder = if access.is_lent_as(loan) {
                     self.holder_since_an_earlier_pass(loan, facts.point())
                 } else {
-                    self.holder(loan, facts)
+                    self.holder(loan, facts.point())
                 };
                 Some(LiveLoan::new(self.loans.loan(loan), holder?))
             })
@@ -178,11 +178,10 @@ impl<'b> LiveLoanFinder<'b> {
             .map(LoanHolder::EarlierPass)
     }
 
-    fn holder(&self, loan: LoanId, facts: &PointFacts<'_>) -> Option<LoanHolder> {
-        let point = facts.point();
+    fn holder(&self, loan: LoanId, point: PointId) -> Option<LoanHolder> {
         self.live_holder(loan, point)
             .map(LoanHolder::Value)
-            .or_else(|| self.is_passed(loan, facts).then_some(LoanHolder::Call))
+            .or_else(|| self.is_passed(loan, point).then_some(LoanHolder::Call))
             .or_else(|| {
                 self.result
                     .holds_at(loan, point)
@@ -198,13 +197,12 @@ impl<'b> LiveLoanFinder<'b> {
             .or_else(|| self.lasting.holder(loan, point))
     }
 
-    fn is_passed(&self, loan: LoanId, facts: &PointFacts<'_>) -> bool {
-        let point = facts.point();
+    fn is_passed(&self, loan: LoanId, point: PointId) -> bool {
+        let lent = self.loans.loan(loan);
         let is_pending = || {
-            self.pending.loans().keep_in_a_replacement(loan, point)
-                && self.loans.loan(loan).may_be_pending_at(point)
+            self.pending.loans().keep_in_a_replacement(loan, point) && lent.may_be_pending_at(point)
         };
-        facts.received().contains(&loan) || is_pending()
+        lent.life().is_passed_at(point) || is_pending()
     }
 }
 

@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/unwrap_or_of_a_collapsed_local_lets_the_vector_change.knv
 ---
 main

@@ -1,4 +1,5 @@
 use super::access::Move;
+use super::awaiting::AwaitedLoans;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -7,20 +8,27 @@ use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::value_use::ValueUse;
+use super::waiting::CallWait;
 use crate::ownership::loan_slots::Slot;
 use crate::source::Span;
 
 pub struct Lender<'l> {
     graph: &'l mut ControlFlowGraph,
     loans: &'l mut LoanTable,
+    awaited: &'l mut AwaitedLoans,
     point: PointId,
 }
 
 impl<'l> Lender<'l> {
-    pub fn new(graph: &'l mut ControlFlowGraph, loans: &'l mut LoanTable, point: PointId) -> Self {
+    pub fn new(
+        graph: &'l mut ControlFlowGraph,
+        (loans, awaited): (&'l mut LoanTable, &'l mut AwaitedLoans),
+        point: PointId,
+    ) -> Self {
         Self {
             graph,
             loans,
+            awaited,
             point,
         }
     }
@@ -44,16 +52,13 @@ impl<'l> Lender<'l> {
         self.graph.access(self.point, access);
     }
 
-    pub fn receive(&mut self, passed: &Holdings, span: Span) {
-        let point = self.point;
-        self.graph
-            .receive(point, passed.loans().map(|(_, loan)| loan));
-        for value in passed.known().values() {
-            self.use_value(ValueUse::received(value, span));
+    pub fn receive(&mut self, passed: &Holdings, wait: CallWait, span: Span) {
+        for (_, loan) in passed.known().loans() {
+            self.loans.loan_mut(loan).life_mut().pass_over(wait);
         }
-    }
-
-    pub fn use_value(&mut self, used: ValueUse) {
-        self.graph.using(self.point, used);
+        for value in passed.known().values() {
+            (self.graph).using(wait.called_at, ValueUse::received(value, span));
+        }
+        self.awaited.wait(wait, passed);
     }
 }

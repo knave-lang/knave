@@ -22,7 +22,7 @@ impl RecordedDefinitions {
             (self.replacements.entry(local.binding).or_default()).push(point);
         }
         self.lent
-            .extend(held.loans().map(|(_, loan)| (point, loan)));
+            .extend(held.known().loans().map(|(_, loan)| (point, loan)));
     }
 
     pub fn locals(&mut self) -> &mut OwnedLocals {

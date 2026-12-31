@@ -12,6 +12,7 @@ use crate::ownership::loans::passed_holdings::PassedHoldings;
 use crate::ownership::loans::pending::PendingLoans;
 use crate::ownership::loans::point_id::PointId;
 use crate::ownership::loans::taken_parameter::TakenParameter;
+use crate::ownership::loans::waiting::CallWait;
 use crate::types::{PassedCall, TypedAssignment, TypedExpr, WholeWrite};
 
 pub struct AssignmentWalk<'c, 'w> {
@@ -65,7 +66,11 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
         let local = replaced.defined();
         let (point, passed) = self.passed_to(replaced, at);
         let losses = self.walk.builder().losses();
-        losses.receive((&self.assignment.template, point), &passed);
+        let wait = CallWait {
+            evaluated_at: at,
+            called_at: point,
+        };
+        losses.receive((&self.assignment.template, wait), &passed);
         for passed in passed {
             self.define(point, local, passed);
         }
@@ -81,7 +86,7 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
         self.pending_loans().open_replacement();
         let evaluated = value.evaluate(self.walk, at);
         let point = self.overwritten(replaced, evaluated.end);
-        let passed = value.pass(evaluated.operands, (self.walk.builder(), point));
+        let passed = value.pass(evaluated.arguments, (self.walk.builder(), point));
         self.pending_loans().close_replacement();
         (point, passed)
     }
@@ -103,7 +108,7 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
 
     fn define(&mut self, point: PointId, local: DefinedLocal<'w>, passed: PassedHoldings) {
         let held = OutlivedBorrows::new(self.walk.rules()).kept_as(local.ty, passed.all());
-        self.walk.builder().define(point, local, &held);
+        (self.walk.builder().locals()).define(point, local, &held);
     }
 
     fn value(&self) -> ArgumentValues<'w> {

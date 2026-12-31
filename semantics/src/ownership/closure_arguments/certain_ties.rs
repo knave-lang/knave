@@ -7,7 +7,8 @@ use super::template_call_ties::TemplateCallTies;
 use super::variable_ties::VariableTies;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
-use crate::ownership::kept_by_result::KeptByResult;
+use crate::ownership::emitted_signatures::KeptByResult;
+use crate::ownership::emitted_signatures::KeptPart;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::{
@@ -45,6 +46,14 @@ impl CallTies for CertainTies<'_> {
             .then(|| self.ties.of(call))
             .flatten()
             .map(|ties| self.whole_ties(call, ties))
+    }
+
+    fn kept_until_the_call<'e>(
+        &'e self,
+        _call: PassedCall<'e>,
+        _position: usize,
+    ) -> Option<KeptPart<'e>> {
+        None
     }
 
     fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {

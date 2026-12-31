@@ -1,0 +1,64 @@
+(defstruct lease
+  :of (ref (vec int)))
+
+(impl destructor lease
+  (drop (l) (println "end" (len (:of l)))))
+
+(type hold!
+  (where ('a)
+    (fn ((mut 'a (vec int)) (ref lease))
+      (mut 'a (vec int)))))
+
+(defn hold! (xs l)
+  (println "hold" (len (:of l)))
+  (push! xs 1)
+  xs)
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs n)
+  (println "grown")
+  (push! xs n)
+  xs)
+
+(type size (fn ((ref (vec int))) int))
+
+(defn size (xs)
+  (println "size")
+  (len xs))
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (ys xs n)
+  (println "call")
+  (push! ys n)
+  (push! xs n)
+  n)
+
+(defn main ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local zs (vec 1 2 3))
+  (println (fill-both! (mut ys)
+                       (do
+                         (println "do")
+                         (hold! (mut xs)
+                                (ref (->lease :of (ref zs)))))
+                       (+ (size ys) (len (grown! (mut zs) 4)))))
+  (println (fill-both! (mut ys)
+                       (if (> (len zs) 1)
+                         (hold! (mut xs)
+                                (ref (->lease :of (ref zs))))
+                         (mut xs))
+                       (+ (size ys) (len (grown! (mut zs) 4)))))
+  (println (fill-both! (mut ys)
+                       (match (pair 1 2)
+                         ((pair a b)
+                          (println "match" (+ a b))
+                          (hold! (mut xs)
+                                 (ref (->lease :of (ref zs))))))
+                       (+ (size ys) (len (grown! (mut zs) 4))))))

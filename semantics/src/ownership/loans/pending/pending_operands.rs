@@ -30,7 +30,7 @@ impl PendingOperands {
         self.values
             .extend(held.known().values().map(|value| (value, of_values)));
         if let Some(of_loans) = pending.of_loans() {
-            for (_, loan) in held.loans() {
+            for (_, loan) in held.known().loans() {
                 self.loans.hold(loan, of_loans);
             }
         }

@@ -1,0 +1,15 @@
+(defn bump! (text)
+  (set! text (str text "b"))
+  1)
+
+(defn both (text count)
+  (+ (len text) count))
+
+(defn print-both ()
+  (local s (str "a"))
+  (println (str s (bump! s))))
+
+(defn main ()
+  (local s (str "a"))
+  (println (both s (bump! s)))
+  (print-both))

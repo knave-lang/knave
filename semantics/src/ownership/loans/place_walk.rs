@@ -41,7 +41,7 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
             }
             TypedExprKind::Deref(reference) => self.referent(reference, at),
             _ => {
-                let walked = self.walk.expr(place, at);
+                let walked = self.walk.walk_without_copying(place, at);
                 WalkedPlace {
                     end: walked.end,
                     held: PlaceHoldings::from(walked.held),

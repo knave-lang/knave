@@ -1,11 +1,12 @@
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::block_calls::{DeclaredCallee, EmittedOrder};
 use super::call_ties::CallTies;
-use super::kept_by_result::KeptByResult;
+use super::emitted_signatures::KeptByResult;
+use super::emitted_signatures::{EmittedTies, FunctionLocals, KeptPart, PassedFunctionTies};
 use super::loan_slots::{
     CalleeSignatures, FlowSource, FunctionResult, PassedFunctions, SlotLinks, SlotMove,
     TemplateLinks,
@@ -25,12 +26,15 @@ pub struct ResultTies<'p> {
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
     links_by_parameter: RefCell<FxHashMap<(BindingId, usize), Rc<SlotLinks>>>,
     links_by_template: TemplateLinks,
+    passed_functions: PassedFunctionTies<'p>,
+    function_locals: OnceCell<FunctionLocals>,
 }
 
 impl CallTies for ResultTies<'_> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
         if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = call.callee.kind {
-            return self.closure_ties(closure);
+            return (self.closure_ties(closure))
+                .or_else(|| self.passed_functions.of(closure, &call.callee.ty));
         }
         match self.callees.function(call.callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
@@ -39,6 +43,23 @@ impl CallTies for ResultTies<'_> {
                 .templates
                 .borrows
                 .read_template(call.callee, None, |_, ties| ties.cloned()),
+        }
+    }
+
+    fn kept_until_the_call<'e>(
+        &'e self,
+        call: PassedCall<'e>,
+        position: usize,
+    ) -> Option<KeptPart<'e>> {
+        let locals = (self.function_locals).get_or_init(|| FunctionLocals::of(self.program));
+        let callee = locals.function(call.callee);
+        match self.of(PassedCall { callee, ..call }) {
+            Some(ties) if ties.tie_at(position).is_some() => Some(KeptPart::NamedBy(callee)),
+            _ => EmittedTies::new(self.program, locals).kept(
+                self.callees.definition(callee),
+                callee,
+                position,
+            ),
         }
     }
 
@@ -77,6 +98,8 @@ impl<'p> ResultTies<'p> {
             ties_by_function: RefCell::default(),
             links_by_parameter: RefCell::default(),
             links_by_template: TemplateLinks::default(),
+            passed_functions: PassedFunctionTies::new(program),
+            function_locals: OnceCell::new(),
         }
     }
 

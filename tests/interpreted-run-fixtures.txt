@@ -255,6 +255,7 @@ nested_boxed_fallback
 nested_boxed_no_fallback
 nested_boxed_string
 nested_function_field_borrowed_result
+number_read_in_a_loop_while_lent
 own_make_function
 panic_in_compound_assignment
 panic_in_left_nested_sum

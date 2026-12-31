@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/later_argument_bound_before_a_trait_method_call.knv
+---
+5
+5
+2
+2
+5

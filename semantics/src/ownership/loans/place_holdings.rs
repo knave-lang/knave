@@ -89,7 +89,7 @@ mod tests {
         }
 
         fn loans(held: Holdings) -> Vec<(Slot, LoanId)> {
-            held.loans().collect()
+            held.known().loans().collect()
         }
     }
 

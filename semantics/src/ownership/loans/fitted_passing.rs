@@ -1,14 +1,18 @@
-use super::argument_passing::{PassedArgument, Passing};
+use super::argument_passing::Passing;
 use super::body_builder::BodyBuilder;
+use super::expression_walk::ExpressionWalk;
 use super::lender::Lender;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
-use super::passing::WrittenBorrow;
+use super::passing::{PassedArgument, WrittenBorrow};
 use super::place_holdings::PlaceHoldings;
+use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
 use super::taken_parameter::TakenParameter;
+use super::waiting::{ArgumentValue, EvaluatedArgument};
 use crate::ownership::loan_slots::SlotLinks;
-use crate::types::{TypedArgument, TypedExpr};
+use crate::source::Span;
+use crate::types::TypedArgument;
 
 pub struct FittedPassing<'w> {
     argument: &'w TypedArgument,
@@ -38,18 +42,6 @@ impl<'w> FittedPassing<'w> {
         }
     }
 
-    pub fn argument(&self) -> &'w TypedArgument {
-        self.argument
-    }
-
-    pub fn evaluated_value(&self) -> &'w TypedExpr {
-        (self.lent_at_the_call.as_ref()).map_or(&self.argument.value, WrittenBorrow::place)
-    }
-
-    pub fn takes_the_place(&self) -> bool {
-        self.is_lent_at_the_call() || self.passing.takes_the_place()
-    }
-
     pub fn is_lent_at_the_call(&self) -> bool {
         self.lent_at_the_call.is_some()
     }
@@ -62,6 +54,48 @@ impl<'w> FittedPassing<'w> {
         let claimed = builder.join(&[at]);
         builder.lender(claimed).access(lending.access());
         claimed
+    }
+
+    pub fn evaluated(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> EvaluatedArgument {
+        let walked = self.walked(walk, at);
+        let value = if self.is_lent_at_the_call() || self.passing.waits_for_the_call() {
+            ArgumentValue::Waiting(walked.held)
+        } else {
+            let mut lender = walk.builder().lender(walked.end);
+            ArgumentValue::Passed(self.pass(walked.held, &mut lender))
+        };
+        EvaluatedArgument {
+            evaluated_at: walked.end,
+            value,
+        }
+    }
+
+    fn walked(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> WalkedPlace {
+        let value =
+            (self.lent_at_the_call.as_ref()).map_or(&self.argument.value, WrittenBorrow::place);
+        if self.lends_its_results_as_mut() {
+            walk.lend_results_of(value);
+        }
+        if self.takes_the_place() {
+            return PlaceWalk::new(walk).walk(value, at);
+        }
+        let read = walk.expr(value, at);
+        WalkedPlace {
+            end: read.end,
+            held: PlaceHoldings::from(read.held),
+        }
+    }
+
+    fn lends_its_results_as_mut(&self) -> bool {
+        !self.is_lent_at_the_call() && self.passing.lends_its_results_as_mut()
+    }
+
+    fn takes_the_place(&self) -> bool {
+        self.is_lent_at_the_call() || self.passing.takes_the_place()
+    }
+
+    pub fn span(&self) -> Span {
+        self.argument.value.span
     }
 
     pub fn pass(&self, held: PlaceHoldings, lender: &mut Lender<'_>) -> PassedHoldings {

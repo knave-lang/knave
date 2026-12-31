@@ -1,0 +1,11 @@
+(defn main ()
+  (local n 1)
+  (local m 5)
+  (println (loop (held (mut m)
+                  round 0)
+             (if (> round 2)
+               round
+               (do
+                 (println (+ n round))
+                 (println (deref held))
+                 (recur (mut n) (+ round 1)))))))

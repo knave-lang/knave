@@ -1,0 +1,11 @@
+(defn grow! (items)
+  (push! items 9)
+  (len items))
+
+(defn main ()
+  (local v (vec 1 2))
+  (println (loop (item (first v)
+                  count (grow! v))
+             (if (> count 5)
+               count
+               (recur none (+ count 1))))))

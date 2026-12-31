@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/argument_that_uses_the_places_of_two_mut_arguments_runs_first.knv
+---
+read
+read
+grow
+3
+read
+read
+grow
+3
+read
+read
+3
+read
+read
+grow
+8
+read
+read
+grow
+8
+read
+grow
+3
+read
+grow
+2
+read
+read
+grow
+3
+read
+read
+grow
+6

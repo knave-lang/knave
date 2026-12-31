@@ -1,0 +1,235 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/computed_mut_argument_passes_a_borrow_through_a_call.knv
+---
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:66:15
+   |
+65 |          (change! w (ref k))
+   |                   - the call borrows `w` here
+66 |          (len w)))
+   |               ^ `w` is borrowed here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:81:15
+   |
+80 |          ((first stored) w (ref k))
+   |                          - the call borrows `w` here
+81 |          (len w)))
+   |               ^ `w` is borrowed here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:141:15
+    |
+140 |          (change! (mut w) (ref k))
+    |                        - the call borrows `w` here
+141 |          (len w)))
+    |               ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:153:48
+    |
+153 |   (println (fill! (mut v) (ident (mut w)) (len w)))
+    |                                       -        ^ `w` is borrowed here
+    |                                       |
+    |                                       the call borrows `w` here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:156:24
+    |
+155 |                   (ident (grown! (mut w) 5))
+    |                                       - the call borrows `w` here
+156 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:159:24
+    |
+158 |                   (chosen true (mut k) (mut w))
+    |                                             - the call borrows `w` here
+159 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:162:24
+    |
+161 |                   (first (ident (pair (mut w) (ref k))))
+    |                                            - the call borrows `w` here
+162 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:165:24
+    |
+164 |                   (other! k (mut w))
+    |                                  - the call borrows `w` here
+165 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:168:24
+    |
+167 |                   (other! k (grown! (mut w) 5))
+    |                                          - the call borrows `w` here
+168 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:171:24
+    |
+170 |                   (own! (mut w) (mut k))
+    |                              - the call borrows `w` here
+171 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:174:24
+    |
+173 |                   (grow! (mut w) 1)
+    |                               - the call borrows `w` here
+174 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:177:24
+    |
+176 |                   ((:grow held) (mut w) 1)
+    |                                      - the call borrows `w` here
+177 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:180:24
+    |
+179 |                   ((first both) (mut w) 1)
+    |                                      - the call borrows `w` here
+180 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:183:24
+    |
+182 |                   ((grower-of 1) (mut w) 1)
+    |                                       - the call borrows `w` here
+183 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:186:24
+    |
+185 |                   (grown-again! (mut w) 1)
+    |                                      - the call borrows `w` here
+186 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:189:24
+    |
+188 |                   (do (local lent (ident (mut w))) lent)
+    |                                               - the call borrows `w` here
+189 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:193:24
+    |
+192 |                           (kept! (mut w) (ref (vec (len k)))))
+    |                                       - the call borrows `w` here
+193 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:196:24
+    |
+195 |                   (applied given-back! (mut w))
+    |                                             - the call borrows `w` here
+196 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:199:24
+    |
+198 |                   (placed! (vec 1) (mut w))
+    |                                         - the call borrows `w` here
+199 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:202:24
+    |
+201 |                   (joined! (mut w) (ref k))
+    |                                 - the call borrows `w` here
+202 |                   (len w)))
+    |                        ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `k` changes while the call still borrows it
+   --> check/computed_mut_argument_passes_a_borrow_through_a_call.knv:205:30
+    |
+204 |                   (annotated! (mut w) (ref k))
+    |                                            - the call borrows `k` here
+205 |                   (do (push! k 1) (len k))))
+    |                              ^ `k` changes here
+    |
+    = help: bind a `clone` of `k` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation

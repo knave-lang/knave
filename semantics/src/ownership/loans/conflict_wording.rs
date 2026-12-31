@@ -4,4 +4,5 @@ pub trait ConflictWording {
     fn changed_while_lent(&self) -> Diagnostic;
     fn moved_while_lent(&self) -> Diagnostic;
     fn borrowed_while_lent_as_mut(&self) -> Diagnostic;
+    fn copied_while_lent_as_mut(&self) -> Diagnostic;
 }

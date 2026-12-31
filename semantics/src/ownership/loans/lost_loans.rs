@@ -57,7 +57,7 @@ impl<'b> LostLoans<'b> {
             .regions_without_replacements()
             .of_holdings(held)
             .into_iter())
-        .filter(|loan| self.lenders.include(self.record.loans.lender_of(*loan)))
+        .filter(|loan| self.lenders.include(self.record.loans.loan(*loan).root()))
         .map(|loan| self.partners.of(loan))
         .collect()
     }

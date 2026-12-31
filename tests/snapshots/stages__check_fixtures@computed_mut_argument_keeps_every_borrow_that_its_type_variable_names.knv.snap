@@ -1,0 +1,49 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/computed_mut_argument_keeps_every_borrow_that_its_type_variable_names.knv
+---
+warning[L0804]: `make-held` changes an argument, so its name should end with `!`
+  --> check/computed_mut_argument_keeps_every_borrow_that_its_type_variable_names.knv:27:1
+   |
+27 | / (defstruct held
+28 | |   :items (mut (vec int)))
+   | |_________________________^ this function changes an argument
+   |
+   = help: rename it `make-held!`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/computed_mut_argument_keeps_every_borrow_that_its_type_variable_names.knv:50:24
+   |
+49 |                   (applied-twice given-back! given-back! (mut w))
+   |                                                               - the call borrows `w` here
+50 |                   (len w)))
+   |                        ^ `w` is borrowed here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/computed_mut_argument_keeps_every_borrow_that_its_type_variable_names.knv:54:24
+   |
+52 |                   (second-of (pair (mut w) (mut u))
+   |                                         - the call borrows `w` here
+53 |                              (mut k))
+54 |                   (len w)))
+   |                        ^ `w` is borrowed here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/computed_mut_argument_keeps_every_borrow_that_its_type_variable_names.knv:58:29
+   |
+56 |                        (preferred (->held :items (mut w))
+   |                                                       - the call borrows `w` here
+57 |                                   (->held :items (mut k)))
+58 |                        (len w))))
+   |                             ^ `w` is borrowed here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

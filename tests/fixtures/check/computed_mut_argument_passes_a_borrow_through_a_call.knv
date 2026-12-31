@@ -1,0 +1,206 @@
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (left right item)
+  (push! left item)
+  (push! right item)
+  item)
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs x)
+  (push! xs x)
+  xs)
+
+(type kept!
+  (where ('a)
+    (fn ((mut 'a (vec int)) (ref 'a (vec int)))
+      (mut 'a (vec int)))))
+
+(defn kept! (xs ys)
+  (push! xs (len ys))
+  xs)
+
+(type append!
+  (fn ((mut (vec int)) (ref (vec int)))
+    (mut (vec int))))
+
+(defn append! (xs ys)
+  (push! xs (len ys))
+  xs)
+
+(type ident (where (a) (fn (a) a)))
+
+(defn ident (x) x)
+
+(type chosen
+  (where (a) (fn (bool a a) a)))
+
+(defn chosen (first? x y) (if first? x y))
+
+(type applied
+  (where (a b) (fn ((fn (a) b) a) b)))
+
+(defn applied (change x) (change x))
+
+(type given-back!
+  (fn ((mut (vec int))) (mut (vec int))))
+
+(defn given-back! (xs) xs)
+
+(type fill-through-written!
+  (where ('a)
+    (fn ((fn ((mut 'a (vec int)) (ref (vec int)))
+           (mut 'a (vec int)))
+         (mut 'a (vec int)))
+      int)))
+
+(defn fill-through-written! (change! w)
+  (local v (vec 1))
+  (local k (vec 1))
+  (fill! (mut v)
+         (change! w (ref k))
+         (len w)))
+
+(type fill-through-stored!
+  (where ('a)
+    (fn ((fn ((mut 'a (vec int)) (ref (vec int)))
+           (mut 'a (vec int)))
+         (mut 'a (vec int)))
+      int)))
+
+(defn fill-through-stored! (change! w)
+  (local v (vec 1))
+  (local k (vec 1))
+  (local stored (pair change! 1))
+  (fill! (mut v)
+         ((first stored) w (ref k))
+         (len w)))
+
+(deftrait choosing
+  (placed!
+    (fn (self (mut (vec int)))
+      (mut (vec int))))
+
+  (joined!
+    (fn ((mut self) (ref (vec int)))
+      (mut (vec int))))
+
+  (other!
+    (fn ((ref self) (mut (vec int)))
+      (mut (vec int))))
+
+  (own!
+    (fn ((mut self) (mut (vec int)))
+      (mut (vec int))))
+
+  (given!
+    (fn ((mut self) (mut (vec int)))
+      (mut (vec int)))))
+
+(impl choosing (vec int)
+  (placed! (_ xs) xs)
+
+  (joined! (self ys)
+    (push! self (len ys))
+    self)
+
+  (other! (_ xs) xs)
+
+  (own! (self _) self)
+
+  (given! (_ xs) xs))
+
+(defstruct grower
+  :grow (fn ((mut (vec int)) int)
+          (mut (vec int))))
+
+(type grower-of
+  (fn (int)
+    (fn ((mut (vec int)) int)
+      (mut (vec int)))))
+
+(defn grower-of (_) grown!)
+
+(def grown-again! grown!)
+
+(type fill-through
+  (fn ((fn ((mut (vec int)) (ref (vec int)))
+         (mut (vec int))))
+    int))
+
+(defn fill-through (change!)
+  (local v (vec 1))
+  (local w (vec 1))
+  (local k (vec 1))
+  (fill! (mut v)
+         (change! (mut w) (ref k))
+         (len w)))
+
+(defn main ()
+  (local v (vec 1))
+  (local w (vec 1))
+  (local k (vec 1))
+  (local grow! grown!)
+  (local (annotated! (fn ((mut (vec int)) (ref (vec int)))
+                       (mut (vec int))))
+    append!)
+  (local held (->grower :grow grown!))
+  (local both (pair grown! 1))
+  (println (fill! (mut v) (ident (mut w)) (len w)))
+  (println (fill! (mut v)
+                  (ident (grown! (mut w) 5))
+                  (len w)))
+  (println (fill! (mut v)
+                  (chosen true (mut k) (mut w))
+                  (len w)))
+  (println (fill! (mut v)
+                  (first (ident (pair (mut w) (ref k))))
+                  (len w)))
+  (println (fill! (mut v)
+                  (other! k (mut w))
+                  (len w)))
+  (println (fill! (mut v)
+                  (other! k (grown! (mut w) 5))
+                  (len w)))
+  (println (fill! (mut v)
+                  (own! (mut w) (mut k))
+                  (len w)))
+  (println (fill! (mut v)
+                  (grow! (mut w) 1)
+                  (len w)))
+  (println (fill! (mut v)
+                  ((:grow held) (mut w) 1)
+                  (len w)))
+  (println (fill! (mut v)
+                  ((first both) (mut w) 1)
+                  (len w)))
+  (println (fill! (mut v)
+                  ((grower-of 1) (mut w) 1)
+                  (len w)))
+  (println (fill! (mut v)
+                  (grown-again! (mut w) 1)
+                  (len w)))
+  (println (fill! (mut v)
+                  (do (local lent (ident (mut w))) lent)
+                  (len w)))
+  (println (fill! (mut v)
+                  (other! k
+                          (kept! (mut w) (ref (vec (len k)))))
+                  (len w)))
+  (println (fill! (mut v)
+                  (applied given-back! (mut w))
+                  (len w)))
+  (println (fill! (mut v)
+                  (placed! (vec 1) (mut w))
+                  (len w)))
+  (println (fill! (mut v)
+                  (joined! (mut w) (ref k))
+                  (len w)))
+  (println (fill! (mut v)
+                  (annotated! (mut w) (ref k))
+                  (do (push! k 1) (len k))))
+  (println (fill-through append!)))

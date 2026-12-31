@@ -76,7 +76,9 @@ impl<'w> FinishedBody<'w> {
             self.record.returned = self.record.returned.merged(lost.returned());
         }
         for received in &self.losses.received {
-            (self.graph).receive(received.point, lost.received_by(received.callee));
+            for loan in lost.received_by(received.callee) {
+                (self.record.loans.loan_mut(loan).life_mut()).pass_over(received.wait);
+            }
         }
         self
     }
@@ -114,6 +116,7 @@ mod tests {
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::losses::{Losses, Received};
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::waiting::CallWait;
 
     struct WalkFixture {
         source: LambdaSource,
@@ -143,7 +146,10 @@ mod tests {
                 unfollowed: vec![held.clone()],
                 received: vec![Received {
                     callee: self.source.bound("a"),
-                    point: call,
+                    wait: CallWait {
+                        evaluated_at: PointId::ENTRY,
+                        called_at: call,
+                    },
                     held,
                 }],
                 ..Losses::default()
@@ -158,9 +164,12 @@ mod tests {
         fn received(divided: FinishedBody<'_>, whole: &FinishedBody<'_>) -> Vec<(PointId, LoanId)> {
             let lenders = divided.lost_lenders().expect("the walk loses a loan");
             let lost = whole.lost_loans(&lenders, &divided);
-            let graph = divided.restoring(&lost).graph.finished();
+            let restored = divided.restoring(&lost);
+            let graph = restored.graph.finished();
+            let loans = restored.record.loans;
             (graph.points())
-                .flat_map(|(point, facts)| facts.received().iter().map(move |loan| (point, *loan)))
+                .flat_map(|(point, _)| loans.ids().map(move |loan| (point, loan)))
+                .filter(|(point, loan)| loans.loan(*loan).life().is_passed_at(*point))
                 .collect()
         }
 
@@ -172,13 +181,16 @@ mod tests {
     }
 
     #[test]
-    fn a_call_receives_the_loans_of_the_other_walk_whatever_the_numbers_of_both() {
+    fn a_call_receives_the_loans_of_the_other_walk_from_its_first_argument_on() {
         let fixture = WalkFixture::new();
-        let divided = fixture.walk(&["a", "b"], 1);
+        let divided = fixture.walk(&["a", "b"], 2);
         let whole = fixture.walk(&["b"], 3);
         assert_eq!(
             WalkFixture::received(divided, &whole),
-            [(PointId::new(1), LoanId::Lent(1))]
+            [
+                (PointId::new(1), LoanId::Lent(1)),
+                (PointId::new(2), LoanId::Lent(1))
+            ]
         );
     }
 }

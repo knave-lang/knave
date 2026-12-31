@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
+use crate::types::TypedBinder;
 
 #[derive(Default)]
 pub struct OwnedLocals {
@@ -12,6 +13,12 @@ impl OwnedLocals {
     pub fn bind(&mut self, binding: BindingId) {
         if !self.bound.insert(binding) {
             self.replaced.insert(binding);
+        }
+    }
+
+    pub fn bind_each(&mut self, parameters: &[TypedBinder]) {
+        for parameter in parameters {
+            self.bind(parameter.binding);
         }
     }
 

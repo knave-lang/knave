@@ -1,0 +1,61 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/later_argument_conflicts_in_a_trait_method_call.knv
+---
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_conflicts_in_a_trait_method_call.knv:56:24
+   |
+55 |                   (grown! (mut xs) 1)
+   |                                -- the call borrows `xs` here
+56 |                   (len xs))))
+   |                        ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_conflicts_in_a_trait_method_call.knv:65:24
+   |
+63 |                   (grown! (mut xs) 1)
+   |                                -- the call borrows `xs` here
+64 |                   (mut ys)
+65 |                   (len xs))))
+   |                        ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `c` changes while the call still borrows it
+  --> check/later_argument_conflicts_in_a_trait_method_call.knv:70:38
+   |
+70 |   (println (weigh! c (mut ys) (load! c 1))))
+   |                    -                 ^ `c` changes here
+   |                    |
+   |                    the call borrows `c` here
+   |
+   = help: bind a `clone` of `c` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `c` changes while the call still borrows it
+  --> check/later_argument_conflicts_in_a_trait_method_call.knv:77:32
+   |
+75 |   (println (weigh! (ref c)
+   |                         - the call borrows `c` here
+76 |                    (mut ys)
+77 |                    (load! (mut c) 1))))
+   |                                ^ `c` changes here
+   |
+   = help: bind a `clone` of `c` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `c` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_conflicts_in_a_trait_method_call.knv:81:40
+   |
+81 |   (println (load! (same! c) (weight-of c))))
+   |                          -             ^ `c` is borrowed here
+   |                          |
+   |                          the call borrows `c` here
+   |
+   = help: bind the argument that uses `c` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

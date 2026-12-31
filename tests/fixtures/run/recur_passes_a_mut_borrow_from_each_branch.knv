@@ -1,0 +1,15 @@
+(type pass-around-a-loop!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn pass-around-a-loop! (w n)
+  (loop (i 0
+         m w)
+    (if (> i n)
+      m
+      (recur (+ i 1) (if (> i 1) m m)))))
+
+(defn main ()
+  (local w (vec 2 3))
+  (push! (pass-around-a-loop! (mut w) 3) 4)
+  (println (len w)))

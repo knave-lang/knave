@@ -1,0 +1,108 @@
+(defstruct crate
+  :weight int)
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (items item)
+  (push! items item)
+  items)
+
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (left right item)
+  (push! left item)
+  (push! right item)
+  item)
+
+(type weigh (fn ((ref crate) int) int))
+
+(defn weigh (c extra)
+  (+ extra (:weight c)))
+
+(type load! (fn ((mut crate) int) int))
+
+(defn load! (c weight)
+  (set! (:weight c) weight)
+  weight)
+
+(type same!
+  (fn ((mut crate)) (mut crate)))
+
+(defn same! (c) c)
+
+(defn weight-of (c) (:weight c))
+
+(defn read-after-a-computed-loan ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (println (fill! (mut ys)
+                  (grown! (mut xs) 1)
+                  (len xs))))
+
+(defn read-after-a-computed-loan-first ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (println (fill! (grown! (mut xs) 1)
+                  (mut ys)
+                  (len xs))))
+
+(defn change-after-a-computed-loan ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (println (fill! (grown! (mut xs) 1)
+                  (mut ys)
+                  (len (grown! (mut xs) 2)))))
+
+(defn change-after-a-ref ()
+  (local c (->crate 5))
+  (println (weigh (ref c) (load! (mut c) 1))))
+
+(defn read-beside-a-passed-back-loan ()
+  (local c (->crate 5))
+  (println (load! (same! (mut c)) (weight-of c))))
+
+(defn field-read-beside-a-passed-back-loan (c)
+  (load! (same! c) (:weight c)))
+
+(type add! (fn ((mut int) int) int))
+
+(defn add! (total count)
+  (set! total (+ (deref total) count))
+  count)
+
+(type kept! (fn ((mut int)) (mut int)))
+
+(defn kept! (total) total)
+
+(defn number-read-beside-a-passed-back-loan ()
+  (local n 1)
+  (println (add! (kept! (mut n)) (+ n 1))))
+
+(type parameter-read-beside-its-loan
+  (fn ((mut int)) int))
+
+(defn parameter-read-beside-its-loan (n)
+  (add! (kept! n) (deref n)))
+
+(type parameter-sum-beside-its-loan
+  (fn ((mut int)) int))
+
+(defn parameter-sum-beside-its-loan (n)
+  (add! (kept! n) (+ (deref n) 1)))
+
+(defn main ()
+  (read-after-a-computed-loan)
+  (read-after-a-computed-loan-first)
+  (change-after-a-computed-loan)
+  (change-after-a-ref)
+  (read-beside-a-passed-back-loan)
+  (local c (->crate 5))
+  (println (field-read-beside-a-passed-back-loan c))
+  (number-read-beside-a-passed-back-loan)
+  (local n 1)
+  (println (parameter-read-beside-its-loan (mut n)))
+  (println (parameter-sum-beside-its-loan (mut n))))

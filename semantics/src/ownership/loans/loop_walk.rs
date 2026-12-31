@@ -21,7 +21,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         arguments: &'w [TypedArgument],
         at: PointId,
     ) -> Walked {
-        let started = self.bound(&lambda.params, arguments, at);
+        let started = self.bound_in_turn(&lambda.params, arguments, at);
         let head = self.walk.builder().join(&[started]);
         self.walk.builder().loops().enter(head, &lambda.params);
         let body = self.walk.block(&lambda.body, head);
@@ -33,13 +33,27 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
             return Walked::at(at);
         };
-        let again = self.bound(parameters, arguments, at);
+        let again = self.bound_together(parameters, arguments, at);
         self.walk.builder().loops().return_to_innermost(again);
         let never_reached = self.walk.builder().join(&[]);
         Walked::at(never_reached)
     }
 
-    fn bound(
+    fn bound_in_turn(
+        &mut self,
+        parameters: &'w [TypedBinder],
+        arguments: &'w [TypedArgument],
+        at: PointId,
+    ) -> PointId {
+        parameters
+            .chunks(1)
+            .zip(arguments.chunks(1))
+            .fold(at, |at, (parameter, argument)| {
+                self.bound_together(parameter, argument, at)
+            })
+    }
+
+    fn bound_together(
         &mut self,
         parameters: &'w [TypedBinder],
         arguments: &'w [TypedArgument],
@@ -56,10 +70,10 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let outlived = OutlivedBorrows::new(rules);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
-        let passed = values.pass(evaluated.operands, (&mut *builder, point));
+        let passed = values.pass(evaluated.arguments, (&mut *builder, point));
         for (parameter, passed) in parameters.iter().zip(passed) {
             let held = outlived.kept_as(&parameter.ty, passed.all());
-            builder.define(point, parameter.into(), &held);
+            builder.locals().define(point, parameter.into(), &held);
         }
         point
     }

@@ -1,0 +1,33 @@
+(defstruct bag
+  :size int
+  :items (vec int))
+
+(type own (fn (bag) int))
+
+(defn own (b)
+  (println "own")
+  (:size b))
+
+(type own-items (fn ((vec int)) int))
+
+(defn own-items (v)
+  (println "own")
+  (len v))
+
+(def counted
+  (rust "{0}.len() as i64 + {1}"
+    (fn ((ref (vec int)) int) int)))
+
+(type counted-in-knave
+  (fn ((ref (vec int)) int) int))
+
+(defn counted-in-knave (v n)
+  (+ (len v) n))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (println (counted v (own-items v)))
+  (local w (vec 1 2 3))
+  (println (counted-in-knave w (own-items w)))
+  (local b (->bag 7 (vec 1 2)))
+  (println (counted (:items b) (own b))))

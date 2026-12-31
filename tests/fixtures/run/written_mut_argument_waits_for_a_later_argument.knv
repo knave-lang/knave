@@ -1,0 +1,29 @@
+(defstruct bag
+  :items (vec int))
+
+(type add!
+  (fn ((mut (vec int)) int) int))
+
+(defn add! (items item)
+  (push! items item)
+  (len items))
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (items)
+  (push! items 1)
+  (len items))
+
+(type counted
+  (where (a) (fn (a int) int)))
+
+(defn counted (value count) count)
+
+(defn main ()
+  (local xs (vec 1))
+  (println (add! (mut xs) (len xs)))
+  (println (add! (mut xs) (grow! (mut xs))))
+  (println (at xs 3))
+  (local b (->bag (vec 1)))
+  (println (add! (mut (:items b)) (len (:items b))))
+  (println (counted (mut xs) (len xs))))

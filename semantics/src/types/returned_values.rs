@@ -57,6 +57,16 @@ impl<'p> ReturnedValues<'p> {
         values
     }
 
+    pub fn mutable_places_of(value: &TypedExpr) -> Vec<&TypedExpr> {
+        let mut places = Vec::new();
+        Self::visit_value(value, &Lets::default(), &mut |returned, _| {
+            if matches!(returned.ty, Type::Mut(..)) && returned.is_place() {
+                places.push(returned);
+            }
+        });
+        places
+    }
+
     pub fn through_locals_and_parts<'e>(
         &self,
         returned: ReturnedFrom<'e>,
@@ -142,7 +152,19 @@ impl<'p> ReturnedValues<'p> {
             {
                 Self::visit_block(&body.body, Self::bind_loop(body, arguments, lets), visit);
             }
-            _ => visit(value, lets),
+            TypedExprKind::Leaf(_)
+            | TypedExprKind::Fn(_)
+            | TypedExprKind::Call(..)
+            | TypedExprKind::Recur(_)
+            | TypedExprKind::Try { .. }
+            | TypedExprKind::Infer(_)
+            | TypedExprKind::Borrow(..)
+            | TypedExprKind::Deref(_)
+            | TypedExprKind::Struct(_)
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::Assoc(..)
+            | TypedExprKind::Assign(_)
+            | TypedExprKind::TraitObject(..) => visit(value, lets),
         }
     }
 
@@ -208,7 +230,7 @@ impl<'p> ReturnedValues<'p> {
 #[cfg(test)]
 mod tests {
     use super::ReturnedValues;
-    use crate::typed_fixtures::TypedSource;
+    use crate::typed_fixtures::{TypedProgramFixture, TypedSource};
     use crate::types::{TypedExpr, TypedExprKind, TypedProgram};
 
     struct ChoosingFixture {
@@ -270,5 +292,59 @@ mod tests {
                 .chosen_values(value)
                 .is_none()
         );
+    }
+
+    struct ReturnedPlaces;
+
+    impl ReturnedPlaces {
+        fn of(value: &str) -> Vec<String> {
+            Self::of_a_result("(mut (vec int))", value)
+        }
+
+        fn of_a_result(ty: &str, value: &str) -> Vec<String> {
+            let fixture = TypedProgramFixture::new(&format!(
+                "(type same! (fn ((mut (vec int))) (mut (vec int))))
+                 (defn same! (xs) xs)
+                 (type kept! (fn ((mut (vec int)) (mut (vec int)) int) {ty}))
+                 (defn kept! (w k n) {value})"
+            ));
+            let bindings = &fixture.program().bindings;
+            let body = fixture.lambda("kept!").body.tail().expect("a tail");
+            (ReturnedValues::mutable_places_of(body).into_iter())
+                .map(|returned| returned.place_root().expect("a place"))
+                .map(|root| bindings.get(root).name().to_string())
+                .collect()
+        }
+    }
+
+    #[test]
+    fn each_branch_returns_its_mutable_place() {
+        for (value, places) in [
+            ("(if (> n 1) k w)", vec!["k", "w"]),
+            ("(match n (1 k) (_ (if (> n 5) w k)))", vec!["k", "w", "k"]),
+            ("(cond ((> n 5) k) (else w))", vec!["k", "w"]),
+        ] {
+            assert_eq!(ReturnedPlaces::of(value), places, "{value}");
+        }
+    }
+
+    #[test]
+    fn a_block_a_closure_and_a_loop_return_the_mutable_place_at_their_end() {
+        for (value, place) in [
+            ("w", "w"),
+            ("(do (push! k 1) (do w))", "w"),
+            ("(do (local m w) m)", "m"),
+            ("((fn () (do w)))", "w"),
+            ("(let (m w) m)", "m"),
+            ("(loop (i 0 m w) (if (> i n) m (recur (+ i 1) m)))", "m"),
+        ] {
+            assert_eq!(ReturnedPlaces::of(value), [place], "{value}");
+        }
+    }
+
+    #[test]
+    fn a_call_and_a_value_that_is_no_mut_borrow_return_no_mutable_place() {
+        assert!(ReturnedPlaces::of("(if (> n 1) (same! k) (same! w))").is_empty());
+        assert!(ReturnedPlaces::of_a_result("int", "(if (> n 1) n 2)").is_empty());
     }
 }

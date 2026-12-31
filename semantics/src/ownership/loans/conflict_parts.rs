@@ -4,6 +4,7 @@ pub enum NamedHolder {
     Value(String),
     EarlierPass(String),
     Call,
+    ChangingCall,
     Result,
 }
 

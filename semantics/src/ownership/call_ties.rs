@@ -1,10 +1,17 @@
 use std::rc::Rc;
 
-use super::kept_by_result::KeptByResult;
+use super::emitted_signatures::KeptByResult;
+use super::emitted_signatures::KeptPart;
 use crate::types::{PassedCall, TemplateTies, TypedExpr};
 
 pub trait CallTies {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies>;
+
+    fn kept_until_the_call<'e>(
+        &'e self,
+        call: PassedCall<'e>,
+        position: usize,
+    ) -> Option<KeptPart<'e>>;
 
     fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool;
 
@@ -20,6 +27,14 @@ pub trait CallTies {
 impl<T: CallTies> CallTies for Rc<T> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
         self.as_ref().of(call)
+    }
+
+    fn kept_until_the_call<'e>(
+        &'e self,
+        call: PassedCall<'e>,
+        position: usize,
+    ) -> Option<KeptPart<'e>> {
+        self.as_ref().kept_until_the_call(call, position)
     }
 
     fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {

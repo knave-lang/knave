@@ -1,0 +1,13 @@
+(deftrait sized
+  (size-plus
+    (fn ((ref self) int) int)))
+
+(impl sized (vec int)
+  (size-plus (self added)
+    (+ (len self) added)))
+
+(defn main ()
+  (local a (vec 1))
+  (println (size-plus (mut a) (len a)))
+  (println (size-plus (mut a)
+                      (do (println (len a)) 5))))

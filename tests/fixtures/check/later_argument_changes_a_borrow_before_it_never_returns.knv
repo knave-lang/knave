@@ -1,0 +1,25 @@
+(def stop!
+  (rust "std::process::exit(2)" (fn () int)))
+
+(type counted
+  (fn ((ref (vec int)) int) int))
+
+(defn counted (items count)
+  (+ (len items) count))
+
+(type count-or-stop!
+  (fn ((mut (vec int))) int))
+
+(defn count-or-stop! (v)
+  (counted v
+           (if (> (len v) 3)
+             (do (push! v 9) (stop!))
+             1)))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (println (counted v
+                    (if (> (len v) 3)
+                      (do (push! v 9) (stop!))
+                      1)))
+  (println (count-or-stop! v)))

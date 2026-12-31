@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use rustc_hash::FxHashMap;
 
-use super::capture_sets::CaptureSets;
+use super::capturing::CaptureSets;
 use super::held_value::{HeldRole, HeldValue};
 use super::holdings::Holdings;
 use super::loan_id::LoanId;
@@ -19,7 +19,10 @@ pub struct ValueRegions {
 
 impl ValueRegions {
     pub fn flow_into(&mut self, binding: BindingId, held: &Holdings) {
-        self.loans.entry(binding).or_default().extend(held.loans());
+        self.loans
+            .entry(binding)
+            .or_default()
+            .extend(held.known().loans());
         self.sources
             .entry(binding)
             .or_default()
@@ -52,7 +55,8 @@ impl ValueRegions {
     }
 
     pub fn slotted<'h>(&'h self, held: &'h Holdings) -> impl Iterator<Item = (Slot, LoanId)> + 'h {
-        held.loans()
+        held.known()
+            .loans()
             .chain(held.known().values().flat_map(|value| self.placed(value)))
     }
 

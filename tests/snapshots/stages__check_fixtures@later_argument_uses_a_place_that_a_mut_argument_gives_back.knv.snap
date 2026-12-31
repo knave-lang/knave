@@ -1,0 +1,158 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv
+---
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:39:40
+   |
+39 |   (fill! (mut v) (if (> n 5) k w) (len w)))
+   |                                -       ^ `w` is borrowed here
+   |                                |
+   |                                the call borrows `w` here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `k` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:47:40
+   |
+47 |   (fill! (mut v) (if (> n 5) k w) (len k)))
+   |                              -         ^ `k` is borrowed here
+   |                              |
+   |                              the call borrows `k` here
+   |
+   = help: bind the argument that uses `k` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:57:15
+   |
+56 |          (do (push! k n) w)
+   |                          - the call borrows `w` here
+57 |          (len w)))
+   |               ^ `w` is borrowed here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:67:15
+   |
+66 |          (match (some n) ((some 7) k) (_ w))
+   |                                          - the call borrows `w` here
+67 |          (len w)))
+   |               ^ `w` is borrowed here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:77:15
+   |
+76 |          (cond ((> n 5) k) (else w))
+   |                                  - the call borrows `w` here
+77 |          (len w)))
+   |               ^ `w` is borrowed here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:87:15
+   |
+86 |          (do (push! k n) (if (> n 5) k w))
+   |                                        - the call borrows `w` here
+87 |          (len w)))
+   |               ^ `w` is borrowed here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:97:15
+   |
+96 |          (grown! (if (> n 5) k w) 1)
+   |                                - the call borrows `w` here
+97 |          (len w)))
+   |               ^ `w` is borrowed here
+   |
+   = help: bind the argument that uses `w` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` changes while the call still borrows it
+   --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:107:23
+    |
+106 |          (if (> n 5) k w)
+    |                        - the call borrows `w` here
+107 |          (len (grown! w 1))))
+    |                       ^ `w` changes here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `k` is borrowed while the call still borrows it as `mut`
+   --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:115:40
+    |
+115 |   (fill! (if (> n 5) k w) (mut v) (len k)))
+    |                      -                 ^ `k` is borrowed here
+    |                      |
+    |                      the call borrows `k` here
+    |
+    = help: bind the argument that uses `k` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `m` is borrowed while the call still borrows it as `mut`
+   --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:125:40
+    |
+125 |   (fill! (mut q) (if (> n 5) w m) (len m)))
+    |                                -       ^ `m` is borrowed here
+    |                                |
+    |                                the call borrows `m` here
+    |
+    = help: bind the argument that uses `m` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` changes while the call still borrows it
+   --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:133:27
+    |
+133 |   (fill! (if (> n 5) k w) w (len v)))
+    |                        -  ^ `w` changes here
+    |                        |
+    |                        the call borrows `w` here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:141:39
+    |
+141 |   (put! (mut v) (if (> n 5) k w) (len w)))
+    |                               -       ^ `w` is borrowed here
+    |                               |
+    |                               the call borrows `w` here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `w` is borrowed while the call still borrows it as `mut`
+   --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:152:20
+    |
+151 |               (if (> n 5) k w)
+    |                             - the call borrows `w` here
+152 |               (len w)))
+    |                    ^ `w` is borrowed here
+    |
+    = help: bind the argument that uses `w` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `d.a` is borrowed while the call still borrows it as `mut`
+   --> check/later_argument_uses_a_place_that_a_mut_argument_gives_back.knv:161:15
+    |
+160 |          (if (> n 5) (mut (:a d)) k)
+    |                           ------ the call borrows `d.a` here
+161 |          (len (:a d))))
+    |               ^^^^^^ `d.a` is borrowed here
+    |
+    = help: bind the argument that uses `d.a` to a local before the call, and pass the local
+    = note: run `knave doc L0518` for an explanation

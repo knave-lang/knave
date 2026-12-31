@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_from_an_argument_that_a_template_owns_lasts_through_a_plain_call.knv
+---
+5
+7

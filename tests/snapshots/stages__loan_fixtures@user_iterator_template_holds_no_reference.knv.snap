@@ -5,7 +5,7 @@ input_file: tests/fixtures/loans/user_iterator_template_holds_no_reference.knv
 ---
 main
   9:11 borrow `v`: no live loan
-  10:11 borrow `n`: no live loan
+  10:11 borrow `n`: `v` lent at 9:11, passed to the call
   11:9 change `n`: no live loan
   12:19 move `it`: no live loan
   12:23 borrow `n`: no live loan

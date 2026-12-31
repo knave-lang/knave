@@ -1,0 +1,9 @@
+(defn main ()
+  (local n 1)
+  (local r (ref n))
+  (loop (i 0)
+    (if (< i 2)
+      (do
+        (println (+ n i) (deref r))
+        (recur (+ i 1)))
+      (do))))

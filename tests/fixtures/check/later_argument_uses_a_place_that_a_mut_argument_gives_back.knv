@@ -1,0 +1,161 @@
+(defstruct duo
+  :a (vec int)
+  :b (vec int))
+
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (left right item)
+  (push! left item)
+  (push! right item)
+  item)
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs item)
+  (push! xs item)
+  xs)
+
+(deftrait filling
+  (put!
+    (fn ((mut self) (mut (vec int)) int)
+      int)))
+
+(impl filling (vec int)
+  (put! (left right item)
+    (push! left item)
+    (push! right item)
+    item))
+
+(type branch-of-an-if!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn branch-of-an-if! (w k n)
+  (local v (vec 1))
+  (fill! (mut v) (if (> n 5) k w) (len w)))
+
+(type other-branch-of-an-if!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn other-branch-of-an-if! (w k n)
+  (local v (vec 1))
+  (fill! (mut v) (if (> n 5) k w) (len k)))
+
+(type end-of-a-do!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn end-of-a-do! (w k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (do (push! k n) w)
+         (len w)))
+
+(type arm-of-a-match!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn arm-of-a-match! (w k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (match (some n) ((some 7) k) (_ w))
+         (len w)))
+
+(type case-of-a-cond!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn case-of-a-cond! (w k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (cond ((> n 5) k) (else w))
+         (len w)))
+
+(type branch-in-a-do!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn branch-in-a-do! (w k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (do (push! k n) (if (> n 5) k w))
+         (len w)))
+
+(type branch-inside-a-call!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn branch-inside-a-call! (w k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (grown! (if (> n 5) k w) 1)
+         (len w)))
+
+(type change-by-the-later-argument!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn change-by-the-later-argument! (w k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (if (> n 5) k w)
+         (len (grown! w 1))))
+
+(type branch-as-the-first-argument!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn branch-as-the-first-argument! (w k n)
+  (local v (vec 1))
+  (fill! (if (> n 5) k w) (mut v) (len k)))
+
+(type local-that-holds-a-borrow!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn local-that-holds-a-borrow! (w k n)
+  (local v (vec 1))
+  (local m (mut v))
+  (local q (vec (len k)))
+  (fill! (mut q) (if (> n 5) w m) (len m)))
+
+(type place-lent-twice!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn place-lent-twice! (w k n)
+  (local v (vec 1))
+  (fill! (if (> n 5) k w) w (len v)))
+
+(type trait-method!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn trait-method! (w k n)
+  (local v (vec 1))
+  (put! (mut v) (if (> n 5) k w) (len w)))
+
+(type function-value!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn function-value! (w k n)
+  (local v (vec 1))
+  (local fill-both! fill!)
+  (fill-both! (mut v)
+              (if (> n 5) k w)
+              (len w)))
+
+(type field-of-a-parameter!
+  (fn ((mut duo) (mut (vec int)) int) int))
+
+(defn field-of-a-parameter! (d k n)
+  (local v (vec 1))
+  (fill! (mut v)
+         (if (> n 5) (mut (:a d)) k)
+         (len (:a d))))

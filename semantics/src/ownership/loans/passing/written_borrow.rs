@@ -69,12 +69,12 @@ mod tests {
             let ty = borrow(&place.ty);
             let written = WrittenBorrow::new((ReferenceKind::Shared, &ty), place);
             let held = written.holdings(Holdings::from(Self::LOAN).into());
-            held.loans().map(|(slot, _)| slot).collect()
+            held.known().loans().map(|(slot, _)| slot).collect()
         }
 
         fn slots_of_the_loan() -> Vec<Slot> {
             let held = Holdings::from(Self::LOAN);
-            held.loans().map(|(slot, _)| slot).collect()
+            held.known().loans().map(|(slot, _)| slot).collect()
         }
     }
 

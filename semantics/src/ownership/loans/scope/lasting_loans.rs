@@ -64,18 +64,18 @@ impl<'b> ReplacedLoans<'b> {
     fn lent_out_of_sight(&self) -> impl Iterator<Item = LoanId> + '_ {
         let out_of_sight = LendersOutOfSight::of(self.record);
         (self.loans.iter().copied())
-            .filter(move |loan| out_of_sight.include(self.record.loans.lender_of(*loan)))
+            .filter(move |loan| out_of_sight.include(self.record.loans.loan(*loan).root()))
     }
 
     fn beside_operands(&self) -> LoanRanges {
         let mut by_lender: FxHashMap<BindingId, Vec<LoanId>> = FxHashMap::default();
         for loan in self.loans {
-            let lender = self.record.loans.lender_of(*loan);
+            let lender = self.record.loans.loan(*loan).root();
             by_lender.entry(lender).or_default().push(*loan);
         }
         let mut beside = LoanRanges::default();
         for (operand, pending) in self.operands_lent_before_their_call() {
-            let lender = self.record.loans.lender_of(*operand);
+            let lender = self.record.loans.loan(*operand).root();
             for loan in by_lender.get(&lender).into_iter().flatten() {
                 beside.add(*loan, *pending);
             }
@@ -104,7 +104,7 @@ mod tests {
         ));
         assert_eq!(
             source.line_of("6:67 change `a`"),
-            "6:67 change `a`: `a` lent at 4:25, held by `x`"
+            "6:67 change `a`: `a` lent at 4:25, held by `x`; `a` lent at 6:33, passed to the call"
         );
         assert_eq!(
             source.line_of("8:10 change `a`"),
@@ -119,7 +119,7 @@ mod tests {
         ));
         assert_eq!(
             source.line_of("7:67 change `a`"),
-            "7:67 change `a`: no live loan"
+            "7:67 change `a`: `b` lent at 7:33, passed to the call"
         );
     }
 }

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/number_read_in_a_loop_while_lent.knv
+---
+11
+21

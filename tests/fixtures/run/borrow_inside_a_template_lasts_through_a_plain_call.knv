@@ -1,0 +1,38 @@
+(deftype cell (rust "std::cell::RefCell<Vec<i64>>"))
+
+(def cell-of
+  (rust "std::cell::RefCell::new({0})"
+    (fn ((vec int)) cell)))
+
+(def scratch
+  (rust "vec![{0}].as_mut()"
+    (fn (int) (mut (vec int)))))
+
+(def held
+  (rust "std::ops::DerefMut::deref_mut(&mut {0}.borrow_mut())"
+    (fn ((ref cell)) (mut (vec int)))))
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (a b n)
+  (push! a 1)
+  (push! b 1)
+  (+ (+ (* 100 (len a)) (* 10 (len b))) n))
+
+(defn main ()
+  (local ys (vec 1 2))
+  (local shared (cell-of (vec 1 2 3)))
+  (println (fill-both! (mut ys)
+                       (scratch 1)
+                       (len ys)))
+  (println (fill-both! (scratch 1)
+                       (mut ys)
+                       (len ys)))
+  (println (fill-both! (mut ys)
+                       (held (ref shared))
+                       (len ys)))
+  (println (fill-both! (held (ref shared))
+                       (mut ys)
+                       (len ys))))

@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/closure_holds_the_places_it_reads.knv
 ---
 main

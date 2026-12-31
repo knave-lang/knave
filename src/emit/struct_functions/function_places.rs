@@ -5,9 +5,8 @@ use super::assembly::Assembly;
 use super::assembly_form::AssemblyForm;
 use super::field_source::FieldSource;
 use super::field_sources::FieldSources;
-use crate::emit::called_templates::CalledTemplates;
 use crate::emit::written_values::HolderTemplate;
-use crate::types::{GenericId, PassedCall, SchemeBindings, Type, TypeVar, TypedExpr};
+use crate::types::{GenericId, SchemeBindings, Type, TypeVar, TypedExpr};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PlaceSource {
@@ -32,7 +31,6 @@ impl ReachingFunction {
 pub(super) struct FunctionPlaces<'a> {
     assemblies: Assemblies<'a>,
     sources: FieldSources<'a>,
-    templates: CalledTemplates<'a>,
     reaching: Vec<Vec<ReachingFunction>>,
     with_unknown_function: FxHashSet<usize>,
     field: usize,
@@ -43,7 +41,6 @@ impl<'a> FunctionPlaces<'a> {
         Self {
             assemblies,
             sources: FieldSources::new(assemblies.plan()),
-            templates: CalledTemplates::new(assemblies.program(), assemblies.plan()),
             reaching: Vec::new(),
             with_unknown_function: FxHashSet::default(),
             field: 0,
@@ -119,8 +116,7 @@ impl<'a> FunctionPlaces<'a> {
     }
 
     fn is_array(&self, value: &TypedExpr) -> bool {
-        let template = PassedCall::of(value).and_then(|call| self.templates.of(call.callee));
-        template.is_some_and(|template| {
+        (self.assemblies.called_template(value)).is_some_and(|template| {
             matches!(
                 HolderTemplate::of(&template.template),
                 Some(HolderTemplate::Vector)

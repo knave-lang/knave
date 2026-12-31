@@ -5,6 +5,9 @@ mod expected_type_search;
 mod field_source;
 mod field_sources;
 mod function_places;
+mod opaque_functions;
+mod opaque_passage;
+mod settled_functions;
 mod sharing_structs;
 mod untyped_locals;
 mod untyped_positions;
@@ -14,6 +17,7 @@ pub(super) use sharing_structs::SharingStructs;
 
 use rustc_hash::FxHashSet;
 
+use super::type_position::TypePosition;
 use crate::types::{TypedDefinition, TypedExpr};
 use expected_type_search::ExpectedTypeSearch;
 
@@ -23,14 +27,17 @@ pub(super) struct StructFunctions {
 }
 
 impl StructFunctions {
-    pub(super) fn of(assemblies: Assemblies, definition: &TypedDefinition) -> Self {
+    pub(super) fn of(
+        assemblies: Assemblies,
+        definition: &TypedDefinition,
+        result_position: TypePosition,
+    ) -> Self {
         if !assemblies.may_share_functions() {
             return Self::default();
         }
-        let expected = assemblies.emitted_type(definition);
         Self {
-            cast: ExpectedTypeSearch::new(assemblies, &definition.value)
-                .functions_to_cast(&expected),
+            cast: ExpectedTypeSearch::new(assemblies, definition)
+                .functions_to_cast(result_position),
         }
     }
 
@@ -41,7 +48,7 @@ impl StructFunctions {
 
 #[cfg(test)]
 mod tests {
-    use super::{Assemblies, SharingStructs, StructFunctions};
+    use super::{Assemblies, SharingStructs, StructFunctions, TypePosition};
     use crate::emit::test_program::TestProgram;
 
     struct StructFunctionsFixture {
@@ -78,7 +85,8 @@ mod tests {
             let program = self.program.program();
             let sharing_structs = SharingStructs::among(program.declarations.types().structs());
             let assemblies = Assemblies::new(program, &plan, &sharing_structs);
-            StructFunctions::of(assemblies, self.program.definition(function))
+            let definition = self.program.definition(function);
+            StructFunctions::of(assemblies, definition, TypePosition::StaticResult)
                 .cast
                 .len()
         }

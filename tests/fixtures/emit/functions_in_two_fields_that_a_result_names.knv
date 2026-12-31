@@ -1,0 +1,60 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn tied ((_name (ref str)))
+  (->duo :first seven :last eight))
+
+(defn tied-option ((_name (ref str)))
+  (some (->duo (fn () 1) (fn () 2))))
+
+(defn tied-branch ((name (ref str)))
+  (if (= name "a")
+    (->duo seven eight)
+    (->duo eight seven)))
+
+(defn returned ()
+  (fn () (->duo :first seven :last eight)))
+
+(defn returned-option ()
+  (fn ()
+    (some (->duo (fn () 1) (fn () 2)))))
+
+(defn returned-branch ()
+  (fn ((turn int))
+    (if (= turn 1)
+      (->duo seven eight)
+      (->duo eight seven))))
+
+(defn returned-pair ()
+  (pair (fn () (->duo seven eight))
+        (->duo seven eight)))
+
+(defn unnamed () (->duo seven eight))
+
+(defn main ()
+  (println (:first (->duo 1 2)))
+  (call (tied "a"))
+  (match (tied-option "a")
+    ((some held) (call held))
+    (none (println "none")))
+  (call (tied-branch "a"))
+  (call ((returned)))
+  (match ((returned-option))
+    ((some held) (call held))
+    (none (println "none")))
+  (call ((returned-branch) 1))
+  (match (returned-pair)
+    ((pair make (duo :first first :last last))
+     (call (make))
+     (println (first) (last))))
+  (match (unnamed)
+    ((duo :first first :last last) (println (first) (last)))))

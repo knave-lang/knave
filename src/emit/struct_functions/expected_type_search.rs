@@ -3,49 +3,64 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::assemblies::Assemblies;
 use super::assembly::Assembly;
 use super::function_places::FunctionPlaces;
+use super::opaque_functions::OpaqueFunctions;
+use super::settled_functions::SettledFunctions;
 use super::untyped_locals::UntypedLocals;
 use super::untyped_positions::UntypedPositions;
 use crate::core::{BindingId, FieldLabel};
 use crate::emit::let_annotation::LetAnnotation;
+use crate::emit::type_position::TypePosition;
 use crate::emit::unnamed_closures::UnnamedClosures;
 use crate::emit::unnamed_type::UnnamedType;
 use crate::types::{
     GenericId, PassedCall, SchemeBindings, Type, TypedArgument, TypedBinder, TypedBlock,
-    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr,
+    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedStructExpr,
 };
 
 pub(super) struct ExpectedTypeSearch<'a> {
     assemblies: Assemblies<'a>,
-    definition: &'a TypedExpr,
+    definition: &'a TypedDefinition,
     unnamed_closures: UnnamedClosures<'a>,
     untyped_positions: UntypedPositions<'a>,
     untyped_locals: UntypedLocals<'a>,
+    opaque_functions: OpaqueFunctions<'a>,
+    settled_functions: SettledFunctions<'a>,
     recurring: Vec<BindingId>,
     cast: FxHashSet<*const TypedExpr>,
 }
 
 impl<'a> ExpectedTypeSearch<'a> {
-    pub(super) fn new(assemblies: Assemblies<'a>, definition: &'a TypedExpr) -> Self {
+    pub(super) fn new(assemblies: Assemblies<'a>, definition: &'a TypedDefinition) -> Self {
         Self {
             assemblies,
             definition,
             unnamed_closures: UnnamedClosures::new(assemblies.program(), assemblies.plan())
-                .within(definition),
+                .within(&definition.value),
             untyped_positions: UntypedPositions::new(&assemblies.program().templates.borrows),
             untyped_locals: UntypedLocals::new(assemblies),
+            opaque_functions: OpaqueFunctions::within(assemblies, definition),
+            settled_functions: SettledFunctions::within(assemblies, definition.binding),
             recurring: Vec::new(),
             cast: FxHashSet::default(),
         }
     }
 
-    pub(super) fn functions_to_cast(mut self, declared: &Type) -> FxHashSet<*const TypedExpr> {
-        self.expr(self.definition, declared);
+    pub(super) fn functions_to_cast(
+        mut self,
+        result_position: TypePosition,
+    ) -> FxHashSet<*const TypedExpr> {
+        let declared = &self.definition.scheme.body;
+        let expected = (self.opaque_functions).named_type(declared, result_position);
+        self.expr(&self.definition.value, &expected);
         self.cast
     }
 
     fn expr(&mut self, value: &TypedExpr, expected: &Type) {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => self.lambda(lambda, &Self::result_of(expected)),
+            TypedExprKind::Fn(lambda) => {
+                self.lambda(lambda, &self.opaque_functions.result_of(value, expected));
+            }
             TypedExprKind::Control(control) => self.control(control, expected),
             _ => match (UntypedLocals::root_of(value), self.assemblies.of(value)) {
                 (Some(local), _) => {
@@ -57,17 +72,11 @@ impl<'a> ExpectedTypeSearch<'a> {
         }
     }
 
-    fn result_of(function: &Type) -> Type {
-        match function.referent() {
-            Type::Function(_, _, result) => result.as_ref().clone(),
-            _ => UnnamedType::placeholder(),
-        }
-    }
-
     fn lambda(&mut self, lambda: &TypedLambda, expected: &Type) {
         let parameters = lambda.params.iter().map(|param| param.binding).collect();
         let outer = std::mem::replace(&mut self.recurring, parameters);
-        self.block(&lambda.body, expected);
+        let expected = self.opaque_functions.type_of_exits(lambda, expected);
+        self.block(&lambda.body, &expected);
         self.recurring = outer;
     }
 
@@ -141,8 +150,8 @@ impl<'a> ExpectedTypeSearch<'a> {
             TypedControl::Block(block) => self.block(block, expected),
             TypedControl::If(test, then, otherwise) => {
                 self.expr(test, &unknown);
-                self.expr(then, expected);
-                self.expr(otherwise, expected);
+                self.tail(then, expected);
+                self.tail(otherwise, expected);
             }
             TypedControl::Match(matched) => {
                 self.expr(&matched.value, &unknown);
@@ -156,10 +165,17 @@ impl<'a> ExpectedTypeSearch<'a> {
         for (position, item) in block.items.iter().enumerate() {
             match item {
                 TypedBodyItem::Let(binder, value) => self.binding(binder, value),
-                TypedBodyItem::Expr(value) if position == tail => self.expr(value, expected),
+                TypedBodyItem::Expr(value) if position == tail => self.tail(value, expected),
                 TypedBodyItem::Expr(value) => self.expr(value, &UnnamedType::placeholder()),
             }
         }
+    }
+
+    fn tail(&mut self, value: &TypedExpr, expected: &Type) {
+        let expected = self.settled_functions.in_type(expected);
+        let untyped_before = self.untyped_locals.clone();
+        self.expr(value, &expected);
+        (self.settled_functions).settle_inside(value, &expected, &untyped_before);
     }
 
     fn binding(&mut self, binder: &TypedBinder, value: &TypedExpr) {
@@ -173,14 +189,14 @@ impl<'a> ExpectedTypeSearch<'a> {
     }
 
     fn assembly(&mut self, value: &TypedExpr, assembly: &Assembly<'_>, expected: &Type) {
-        let known = Self::known_functions(&assembly.result, expected);
+        let given = Self::generics_given_by(&assembly.result, expected);
         if self.assemblies.builds_shared_fields(value) {
             let mut open = Self::known_functions(&assembly.result, &value.ty);
-            open.retain(|generic, _| !known.contains_key(generic));
+            open.retain(|generic, _| !Self::name_function(&given, generic));
             let places = FunctionPlaces::new(self.assemblies);
             self.cast.extend(places.functions_to_cast(assembly, open));
         }
-        self.parts(value, assembly, known);
+        self.parts(value, assembly, given);
         self.untyped_locals
             .settle_passed(value, assembly.parts.iter().map(|(_, part)| *part));
     }
@@ -189,7 +205,7 @@ impl<'a> ExpectedTypeSearch<'a> {
         &mut self,
         value: &TypedExpr,
         assembly: &Assembly<'_>,
-        mut known: FxHashMap<GenericId, Type>,
+        mut given: FxHashMap<GenericId, Type>,
     ) {
         let mut known_from_parts = FxHashMap::default();
         for (position, (declared, part)) in assembly.parts.iter().enumerate() {
@@ -198,12 +214,14 @@ impl<'a> ExpectedTypeSearch<'a> {
             let context = if hides_result {
                 &known_from_parts
             } else {
-                &known
+                &given
             };
             self.part(part, &declared.substitute(context));
             if self.untyped_locals.gives_type(part) {
                 for (generic, ty) in Self::known_functions(declared, &part.ty) {
-                    known.entry(generic).or_insert_with(|| ty.clone());
+                    if !Self::name_function(&given, &generic) {
+                        given.insert(generic, ty.clone());
+                    }
                     known_from_parts.entry(generic).or_insert(ty);
                 }
             }
@@ -217,8 +235,16 @@ impl<'a> ExpectedTypeSearch<'a> {
     }
 
     fn known_functions(declared: &Type, actual: &Type) -> FxHashMap<GenericId, Type> {
-        let mut bound = SchemeBindings::generics_bound_by(declared.referent(), actual.referent());
+        let mut bound = Self::generics_given_by(declared, actual);
         bound.retain(|_, ty| ty.holds_function());
         bound
+    }
+
+    fn generics_given_by(declared: &Type, actual: &Type) -> FxHashMap<GenericId, Type> {
+        SchemeBindings::generics_bound_by(declared.referent(), actual.referent())
+    }
+
+    fn name_function(given: &FxHashMap<GenericId, Type>, generic: &GenericId) -> bool {
+        given.get(generic).is_some_and(Type::holds_function)
     }
 }

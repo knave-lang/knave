@@ -1,0 +1,452 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/functions_in_two_fields_that_a_branch_names.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Duo<A> {
+    first: A,
+    last: A,
+}
+
+fn make_duo<A>(first: A, last: A) -> Duo<A> {
+    Duo { first, last }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Solo<A> {
+    item: A,
+}
+
+fn make_solo(item: i64) -> Solo<i64> {
+    Solo { item }
+}
+
+fn seven() -> i64 {
+    7
+}
+
+fn eight() -> i64 {
+    8
+}
+
+static CHOSEN: std::sync::LazyLock<fn() -> i64> = std::sync::LazyLock::new(|| {
+    if crate::rt::length(vec![1_i64].len()) > 0 {
+        seven
+    } else {
+        eight
+    }
+});
+
+fn tied(_name: &str) -> Duo<fn() -> i64> {
+    make_duo(seven, eight)
+}
+
+fn after_a_parameter(turn: i64, held: Duo<fn() -> i64>) -> Duo<impl Fn() -> i64> {
+    if turn == 1 {
+        held
+    } else {
+        make_duo(seven, eight)
+    }
+}
+
+fn after_a_stored_function(turn: i64) -> Duo<impl Fn() -> i64> {
+    if turn == 1 {
+        make_duo(*CHOSEN, seven)
+    } else {
+        make_duo(seven, eight)
+    }
+}
+
+fn after_a_call(turn: i64) -> Duo<impl Fn() -> i64> {
+    if turn == 1 {
+        tied("a")
+    } else {
+        make_duo(seven, eight)
+    }
+}
+
+fn after_a_cast(turn: i64) -> Option<Duo<impl Fn() -> i64>> {
+    match turn {
+        1 => Some(make_duo(seven as fn() -> i64, eight)),
+        2 => None,
+        _ => Some(make_duo(eight, seven)),
+    }
+}
+
+fn after_an_unwrap(turn: i64, held: Option<Duo<fn() -> i64>>) -> Duo<impl Fn() -> i64> {
+    if turn == 1 {
+        held.unwrap()
+    } else {
+        make_duo(seven, eight)
+    }
+}
+
+fn at_each_end() -> Duo<impl Fn() -> i64> {
+    let mut turn: i64 = 0;
+    loop {
+        if turn == 1 {
+            break make_duo(*CHOSEN, seven);
+        } else if turn == 2 {
+            break make_duo(seven, eight);
+        } else {
+            turn += 1;
+            continue;
+        }
+    }
+}
+
+fn closure_after_a_loop() -> impl Fn() -> Duo<fn() -> i64> {
+    let mut turn: i64 = 0;
+    loop {
+        if turn > 1 {
+            break move || make_duo(seven, eight);
+        } else {
+            turn += 1;
+            continue;
+        }
+    }
+}
+
+fn closure_after_a_turn(mut turn: i64) -> impl Fn() -> Duo<fn() -> i64> {
+    loop {
+        if turn == 1 {
+            return move || make_duo(seven, eight);
+        } else {
+            turn = 1;
+            continue;
+        }
+    }
+}
+
+fn closure_of_a_sure_match(turn: i64) -> impl Fn() -> Duo<fn() -> i64> {
+    let Solo { item } = make_solo(turn);
+    println!("{}", item);
+    move || make_duo(seven, eight)
+}
+
+fn closure_in_a_pair_of_a_branch(turn: i64) -> (impl Fn() -> Duo<fn() -> i64>, i64) {
+    if turn == 1 {
+        (move || make_duo(seven, eight), 1)
+    } else {
+        panic!()
+    }
+}
+
+fn closure_in_a_pair_of_a_loop(turn: i64) -> (impl Fn() -> Duo<fn() -> i64>, i64) {
+    if turn == 1 {
+        let mut step: i64 = 0;
+        loop {
+            if step > 1 {
+                break (move || make_duo(seven, eight), 1);
+            } else {
+                step += 1;
+                continue;
+            }
+        }
+    } else {
+        panic!()
+    }
+}
+
+fn at_each_end_of_a_local() -> Duo<impl Fn() -> i64> {
+    let built = {
+        let mut turn: i64 = 0;
+        loop {
+            if turn == 1 {
+                break make_duo(*CHOSEN, seven);
+            } else if turn == 2 {
+                break make_duo(seven, eight);
+            } else {
+                turn += 1;
+                continue;
+            }
+        }
+    };
+    println!("{}", 1_i64);
+    built
+}
+
+fn at_each_end_of_a_receiver() -> Duo<impl Fn() -> i64> {
+    ({
+        let mut turn: i64 = 0;
+        loop {
+            if turn == 1 {
+                break Some(make_duo(*CHOSEN, seven));
+            } else if turn == 2 {
+                break Some(make_duo(seven, eight));
+            } else {
+                turn += 1;
+                continue;
+            }
+        }
+    })
+    .unwrap()
+}
+
+fn after_a_closure(turn: i64) -> Duo<impl Fn() -> i64> {
+    if turn == 1 {
+        make_duo((move || 7) as fn() -> i64, move || 8)
+    } else {
+        make_duo(move || 9, move || 6)
+    }
+}
+
+fn closure_after_a_local(turn: i64) -> impl Fn() -> Duo<fn() -> i64> {
+    let step: i64 = turn + 1;
+    println!("{}", step);
+    move || make_duo(seven, eight)
+}
+
+fn closure_after_a_local_of_a_side(turn: i64) -> (impl Fn() -> Duo<fn() -> i64>, i64) {
+    (
+        {
+            let step: i64 = turn + 1;
+            println!("{}", step);
+            move || make_duo(seven, eight)
+        },
+        1,
+    )
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    println!("{}{}", make_duo(1_i64, 2).first, make_solo(1).item);
+    {
+        let Duo { first: f, last: g } = after_a_parameter(1, make_duo(seven, eight));
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = after_a_stored_function(1);
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = after_a_call(1);
+        println!("{}{}", f(), g())
+    }
+    println!("{}", after_a_cast(1).is_some());
+    {
+        let Duo { first: f, last: g } = after_an_unwrap(1, Some(make_duo(seven, eight)));
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = at_each_end();
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = closure_after_a_loop()();
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = closure_after_a_turn(1)();
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = closure_of_a_sure_match(1)();
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = (closure_in_a_pair_of_a_branch(1).0)();
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = (closure_in_a_pair_of_a_loop(1).0)();
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = at_each_end_of_a_local();
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = at_each_end_of_a_receiver();
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = after_a_closure(1);
+        println!("{}{}", f(), g())
+    }
+    {
+        let Duo { first: f, last: g } = closure_after_a_local(1)();
+        println!("{}{}", f(), g())
+    }
+    let Duo { first: f, last: g } = (closure_after_a_local_of_a_side(1).0)();
+    println!("{}{}", f(), g())
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/functions_in_two_fields_that_a_branch_names.knv"]; const ENCODED: &'static str = r"'$#$1#$0'$#/0#%-'$#./#&,''#.3#%&'##59#&&'##(;#$$'$%$%#$$'&#$2#(0'$#./#),''#/3#)&'##(5#($'$%$%#($'&#()#.3'$%$%#.$'&#()#03'$%$%#0$'&#BG$#37'##=H$#32'##+O$#3-'##R$S$#3;###+S$#3*'$#,1#3>'%#,1#3D$'%((%#3&'#)$'#2$'&#(0#6&'##16#6-'##8=#63'##(>#6&'$%$%#5$'&#+/#=-'##34#=2###+4#=*'$#,0#=5'%#,4#=:'##5:#=A'##<A#=G$'##,B#=:'$'()#=&'$)$%#<$'&#+/#@-'##34#@2###+4#@*'$#,4#A('##5<#A/'##>C$#A6'##,D$#A('%#,4#B('##5:#B/'##<A#B5'##,B#B('$'()#@&'$)$%#?$'&#+/#E$-'##34#E$2###+4#E$*'$#,0#F$)'##14#F$.'##,5#F$('%#,4#G$('##5:#G$/'##<A#G$5'##,B#G$('$'()#E$&'$)$%#D$$'&#.2#J$-'$#6>#K$1'##?S$#K$8'##U$Z$#K$>'##6[$#K$1'##1\$#K$+'$#15#L$+'$#6>#M$1'##?D$#M$8'##F$K$#M$>'##6L$#M$1'##1M$#M$+'$'()#J$&'$)$%#I$$'&#+/#P$-'##34#P$2###+4#P$*'$#,0#Q$0###,9#Q$('%#,4#R$('##5:#R$/'##<A#R$5'##,B#R$('$'()#P$&'$)$%#O$$'&#<=#U$2'%#/3#V$/'##78#V$4###/8#V$,'$#6>#W$*'##?F$#W$1'##H$M$#W$8'##6N$#W$*'$#6:#X$1'##>?#X$6###6?#X$.'$#6>#Y$,'##?D$#Y$3'##F$K$#Y$9'##6L$#Y$,'%#89#Z$;(##09#Z$3''/$%#T$$'&#<=#]$2'%#/3#^$/'##67#^$4###/7#^$,'$#>F$#_$1'##G$L$#_$8'##N$S$#_$>'##>T$#_$1'##6T$#_$*'%#89#`$9(##09#`$1''-$%#\$$''#/3#C%-'##78#C%2###/8#C%*'$#?G$#D%/'##H$M$#D%6'##O$T$#D%<'##?U$#D%/'##7U$#D%('%#78#E%>'',$%#b$$'&#<E$#H%-'##F$J$#H%5'##<K$#H%-'$#7;#J%2'##(<#J%)'$#08#K%0'##9>#K%7'##@E$#K%='##0F$#K%0'##(F$#K%)'$'$%#G%$'&#+/#N%-'##34#N%2###+4#N%*'$#5=#O%5'##>C$#O%<'##E$J$#O%B'##5K$#O%5'##-K$#O%.'##M$N$#O%J$###,O$#O%('%#,4#P%('$'()#N%&'$)$%#M%$'&#+/#S%-'##34#S%2###+4#S%*'$#@A#T%4'%#37#U%1'##:;#U%6###3;#U%.'$#C$K$#V%9'##L$Q$#V%@'##S$X$#V%F$'##C$Y$#V%9'##;Y$#V%2'##[$\$#V%N$###:]$#V%,'%#<=#W%;(##4=#W%3'(#,4#X%('$/()#S%&'$1$%#R%$''#@A#[%>'%#37#\%;'##;<#\%@###3<#\%8'$#:B#]%6'##C$J$#]%='##L$Q$#]%D$'##:R$#]%6'$#:>#^%='##BC$#^%B###:C$#^%:'$#:B#_%8'##C$H$#_%?'##J$O$#_%E$'##:P$#_%8'%#<=#`%G$(##4=#`%?''/4)#[%2'$#7<#a%1'##(=#a%('$#(-#b%('$3$%#Z%$''#@A#E&:'%#37#F&7'##;<#F&<###3<#F&4'$#?G$#G&8'##H$O$#G&?'##Q$V$#G&F$'##?W$#G&8'##:X$#G&2'$#:>#H&9'##BC$#H&>###:C$#H&6'$#?G$#I&:'##H$M$#I&A'##O$T$#I&G$'##?U$#I&:'##:V$#I&4'%#<=#J&C$(##4=#J&;''/(*#E&.#$0(1#E&&'$2$%#D&$'&#+/#M&-'##34#M&2###+4#M&*'$#,4#N&('##>?#N&6'##5O$#N&/'##Y$Z$#N&@'##Q$Z$#N&9'##,[$#N&('%#,4#O&('##=>#O&6'##5>#O&/'##H$I$#O&@'##@I$#O&9'##,J$#O&('$'()#M&&'$)$%#L&$'&#8<#R&4'##?@#R&9$##8@#R&1'$#7;#S&1'##(<#S&('$#08#T&/'##9>#T&6'##@E$#T&<'##0F$#T&/'##(F$#T&('$'$%#Q&$'(#@D$#W&:'##G$H$#W&?$##@H$#W&7'$#?C$#X&7'##0D$#X&.'$#8@#Y&5'##AF$#Y&<'##H$M$#Y&B'##8N$#Y&5'##0N$#Y&.'$',-#W&,'%$,(#Z&,'#*()#W&&'$,$%#V&$'(#9A#]&7'##BG$#]&>'##I$J$#]&@'##9K$#]&7###9Q$#]&/'##S$\$#^&6'##]$^$#^&>'##S$_$#^&6###S$D%#^&/'##(E%#]&&'%#L$]$#_&.'##^$_$#_&@'##a$I%#_&B'##J%O%#_&I$'##Q%V%#_&O$'##a$W%#_&B'##L$X%#_&-'$#=>#`&J$'##=@#`&I$'##BC$#`&N$'##BE$#`&M$'##,F$#`&@'$&()#_&&'%#L$C%#a&.'##D%E%#a&F$'##L$F%#a&-'$#=>#b&J$'##=@#b&I$'##BC$#b&N$'##BE$#b&M$'##,F$#b&@'$&()#a&&'%#L$X$#C'.'##Y$Z$#C';'##L$[$#C'-'$#=>#D'J$'##=@#D'I$'##BC$#D'N$'##BE$#D'M$'##,F$#D'@'$&()#C'&'$#7C$#E'7'##D$E$#E'D$'##7F$#E'6###7P$#E'/'##(Q$#E'&'%#L$[$#F'.'##\$]$#F'>'##D%L%#F'F$'##M%R%#F'M$'##T%Y%#F'S$'##D%Z%#F'F$'##_$[%#F'@'##L$\%#F'-'$#=>#G'J$'##=@#G'I$'##BC$#G'N$'##BE$#G'M$'##,F$#G'@'$&()#F'&'%#L$W$#H'.'##L$Y$#H'-'$#=>#I'J$'##=@#I'I$'##BC$#I'N$'##BE$#I'M$'##,F$#I'@'$&()#H'&'%#L$`$#J'/'##L$b$#J'.'##L$D%#J'-'$#=>#K'J$'##=@#K'I$'##BC$#K'N$'##BE$#K'M$'##,F$#K'@'$&()#J'&'%#L$`$#L'/'##a$b$#L'D$'##L$C%#L'.'##L$E%#L'-'$#=>#M'J$'##=@#M'I$'##BC$#M'N$'##BE$#M'M$'##,F$#M'@'$&()#L'&'%#L$C%#N'/'##D%E%#N'G$'##L$F%#N'.'##L$H%#N'-'$#=>#O'J$'##=@#O'I$'##BC$#O'N$'##BE$#O'M$'##,F$#O'@'$&()#N'&'%#M$J%#P'6'##K%L%#P'T$'##M$M%#P'5###L$P%#P'.'##L$R%#P'-'$#=>#Q'J$'##=@#Q'I$'##BC$#Q'N$'##BE$#Q'M$'##,F$#Q'@'$&()#P'&'%#M$H%#R'6'##I%J%#R'R$'##M$K%#R'5###L$N%#R'.'##L$P%#R'-'$#=>#S'J$'##=@#S'I$'##BC$#S'N$'##BE$#S'M$'##,F$#S'@'$&()#R'&'%#L$b$#T'.'##L$D%#T'-'$#=>#U'J$'##=@#U'I$'##BC$#U'N$'##BE$#U'M$'##,F$#U'@'$&()#T'&'%#L$E%#V'.'##L$G%#V'-'$#=>#W'J$'##=@#W'I$'##BC$#W'N$'##BE$#W'M$'##,F$#W'@'$&()#V'&'%#L$[$#X'.'##\$]$#X'>'##L$^$#X'-'$#=>#Y'J$'##=@#Y'I$'##BC$#Y'N$'##BE$#Y'M$'##,F$#Y'@'$&()#X'&'%#L$a$#Z'/'##b$C%#Z'E$'##L$D%#Z'.'##L$F%#Z'-'$#=>#['J$'##=@#['I$'##BC$#['N$'##BE$#['M$'##,F$#['@'$&()#Z'&'$#I$H%#\'6'##I%J%#\'V$'##I$K%#\'5###H$N%#\'.'##H$P%#\'-'$#9:#]'J$'##9<#]'I$'##>?#]'N$'##>A#]'M$'##(B#]'@'$b$$%#\&$"; }

@@ -1,13 +1,15 @@
+use std::rc::Rc;
+
 use super::assembly::Assembly;
 use super::assembly_form::AssemblyForm;
 use super::sharing_structs::SharingStructs;
-use crate::core::{BindingId, FieldLabel};
-use crate::emit::item_kind::ItemKind;
+use crate::core::{BindingId, FieldLabel, RustTemplate};
+use crate::emit::called_templates::CalledTemplates;
 use crate::emit::plan::EmitPlan;
 use crate::emit::unnamed_type::UnnamedType;
 use crate::types::{
-    DeclaredHolders, FieldOrder, PassedCall, StoringConstructor, Type, TypedDefinition, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    DeclaredHolders, FieldOrder, PassedCall, StoringConstructor, Type, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -36,19 +38,16 @@ impl<'a> Assemblies<'a> {
         !self.sharing_structs.is_empty()
     }
 
-    pub(super) fn emitted_type(&self, definition: &TypedDefinition) -> Type {
-        match self.plan.item(definition.binding).map(|item| item.kind) {
-            Some(ItemKind::Function) => UnnamedType::placeholder(),
-            _ => definition.scheme.body.clone(),
-        }
-    }
-
     pub(super) fn program(&self) -> &'a TypedProgram {
         self.program
     }
 
     pub(super) fn plan(&self) -> &'a EmitPlan<'a> {
         self.plan
+    }
+
+    pub(super) fn called_template(&self, value: &TypedExpr) -> Option<Rc<RustTemplate>> {
+        CalledTemplates::new(self.program, self.plan).of(PassedCall::of(value)?.callee)
     }
 
     pub(super) fn of<'e>(&self, value: &'e TypedExpr) -> Option<Assembly<'e>> {

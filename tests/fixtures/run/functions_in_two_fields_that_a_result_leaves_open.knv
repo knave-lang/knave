@@ -1,0 +1,129 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (solo a)
+  :item a)
+
+(def stop
+  (rust "panic!()" (where (a) (fn () a))))
+
+(def turned
+  (rust "({1}, {0})"
+    (where (a b) (fn (a b) (pair b a)))))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn in-an-option ()
+  (some (fn () (->duo seven eight))))
+
+(defn in-a-struct ()
+  (->solo :item (fn () (->duo seven eight))))
+
+(defn in-a-branch (turn)
+  (if (= turn 1)
+    (fn () (->duo seven eight))
+    (stop)))
+
+(defn in-an-arm (turn)
+  (match turn
+    (1 (do (println turn) (fn () (->duo seven eight))))
+    (_ (stop))))
+
+(defn in-a-turned-pair ()
+  (turned 1 (fn () (->duo seven eight))))
+
+(defn in-a-pair-of-a-branch (turn)
+  (pair (if (= turn 1)
+          (fn () (->duo seven eight))
+          (stop))
+        1))
+
+(defn after-none (turn)
+  (match turn
+    (1 none)
+    (_ (some (->duo seven eight)))))
+
+(defn after-an-empty-local (turn)
+  (if (= turn 1)
+    (let (held (vec)) held)
+    (vec (->duo seven eight))))
+
+(defn after-a-half (turn)
+  (if (= turn 1)
+    (pair (->duo seven eight) none)
+    (pair (->duo eight seven)
+          (some (->duo seven eight)))))
+
+(defn after-a-turn ((turn int))
+  (if (= turn 1)
+    (after-a-turn 2)
+    (->duo seven eight)))
+
+(defn after-a-recur ((turn int))
+  (if (= turn 1)
+    (recur 2)
+    (->duo seven eight)))
+
+(defn in-each-branch (turn)
+  (if (= turn 1)
+    (fn () (->duo seven eight))
+    (fn () (->duo eight seven))))
+
+(defn in-a-vec ()
+  (vec (fn () (->duo seven eight))))
+
+(defn after-a-closure-of-no-name (turn)
+  (let ((one (pair (duo (fn () int))
+               (fn () (duo (fn () int))))) (if (= turn 1)
+                                             (pair (->duo seven eight)
+                                               (fn ()
+                                                 (do
+                                                   (println turn)
+                                                   (->duo seven eight))))
+                                             (stop)))
+    (let (make (if (= turn 1)
+                 (fn () (->duo seven eight))
+                 (stop)))
+      (match (first one)
+        ((duo :first f :last _)
+         (match (make)
+           ((duo :first _ :last g) (+ (f) (g)))))))))
+
+(defn main ()
+  (println (:first (->duo 1 2))
+           (:item (->solo 1)))
+  (match (in-an-option)
+    ((some make)
+     (match (make)
+       ((duo :first f :last g) (println (f) (g)))))
+    (none (println 0)))
+  (match (in-a-struct)
+    ((solo :item make)
+     (match (make)
+       ((duo :first f :last g) (println (f) (g))))))
+  (match ((in-a-branch 1))
+    ((duo :first f :last g) (println (f) (g))))
+  (match ((in-an-arm 1))
+    ((duo :first f :last g) (println (f) (g))))
+  (match ((first (in-a-turned-pair)))
+    ((duo :first f :last g) (println (f) (g))))
+  (match ((first (in-a-pair-of-a-branch 1)))
+    ((duo :first f :last g) (println (f) (g))))
+  (match (after-none 2)
+    ((some (duo :first f :last g)) (println (f) (g)))
+    (none (println 0)))
+  (println (len (after-an-empty-local 2)))
+  (match (after-a-half 2)
+    ((pair (duo :first f :last g) other)
+     (println (f) (g) (some? other))))
+  (match (after-a-turn 1)
+    ((duo :first f :last g) (println (f) (g))))
+  (match (after-a-recur 1)
+    ((duo :first f :last g) (println (f) (g))))
+  (match ((in-each-branch 2))
+    ((duo :first f :last g) (println (f) (g))))
+  (println (len (in-a-vec)))
+  (println (after-a-closure-of-no-name 1)))

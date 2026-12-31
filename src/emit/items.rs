@@ -336,6 +336,7 @@ impl<'a> ItemEmitter<'a> {
         };
         let result_tie =
             SharedLifetimes::new(self.program).result_tie_of_method(&method_signature, &lifetimes);
+        let result_position = TypePosition::of_result(result_tie);
         let inferred = self.result_lifetime(result_tie, &definition.scheme.lifetimes, None);
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
         let mut declared =
@@ -376,13 +377,7 @@ impl<'a> ItemEmitter<'a> {
         } else {
             format!(
                 " -> {}",
-                Self::show_self_type(
-                    result,
-                    self_generic,
-                    &types,
-                    TypePosition::of_result(result_tie),
-                    &scope,
-                )
+                Self::show_self_type(result, self_generic, &types, result_position, &scope)
             )
         };
         let name = NameMangler::value(self.program.bindings.get(method.binding).name());
@@ -403,7 +398,7 @@ impl<'a> ItemEmitter<'a> {
         };
         let lambda = std::rc::Rc::clone(lambda);
         let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
-        let mut emitter = (self.expressions(module, definition)).with_names(names);
+        let mut emitter = (self.expressions(module, definition, result_position)).with_names(names);
         emitter.prepare_tail_loop(method.declaration(), &lambda);
         if method.receiver.is_some() {
             emitter.locals.bind_exact(lambda.params[0].binding, "self");
@@ -622,6 +617,7 @@ impl<'a> ItemEmitter<'a> {
         };
         let result_tie =
             SharedLifetimes::new(self.program).result_tie_of_method(&method_signature, &lifetimes);
+        let position = TypePosition::of_result(result_tie);
         let inferred =
             self.result_lifetime(result_tie, &definition.scheme.lifetimes, reserved_lifetime);
         let Type::Function(_, shown_parameters, shown_result) = &signature else {
@@ -633,7 +629,7 @@ impl<'a> ItemEmitter<'a> {
         reserved.extend(reserved_lifetime.map(str::to_string));
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(reserved));
         let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
-        let mut emitter = (self.expressions(module, definition)).with_names(names);
+        let mut emitter = (self.expressions(module, definition, position)).with_names(names);
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
@@ -680,7 +676,6 @@ impl<'a> ItemEmitter<'a> {
             (typed_parameters.iter().skip(first).zip(&parameter_types))
                 .map(|(param, ty)| emitter.bind_shown_parameter(param, ty)),
         );
-        let position = TypePosition::of_result(result_tie);
         let result = if RustTypes::is_unit(shown_result) {
             String::new()
         } else {
@@ -810,7 +805,9 @@ impl<'a> ItemEmitter<'a> {
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
         let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
-        let mut emitter = (self.expressions(info.module, definition)).with_names(names);
+        let result_position = TypePosition::of_result(result_tie);
+        let mut emitter =
+            (self.expressions(info.module, definition, result_position)).with_names(names);
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope =
@@ -860,8 +857,7 @@ impl<'a> ItemEmitter<'a> {
             .collect();
         let result = match &definition.value.ty {
             Type::Function(_, _, result) if !RustTypes::is_unit(result) => {
-                let position = TypePosition::of_result(result_tie);
-                format!(" -> {}", types.show_in(result, position, &scope))
+                format!(" -> {}", types.show_in(result, result_position, &scope))
             }
             _ => String::new(),
         };
@@ -907,7 +903,7 @@ impl<'a> ItemEmitter<'a> {
         info: &ItemInfo,
         is_lazy: bool,
     ) -> Vec<Fragment> {
-        let mut emitter = self.expressions(info.module, definition);
+        let mut emitter = self.expressions(info.module, definition, TypePosition::Value);
         let value_type = emitter
             .types()
             .show(&definition.scheme.body, TypePosition::Value);
@@ -1239,7 +1235,12 @@ impl<'a> ItemEmitter<'a> {
         }
     }
 
-    fn expressions<'v>(&self, module: ModuleId, item: &'v TypedDefinition) -> ExpressionEmitter<'v>
+    fn expressions<'v>(
+        &self,
+        module: ModuleId,
+        item: &'v TypedDefinition,
+        result_position: TypePosition,
+    ) -> ExpressionEmitter<'v>
     where
         'a: 'v,
     {
@@ -1252,7 +1253,7 @@ impl<'a> ItemEmitter<'a> {
         let locals = LocalNames::new(reserved);
         let assemblies = Assemblies::new(self.program, self.plan, &self.sharing_structs);
         let expected_types = ExpectedTypes::of(self.program, &self.generic_callees, &item.value)
-            .with_struct_functions(StructFunctions::of(assemblies, item));
+            .with_struct_functions(StructFunctions::of(assemblies, item, result_position));
         ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
             .within(&item.value)
             .with_expected_types(expected_types)

@@ -4,6 +4,7 @@ use super::assemblies::Assemblies;
 use crate::core::BindingId;
 use crate::types::{PassedCall, TypedExpr, TypedExprKind};
 
+#[derive(Clone)]
 pub(super) struct UntypedLocals<'a> {
     assemblies: Assemblies<'a>,
     locals: FxHashSet<BindingId>,

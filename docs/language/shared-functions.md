@@ -70,10 +70,17 @@ A map also takes the cast for one function in each of these places, because the 
 - the first value of a `let` whose emitted type names `fn`
 - an argument of a `defn` or of a trait method that the program calls by its name
 - a field that a positional constructor fills, as in `(->shelf (hash-map 1 seven) 1)`
+- an enum payload whose declared type holds the map, as in `(e/held (hash-map 1 seven))` with `(defenum e (held (hash-map int (fn () int))))`
 
 [The rule does not cover](#what-the-rule-does-not-cover) one function in a map in any other place with a `fn` type.
 
 No cast goes where rustc joins the functions without one, as in `(vec seven eight)` and `(if c seven eight)`. An `if` that ends a `defn` with a `recur` is the exception: rustc does not join its functions, and [the rule does not cover them](#what-the-rule-does-not-cover). Apart from the map above, no cast goes where only one function reaches the place.
+
+No cast goes where the declared type of a payload names the `fn` type, as in `(rota/slots (vec (some seven) (some eight)))` with `(defenum rota (slots (vec (option (fn () int)))))`. The same holds for a parameter that names the type.
+
+If the parameter is a `(ref (vec a))` or a slice, rustc knows the type only in a `vec` that is the argument itself: `(size (vec (some seven) (some eight)))` takes no cast, and `(size (if c (vec (some seven)) (vec (some eight))))` takes one in each branch.
+
+If a `let` keeps a borrow that the call gives back, the emitted Rust puts the `vec` in a `let` of its own, where the first function takes the cast: `(let (slot (front (vec (some seven) (some eight)))) ...)` emits `let owner = vec![Some(seven as fn() -> i64), Some(eight)];`.
 
 If one element of a `vec` is an `if`, a `match` or a `do`, rustc needs the cast on the first element: `(vec nine (if c seven eight))` emits `vec![nine as fn() -> i64, if c { seven } else { eight }]`.
 
@@ -105,13 +112,11 @@ rustc reports a second function in each of these cases, unless another part of t
 - **A map in a place whose `fn` type does not reach it.** The map holds one function, or it is one of several such maps in a `vec` or in the branches of an `if` or a `match`. A `the` around the map or the `vec` gives it the type, as in `(def reg (the (hash-map int (fn () int)) (hash-map 1 seven)))`. The places are these:
   - what `set!`, `push!`, `insert-at!`, `assoc`, `assoc-in` or `update` puts into a `let`, a field or an element, as in `(set! h (some (hash-map "a" eight)))` or `(assoc x :m (hash-map 1 eight))`
   - the value of a `def`, as in `(def reg (hash-map 1 seven))` or `(def reg (vec (hash-map 1 seven) (hash-map 1 eight)))`
-  - an enum payload whose declared type holds the map, as in `(e/held (hash-map 1 seven))` with `(defenum e (held (hash-map int (fn () int))))`. Several maps in a `vec`, an `if` or a `match` follow the rule there
   - the result of a trait method, as in `(impl acts dog (acts (d) (hash-map 1 seven)))`
   - a field that a constructor with labels fills, as in `(->reg :m (hash-map 1 seven))`, and the default of a field
   - an argument of a `fn`, or of a function that a local, a parameter or a field holds, as in `(let (f (fn (m) (len m))) (f (hash-map 1 seven)))`
   - the result of a `fn` in a place with a written type, as in `(let ((f (fn () (hash-map int (fn () int)))) (fn () (hash-map 1 seven))) ...)`
   - the first value of a `loop` binder, as in `(loop (m (hash-map 1 seven) n 0) ...)`, and a value that `recur` passes
-  - one map inside a `vec` that a call borrows, as in `(size (vec (hash-map 1 seven)))` with a `(ref (vec (hash-map int (fn () int))))` parameter, because the emitted parameter is a slice
 - **A function that goes through a call.** The call is of a `defn`, a Rust template, a method such as `unwrap-or`, or a `fn` that the source writes in place. The call and its arguments keep the Rust that they have without this rule in each of these cases:
   - two arguments share a type parameter, as in `(unwrap-or (some nine) seven)`
   - a closure argument returns the function, as in `(reduce (range 0 2) nine (fn (held turn) seven))` or `(let ((x (option (fn () int))) (unwrap-or-else none (fn () (some eight)))) ...)`
@@ -130,6 +135,8 @@ rustc reports a second function in each of these cases, unless another part of t
 - **A named function whose parameter the emitted Rust borrows, inside a holder**, as in `(some big?)` with `(defn big? (badge) (> (:size badge) 3))`. Outside a holder, as in `(let (h big?) ... (set! h small?) ...)`, the rule covers such a function.
 - **A function that takes or returns a function.**
 - **A second function in a `vec` that a call borrows**, as in `(both (vec (some seven)) (vec (some eight)))` with two `(ref (vec a))` parameters, because the emitted parameter is a slice.
+- **One function in a `vec` that a call borrows, if the argument is not the `vec` itself**, as in `(size (if c (vec (some seven)) (vec)))` with a `(ref (vec (option (fn () int))))` parameter, because rustc does not carry the type of a slice into the branch. The same holds for a map in such a `vec`. A `the` around the argument gives it the type.
+- **A function in an argument whose borrow a `let` keeps**, as in `(let (slot (front (vec (some seven)))) ...)` or `(let (slot (front (some (vec (some seven) (some eight))))) ...)`, because the emitted `let` of the argument has no type. A `vec` of several functions and a map follow the rule if they are the argument itself.
 - **A second function that `recur` passes in another value beside a second new value**, as in `(recur (some eight) (+ n 1))` in a `loop` or a `defn` that starts with `(some seven)`, because the emitted Rust assigns both as one tuple.
 - **A second function that `recur` passes to a `defn` by itself**, as in `(recur eight)` after `(go seven)`, because the emitted parameter is an `impl Fn`.
 - **A function read from a field or an element**, beside a second function in a `vec`, a `hash-map` or a positional constructor, as in `(let (x (->shelf seven 1)) (vec (:item x) eight))`.

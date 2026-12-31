@@ -1,6 +1,7 @@
 use crate::emit::shared_functions::function_places::FunctionPlaces;
 use crate::types::{GenericId, Type};
 
+#[derive(Default)]
 pub(in crate::emit) struct PartPlaces {
     open: Vec<OpenPlace>,
     known: Vec<Vec<usize>>,
@@ -13,11 +14,24 @@ struct OpenPlace {
 
 impl PartPlaces {
     pub(in crate::emit) fn between(generics: &[GenericId], declared: &Type, actual: &Type) -> Self {
-        let mut places = Self {
-            open: Vec::new(),
-            known: Vec::new(),
-        };
+        let mut places = Self::default();
         places.collect(generics, (declared, actual), &[]);
+        places
+    }
+
+    pub(in crate::emit) fn between_items(
+        generics: &[GenericId],
+        declared: &Type,
+        actual: &Type,
+    ) -> Self {
+        let mut places = Self::default();
+        match (declared, actual) {
+            (Type::Ref(_, slice), Type::Ref(_, vector)) => {
+                places.collect_parts(generics, (slice, vector), &[0]);
+            }
+            (Type::Ref(_, slice), vector) => places.collect_parts(generics, (slice, vector), &[]),
+            _ => {}
+        }
         places
     }
 
@@ -36,15 +50,20 @@ impl PartPlaces {
             }
             (Type::Function(..), Type::Function(..)) => self.known.push(place.to_vec()),
             _ if Self::have_one_shape(declared, actual) => {
-                let parts = declared.parts().into_iter().zip(actual.parts());
-                for (position, part) in parts.enumerate() {
-                    self.collect(generics, part, &[place, &[position]].concat());
-                }
+                self.collect_parts(generics, types, place);
             }
             (Type::Ref(_, referent) | Type::Mut(_, referent), _) => {
                 self.collect(generics, (referent, actual), place);
             }
             _ => {}
+        }
+    }
+
+    fn collect_parts(&mut self, generics: &[GenericId], types: (&Type, &Type), place: &[usize]) {
+        let (declared, actual) = types;
+        let parts = declared.parts().into_iter().zip(actual.parts());
+        for (position, part) in parts.enumerate() {
+            self.collect(generics, part, &[place, &[position]].concat());
         }
     }
 

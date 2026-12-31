@@ -1,0 +1,17 @@
+(defn seven () 7)
+
+(type count-weeks
+  (fn ((ref (vec (hash-map int (fn () int)))))
+    int))
+
+(defn count-weeks (weeks) (len weeks))
+
+(type count-sorted
+  (fn ((ref (slice (sorted-map int (fn () int)))))
+    int))
+
+(defn count-sorted (weeks) (len weeks))
+
+(defn main ()
+  (println (count-weeks (vec (hash-map 1 seven))))
+  (println (count-sorted (vec (sorted-map 1 seven)))))

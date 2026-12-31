@@ -1,4 +1,5 @@
 mod cast_search;
+mod enclosing_statements;
 mod expectation;
 mod expected_places;
 mod found_casts;

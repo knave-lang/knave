@@ -50,7 +50,8 @@ impl<'s, 'e> ArgumentPlaces<'s, 'e> {
     ) -> ExpectedPlaces {
         let part_places = self.construction.part_places(part);
         let expected = self.expected.clone().cast_only_first_items_of(held);
-        let within_part = expected.moved(|place| part_places.within_part(place));
+        let within_part = (expected.moved(|place| part_places.within_part(place)))
+            .pointing_at(part_places.known());
         match self.construction.form() {
             ConstructionForm::Array | ConstructionForm::Inserts => within_part,
             _ => within_part.undecided_at(part_places.open()),

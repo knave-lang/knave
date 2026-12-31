@@ -1,3 +1,4 @@
+use super::enclosing_statements::EnclosingStatement;
 use super::expectation::Expectation;
 use super::expected_places::{ArgumentPlaces, BranchPlaces, CallPlaces, ExpectedPlaces};
 use super::found_casts::FoundCasts;
@@ -38,12 +39,16 @@ impl<'a> CastSearch<'a> {
         }
     }
 
-    pub(super) fn casts(mut self, definition: &TypedExpr, expected: &ExpectedPlaces) -> FoundCasts {
+    pub(super) fn casts(
+        mut self,
+        definition: &'a TypedExpr,
+        expected: &ExpectedPlaces,
+    ) -> FoundCasts {
         self.expr(definition, expected);
         self.casts
     }
 
-    fn expr(&mut self, value: &TypedExpr, expected: &ExpectedPlaces) {
+    fn expr(&mut self, value: &'a TypedExpr, expected: &ExpectedPlaces) {
         match &value.kind {
             TypedExprKind::Leaf(_) => self.function(value, expected),
             TypedExprKind::Fn(lambda) => {
@@ -57,7 +62,7 @@ impl<'a> CastSearch<'a> {
         }
     }
 
-    fn stored(&mut self, value: &TypedExpr) {
+    fn stored(&mut self, value: &'a TypedExpr) {
         match &value.kind {
             TypedExprKind::Assoc(base, path, item) => self.association(base, path, item),
             TypedExprKind::Struct(built) => self.structure(built),
@@ -68,7 +73,7 @@ impl<'a> CastSearch<'a> {
         }
     }
 
-    fn applied(&mut self, value: &TypedExpr, expected: &ExpectedPlaces) {
+    fn applied(&mut self, value: &'a TypedExpr, expected: &ExpectedPlaces) {
         if let Some(construction) = self.constructions.read(value) {
             self.construction(value, &construction, expected);
         } else if let Some(call) = PassedCall::of(value) {
@@ -76,17 +81,13 @@ impl<'a> CastSearch<'a> {
         }
     }
 
-    fn each<'e>(
-        &mut self,
-        values: impl IntoIterator<Item = &'e TypedExpr>,
-        expected: &ExpectedPlaces,
-    ) {
+    fn each(&mut self, values: impl IntoIterator<Item = &'a TypedExpr>, expected: &ExpectedPlaces) {
         for value in values {
             self.expr(value, expected);
         }
     }
 
-    fn function(&mut self, function: &TypedExpr, expected: &ExpectedPlaces) {
+    fn function(&mut self, function: &'a TypedExpr, expected: &ExpectedPlaces) {
         if expected.casts_the_whole()
             && SharedAnnotations::new(self.program).can_annotate(&function.ty)
         {
@@ -96,13 +97,18 @@ impl<'a> CastSearch<'a> {
         }
     }
 
-    fn association(&mut self, base: &TypedExpr, path: &AccessPath<TypedExpr>, item: &TypedExpr) {
+    fn association(
+        &mut self,
+        base: &'a TypedExpr,
+        path: &'a AccessPath<TypedExpr>,
+        item: &'a TypedExpr,
+    ) {
         self.expr(base, &ExpectedPlaces::unknown());
         self.each(path.keys(), &ExpectedPlaces::unknown());
         self.expr(item, &ExpectedPlaces::from(Expectation::Fixed));
     }
 
-    fn structure(&mut self, structure: &TypedStructExpr) {
+    fn structure(&mut self, structure: &'a TypedStructExpr) {
         match structure {
             TypedStructExpr::New(_, fields) => {
                 self.each(
@@ -123,8 +129,8 @@ impl<'a> CastSearch<'a> {
 
     fn construction(
         &mut self,
-        value: &TypedExpr,
-        construction: &Construction<'_>,
+        value: &'a TypedExpr,
+        construction: &Construction<'a>,
         expected: &ExpectedPlaces,
     ) {
         let mut places = ArgumentPlaces::of(construction, &value.ty, expected);
@@ -138,7 +144,7 @@ impl<'a> CastSearch<'a> {
         }
     }
 
-    fn call(&mut self, call: PassedCall<'_>, expected: &ExpectedPlaces) {
+    fn call(&mut self, call: PassedCall<'a>, expected: &ExpectedPlaces) {
         for (position, argument) in call.arguments.iter().enumerate() {
             let expected = self.calls.expected_by(call, position, expected);
             self.expr(&argument.value, &expected);
@@ -146,14 +152,14 @@ impl<'a> CastSearch<'a> {
         self.callee(call.callee, expected);
     }
 
-    fn callee(&mut self, callee: &TypedExpr, expected: &ExpectedPlaces) {
+    fn callee(&mut self, callee: &'a TypedExpr, expected: &ExpectedPlaces) {
         match &callee.kind {
             TypedExprKind::Fn(inlined) => self.body(inlined, expected),
             _ => self.expr(callee, &ExpectedPlaces::unknown()),
         }
     }
 
-    fn body(&mut self, lambda: &TypedLambda, expected: &ExpectedPlaces) {
+    fn body(&mut self, lambda: &'a TypedLambda, expected: &ExpectedPlaces) {
         if TailLoop::of_closure(lambda).is_some() {
             self.block(&lambda.body, &ExpectedPlaces::from(Expectation::Fixed));
         } else {
@@ -161,7 +167,12 @@ impl<'a> CastSearch<'a> {
         }
     }
 
-    fn control(&mut self, value: &TypedExpr, control: &TypedControl, expected: &ExpectedPlaces) {
+    fn control(
+        &mut self,
+        value: &'a TypedExpr,
+        control: &'a TypedControl,
+        expected: &ExpectedPlaces,
+    ) {
         match control {
             TypedControl::Block(block) => self.block(block, expected),
             TypedControl::If(test, then, otherwise) => {
@@ -177,8 +188,8 @@ impl<'a> CastSearch<'a> {
 
     fn branches(
         &mut self,
-        value: &TypedExpr,
-        branches: [&TypedExpr; 2],
+        value: &'a TypedExpr,
+        branches: [&'a TypedExpr; 2],
         expected: &ExpectedPlaces,
     ) {
         let held = self.functions.of(value);
@@ -190,7 +201,7 @@ impl<'a> CastSearch<'a> {
         }
     }
 
-    fn arms(&mut self, value: &TypedExpr, matched: &TypedMatch, expected: &ExpectedPlaces) {
+    fn arms(&mut self, value: &'a TypedExpr, matched: &'a TypedMatch, expected: &ExpectedPlaces) {
         let held = self.functions.of(value);
         let mut places = BranchPlaces::of(expected, held.as_ref());
         for arm in &matched.arms {
@@ -200,18 +211,31 @@ impl<'a> CastSearch<'a> {
         }
     }
 
-    fn block(&mut self, block: &TypedBlock, expected: &ExpectedPlaces) {
+    fn block(&mut self, block: &'a TypedBlock, expected: &ExpectedPlaces) {
         let tail = block.items.len().saturating_sub(1);
         for (position, item) in block.items.iter().enumerate() {
             match item {
                 TypedBodyItem::Let(binder, value) => self.binding(binder, value),
-                TypedBodyItem::Expr(value) if position == tail => self.expr(value, expected),
-                TypedBodyItem::Expr(value) => self.expr(value, &ExpectedPlaces::unknown()),
+                TypedBodyItem::Expr(value) if position == tail => {
+                    self.statement(EnclosingStatement::Expression(value), expected);
+                }
+                TypedBodyItem::Expr(value) => {
+                    self.statement(
+                        EnclosingStatement::Expression(value),
+                        &ExpectedPlaces::unknown(),
+                    );
+                }
             }
         }
     }
 
-    fn binding(&mut self, binder: &TypedBinder, value: &TypedExpr) {
+    fn statement(&mut self, statement: EnclosingStatement<'a>, expected: &ExpectedPlaces) {
+        self.calls.enter(statement);
+        self.expr(statement.value(), expected);
+        self.calls.leave();
+    }
+
+    fn binding(&mut self, binder: &TypedBinder, value: &'a TypedExpr) {
         let binder = self.unnamed_closures.annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
         let expected = if LetAnnotation::new(self.program).is_emitted(&binder) {
@@ -219,7 +243,7 @@ impl<'a> CastSearch<'a> {
         } else {
             ExpectedPlaces::unknown()
         };
-        self.expr(value, &expected);
+        self.statement(EnclosingStatement::Binding(value), &expected);
     }
 }
 
@@ -261,6 +285,16 @@ mod tests {
             (defn apart (_one _other) 2)
             (type counted (where (a b) (fn (b (result a b)) int)))
             (defn counted (_count _slot) 2)
+            (defenum rota (slots (vec (option (fn () int)))) (days (hash-map int (fn () int))))
+            (defenum window (shown (ref (slice (option (fn () int))))))
+            (type length (fn ((ref (vec (option (fn () int))))) int))
+            (defn length (slots) (len slots))
+            (type weeks (fn ((ref (vec (hash-map int (fn () int))))) int))
+            (defn weeks (maps) (len maps))
+            (type front (fn ((ref (vec (option (fn () int))))) (option (ref (option (fn () int))))))
+            (defn front (slots) (first slots))
+            (type length-of-any (where (a) (fn ((ref (vec a))) int)))
+            (defn length-of-any (slots) (len slots))
         "#;
 
         fn cast_count(body: &str) -> usize {
@@ -381,6 +415,71 @@ mod tests {
         let body =
             "(println ((unwrap-ok (if (= 1 1) (ok seven) (if (= 1 2) (ok eight) (err 3))))))";
         assert_eq!(CastFixture::cast_count(body), 1);
+    }
+
+    #[test]
+    fn a_place_whose_declared_type_names_the_function_type_takes_no_cast() {
+        for body in [
+            "(println (some? (some (rota/slots (vec (some seven) (some eight))))))",
+            "(println (length (ref (vec (some seven) (some eight)))))",
+            "(println (length (vec (some seven) (some eight))))",
+        ] {
+            assert_eq!(CastFixture::cast_count(body), 0, "{body}");
+        }
+    }
+
+    #[test]
+    fn one_function_in_a_map_takes_a_cast_where_the_place_declares_the_function_type() {
+        for body in [
+            "(println (some? (some (rota/days (hash-map 1 seven)))))",
+            "(println (weeks (vec (hash-map 1 seven))))",
+        ] {
+            assert_eq!(CastFixture::cast_count(body), 1, "{body}");
+        }
+    }
+
+    #[test]
+    fn a_borrowed_vector_takes_a_cast_only_where_the_emitted_rust_lifts_it_into_a_let() {
+        for (body, casts) in [
+            (
+                "(println (some? (front (vec (some seven) (some eight)))))",
+                0,
+            ),
+            (
+                "(let (slot (front (vec (some seven) (some eight)))) (println (some? slot)))",
+                1,
+            ),
+            (
+                "(let (slot (if (= 1 1) (front (vec (some seven) (some eight))) none)) (println (some? slot)))",
+                1,
+            ),
+            ("(front (vec (some seven) (some eight))) (println 1)", 0),
+        ] {
+            assert_eq!(CastFixture::cast_count(body), casts, "{body}");
+        }
+    }
+
+    #[test]
+    fn a_slice_of_a_type_parameter_leaves_the_first_function_its_cast() {
+        let body = "(println (length-of-any (vec (some seven) (some eight))))";
+        assert_eq!(CastFixture::cast_count(body), 1);
+    }
+
+    #[test]
+    fn a_slice_that_the_emitted_rust_borrows_from_a_vector_leaves_the_functions_their_casts() {
+        for (body, casts) in [
+            ("(println (length (do (vec (some seven) (some eight)))))", 1),
+            (
+                "(println (length (if (= 1 1) (vec (some seven)) (vec (some eight)))))",
+                2,
+            ),
+            (
+                "(println (some? (some (window/shown (ref (vec (some seven) (some eight)))))))",
+                1,
+            ),
+        ] {
+            assert_eq!(CastFixture::cast_count(body), casts, "{body}");
+        }
     }
 
     #[test]

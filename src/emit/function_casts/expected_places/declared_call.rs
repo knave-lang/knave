@@ -39,6 +39,11 @@ impl<'c> DeclaredCall<'c> {
         })
     }
 
+    pub(super) fn item_places(&self, position: usize) -> PartPlaces {
+        let argument = &self.arguments[position].value;
+        PartPlaces::between_items(&self.generics, &self.parameters[position], &argument.ty)
+    }
+
     pub(super) fn part_places(&self, position: usize) -> PartPlaces {
         let argument = &self.arguments[position].value;
         PartPlaces::between(&self.generics, &self.parameters[position], &argument.ty)

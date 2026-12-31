@@ -44,12 +44,11 @@ impl ExpectedPlaces {
         Self::default()
     }
 
-    fn of_pointers_at(places: &[Vec<usize>]) -> Self {
-        let mut expected = Self::unknown();
+    fn pointing_at(mut self, places: &[Vec<usize>]) -> Self {
         for place in places {
-            expected.expect(place, Expectation::Pointer);
+            self.expect(place, Expectation::Pointer);
         }
-        expected
+        self
     }
 
     fn undecided_at(mut self, undecided: FunctionPlaces) -> Self {

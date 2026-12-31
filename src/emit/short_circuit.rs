@@ -13,8 +13,8 @@ impl<'e> ShortCircuit<'e> {
             Self::boolean_literal(then),
             Self::boolean_literal(otherwise),
         ) {
-            (Some(true), None) => (RustOperator::or(), otherwise),
-            (None, Some(false)) => (RustOperator::and(), then),
+            (Some(true), None) => (RustOperator::OR, otherwise),
+            (None, Some(false)) => (RustOperator::AND, then),
             _ => return None,
         };
         Some(Self { operator, value })

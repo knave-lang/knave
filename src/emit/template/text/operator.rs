@@ -1,10 +1,5 @@
 use super::rust_text::RustText;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(in crate::emit) enum Side {
-    Left,
-    Right,
-}
+use super::side::Side;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Associativity {
@@ -21,39 +16,41 @@ pub(in crate::emit) struct RustOperator {
 }
 
 impl RustOperator {
-    const TABLE: [(&'static str, u8, Associativity); 24] = [
-        ("=", 0, Associativity::NonAssociative),
-        ("+=", 0, Associativity::NonAssociative),
-        ("-=", 0, Associativity::NonAssociative),
-        ("*=", 0, Associativity::NonAssociative),
-        ("/=", 0, Associativity::NonAssociative),
-        ("%=", 0, Associativity::NonAssociative),
-        ("||", 1, Associativity::Associative),
-        ("&&", 2, Associativity::Associative),
-        ("==", 3, Associativity::NonAssociative),
-        ("!=", 3, Associativity::NonAssociative),
-        ("<", 3, Associativity::NonAssociative),
-        (">", 3, Associativity::NonAssociative),
-        ("<=", 3, Associativity::NonAssociative),
-        (">=", 3, Associativity::NonAssociative),
-        ("|", 4, Associativity::Left),
-        ("^", 5, Associativity::Left),
-        ("&", 6, Associativity::Left),
-        ("<<", 7, Associativity::Left),
-        (">>", 7, Associativity::Left),
-        ("+", 8, Associativity::Left),
-        ("-", 8, Associativity::Left),
-        ("*", 9, Associativity::Left),
-        ("/", 9, Associativity::Left),
-        ("%", 9, Associativity::Left),
+    pub const AND: Self = Self::new("&&", 2, Associativity::Associative);
+    pub const OR: Self = Self::new("||", 1, Associativity::Associative);
+    const TABLE: [Self; 24] = [
+        Self::new("=", 0, Associativity::NonAssociative),
+        Self::new("+=", 0, Associativity::NonAssociative),
+        Self::new("-=", 0, Associativity::NonAssociative),
+        Self::new("*=", 0, Associativity::NonAssociative),
+        Self::new("/=", 0, Associativity::NonAssociative),
+        Self::new("%=", 0, Associativity::NonAssociative),
+        Self::OR,
+        Self::AND,
+        Self::new("==", 3, Associativity::NonAssociative),
+        Self::new("!=", 3, Associativity::NonAssociative),
+        Self::new("<", 3, Associativity::NonAssociative),
+        Self::new(">", 3, Associativity::NonAssociative),
+        Self::new("<=", 3, Associativity::NonAssociative),
+        Self::new(">=", 3, Associativity::NonAssociative),
+        Self::new("|", 4, Associativity::Left),
+        Self::new("^", 5, Associativity::Left),
+        Self::new("&", 6, Associativity::Left),
+        Self::new("<<", 7, Associativity::Left),
+        Self::new(">>", 7, Associativity::Left),
+        Self::new("+", 8, Associativity::Left),
+        Self::new("-", 8, Associativity::Left),
+        Self::new("*", 9, Associativity::Left),
+        Self::new("/", 9, Associativity::Left),
+        Self::new("%", 9, Associativity::Left),
     ];
 
-    pub fn and() -> Self {
-        Self::at("&&").expect("the table holds and")
-    }
-
-    pub fn or() -> Self {
-        Self::at("||").expect("the table holds or")
+    const fn new(symbol: &'static str, precedence: u8, associativity: Associativity) -> Self {
+        Self {
+            symbol,
+            precedence,
+            associativity,
+        }
     }
 
     pub fn symbol(self) -> &'static str {
@@ -63,12 +60,8 @@ impl RustOperator {
     pub fn at(token: &str) -> Option<Self> {
         Self::TABLE
             .iter()
-            .find(|(symbol, ..)| *symbol == token)
-            .map(|(symbol, precedence, associativity)| Self {
-                symbol,
-                precedence: *precedence,
-                associativity: *associativity,
-            })
+            .find(|operator| operator.symbol == token)
+            .copied()
     }
 
     pub fn outermost(text: &str) -> Option<Self> {
@@ -98,11 +91,39 @@ impl RustOperator {
 mod tests {
     use super::{RustOperator, Side};
 
+    struct OperatorFixture;
+
+    impl OperatorFixture {
+        fn at(symbol: &str) -> RustOperator {
+            RustOperator::at(symbol).expect("the table holds the operator")
+        }
+    }
+
     #[test]
     fn a_comparison_of_a_comparison_needs_parentheses() {
-        let equals = RustOperator::at("==").expect("the table holds the operator");
+        let equals = OperatorFixture::at("==");
         assert!(equals.needs_parentheses(equals, Side::Left));
         assert!(equals.needs_parentheses(equals, Side::Right));
+    }
+
+    #[test]
+    fn a_left_associative_operator_needs_parentheses_only_on_the_right() {
+        let minus = OperatorFixture::at("-");
+        assert!(!minus.needs_parentheses(minus, Side::Left));
+        assert!(minus.needs_parentheses(minus, Side::Right));
+    }
+
+    #[test]
+    fn an_associative_operator_needs_no_parentheses_in_itself() {
+        let or = RustOperator::OR;
+        assert!(!or.needs_parentheses(or, Side::Right));
+    }
+
+    #[test]
+    fn an_operator_needs_parentheses_only_in_one_that_binds_more() {
+        let (or, and) = (RustOperator::OR, RustOperator::AND);
+        assert!(or.needs_parentheses(and, Side::Left));
+        assert!(!and.needs_parentheses(or, Side::Right));
     }
 
     #[test]

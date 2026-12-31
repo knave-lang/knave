@@ -2,8 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::Diagnostics;
-use crate::types::declarations::Declarations;
-use crate::types::generic_registry::GenericRegistry;
+use crate::types::declarations::{Declarations, GenericRegistry};
 use crate::types::unification::Unifier;
 
 pub(in crate::types) struct DerivePassSources<'a> {

@@ -5,14 +5,11 @@ use crate::core::{BindingId, CopyTrait, CoreModule, TypeExpr};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 use crate::types::RustType;
-use crate::types::collection_capabilities::{
-    CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses, DeclaredNames, ImplementationJudgments, ProjectionRecords,
-    TraitRequirements,
-};
 use crate::types::declarations::{
-    CollectedEnum, CollectedImpl, CollectedRustTrait, CollectedStruct, CollectedTrait, DeclaredRow,
-    GenericDeclarations, TraitDeclarationCollector, TypeDeclarationCollector,
+    CollectedEnum, CollectedImpl, CollectedRecords, CollectedRustTrait, CollectedStruct,
+    CollectedTrait, CollectionReports, DeclarationEntries, DeclarationLowerings, DeclarationPasses,
+    DeclaredNames, DeclaredRow, GenericDeclarations, ImplementationJudgments, ProjectionRecords,
+    TraitDeclarationCollector, TraitRequirements, TypeDeclarationCollector,
 };
 use crate::types::definition_facts::DefinitionFacts;
 use crate::types::definition_signatures::DefinitionSignatures;

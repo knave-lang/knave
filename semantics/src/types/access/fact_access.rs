@@ -10,6 +10,7 @@ use crate::types::bounds::BoundOrigins;
 use crate::types::collected_facts::CollectedFacts;
 use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::copy_requirement::CopyRequirement;
+use crate::types::declarations::TypeArities;
 use crate::types::field_copies::CopyContext;
 use crate::types::forms::{
     BorrowedItemsExplanations, CalleeParameterFacts, ChangedArguments, CollectionAssumptions,
@@ -23,7 +24,6 @@ use crate::types::literal_state::LiteralState;
 use crate::types::passing::{PassingFacts, PassingTables};
 use crate::types::string_views::StringViews;
 use crate::types::ty::{PastedType, Type, TypePaster, TypeVar};
-use crate::types::type_arities::TypeArities;
 use crate::types::typed::{PlaceTypes, TypedExpr};
 use crate::types::unification::Unifier;
 

@@ -1,5 +1,5 @@
 use crate::core::BindingId;
-use crate::types::declared_types::EnumCases;
+use crate::types::declarations::EnumCases;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedPattern, TypedPatternKind, TypedProgram};
 

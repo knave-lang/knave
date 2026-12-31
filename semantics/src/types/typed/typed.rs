@@ -16,7 +16,7 @@ use crate::diagnostic::Diagnostics;
 use crate::scope::Scope;
 use crate::source::Span;
 use crate::types::closures::ClosureFacts;
-use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
+use crate::types::declarations::{EnumDefinition, VariantDefinition, VariantPayload};
 use crate::types::fields::{AccessPath, FieldOrder, FieldPlace};
 use crate::types::named_functions::{NamedFunction, WrappedFunction};
 use crate::types::runs::CheckWork;
@@ -238,8 +238,8 @@ pub struct TypedProgram {
     pub conversions: Vec<TypedConversion>,
     pub synthetic_bindings: FxHashSet<BindingId>,
     pub generics: FxHashMap<GenericId, GenericParam>,
-    pub generic_origins: crate::types::generic_registry::GenericOrigins,
-    pub associated_types: crate::types::generic_registry::AssociatedTypeNames,
+    pub generic_origins: crate::types::declarations::GenericOrigins,
+    pub associated_types: crate::types::declarations::AssociatedTypeNames,
     pub implied_bounds: FxHashMap<GenericId, Vec<Bound>>,
     pub templates: TemplateRecords,
     pub pending_checks: PendingChecks,

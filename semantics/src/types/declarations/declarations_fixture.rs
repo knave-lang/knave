@@ -1,14 +1,13 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::collected_impl::CollectedImpl;
 use super::declarations::Declarations;
 use super::declarations_builder::DeclarationsBuilder;
-use super::declared_traits::DeclaredTraits;
-use super::declared_types::DeclaredTypes;
-use super::trait_declarations::TraitDeclarations;
-use super::type_declarations::TypeDeclarations;
 use crate::core::{BindingId, ItemKind};
 use crate::typed_fixtures::TypedSource;
+use crate::types::declarations::{
+    CollectedImpl, DeclaredTraits, DeclaredTypes, TraitDeclarations, TypeDeclarations,
+    VariantPayloads,
+};
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::implementation_check::ImplementationCheck;
 use crate::types::implementation_collector::ImplementationCollector;
@@ -17,7 +16,6 @@ use crate::types::traits::{
     DerivableTraits, DeriveBlockers, DeriveCatalog, DeriveRules, TraitBoxing,
 };
 use crate::types::ty::{GenericId, GenericParam, NameDisplay, TypeDisplay};
-use crate::types::variant_payloads::VariantPayloads;
 use crate::types::{Type, TypedProgram};
 
 pub(in crate::types) struct DeclarationsFixture {

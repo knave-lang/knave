@@ -6,8 +6,7 @@ use crate::source::Span;
 use crate::types::GenericAnswer;
 use crate::types::access::BindingAccess;
 use crate::types::collection::Collection;
-use crate::types::declarations::{Declarations, DeclaredTypes};
-use crate::types::declared_types::DeclaredPartTypes;
+use crate::types::declarations::{Declarations, DeclaredPartTypes, DeclaredTypes};
 use crate::types::fields::{DeclaringStructs, FieldVisibility};
 use crate::types::forms::{
     BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorItems, IteratorShapes,

@@ -2,10 +2,9 @@ use crate::core::{
     BindingId, BindingKind, ImplementorRows, RustTraitDeclaration, TraitMethod, TraitRelations,
     TypeExpr,
 };
-use crate::types::collection_capabilities::DeclarationLowerings;
-use crate::types::declarations::CollectedRustTrait;
-use crate::types::declarations::CollectedTrait;
-use crate::types::declarations::TraitDeclarationCollector;
+use crate::types::declarations::{
+    CollectedRustTrait, CollectedTrait, DeclarationLowerings, TraitDeclarationCollector,
+};
 use crate::types::written_type_fixture::WrittenTypeFixture;
 
 pub(in crate::types) struct TraitFixture {

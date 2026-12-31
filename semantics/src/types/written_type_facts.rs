@@ -1,6 +1,5 @@
-use super::declarations::Declarations;
+use super::declarations::{Declarations, TypeArities};
 use super::trait_arguments::TraitArguments;
-use super::type_arities::TypeArities;
 use crate::core::BindingArena;
 
 #[derive(Clone, Copy)]

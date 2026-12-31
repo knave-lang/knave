@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::types::generic_registry::GenericRegistry;
+use super::generic_registry::GenericRegistry;
 use crate::types::passing::ParameterNames;
 use crate::types::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
 use crate::types::unification::Unifier;
@@ -66,8 +66,7 @@ impl<'a> GenericDeclarations<'a> {
 mod tests {
     use super::GenericDeclarations;
     use crate::core::BindingId;
-    use crate::types::declarations::DeclaredGenerics;
-    use crate::types::generic_registry::GenericRegistry;
+    use crate::types::declarations::{DeclaredGenerics, GenericRegistry};
     use crate::types::ty::{Bound, Type};
     use crate::types::unification::Unifier;
 

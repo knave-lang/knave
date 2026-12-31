@@ -11,9 +11,10 @@ use super::derive_target::DeriveTarget;
 use crate::core::{BindingArena, BindingId, CoreModule, ItemKind};
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
-use crate::types::declarations::{Declarations, DeclaredTraits, GenericDeclarations};
+use crate::types::declarations::{
+    Declarations, DeclaredTraits, GenericDeclarations, GenericRegistry,
+};
 use crate::types::definition_kind::DefinitionKind;
-use crate::types::generic_registry::GenericRegistry;
 use crate::types::obligations::Implementor;
 use crate::types::passing::ParameterNames;
 use crate::types::problems::TypeProblems;

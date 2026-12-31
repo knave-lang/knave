@@ -32,8 +32,8 @@ mod tests {
     use super::FieldRows;
     use crate::core::BindingId;
     use crate::typed_fixtures::TypedProgramFixture;
+    use crate::types::declarations::StructTable;
     use crate::types::fields::field_implementor::FieldImplementor;
-    use crate::types::structs::StructTable;
     use crate::types::ty::Type;
 
     struct FieldRowsFixture {

@@ -2,8 +2,9 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::collection_capabilities::{CollectionReports, DeclarationEntries, DeclarationLowerings};
-use super::declarations::TraitDeclarations;
+use super::declarations::{
+    CollectionReports, DeclarationEntries, DeclarationLowerings, TraitDeclarations,
+};
 use super::discharge_context::DischargeContext;
 use super::forms::Bindings;
 use super::problems::TypeProblems;

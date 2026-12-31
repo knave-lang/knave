@@ -1,6 +1,6 @@
 use crate::core::BindingId;
+use crate::types::declarations::StructDefinition;
 use crate::types::obligations::Implementor;
-use crate::types::structs::StructDefinition;
 use crate::types::ty::{GenericParam, Scheme, Type};
 
 pub(in crate::types) struct FieldImplementor {

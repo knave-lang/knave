@@ -19,10 +19,9 @@ use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::component::{DefinitionChecks, NoProbes};
-use super::declaration_collection::DeclarationCollection;
 use super::declarations::{
-    Declarations, DeclaredTraits, GenericDeclarations, TraitDeclarationCollector,
-    TypeDeclarationCollector,
+    DeclarationCollection, Declarations, DeclaredTraits, GenericDeclarations, GenericRegistry,
+    TraitDeclarationCollector, TypeDeclarationCollector,
 };
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
@@ -33,7 +32,6 @@ use super::fields::StructFieldTraits;
 use super::finalize::Finalizer;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
-use super::generic_registry::GenericRegistry;
 use super::group_recording::GroupRecording;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;

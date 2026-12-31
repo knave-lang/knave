@@ -1,8 +1,7 @@
 use rustc_hash::FxHashMap;
 
-use super::declarations::Declarations;
+use super::declarations::{Declarations, TypeSizes};
 use super::path_trait_rules::PathTraitRules;
-use super::size::TypeSizes;
 use super::traits::TraitTable;
 use super::ty::{GenericId, GenericParam, Type};
 use crate::core::{BindingArena, BindingId, CopyTrait};

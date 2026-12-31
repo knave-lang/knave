@@ -7,8 +7,7 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::declared_types::DeclaredPartTypes;
-use crate::types::enums::VariantPayload;
+use crate::types::declarations::{DeclaredPartTypes, VariantPayload, VariantPayloads};
 use crate::types::expectation::Expectation;
 use crate::types::forms::{LiteralUnknowns, LiteralValue};
 use crate::types::literal_kind::LiteralKind;
@@ -18,7 +17,6 @@ use crate::types::patterns::{VariantArmReference, VariantCandidates, VariantTarg
 use crate::types::ty::Type;
 use crate::types::typed::{TypedBinder, TypedPattern, TypedPatternKind};
 use crate::types::unification::{Unification, Unifier};
-use crate::types::variant_payloads::VariantPayloads;
 use crate::types::written_parameters::WrittenExtent;
 use crate::types::{BoxedPayload, NameDisplay, PayloadPosition};
 

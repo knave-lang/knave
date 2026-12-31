@@ -1,6 +1,6 @@
 use super::mentioned_generics::MentionedGenerics;
+use crate::types::declarations::GenericRegistry;
 use crate::types::fields::FieldTraitBindings;
-use crate::types::generic_registry::GenericRegistry;
 use crate::types::ty::{Bound, Type, TypeVar};
 use crate::types::unification::{TypeVariables, Unifier};
 

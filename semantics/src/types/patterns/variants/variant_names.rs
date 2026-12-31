@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::enums::EnumDefinition;
+use crate::types::declarations::EnumDefinition;
 use crate::types::problems::TypeProblems;
 
 pub(in crate::types) struct VariantNames {

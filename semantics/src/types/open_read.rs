@@ -1,7 +1,7 @@
 use super::copy::CopyRules;
+use super::declarations::StructDefinition;
 use super::fields::FieldRead;
 use super::read_kind::ReadKind;
-use super::structs::StructDefinition;
 use super::ty::Type;
 
 pub(super) struct OpenRead<'a> {

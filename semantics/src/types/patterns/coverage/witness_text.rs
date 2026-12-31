@@ -1,6 +1,6 @@
 use super::witness::Witness;
 use crate::core::{BindingArena, BindingId};
-use crate::types::enum_table::EnumTable;
+use crate::types::declarations::EnumTable;
 
 pub(in crate::types) struct WitnessText<'a> {
     bindings: &'a BindingArena,
@@ -55,10 +55,10 @@ mod tests {
     use super::WitnessText;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId};
     use crate::source::{SourceId, Span};
-    use crate::types::enum_table::EnumTable;
-    use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
+    use crate::types::declarations::{
+        EnumDefinition, EnumTable, PayloadLowering, VariantDefinition, VariantPayload,
+    };
     use crate::types::patterns::coverage::Witness;
-    use crate::types::payload_lowering::PayloadLowering;
 
     struct TextFixture {
         bindings: BindingArena,

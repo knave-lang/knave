@@ -1,7 +1,6 @@
 use super::declarations_builder::DeclarationsBuilder;
-use super::trait_declarations::TraitDeclarations;
-use super::type_declarations::TypeDeclarations;
 use crate::core::BindingId;
+use crate::types::declarations::{TraitDeclarations, TypeDeclarations};
 use crate::types::fields::FieldTraitPlan;
 use crate::types::program::WrittenBodies;
 use crate::types::ty::GenericParam;

@@ -53,8 +53,8 @@ mod tests {
 
     use super::GlobalTypes;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId};
+    use crate::types::declarations::GenericRegistry;
     use crate::types::definition_outcomes::DefinitionOutcomes;
-    use crate::types::generic_registry::GenericRegistry;
     use crate::types::instantiation::Instantiation;
     use crate::types::scheme_environment::SchemeEnvironment;
     use crate::types::ty::{Scheme, Type};

@@ -1,6 +1,5 @@
 use super::admissible_types::AdmissibleTypes;
-use super::declarations::Declarations;
-use super::generic_registry::GenericRegistry;
+use super::declarations::{Declarations, GenericRegistry};
 use super::impls::ImplSelector;
 use super::index_checks::IndexChecks;
 use super::passing::ViewArgumentBorrows;

@@ -5,16 +5,14 @@ use super::usefulness::Usefulness;
 use crate::core::{BindingId, Literal, PrimitiveType};
 use crate::source::{SourceId, Span};
 use crate::types::Type;
-use crate::types::declarations::TypeDeclarations;
-use crate::types::enum_table::EnumTable;
-use crate::types::enums::{EnumDefinition, VariantDefinition, VariantPayload};
+use crate::types::declarations::{
+    EnumDefinition, EnumTable, PayloadLowering, StructDefinition, StructTable, TypeDeclarations,
+    VariantDefinition, VariantPayload, VariantPayloads,
+};
 use crate::types::patterns::coverage::{
     ConstructorCatalog, ConstructorTag, CoverPattern, PatternMatrix,
 };
-use crate::types::payload_lowering::PayloadLowering;
-use crate::types::structs::{StructDefinition, StructTable};
 use crate::types::unification::{ReferencePeeling, Unifier};
-use crate::types::variant_payloads::VariantPayloads;
 
 pub(super) struct SearchFixture {
     unifier: Unifier,

@@ -5,13 +5,12 @@ use super::variant_target::VariantTarget;
 use crate::core::{BindingId, BindingKind, QualifiedName, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::declared_types::DeclaredPartTypes;
+use crate::types::declarations::{DeclaredPartTypes, VariantPayloads};
 use crate::types::expectation::Expectation;
 use crate::types::passing::PassingTables;
 use crate::types::patterns::ShortPattern;
 use crate::types::ty::{NameDisplay, Type};
 use crate::types::unification::{Unification, Unifier};
-use crate::types::variant_payloads::VariantPayloads;
 use crate::types::written_parameters::WrittenParts;
 
 pub(in crate::types) struct VariantCandidates<'a> {

@@ -1,8 +1,7 @@
 use super::bounds::ImpliedBounds;
 use super::collected_facts::CollectedFacts;
-use super::declarations::Declarations;
+use super::declarations::{Declarations, GenericRegistry};
 use super::deferred_decisions::DeferredDecisions;
-use super::generic_registry::GenericRegistry;
 use super::reports::Reports;
 use super::typing_records::TypingRecords;
 use crate::core::BindingArena;

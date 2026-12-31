@@ -1,6 +1,5 @@
 use crate::core::{BindingId, FieldLabel};
-use crate::types::declarations::TypeDeclarations;
-use crate::types::structs::StructDefinition;
+use crate::types::declarations::{StructDefinition, TypeDeclarations};
 
 pub(in crate::types) struct DeclaringStructs<'s> {
     types: &'s TypeDeclarations,

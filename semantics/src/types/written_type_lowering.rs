@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::copy::CopyRules;
-use super::declarations::{Declarations, GenericDeclarations};
+use super::declarations::{Declarations, GenericDeclarations, TypeArities};
 use super::fields::WrittenFieldBounds;
 use super::lowered_binders::LoweredBinders;
 use super::open_read::OpenRead;
@@ -11,7 +11,6 @@ use super::projection_check::ProjectionCheck;
 use super::trait_arguments::TraitArguments;
 use super::traits::TraitBoxing;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, NameDisplay, Type};
-use super::type_arities::TypeArities;
 use super::written_projection::WrittenProjection;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_records::WrittenTypeRecords;

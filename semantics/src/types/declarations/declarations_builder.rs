@@ -1,7 +1,6 @@
-use super::trait_declarations::TraitDeclarations;
-use super::trait_declarations_builder::TraitDeclarationsBuilder;
-use super::type_declarations::TypeDeclarations;
-use super::type_declarations_builder::TypeDeclarationsBuilder;
+use crate::types::declarations::{
+    TraitDeclarations, TraitDeclarationsBuilder, TypeDeclarations, TypeDeclarationsBuilder,
+};
 use crate::types::fields::PrivateStructs;
 use crate::types::program::WrittenBodies;
 use crate::types::projections_builder::ProjectionsBuilder;

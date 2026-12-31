@@ -1,4 +1,4 @@
-use super::collection_capabilities::{DeclarationLowerings, DeclaredNames, ProjectionRecords};
+use super::declarations::{DeclarationLowerings, DeclaredNames, ProjectionRecords};
 use super::discharge_context::DischargeContext;
 use super::discharge_rechecks::DischargeRechecks;
 use super::forms::{TypeUnification, UnknownResolution};

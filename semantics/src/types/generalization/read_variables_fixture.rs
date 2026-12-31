@@ -1,7 +1,7 @@
 use super::read_variables::ReadVariables;
 use crate::core::BindingId;
+use crate::types::declarations::GenericRegistry;
 use crate::types::fields::{FieldTraitBindings, SharedField};
-use crate::types::generic_registry::GenericRegistry;
 use crate::types::ty::{Bound, GenericParam, Type, TypeVar};
 use crate::types::unification::Unifier;
 

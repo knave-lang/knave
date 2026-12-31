@@ -2,7 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::constructor_parameter::ConstructorParameter;
 use crate::core::BindingId;
-use crate::types::structs::{StoringConstructor, StructTable};
+use crate::types::declarations::{StoringConstructor, StructTable};
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{
     TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,

@@ -1,8 +1,5 @@
-mod collected_enum;
-mod collected_impl;
-mod collected_rust_trait;
-mod collected_struct;
-mod collected_trait;
+mod collection;
+mod contents;
 #[allow(clippy::module_inception)]
 mod declarations;
 mod declarations_builder;
@@ -10,32 +7,49 @@ mod declarations_builder;
 mod declarations_fixture;
 mod declared_generics;
 mod declared_row;
-mod declared_traits;
-mod declared_types;
-mod declared_variant;
+mod enums;
 mod generic_declarations;
-mod trait_declaration_collector;
-mod trait_declarations;
-mod trait_declarations_builder;
-mod type_declaration_collector;
-mod type_declarations;
-mod type_declarations_builder;
+mod generic_registry;
+mod layout;
+mod mismatch_helps;
+mod traits;
+mod type_arities;
+mod types;
+mod value_cycles;
 
-pub(super) use collected_enum::CollectedEnum;
-pub(super) use collected_impl::CollectedImpl;
-pub(super) use collected_rust_trait::CollectedRustTrait;
-pub(super) use collected_struct::CollectedStruct;
-pub(super) use collected_trait::CollectedTrait;
+pub(super) use collection::{
+    CollectedRecords, CollectionReports, DeclarationCollection, DeclarationEntries,
+    DeclarationLowerings, DeclarationPasses, DeclaredNames, ImplementationJudgments,
+    ProjectionRecords, TraitRequirements,
+};
+pub(super) use contents::DeclaredPartTypes;
+pub use contents::{
+    DeclaredHolders, DeclaredParts, EnumCases, MutBorrows, RestoredGeneric, SharingHolders,
+};
 pub use declarations::Declarations;
 #[cfg(test)]
 pub(super) use declarations_fixture::DeclarationsFixture;
 pub(super) use declared_generics::DeclaredGenerics;
 pub(super) use declared_row::DeclaredRow;
-pub(super) use declared_traits::DeclaredTraits;
-pub use declared_types::DeclaredTypes;
-pub(super) use declared_variant::DeclaredVariant;
+pub use enums::{EnumDefinition, EnumTable, VariantDefinition, VariantPayload};
+use enums::{EnumItem, LoweredPayload};
+pub(super) use enums::{PayloadLowering, VariantPayloads};
 pub(super) use generic_declarations::GenericDeclarations;
-pub(super) use trait_declaration_collector::TraitDeclarationCollector;
-pub use trait_declarations::TraitDeclarations;
-pub(super) use type_declaration_collector::TypeDeclarationCollector;
-pub use type_declarations::TypeDeclarations;
+pub(super) use generic_registry::{AssociatedTypeNames, GenericOrigins, GenericRegistry};
+use layout::BoxPlanner;
+pub(super) use layout::TypeSizes;
+pub use layout::{BoxedPayload, PayloadPosition};
+use mismatch_helps::{MismatchHelpRow, MismatchHelps};
+pub use traits::TraitDeclarations;
+use traits::TraitDeclarationsBuilder;
+pub(super) use traits::{
+    CollectedImpl, CollectedRustTrait, CollectedTrait, DeclaredTraits, TraitDeclarationCollector,
+};
+pub(super) use type_arities::TypeArities;
+use types::TypeDeclarationsBuilder;
+pub(super) use types::{CollectedEnum, CollectedStruct, TypeDeclarationCollector};
+pub use types::{
+    DeclaredTypes, StoringConstructor, StructDefinition, StructTable, TypeDeclarations,
+    UnderlyingStruct,
+};
+use value_cycles::CyclicValues;

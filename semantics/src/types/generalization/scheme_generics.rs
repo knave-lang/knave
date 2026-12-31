@@ -1,6 +1,6 @@
 use super::mentioned_generics::MentionedGenerics;
 use super::read_variables::ReadVariables;
-use crate::types::generic_registry::GenericRegistry;
+use crate::types::declarations::GenericRegistry;
 use crate::types::ty::{GenericParam, Type};
 
 pub(in crate::types) struct SchemeGenerics<'c> {

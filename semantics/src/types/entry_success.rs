@@ -1,4 +1,4 @@
-use super::enum_table::EnumTable;
+use super::declarations::EnumTable;
 use super::ty::Type;
 use super::unification::Unifier;
 use crate::source::Span;

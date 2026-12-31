@@ -1,6 +1,6 @@
 use super::DroppedInlineSchemes;
 use super::checker::TypeChecker;
-use super::declaration_collection::DeclarationCollection;
+use super::declarations::DeclarationCollection;
 use super::program::DefinitionGraph;
 use super::ty::Type;
 use crate::core::BindingId;

@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use crate::types::generic_registry::{AssociatedTypeNames, GenericOrigins};
+use super::generic_registry::{AssociatedTypeNames, GenericOrigins};
 use crate::types::ty::{GenericId, GenericParam};
 
 pub(in crate::types) struct DeclaredGenerics {

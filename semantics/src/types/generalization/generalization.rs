@@ -1,7 +1,6 @@
 use super::generalization_rules::GeneralizationRules;
 use crate::source::Span;
-use crate::types::declarations::GenericDeclarations;
-use crate::types::generic_registry::GenericRegistry;
+use crate::types::declarations::{GenericDeclarations, GenericRegistry};
 use crate::types::inferred_read::InferredRead;
 use crate::types::literal_kind::LiteralKind;
 use crate::types::passing::ParameterNames;

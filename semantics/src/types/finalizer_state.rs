@@ -1,4 +1,4 @@
-use super::generic_registry::GenericRegistry;
+use super::declarations::GenericRegistry;
 use super::open_annotations::OpenAnnotations;
 use super::reports::Reports;
 use super::typing_records::TypingRecords;

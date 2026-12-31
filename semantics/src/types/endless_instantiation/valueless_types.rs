@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::TypeShape;
 use crate::core::BindingId;
 use crate::modules::ModuleSources;
-use crate::types::enums::EnumDefinition;
+use crate::types::declarations::EnumDefinition;
 use crate::types::rust_types::RustType;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;

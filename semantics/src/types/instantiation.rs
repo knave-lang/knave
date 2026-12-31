@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::bounds::ImpliedBounds;
-use super::generic_registry::GenericRegistry;
+use super::declarations::GenericRegistry;
 use super::literal_kind::LiteralKind;
 use super::pinning::OpenScheme;
 use super::ty::{GenericId, Scheme, Type};
@@ -84,7 +84,7 @@ mod tests {
     use super::Instantiation;
     use crate::core::BindingId;
     use crate::types::bounds::ImpliedBounds;
-    use crate::types::generic_registry::GenericRegistry;
+    use crate::types::declarations::GenericRegistry;
     use crate::types::literal_kind::LiteralKind;
     use crate::types::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
     use crate::types::unification::Unifier;

@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::collection_capabilities::{CollectionReports, DeclarationLowerings};
+use super::declarations::{CollectionReports, DeclarationLowerings};
 use super::rust_definition::RustDefinition;
 use super::rust_scheme_context::RustSchemeContext;
 use super::template_clauses::ClauseTarget;

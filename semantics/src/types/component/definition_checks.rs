@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::{ComponentCheck, ComponentContext, ComponentProbes, DefinitionContext};
 use crate::core::BindingId;
 use crate::types::TypedDefinition;
-use crate::types::collection_capabilities::{CollectionReports, DeclarationLowerings};
+use crate::types::declarations::{CollectionReports, DeclarationLowerings};
 use crate::types::definition_order::DefinitionOrder;
 use crate::types::field_copies::{CopyCheck, CopyCheckContext};
 use crate::types::impls::ImplAbsorption;

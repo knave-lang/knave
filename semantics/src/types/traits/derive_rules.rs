@@ -10,11 +10,9 @@ use super::derive_listings::DeriveListings;
 use super::derive_source::DeriveSource;
 use super::derived_trait::DerivedTrait;
 use crate::core::{BindingId, StructDerives};
-use crate::types::declarations::Declarations;
-use crate::types::declarations::DeclaredTraits;
+use crate::types::declarations::{Declarations, DeclaredTraits, VariantPayloads};
 use crate::types::definition_kind::DefinitionKind;
 use crate::types::ty::Type;
-use crate::types::variant_payloads::VariantPayloads;
 
 pub(in crate::types) struct DeriveRules<'a> {
     traits: DeclaredTraits<'a>,

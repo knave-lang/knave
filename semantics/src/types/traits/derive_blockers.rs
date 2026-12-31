@@ -2,12 +2,9 @@ use std::rc::Rc;
 
 use super::derivable_traits::DerivableTraits;
 use crate::core::BindingId;
-use crate::types::boxed_payload::BoxedPayload;
-use crate::types::declarations::Declarations;
-use crate::types::declarations::TypeDeclarations;
+use crate::types::declarations::{BoxedPayload, Declarations, TypeDeclarations, VariantPayloads};
 use crate::types::traits::TraitTable;
 use crate::types::ty::{Bound, GenericId, Type};
-use crate::types::variant_payloads::VariantPayloads;
 
 pub(in crate::types) struct DeriveBlockers<'a> {
     types: &'a TypeDeclarations,

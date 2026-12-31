@@ -13,8 +13,6 @@ mod bound_links;
 mod bound_search;
 mod bounds;
 mod boxed_object_bounds;
-mod boxed_payload;
-mod boxes;
 mod callee_borrows;
 mod changed_operand;
 mod check_round;
@@ -36,17 +34,13 @@ mod collection;
 mod collection_assumption;
 mod collection_call;
 mod collection_call_selection;
-mod collection_capabilities;
 mod collection_item;
 mod collection_kind;
 mod component;
 pub mod constants;
 mod copy;
 mod copy_requirement;
-mod declaration_collection;
 mod declarations;
-mod declared_contents;
-mod declared_types;
 mod deferred_borrows;
 mod deferred_decisions;
 mod definition_facts;
@@ -62,10 +56,7 @@ mod discharge_rechecks;
 mod enclosing_definition;
 mod endless_instantiation;
 mod entry_success;
-mod enum_item;
-mod enum_table;
 mod enum_trait_help;
-mod enums;
 mod error_explanation;
 mod error_reach;
 mod error_sites;
@@ -89,7 +80,6 @@ mod function_shape;
 mod function_uses;
 mod generalization;
 mod generalized_parameters;
-mod generic_registry;
 mod given_holders;
 mod global_types;
 mod group_depths;
@@ -125,13 +115,11 @@ mod locals;
 mod lowered_associated_value;
 mod lowered_binders;
 mod lowered_impl;
-mod lowered_payload;
 mod macros;
 mod map_type;
 mod meetable_bounds;
 mod method_receivers;
 mod method_signature;
-mod mismatch_helps;
 mod missing_annotations;
 mod missing_read;
 mod mode_demands;
@@ -159,8 +147,6 @@ mod parameter_call;
 mod passing;
 mod path_trait_rules;
 mod patterns;
-mod payload_lowering;
-mod payload_position;
 mod pending;
 mod pending_borrow_decision;
 mod pinnable_variables;
@@ -222,12 +208,10 @@ mod shown_read_mismatch;
 mod signature_names;
 mod signature_owner;
 mod signature_scheme;
-mod size;
 mod stored_flows;
 mod string_view_calls;
 mod string_views;
 mod struct_trait_help;
-mod structs;
 mod structural;
 mod structural_use_records;
 mod structural_uses;
@@ -249,23 +233,17 @@ mod try_conversion;
 mod try_source;
 mod try_target;
 mod ty;
-mod type_arities;
 mod type_slot;
 mod type_slots;
 mod type_text_writer;
 mod typed;
 mod typing_records;
-mod undeclared_variant;
 mod unheld_at;
 mod unheld_binder;
 mod unification;
-mod unlowered_variant;
 mod unproven_bound_sources;
 mod unsettled_reads;
 mod unsized_arguments;
-mod value_cycles;
-mod variant_payloads;
-mod variant_shape;
 mod vector_modes;
 mod vector_parameters;
 mod view_coercion;
@@ -285,7 +263,6 @@ mod written_type_variables;
 
 pub use crate::core::ClosureKind;
 pub use bounds::BoundOrigins;
-pub use boxed_payload::BoxedPayload;
 pub use clause_choice::ClauseChoice;
 pub use clone_rules::CloneRules;
 pub use closures::{
@@ -294,13 +271,14 @@ pub use closures::{
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
 pub use copy::{CopyRules, InferredCopies};
-pub use declarations::{Declarations, DeclaredTypes, TraitDeclarations, TypeDeclarations};
-pub use declared_contents::{MutBorrows, SharingHolders};
-pub use declared_types::{DeclaredHolders, DeclaredParts, EnumCases, RestoredGeneric};
+pub use declarations::{
+    BoxedPayload, Declarations, DeclaredHolders, DeclaredParts, DeclaredTypes, EnumCases,
+    EnumDefinition, EnumTable, MutBorrows, PayloadPosition, RestoredGeneric, SharingHolders,
+    StoringConstructor, StructDefinition, StructTable, TraitDeclarations, TypeDeclarations,
+    UnderlyingStruct, VariantDefinition, VariantPayload,
+};
 pub use destructors::Destructors;
 pub use endless_instantiation::EndlessInstantiationCheck;
-pub use enum_table::EnumTable;
-pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
 pub use field_copies::{FieldCopies, JudgedDefinitions, PlacedCopies, PlacedCopy};
 pub use fields::{
     AccessPath, AccessStep, FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement,
@@ -323,7 +301,6 @@ pub use passing::{
     ParameterRole, Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
 };
 pub use patterns::PatternPartTypes;
-pub use payload_position::PayloadPosition;
 pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};
 pub use position_tie::PositionTie;
 pub use program::{
@@ -342,7 +319,6 @@ pub use rust_types::{
     BorrowingTypes, OpaqueTypes, Pipelines, RustDefinedTypes, RustType, RustTypeTable,
 };
 pub use stored_flows::StoredFlows;
-pub use structs::{StoringConstructor, StructDefinition, StructTable, UnderlyingStruct};
 pub use structural_uses::{StructuralUse, StructuralUses};
 pub use synthetic_template::{SyntheticTemplate, TemplateRead};
 pub use template_ties::TemplateTies;

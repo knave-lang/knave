@@ -98,7 +98,8 @@ impl<'p> NewNames<'p> {
             .methods()
             .method_bindings();
         methods.any(|method| {
-            TraitMethod::of(self.program, method).is_some_and(|method| method.rust_name() == name)
+            TraitMethod::of(self.program, method)
+                .is_some_and(|method| method.written_name() == name)
         })
     }
 

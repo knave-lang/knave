@@ -38,11 +38,11 @@ impl<'m, 'p> MistakableMethods<'m, 'p> {
 
     fn include(&self, trait_binding: BindingId, method: BindingId) -> bool {
         let method = TraitMethod::of(self.program, method).expect("a trait declares its method");
-        let rust_name = method.rust_name();
+        let written_name = method.written_name();
         self.is_implemented_for_a_rust_type(trait_binding)
-            || RustPreludeMethods::include(rust_name)
-            || (self.scopes).hold_the_method_in_another_trait(rust_name, trait_binding)
-            || (self.bounds).may_bring_the_method_beside(rust_name, trait_binding)
+            || RustPreludeMethods::include(written_name)
+            || (self.scopes).hold_the_method_in_another_trait(written_name, trait_binding)
+            || (self.bounds).may_bring_the_method_beside(written_name, trait_binding)
     }
 
     fn is_implemented_for_a_rust_type(&self, trait_binding: BindingId) -> bool {

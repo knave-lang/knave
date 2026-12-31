@@ -50,13 +50,13 @@ impl<'p> TraitReceiver<'p> {
     }
 
     fn another_method_may_run(&self, element: &Type) -> bool {
-        let rust_name = self.method.rust_name();
+        let written_name = self.method.written_name();
         let rust_types = self.program.declarations.types().rust_types();
         matches!(element, Type::Generic(_))
             || RustDefinedTypes::new(rust_types).include(element)
-            || RustPreludeMethods::include(rust_name)
+            || RustPreludeMethods::include(written_name)
             || (self.scope)
-                .has_the_method_in_another_trait(rust_name, self.method.info().trait_binding)
+                .has_the_method_in_another_trait(written_name, self.method.info().trait_binding)
     }
 
     fn is_implemented_for(&self, element: &Type) -> bool {

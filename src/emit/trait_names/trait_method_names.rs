@@ -1,10 +1,10 @@
-use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashMap;
 
 use super::joint_bounds::JointBounds;
 use super::mistakable_methods::MistakableMethods;
 use super::new_names::NewNames;
 use crate::core::BindingId;
+use crate::emit::trait_method::TraitMethod;
 use crate::emit::trait_scopes::TraitScopes;
 use crate::types::{TypedDefinition, TypedProgram};
 
@@ -36,7 +36,10 @@ impl<'n> TraitMethodNames<'n> {
     }
 
     pub(in crate::emit) fn of(&self, method: BindingId) -> String {
-        (self.renamed.names.get(&method)).map_or_else(|| self.written(method), String::clone)
+        (self.renamed.names.get(&method)).map_or_else(
+            || TraitMethod::written_name_of(self.program, method),
+            String::clone,
+        )
     }
 
     pub(in crate::emit) fn of_body(&self, trait_binding: BindingId, body: BindingId) -> String {
@@ -48,9 +51,5 @@ impl<'n> TraitMethodNames<'n> {
     pub(in crate::emit) fn renamed(self) -> impl Iterator<Item = (&'n str, &'n str)> {
         (self.renamed.names.iter())
             .map(move |(method, name)| (name.as_str(), self.program.bindings.get(*method).name()))
-    }
-
-    fn written(&self, method: BindingId) -> String {
-        NameMangler::value(self.program.bindings.get(method).name())
     }
 }

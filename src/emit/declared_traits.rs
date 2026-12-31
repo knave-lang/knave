@@ -38,7 +38,7 @@ impl<'p> DeclaredTraits<'p> {
                 && method.info().receiver.is_some()
             {
                 traits
-                    .entry(method.rust_name().to_string())
+                    .entry(method.written_name().to_string())
                     .or_default()
                     .push(method.info().trait_binding);
             }

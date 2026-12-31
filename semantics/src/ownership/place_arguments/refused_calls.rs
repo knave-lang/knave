@@ -10,7 +10,7 @@ pub struct RefusedCalls {
 
 struct RefusedCall {
     unchangeable: Span,
-    passed_beside: Vec<Span>,
+    passed: Vec<Span>,
 }
 
 impl RefusedCalls {
@@ -20,12 +20,10 @@ impl RefusedCalls {
     ];
 
     pub(super) fn add(&mut self, unchangeable: &TypedArgument, arguments: &[TypedArgument]) {
-        let unchangeable = unchangeable.value.span;
         self.calls.push(RefusedCall {
-            unchangeable,
-            passed_beside: (arguments.iter())
+            unchangeable: unchangeable.value.span,
+            passed: (arguments.iter())
                 .map(|argument| argument.value.span)
-                .filter(|passed| *passed != unchangeable)
                 .collect(),
         });
     }
@@ -47,7 +45,7 @@ impl RefusedCalls {
         let refused =
             Self::REFUSALS_OF_A_PASSED_BORROW.map(|code| LabeledSpans::of_code(found, &code));
         (self.calls.iter())
-            .filter(|call| (refused.iter()).any(|spans| spans.cover_any(&call.passed_beside)))
+            .filter(|call| (refused.iter()).any(|spans| spans.cover_any(&call.passed)))
             .map(|call| call.unchangeable)
             .collect()
     }
@@ -78,7 +76,7 @@ mod tests {
             RefusedCalls {
                 calls: vec![RefusedCall {
                     unchangeable: Self::span(unchangeable),
-                    passed_beside: vec![Self::span(beside)],
+                    passed: vec![Self::span(beside)],
                 }],
             }
         }
@@ -99,6 +97,14 @@ mod tests {
     fn a_call_keeps_its_error_beside_a_refusal_of_another_call() {
         let mut found = ErrorsFixture::unchangeable_at(0);
         found.extend(ErrorsFixture::error(DiagnosticCode::NEEDS_OWNERSHIP, 5));
+        let kept = ErrorsFixture::call_of(0, 1).with_one_error_each(found);
+        assert_eq!(kept.len(), 2);
+    }
+
+    #[test]
+    fn a_changed_argument_keeps_an_error_of_another_kind() {
+        let mut found = ErrorsFixture::error(DiagnosticCode::USE_AFTER_MOVE, 0);
+        found.extend(ErrorsFixture::error(DiagnosticCode::NEEDS_OWNERSHIP, 1));
         let kept = ErrorsFixture::call_of(0, 1).with_one_error_each(found);
         assert_eq!(kept.len(), 2);
     }

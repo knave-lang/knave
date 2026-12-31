@@ -19,7 +19,7 @@ impl TupleTemplate {
             return Vec::new();
         }
         (template.operation().expression())
-            .map(|expression| Self::lone_arguments(&expression))
+            .map(Self::lone_arguments)
             .unwrap_or_default()
     }
 

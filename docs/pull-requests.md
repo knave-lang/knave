@@ -39,6 +39,8 @@
 
 **A second release waits until the first one ends, crates included.**
 
+**Before CI or the Release workflow packages the crates, it runs `cargo xtask ship-profiles`.** Cargo reads profiles only from the root manifest, so the command copies them into the manifest of the `knave` crate. Without them, `cargo install knave` would build a slower compiler. NEVER commit that copy.
+
 **The tag names the released commit plus one commit that changes only the version.** The release notes and the version number come from the pull requests up to the released commit. The next release takes the pull requests after it.
 
 **The same push that creates the tag gives `main` the new version.** If the released commit is the head of `main`, the tagged commit becomes the head. Otherwise, a merge commit such as `Merge v0.8.22 into main` changes only the version on the head of `main`. If a pull request merges during the push, the workflow makes that commit again on the new head, up to five attempts in all. If no attempt succeeds, the release fails with no tag, and the project owner dispatches it again. If a push reports a failure and the workflow cannot read whether the tag landed, the release stops and names the released commit. The project owner then dispatches the release again with that hash in the `commit` input.
@@ -127,10 +129,10 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 - it is a maximum that rose
 - it is a minimum that fell
-- the non-test code of `xtask/src/` no longer defines its constant, which includes a renamed constant
-- the non-test code of `xtask/src/` defines its constant more than once, whether or not the merge base defines it
+- the non-test code of `crates/xtask/src/` no longer defines its constant, which includes a renamed constant
+- the non-test code of `crates/xtask/src/` defines its constant more than once, whether or not the merge base defines it
 
-**CI finds a quality limit by the name of its constant and not by its file.** A quality limit that moves to another file of `xtask/src/` at the same value needs no trailer.
+**CI finds a quality limit by the name of its constant and not by its file.** A quality limit that moves to another file of `crates/xtask/src/` at the same value needs no trailer.
 
 **Each of these checks compares every quality limit:**
 
@@ -158,7 +160,7 @@ A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets e
 
 **`cargo xtask prepush` can pass on a changed function that the `Check coverage` step refuses.** `cargo xtask prepush` compares a changed function's complexity alone with `MAXIMUM_CRAP`. The `Check coverage` step also counts the lines that no test covers. If the step names a function whose complexity is within the limit, test its uncovered lines or split it.
 
-**Each `coverage (<shards>)` job runs `cargo xtask coverage shards <shards>` and ends after 25 minutes.** The job names its shards, such as `expand emit stages`. It builds the tests once and runs every shard it names, even after one fails. The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli/`. Each job's log shows each shard's result under the shard's name when that shard ends. A passed shard shows its build time and the time of each test binary. A failed shard shows its test output. `cargo xtask coverage shards --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
+**Each `coverage (<shards>)` job runs `cargo xtask coverage shards <shards>` and ends after 25 minutes.** The job names its shards, such as `expand emit stages`. It builds the tests once and runs every shard it names, even after one fails. The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `crates/knave/tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `crates/knave/tests/cli/`. Each job's log shows each shard's result under the shard's name when that shard ends. A passed shard shows its build time and the time of each test binary. A failed shard shows its test output. `cargo xtask coverage shards --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
 **If CI fails, run these steps:**
 
@@ -357,7 +359,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **A run follows the workflow file of the branch it runs on.** If the branch's workflow file names no `agent-job-slot` group, merge `origin/main` before you dispatch.
 
-**The tests in `xtask/src/agent_job_slots.rs` fail when a job of the two workflows breaks the cap.**
+**The tests in `crates/xtask/src/agent_job_slots.rs` fail when a job of the two workflows breaks the cap.**
 
 ## Heavy tests
 
@@ -409,7 +411,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
    gh workflow run heavy-tests.yml --ref "$(git branch --show-current)" -f filter=<filter>
    ```
 
-   To run every test of `tests/cli/`, dispatch `-f target=cli` with no filter. To narrow the fixtures, add `-f glob='<INSTA_GLOB_FILTER>'`, such as `-f glob='**/vector_*.knv'`.
+   To run every test of `crates/knave/tests/cli/`, dispatch `-f target=cli` with no filter. To narrow the fixtures, add `-f glob='<INSTA_GLOB_FILTER>'`, such as `-f glob='**/vector_*.knv'`.
 
 2. Read the run's ID from the end of the run URL that `gh workflow run` prints.
 3. Run `gh run watch <run id> --interval 60 --exit-status` as a background shell command. The command exits when the run ends. It exits nonzero when a test fails, and steps 4 to 6 still apply.
@@ -433,13 +435,13 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 ### Snapshots from a run
 
-**A run writes a `.snap.new` file for each snapshot that changed or is new.** The artifact holds each file at its repository path under `tests/`, and `pending.txt` lists them.
+**A run writes a `.snap.new` file for each snapshot that changed or is new.** The artifact holds each file at its repository path under `crates/knave/tests/`, and `pending.txt` lists them.
 
 1. Check that the `commit:` line of `output.txt` names the commit that `git rev-parse HEAD` prints. If it names another commit, push and dispatch again.
 2. Read each `.snap.new` file whole, and its diff in `output.txt`.
 3. If a snapshot is wrong, fix the cause, push, and dispatch again.
-4. Delete every pending snapshot already in `tests/` with `find tests -name '*.snap.new' -delete`.
-5. Copy the run's snapshots into the repository with `cp -r target/scratch/heavy-tests-<run id>/tests/. tests/`.
+4. Delete every pending snapshot already in `crates/knave/tests/` with `find crates/knave/tests -name '*.snap.new' -delete`.
+5. Copy the run's snapshots into the repository with `cp -r target/scratch/heavy-tests-<run id>/crates/knave/tests/. crates/knave/tests/`.
 6. Run `cargo insta accept`.
 7. Commit the accepted snapshots.
 
@@ -494,7 +496,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 **The workflow runs the test sets of a mutant in order and stops at the first set that fails.** Leading `NAME=value` items of a test set become environment variables, such as `INSTA_GLOB_FILTER=**/<fixture file name>`.
 
 ```json
-[{"name": "a hidden definition is a candidate", "file": "src/lint/definition_reach.rs", "old": "!item.hidden && ", "new": "", "tests": [["--test", "stages", "lint_fixtures"], ["--lib", "lint::"]]}]
+[{"name": "a hidden definition is a candidate", "file": "crates/knave/src/lint/definition_reach.rs", "old": "!item.hidden && ", "new": "", "tests": [["--test", "stages", "lint_fixtures"], ["--lib", "lint::"]]}]
 ```
 
 **Dispatch the workflow on the pull request's head branch, NEVER on `main`.** `main`'s jobs restore the build cache of a run on `main`. The `plan` job refuses any other branch. If the head branch was cut before the workflow reached `main`, rebase the branch onto `main` first.

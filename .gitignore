@@ -2,5 +2,5 @@
 /result
 /result-*
 /.direnv
-/tests/fixtures/**/target
+/crates/knave/tests/fixtures/**/target
 /.kogworks

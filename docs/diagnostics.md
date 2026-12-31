@@ -16,7 +16,7 @@ This guide covers every error the compiler prints. A diagnostic uses rustc's lay
 | Help | `help:` lines that state a fix | yes, if a fix exists |
 | Pointer | `= note: run `knave doc <code>` for an explanation`, the last line | yes, for a code of the code table |
 
-**`DiagnosticRenderer::render` adds the pointer, never a stage's problems type.** It follows the code, not the severity, so a warning gets it too. A rustc code, a note-severity diagnostic, which has no code, and a code outside the tables of `expand/src/diagnostic/code.rs` and `expand/src/diagnostic/code/` get none. Every code of the tables has an explanation, and a test checks it.
+**`DiagnosticRenderer::render` adds the pointer, never a stage's problems type.** It follows the code, not the severity, so a warning gets it too. A rustc code, a note-severity diagnostic, which has no code, and a code outside the tables of `crates/expand/src/diagnostic/code.rs` and `crates/expand/src/diagnostic/code/` get none. Every code of the tables has an explanation, and a test checks it.
 
 A warning does not stop the build: the compiler prints it and continues.
 
@@ -128,4 +128,4 @@ Every other missing annotation is reported beside the program's other errors.
 
 ## Tests
 
-**Add a fixture and a snapshot for every new diagnostic.** Place the fixture under `tests/fixtures/`, in the directory of the stage that reports it. Use fake data only.
+**Add a fixture and a snapshot for every new diagnostic.** Place the fixture under `crates/knave/tests/fixtures/`, in the directory of the stage that reports it. Use fake data only.

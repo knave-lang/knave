@@ -7,12 +7,12 @@ This file and the reference files it names are the living reference for working 
 | Term | Meaning |
 | --- | --- |
 | Project owner | The person you work for in this repository |
-| Kernel form | A form the compiler knows, listed by `KernelForm` in `expand/src/core/kernel.rs` |
+| Kernel form | A form the compiler knows, listed by `KernelForm` in `crates/expand/src/core/kernel.rs` |
 | Prelude | The language's library under `prelude/`, written in the language and embedded in the compiler |
 | Stage | One step of the compiler, such as reading, expansion or emission |
 | Front end | Every stage before rustc |
-| Fixture | A source file under `tests/fixtures/` whose output an insta snapshot records |
-| Corpus entry | A top-level fixture under `tests/fixtures/corpus/`, sized to measure the compiler's performance |
+| Fixture | A source file under `crates/knave/tests/fixtures/` whose output an insta snapshot records |
+| Corpus entry | A top-level fixture under `crates/knave/tests/fixtures/corpus/`, sized to measure the compiler's performance |
 | Working commands | The two commands at the top of the Commands section |
 
 ## Principles
@@ -93,14 +93,14 @@ The exceptions are:
 ### Object-oriented Rust
 
 - Put behavior in `impl` blocks. Inject dependencies through constructors.
-- Borrow a field of `TypeChecker` or `TypingSession` for another object only in a factory method in `semantics/src/types/checker.rs` or in an impl of `TypingSession` under `semantics/src/types/checker/typing_session/`. Code that one of these places hands a borrow to MAY build an object from it.
-- If a new method would bring a type near a limit in `xtask/src/design.rs`, extract an object first.
+- Borrow a field of `TypeChecker` or `TypingSession` for another object only in a factory method in `crates/semantics/src/types/checker.rs` or in an impl of `TypingSession` under `crates/semantics/src/types/checker/typing_session/`. Code that one of these places hands a borrow to MAY build an object from it.
+- If a new method would bring a type near a limit in `crates/xtask/src/design.rs`, extract an object first.
 - A type that carries behavior keeps its fields private.
 - A type of the core IR, the typed IR, or another plain data structure MAY expose public fields.
 - Put each concept in its own file.
 - A helper type that no other file names MAY stay in the file of the type it serves.
 - NEVER write a free function except `main` and `#[test]` functions: Rust requires those to be free.
-- Make each test helper a method of a fixture struct. The stage fixtures share `Fixture` in `tests/support/mod.rs`.
+- Make each test helper a method of a fixture struct. The stage fixtures share `Fixture` in `crates/knave/tests/support/mod.rs`.
 
 ### Names
 
@@ -108,26 +108,26 @@ The exceptions are:
 - NEVER put an abbreviation or a noise word in a name.
 - Unless a number gives each name's position in a sequence, NEVER tell two names apart by a number.
 - If a value's meaning is not obvious, make the value a named constant.
-- In Rust code, take the language's name and file extension from `Language` in `expand/src/language.rs`.
+- In Rust code, take the language's name and file extension from `Language` in `crates/expand/src/language.rs`.
 
 ### Stages
 
 - A stage depends only on earlier stages. NEVER make a stage depend on a later one.
-- `DesignRules::STAGE_ORDER` in `xtask/src/design.rs` lists the stages from first to last.
+- `DesignRules::STAGE_ORDER` in `crates/xtask/src/design.rs` lists the stages from first to last.
 - A stage reports problems as `Diagnostic` values. NEVER print from a stage.
-- Only `src/cli/` prints, except the directives that `build.rs` gives cargo.
-- Only `src/cli/`, `src/build/`, `ModuleSources` and the `LocalRoot` and `LocalFiles` it builds, `build.rs`, which writes only to `OUT_DIR`, and `xtask/` touch the file system or run processes.
-- The only `build.rs` builds the prelude state. NEVER add another build script or give this one another job.
+- Only `crates/knave/src/cli/` prints, except the directives that `crates/knave/build.rs` gives cargo.
+- Only `crates/knave/src/cli/`, `crates/knave/src/build/`, `ModuleSources` and the `LocalRoot` and `LocalFiles` it builds, `crates/knave/build.rs`, which writes only to `OUT_DIR`, and `crates/xtask/` touch the file system or run processes.
+- The only build script, `crates/knave/build.rs`, builds the prelude state. NEVER add another build script or give this one another job.
 - Write the wording of every diagnostic that a compiler stage reports in one of the stage's problems types, such as `ExpandProblems` or `TypeProblems`.
 - A prelude `fail` writes its message, help and labels in the prelude.
 
 ### Tests
 
-- If a change adds a behavior or a diagnostic, add a fixture under `tests/fixtures/<stage>/`.
-- If a change alters a CLI command's arguments, exit codes or written files, add a test to the command's module under `tests/cli/`.
+- If a change adds a behavior or a diagnostic, add a fixture under `crates/knave/tests/fixtures/<stage>/`.
+- If a change alters a CLI command's arguments, exit codes or written files, add a test to the command's module under `crates/knave/tests/cli/`.
 - A regression test is a test that fails without the fix it covers.
 - If a change fixes a bug, add a regression test.
-- A regression test MAY be a fixture, a `tests/cli/` test, or a unit test.
+- A regression test MAY be a fixture, a `crates/knave/tests/cli/` test, or a unit test.
 - Before you commit a fix, revert the fix alone and run its regression test. If the test passes, change the test until it fails without the fix.
 - You MAY run `gh workflow run new-tests.yml -f pull_request=<number>` to learn which of a pull request's tests fail on its merge base. `gh run view <run id>` shows the result.
 - That workflow does not replace the revert: a test that pins existing behavior passes on the merge base, and the workflow skips unit tests.
@@ -146,7 +146,7 @@ The exceptions are:
 - If a fixture writes to standard error or exits nonzero, its snapshot appends the standard error and the exit code.
 - The standard error and the exit code follow the standard output in the snapshot.
 - The test `interpreted_run_fixtures` compares each run fixture that `knave interpret` runs with its compiled run.
-- `tests/interpreted-run-fixtures.txt` names run fixtures that the interpreter MUST run. The test fails if the interpreter refuses a named fixture.
+- `crates/knave/tests/interpreted-run-fixtures.txt` names run fixtures that the interpreter MUST run. The test fails if the interpreter refuses a named fixture.
 - If a change lets the interpreter run more run fixtures, add their names to that file.
 - NEVER remove a name from that file while its fixture exists.
 - Create or update snapshots with `INSTA_UPDATE=always`.
@@ -155,8 +155,8 @@ The exceptions are:
 - If a change adds or grows a corpus entry, build the compiler with `cargo build --profile local`.
 - Then time the entry's emission with `bash -c 'time cargo run --profile local --quiet -- emit <entry> > /dev/null'`.
 - If that emission takes more than one second, shrink the entry.
-- A quality limit is a numeric constant in the non-test code of `xtask/src/` whose name starts with `MAXIMUM_` or `MINIMUM_`. `MAXIMUM_PRODUCTION_LINES`, `MAXIMUM_TEST_LINES` and the limits of `LanguageRulesCensus` are quality limits.
-- You MAY move a quality limit to another file of `xtask/src/` at the same value.
+- A quality limit is a numeric constant in the non-test code of `crates/xtask/src/` whose name starts with `MAXIMUM_` or `MINIMUM_`. `MAXIMUM_PRODUCTION_LINES`, `MAXIMUM_TEST_LINES` and the limits of `LanguageRulesCensus` are quality limits.
+- You MAY move a quality limit to another file of `crates/xtask/src/` at the same value.
 - NEVER raise a maximum, lower a minimum, or remove or rename a quality limit without the project owner's approval. `cargo xtask prepush` and CI refuse the change unless a commit carries a `Limit-Raised: <constant name>` trailer.
 - NEVER define a quality limit more than once. `cargo xtask prepush` and CI refuse the repeat, and no trailer accepts it.
 - NEVER add a `Limit-Raised:` trailer. Only the project owner adds one.
@@ -194,7 +194,7 @@ cargo test <narrowest test>
 
 **Before every push, run `cargo xtask prepush` and do what its message says for each item it names.**
 
-**A heavy test is a test of `tests/stages.rs` whose name ends in `check_fixtures`, `run_fixtures` or `emit_fixtures`, or starts with `each_explanation_`.**
+**A heavy test is a test of `crates/knave/tests/stages.rs` whose name ends in `check_fixtures`, `run_fixtures` or `emit_fixtures`, or starts with `each_explanation_`.**
 
 **A stage test is a run of `cargo test --test stages`. A filter is a test name argument of the run.** A `--skip` argument is no filter. A filter selects a test if the filter is part of the test's name. Under `--exact`, a filter selects a test only if the two are equal.
 
@@ -212,7 +212,7 @@ cargo test <narrowest test>
 
 **With a glob, give a filter that selects only one stage's fixture tests, such as `check_fixtures` and not `check`.** A glob that keeps no fixture of a selected test fails that test. Locally, also end the command with `-- --exact`.
 
-**Every stage test that is not heavy is light.** `StageRun` in `tests/support/stage_run.rs` holds this rule and the heavy test lists. Every test of `tests/stages.rs` whose name ends in `_fixtures` or starts with `each_explanation_` enforces it.
+**Every stage test that is not heavy is light.** `StageRun` in `crates/knave/tests/support/stage_run.rs` holds this rule and the heavy test lists. Every test of `crates/knave/tests/stages.rs` whose name ends in `_fixtures` or starts with `each_explanation_` enforces it.
 
 **A CLI run is a run of `cargo test --test cli`. A heavy test run is a heavy stage test, or a CLI run that names no test with `--exact`.**
 
@@ -232,24 +232,24 @@ cargo test <narrowest test>
 
 | The change touches | `<narrowest test>` |
 | --- | --- |
-| a unit test in `src/` | `--lib <module::path>` |
-| a unit test in `expand/src/` | `-p knave-expand --lib <module::path>` |
-| a unit test in `semantics/src/` | `-p knave-semantics --lib <module::path>` |
+| a unit test in `crates/knave/src/` | `--lib <module::path>` |
+| a unit test in `crates/expand/src/` | `-p knave-expand --lib <module::path>` |
+| a unit test in `crates/semantics/src/` | `-p knave-semantics --lib <module::path>` |
 | the fixtures of `check`, `run` or `emit` | the `Heavy tests` workflow with `filter=<stage>_fixtures` |
 | named fixtures of `check`, `run` or `emit` | `--test stages <stage>_fixtures -- --exact`, with `INSTA_GLOB_FILTER` naming the fixtures |
-| the fixtures of every other stage | `--test stages <test>`, naming the stage's fixture test, such as `reader_fixtures` for `tests/fixtures/read/` |
+| the fixtures of every other stage | `--test stages <test>`, naming the stage's fixture test, such as `reader_fixtures` for `crates/knave/tests/fixtures/read/` |
 | a diagnostic's explanation or its examples | the `Heavy tests` workflow with `filter=each_explanation_` |
-| the interpreter of `semantics/src/run/` | `--test stages interpret_fixtures` and `--test stages interpreted_run_fixtures -- --exact`, with `INSTA_GLOB_FILTER` naming run fixtures |
+| the interpreter of `crates/semantics/src/run/` | `--test stages interpret_fixtures` and `--test stages interpreted_run_fixtures -- --exact`, with `INSTA_GLOB_FILTER` naming run fixtures |
 | the project file's reader | `--test stages project_fixtures` |
 | a corpus entry | `--test stages corpus_fixtures` |
-| the harness of RFC 0065, or a known shape under `tests/fixtures/agree/` | `-p knave-agree`, then `--test stages agree_fixtures` |
+| the harness of RFC 0065, or a known shape under `crates/knave/tests/fixtures/agree/` | `-p knave-agree`, then `--test stages agree_fixtures` |
 | the program generator or `cargo xtask agree` | `-p knave-agree`, then `cargo build --bin knave` and `cargo xtask agree`, which runs seeds 0 to 19 and compares their findings with the recorded list |
 | a CLI command | `--test cli <full test name> -- --exact`, with the test's modules in the name, such as `run::program::run_prints_the_program_output` |
-| every test of `tests/cli/` | the `Heavy tests` workflow with `target=cli` |
+| every test of `crates/knave/tests/cli/` | the `Heavy tests` workflow with `target=cli` |
 | a diagnostic code | `--test diagnostic_codes --test diagnostic_snapshots` |
 | `docs/language.md`, a file of `docs/language/`, a page of `docs/reference/`, or their checks | `--test stages reference_` |
 | the agent skill under `skills/` or its checks | `--test stages skill_` |
-| `xtask/` | `-p xtask` |
+| `crates/xtask/` | `-p xtask` |
 | `.github/ci/choose-commits.sh` or its tests | `bash .github/ci/test.sh` in place of `cargo test <narrowest test>` |
 | `.github/macos/` | `bash .github/macos/test.sh` in place of `cargo test <narrowest test>` |
 | `.github/release/` | `bash .github/release/test.sh` in place of `cargo test <narrowest test>` |
@@ -259,7 +259,7 @@ cargo test <narrowest test>
 
 **If a change touches a Rust file, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If a change touches `docs/language.md` or a file of `docs/language/`, run `cargo xtask file-sizes`. If either command fails, do what its message says for each item it names.
 
-**If a change alters what the generator writes or what a backend reports, update `xtask/agree/pull-request-findings.txt` from `target/agree/findings.txt` after `cargo xtask agree --seeds 0..200`, and read each changed line.** CI's `agreement` job fails when the findings of seeds 0 to 199 differ from that file.
+**If a change alters what the generator writes or what a backend reports, update `crates/agree/pull-request-findings.txt` from `target/agree/findings.txt` after `cargo xtask agree --seeds 0..200`, and read each changed line.** CI's `agreement` job fails when the findings of seeds 0 to 199 differ from that file.
 
 **CI posts the front end's instruction counts on each ready pull request and uploads its callgrind profiles.** If a ready pull request carries the change, read them from CI as `docs/pull-requests.md` says, and NEVER run `cargo xtask bench measure`. Otherwise, you MAY measure them on Linux with `cargo xtask bench measure`. To compare two checkouts, measure each with `--workspace <checkout> --save <file>`, then run `cargo xtask bench compare <before> <after>`.
 
@@ -279,9 +279,9 @@ cargo test <narrowest test>
 
 **If a change touches what a small flake check checks, build that check alone with `nix build --no-link .#checks.<system>.<name>`.** Every flake check is small except `default` and the `installed-tools`, `lint-clean` and `source-format` checks, which build `default`.
 
-**The `source-format` flake check fails on any `.knv` file that `knave fmt --check` would change.** It checks each file under a `check` directory of `xtask/source-format-paths.txt`, except a file under a `skip` directory.
+**The `source-format` flake check fails on any `.knv` file that `knave fmt --check` would change.** It checks each file under a `check` directory of `crates/xtask/source-format-paths.txt`, except a file under a `skip` directory.
 
-**The `lint-clean` flake check fails when `knave lint` prints anything or exits nonzero on a `.knv` file under `prelude/tests/`.** `the_prelude_lints_clean` holds the same rule for the prelude itself. It passes over each lint that `tests/fixtures/lint/prelude/project.knv` allows.
+**The `lint-clean` flake check fails when `knave lint` prints anything or exits nonzero on a `.knv` file under `prelude/tests/`.** `the_prelude_lints_clean` holds the same rule for the prelude itself. It passes over each lint that `crates/knave/tests/fixtures/lint/prelude/project.knv` allows.
 
 **A change is done when CI passes on its pull request.** CI runs no check on macOS. The `macOS checks` workflow runs the macOS checks once a day on the head of `main`, on demand, and before each release, as `docs/pull-requests.md` says.
 

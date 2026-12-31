@@ -54,7 +54,7 @@
         };
 
       cargoManifest = builtins.fromTOML (builtins.readFile ./Cargo.toml);
-      cratePackage = cargoManifest.package;
+      cratePackage = (builtins.fromTOML (builtins.readFile ./crates/knave/Cargo.toml)).package;
       crateVersion = cargoManifest.workspace.package.version;
       installedProfileName = "release";
 
@@ -122,8 +122,8 @@
             flock=${pkgs.lib.getExe pkgs.flock}
             ps=${pkgs.lib.getExe' pkgs.unixtools.procps "ps"}
             awk=${pkgs.lib.getExe pkgs.gawk}
-            process_tree_program=${./xtask/build-slots/process-tree.awk}
-            survivors_program=${./xtask/build-slots/survivors.awk}
+            process_tree_program=${./crates/xtask/build-slots/process-tree.awk}
+            survivors_program=${./crates/xtask/build-slots/survivors.awk}
             slot_directory=$HOME/.cache/knave/build-slots
             slot_limit=''${KNAVE_BUILD_SLOTS:-2}
             time_limit=''${KNAVE_BUILD_TIME_LIMIT:-}
@@ -450,7 +450,7 @@
           script = pkgs.lib.getExe' pkgs.util-linux "script";
           setsid = pkgs.lib.getExe' pkgs.util-linux "setsid";
           python = pkgs.lib.getExe pkgs.python3Minimal;
-          waitStatus = ./xtask/build-slots/wait-status.py;
+          waitStatus = ./crates/xtask/build-slots/wait-status.py;
           linuxChecks = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
             for _ in {1..3}; do
               status=0
@@ -805,7 +805,7 @@
         let
           inherit (pkgs) lib;
           listed = lib.filter (line: line != "") (
-            lib.splitString "\n" (builtins.readFile ./xtask/source-format-paths.txt)
+            lib.splitString "\n" (builtins.readFile ./crates/xtask/source-format-paths.txt)
           );
           pathsAfter = verb: map (lib.removePrefix "${verb} ") (lib.filter (lib.hasPrefix "${verb} ") listed);
           findSources =
@@ -839,9 +839,9 @@
             echo "$1" >&2
             exit 1
           }
-          cp -r ${./tests/fixtures/crates/answer} answer
-          cp -r ${./tests/fixtures/crates/expected} expected
-          cp -r ${./tests/fixtures/crates/tested-app} app
+          cp -r ${./crates/knave/tests/fixtures/crates/answer} answer
+          cp -r ${./crates/knave/tests/fixtures/crates/expected} expected
+          cp -r ${./crates/knave/tests/fixtures/crates/tested-app} app
           chmod -R u+w answer expected app
           touch scratch.knv
           export HOME=$PWD CARGO_NET_OFFLINE=true PATH=${package}/bin

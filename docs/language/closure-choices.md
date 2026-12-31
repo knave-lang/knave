@@ -50,7 +50,7 @@ So with `make` a parameter of type `(fn (int) (fn () int))` and `year` a capture
 
 ## Choices that compile
 
-Each program is a run fixture under `tests/fixtures/run/`.
+Each program is a run fixture under `crates/knave/tests/fixtures/run/`.
 
 Two closures that capture nothing, in `choice_of_closures_that_capture_nothing.knv`:
 

@@ -2,22 +2,22 @@ use std::ptr;
 
 use rustc_hash::FxHashMap;
 
+use super::borrowed_views::BorrowedViews;
 use super::coerced_arguments::CoercedArgument;
-use super::stored_views::StoredViews;
 use crate::ownership::loan_slots::FieldReads;
 use crate::ownership::loans::scopes::value_results::ValueResults;
 use crate::types::{Type, TypedBinder, TypedControl, TypedExpr, TypedExprKind};
 
 pub struct CoercedResults<'r> {
     kept: FxHashMap<*const TypedExpr, usize>,
-    views: StoredViews<'r>,
+    views: BorrowedViews<'r>,
 }
 
 impl<'r> CoercedResults<'r> {
     pub fn new(fields: &'r FieldReads<'r>) -> Self {
         Self {
             kept: FxHashMap::default(),
-            views: StoredViews::new(fields),
+            views: BorrowedViews::new(fields),
         }
     }
 

@@ -8,13 +8,13 @@ use crate::types::{
     TypedMatch, TypedPatternKind, TypedStructExpr,
 };
 
-pub struct StoredViews<'r> {
+pub struct BorrowedViews<'r> {
     fields: &'r FieldReads<'r>,
     borrowing: FxHashSet<BindingId>,
     holding_a_borrow: FxHashSet<BindingId>,
 }
 
-impl<'r> StoredViews<'r> {
+impl<'r> BorrowedViews<'r> {
     pub fn new(fields: &'r FieldReads<'r>) -> Self {
         Self {
             fields,

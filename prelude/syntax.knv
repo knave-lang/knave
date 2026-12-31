@@ -8,8 +8,8 @@
                                        keyword-parameters?
                                        whole-pairs?)
 
-(use prelude/internal/macros definers note-docstring
-                             value-doc-key)
+(use prelude/internal/macros definers hidden-definers
+                             note-docstring value-doc-key)
 
 (use prelude/internal/call-reading read-call)
 
@@ -339,7 +339,9 @@
         (function-definition name parameters (rest body)))
       (function-definition name parameters body))))
 
-(definers defn deftask)
+(definers defn)
+
+(hidden-definers -> ->> let let-match let-try try->)
 
 (foreign-names defn :common-lisp (defun))
 

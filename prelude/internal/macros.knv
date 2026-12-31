@@ -5,11 +5,11 @@
 
 (export add-docstring-note concat-all definers
         docstring-notes-of docstrings-key doctests-key
-        documented-terms-key head-of map-count map-list
-        module-docstring-notes module-docstrings-key
-        note-docstring noted-term reversed scoped-form
-        term-docstrings-key type-doc-key value-doc-key
-        value-docstring-note)
+        documented-terms-key head-of hidden-definers
+        map-count map-list module-docstring-notes
+        module-docstrings-key note-docstring noted-term
+        reversed scoped-form term-docstrings-key
+        type-doc-key value-doc-key value-docstring-note)
 
 (def map-list
   (fn (items function)
@@ -64,7 +64,15 @@
 
 (def definers
   (macro (form)
-    (add-module-note (quote definers) (rest form))
+    (noted-macros (quote definers) (rest form))))
+
+(def hidden-definers
+  (macro (form)
+    (noted-macros (quote hidden-definers) (rest form))))
+
+(def noted-macros
+  (fn (key names)
+    (add-module-note key names)
     (quote (do))))
 
 (def docstrings-key (quote docstrings))

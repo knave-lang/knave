@@ -8,6 +8,12 @@ const SIGNER: &str = "(defn f (x)\n  (/ x 2))\n(defrule sig ((t) (type f (fn (t)
 const SIZER: &str = "(deftrait sized\n  (area (fn ((ref self)) int)))\n(defrule size-as ((n) (impl sized int (area (self) n))))";
 const SHOWER: &str =
     "(defrule show-as ((text) (impl show point (write-form (self out) (write-form text out)))))";
+const POINT: &str = "(defstruct point :x int)\n(defn mk () (->point 2))";
+const FAILED_WRITERS: [(&str, &str); 3] = [
+    ("eval_show_number", "(show point (p) 3)"),
+    ("eval_show_no_body", "(show point (p))"),
+    ("eval_display_no_parameter", "(display point)"),
+];
 const POINTS: &str = "(export point mk)\n(defstruct point :x int)\n(defn mk () (->point 2))\n";
 
 struct FailedCall {
@@ -79,6 +85,75 @@ fn a_failed_call_that_would_write_an_impl_of_an_imported_type_stops_every_form()
 fn a_failed_call_of_an_imported_macro_stops_every_form() {
     let sound = "(use points mk)\n(use shows show-as)";
     FailedCall::beside(sound, "eval_call_imported", "(show-as)").assert_stops_every_form("(mk)");
+}
+
+#[test]
+fn a_failed_show_or_display_stops_every_form() {
+    for (name, call) in FAILED_WRITERS {
+        FailedCall::beside(POINT, &format!("{name}_own"), call).assert_stops_every_form("(mk)");
+    }
+}
+
+#[test]
+fn a_failed_show_or_display_of_an_imported_type_stops_every_form() {
+    for (name, call) in FAILED_WRITERS {
+        FailedCall::beside("(use points point mk)", &format!("{name}_imported"), call)
+            .assert_stops_every_form("(mk)");
+    }
+}
+
+#[test]
+fn a_failed_show_or_display_in_a_library_stops_every_form() {
+    for (name, call) in FAILED_WRITERS {
+        let library = format!("(use points point)\n{call}");
+        FailedCall::in_a_library(&format!("{name}_library"), &library)
+            .assert_stops_every_form("(* 5 2)");
+    }
+}
+
+#[test]
+fn a_failed_show_or_display_that_a_macro_writes_stops_every_form() {
+    for (name, call) in FAILED_WRITERS {
+        let rule = format!("{POINT}\n(defrule write (() {call}))");
+        FailedCall::beside(&rule, &format!("{name}_written"), "(write)")
+            .assert_stops_every_form("(mk)");
+    }
+}
+
+#[test]
+fn a_show_with_an_error_in_its_body_stops_only_the_users_of_its_type() {
+    let call = "(show point (p)\n  (->point :x nosuch))";
+    let failed = FailedCall::beside(POINT, "eval_show_body", call);
+    failed.assert_stops_no_form();
+    assert_eq!(
+        failed.evaluation.transcript("(mk)"),
+        failed.evaluation.check()
+    );
+}
+
+#[test]
+fn a_failed_call_of_a_prelude_macro_around_a_definition_stops_every_form() {
+    for (name, call) in [
+        (
+            "eval_around_steps",
+            "(with-macro-steps (type f (fn (float) float)))",
+        ),
+        ("eval_around_thread", "(->)"),
+        ("eval_around_thread_last", "(->>)"),
+        ("eval_around_try_thread", "(try->)"),
+        ("eval_around_let", "(let (y) (type f (fn (float) float)))"),
+        (
+            "eval_around_let_try",
+            "(let-try (y) (type f (fn (float) float)))",
+        ),
+        (
+            "eval_around_let_match",
+            "(let-match (y) (type f (fn (float) float)))",
+        ),
+        ("eval_around_cond", "(cond)"),
+    ] {
+        FailedCall::beside(HALF, name, call).assert_stops_every_form("(f 5)");
+    }
 }
 
 #[test]

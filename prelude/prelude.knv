@@ -5,6 +5,7 @@
 (use prelude/foreign foreign-names)
 (use prelude/internal/definition-forms kernel-definition)
 (use prelude/internal/docstrings)
+(use prelude/internal/macros definers)
 (use prelude/logic and cond not or unless when)
 (use prelude/function complement identity)
 
@@ -115,6 +116,8 @@
 
 (def def
   (macro (form) (kernel-definition form)))
+
+(definers def)
 
 (header-shape (def name) :docstring)
 

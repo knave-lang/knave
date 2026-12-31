@@ -14,7 +14,8 @@
                                        documented-body?)
 
 (use prelude/internal/macros definers docstrings-key
-                             map-list module-docstrings-key
+                             hidden-definers map-list
+                             module-docstrings-key
                              note-docstring value-doc-key)
 
 (use prelude/internal/doc-pages module-note)
@@ -37,6 +38,8 @@
         template with-macro-steps)
 
 (definers defmacro defrule defrule-with-value)
+
+(hidden-definers with-macro-steps)
 
 (def defrule
   (macro (form)

@@ -40,16 +40,20 @@
 - A `use` is malformed, or its module is not found or cannot be read.
 - The module of a `use` does not export a name of the `use`, or the definition behind such a name does not expand, such as a trait with an unknown type in a method.
 - A macro call fails before `eval` knows what it defines: its head is misspelled, the macro refuses the arguments, or the macro's own code fails. A misspelled `defn`, `impl` or `type` is such a call.
+- A call of a prelude macro fails, and the macro can define something that `eval` cannot read from the call. `show` and `display` write an `impl`, and a macro such as `->` or `with-macro-steps` can write a definition that its arguments hold: `(show point (p) 3)` stops every form.
 - A macro of the program, not of the prelude, writes a form that is no definition, such as `3`.
 - A definition writes no name where its name belongs, such as `(defstruct 3 :x int)`.
 
 A form in a library that the module loads counts too. `eval` then checks no evaluated form, reports the errors of that form as `check` prints them and exits 1: with a misspelled `(use shapse color)` or `(tpye f (fn (float) float))`, even `(* 3 2)` does not run. If such a call has no error of its own, `eval` reports the errors of the macro and of the functions that the macro uses.
 
+The prelude lists its macros that define a name with `definers`, and those that define something else with `hidden-definers`. `eval` reads both lists.
+
 These forms hide no name, so the steps below decide:
 
 - a library that expands but has a type error
 - a failed definition whose name `eval` can read, such as `(defn f x (g x))`
-- a failed call of a prelude macro that defines nothing, such as `(when g)`. The prelude lists its macros that define a name with `definers`, and `eval` reads those lists
+- a `show` or a `display` that expands and has an error in its body, which is a failed `impl`
+- a failed call of a prelude macro that defines nothing, such as `(when g)`
 - a call of a function at the top level, such as `(f 1)`
 - a macro call that fails inside a function, which breaks that function
 

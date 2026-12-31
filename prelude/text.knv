@@ -2,6 +2,7 @@
                     header-shape map-list module template)
 
 (use prelude/foreign foreign-names)
+(use prelude/internal/macros hidden-definers)
 (use prelude/definers deftrait deftype)
 
 (use prelude/internal/text-chunks joined-chunks
@@ -35,6 +36,8 @@
         parse-float-error parse-int-error pattern pr-str
         print printable println prn show split starts-with?
         str subs trim upper-case whitespace?)
+
+(hidden-definers display show)
 
 (deftype formatter
   (rust "std::fmt::Formatter<'_>")

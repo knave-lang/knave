@@ -1,4 +1,6 @@
 mod missed_definition;
+#[cfg(test)]
+mod prelude_macro_audit;
 
 use missed_definition::MissedDefinition;
 
@@ -20,6 +22,7 @@ use crate::scope::Phase;
 
 impl Expander<'_> {
     const DEFINERS_NOTE: &'static str = "definers";
+    const HIDDEN_DEFINERS_NOTE: &'static str = "hidden-definers";
     const FAILED_IMPORT_DECLARATIONS: [Declaration; 2] = [Declaration::Macro, Declaration::Type];
 
     pub(super) fn expand_top_level_head(
@@ -61,9 +64,9 @@ impl Expander<'_> {
     }
 
     fn record_failed_call(&mut self, called: BindingId, failed: &FailedForm) {
-        let defined = if !self.is_prelude_macro(called) {
+        let defined = if self.is_hidden_definer(called) {
             Defined::UnknownNames
-        } else if self.is_prelude_definer(called) {
+        } else if self.is_stated_by_the_prelude(called, Self::DEFINERS_NOTE) {
             failed.defined_by_definer(&self.failed.declared)
         } else {
             return;
@@ -71,21 +74,24 @@ impl Expander<'_> {
         self.records.reach.define(defined);
     }
 
+    fn is_hidden_definer(&self, called: BindingId) -> bool {
+        !self.is_prelude_macro(called)
+            || self.is_stated_by_the_prelude(called, Self::HIDDEN_DEFINERS_NOTE)
+    }
+
     fn is_prelude_macro(&self, called: BindingId) -> bool {
         let module = self.kind(called).defining_module();
         module.is_some_and(|module| ModuleSources::is_prelude(self.modules.get(module).path()))
     }
 
-    fn is_prelude_definer(&self, called: BindingId) -> bool {
+    fn is_stated_by_the_prelude(&self, called: BindingId, note: &str) -> bool {
         let called = self.tables.bindings.get(called);
         let Some(module) = called.kind().defining_module() else {
             return false;
         };
-        let stated = self.tables.module_notes.of(module, Self::DEFINERS_NOTE);
-        let mut definers = stated.iter().filter_map(Form::as_list).flatten();
-        definers.any(|definer| {
-            (definer.as_symbol()).is_some_and(|definer| definer.name() == called.name())
-        })
+        let stated = self.tables.module_notes.of(module, note);
+        let mut names = stated.iter().filter_map(Form::as_list).flatten();
+        names.any(|name| (name.as_symbol()).is_some_and(|name| name.name() == called.name()))
     }
 
     pub(super) fn recording_failure<T>(

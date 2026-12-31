@@ -6,13 +6,13 @@ use super::rust_words::RustWords;
 use crate::core::RustTemplate;
 use crate::types::{TypedExpr, TypedProgram};
 
-pub struct LocalNames<'a> {
+pub struct DefinitionLocalWords<'a> {
     definition: &'a TypedExpr,
     program: &'a TypedProgram,
     words: OnceCell<FxHashSet<String>>,
 }
 
-impl<'a> LocalNames<'a> {
+impl<'a> DefinitionLocalWords<'a> {
     pub fn of(definition: &'a TypedExpr, program: &'a TypedProgram) -> Self {
         Self {
             definition,
@@ -44,7 +44,7 @@ impl<'a> LocalNames<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::LocalNames;
+    use super::DefinitionLocalWords;
     use crate::core::RustTemplate;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedExprKind, TypedLeaf};
@@ -76,7 +76,8 @@ mod tests {
             (functions.iter().copied())
                 .filter(|function| {
                     let definition = self.program.definition_value(function);
-                    LocalNames::of(definition, self.program.program()).are_named_in(template)
+                    DefinitionLocalWords::of(definition, self.program.program())
+                        .are_named_in(template)
                 })
                 .collect()
         }

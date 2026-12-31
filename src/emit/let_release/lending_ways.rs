@@ -1,5 +1,5 @@
+use super::definition_local_words::DefinitionLocalWords;
 use super::lent_temporary::LentTemporary;
-use super::local_names::LocalNames;
 use crate::emit::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
 use crate::types::owners::PossibleBorrows;
 use crate::types::{
@@ -10,11 +10,15 @@ use crate::types::{
 pub struct LendingWays<'p> {
     program: &'p TypedProgram,
     plan: &'p EmitPlan<'p>,
-    locals: LocalNames<'p>,
+    locals: DefinitionLocalWords<'p>,
 }
 
 impl<'p> LendingWays<'p> {
-    pub fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>, locals: LocalNames<'p>) -> Self {
+    pub fn new(
+        program: &'p TypedProgram,
+        plan: &'p EmitPlan<'p>,
+        locals: DefinitionLocalWords<'p>,
+    ) -> Self {
         Self {
             program,
             plan,

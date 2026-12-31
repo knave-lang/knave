@@ -1,8 +1,8 @@
 use std::cell::OnceCell;
 
+use super::definition_local_words::DefinitionLocalWords;
 use super::lending_ways::LendingWays;
 use super::lent_temporary::LentTemporary;
-use super::local_names::LocalNames;
 use super::mentions::Mentions;
 use crate::emit::plan::EmitPlan;
 use crate::types::owners::PlainDrop;
@@ -22,7 +22,7 @@ impl<'p> EarlyRelease<'p> {
         program: &'p TypedProgram,
         plan: &'p EmitPlan<'p>,
     ) -> Self {
-        let locals = LocalNames::of(definition, program);
+        let locals = DefinitionLocalWords::of(definition, program);
         Self {
             definition,
             program,

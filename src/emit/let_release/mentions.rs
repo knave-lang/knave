@@ -31,12 +31,20 @@ impl<'a> Mentions<'a> {
         mentions
     }
 
-    pub fn include(&self, local: &TypedBinder) -> bool {
-        self.read_locals.contains(&local.binding) || self.rust_words.include(&self.rust_word(local))
+    pub fn include_a_name_of(&self, (name, value): (&TypedBinder, &TypedExpr)) -> bool {
+        self.read_locals.contains(&name.binding)
+            || self.rust_words.include(LiftPlan::OWNER)
+            || self.are_written_for(name)
+            || self.include_a_binder_within(value)
     }
 
-    pub fn include_an_owner(&self) -> bool {
-        self.rust_words.include(LiftPlan::OWNER)
+    fn include_a_binder_within(&self, value: &TypedExpr) -> bool {
+        (value.binders().into_iter()).any(|binder| self.are_written_for(binder))
+            || (value.children().into_iter()).any(|child| self.include_a_binder_within(child))
+    }
+
+    fn are_written_for(&self, local: &TypedBinder) -> bool {
+        self.rust_words.include(&self.rust_word(local))
     }
 
     pub fn bind_a_name_in(&self, template: &RustTemplate) -> bool {
@@ -96,7 +104,26 @@ mod tests {
               (local kept 1)
               (println (total (rust \"vec![1i64]\" (vec i64) (lent (ref (slice i64)) \"&[kept]\")))))
             (defn owner-written () (local kept 1) (println (read-owner)))
-            (defn owner-bound () (local owner 1) (println owner))
+            (defn owner-bound (owner) (local kept 1) (println owner))
+            (def read-found (rust \"found\" (fn () i64)))
+            (type doubled (fn ((fn (i64) i64)) i64))
+            (defn doubled (f) (* 2 (f 1)))
+            (defn written-for-a-pattern (n)
+              (local kept (match n ((some found) found) (none 0)))
+              (println (read-found)))
+            (defn written-for-a-block-local ()
+              (local kept (do (println 1) (local found 1) found))
+              (println (read-found)))
+            (defn written-for-a-closure-parameter ()
+              (local kept (doubled (fn (found) found)))
+              (println (read-found)))
+            (defn written-for-a-nested-pattern (n)
+              (local kept (+ 1 (match n ((some found) found) (none 0))))
+              (println (read-found)))
+            (defn written-for-a-parameter (found) (local kept 1) (println found (read-found)))
+            (defn read-within-the-value (n)
+              (local kept (match n ((some found) found) (none 0)))
+              (println 1))
             (defn unmentioned () (local kept 1) (println \"kept\"))
             (defn written-by-the-prelude () (local length 1) (println (len \"kept\")))
             (def stash (rust \"kept.push({0})\" (fn (int) unit)))
@@ -124,14 +151,11 @@ mod tests {
         fn mentions_its_local(&self, function: &str) -> bool {
             let plan = self.program.plan();
             let definition = self.program.definition_value(function);
-            let local = Self::local_of(definition);
-            Mentions::within(definition, self.program.program(), &plan).include(local)
-        }
-
-        fn mentions_an_owner(&self, function: &str) -> bool {
-            let plan = self.program.plan();
-            let definition = self.program.definition_value(function);
-            Mentions::within(definition, self.program.program(), &plan).include_an_owner()
+            let statement = (
+                Self::local_of(definition),
+                self.program.last_let_value(function),
+            );
+            Mentions::within(definition, self.program.program(), &plan).include_a_name_of(statement)
         }
 
         fn binding_a_name_of<'f>(&self, template: &str, functions: &[&'f str]) -> Vec<&'f str> {
@@ -151,7 +175,7 @@ mod tests {
         }
 
         fn local_of(definition: &TypedExpr) -> &TypedBinder {
-            (definition.binders().into_iter().next()).expect("the function binds a local")
+            (definition.binders().into_iter().last()).expect("the function binds a local")
         }
     }
 
@@ -206,9 +230,29 @@ mod tests {
 
     #[test]
     fn only_rust_text_mentions_an_owner() {
-        let fixture = MentionFixture::new();
-        assert!(fixture.mentions_an_owner("owner-written"));
-        assert!(!fixture.mentions_an_owner("owner-bound"));
+        let mentioning = MentionFixture::new().mentioning_among(&["owner-written", "owner-bound"]);
+        assert_eq!(mentioning, ["owner-written"]);
+    }
+
+    #[test]
+    fn rust_text_that_writes_a_binder_of_the_value_mentions_a_name_of_the_statement() {
+        let functions = [
+            "written-for-a-pattern",
+            "written-for-a-block-local",
+            "written-for-a-closure-parameter",
+            "written-for-a-nested-pattern",
+        ];
+        assert_eq!(
+            MentionFixture::new().mentioning_among(&functions),
+            functions
+        );
+    }
+
+    #[test]
+    fn a_name_bound_outside_the_statement_or_read_only_within_it_mentions_none() {
+        let functions = ["written-for-a-parameter", "read-within-the-value"];
+        let mentioning = MentionFixture::new().mentioning_among(&functions);
+        assert_eq!(mentioning, Vec::<&str>::new());
     }
 
     #[test]

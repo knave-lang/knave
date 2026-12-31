@@ -32,8 +32,7 @@ impl<'p> EarlyRelease<'p> {
 
     pub fn admits(&self, binder: &TypedBinder, value: &TypedExpr) -> bool {
         self.lets_go_of_an_effect(binder, value)
-            && !self.mentions().include(binder)
-            && !self.mentions().include_an_owner()
+            && !self.mentions().include_a_name_of((binder, value))
     }
 
     fn mentions(&self) -> &Mentions<'p> {

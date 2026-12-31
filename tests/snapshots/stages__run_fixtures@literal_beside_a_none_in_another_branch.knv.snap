@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_beside_a_none_in_another_branch.knv
+---
+1.5
+3000000000
+3000000000
+3000000000
+3000000000

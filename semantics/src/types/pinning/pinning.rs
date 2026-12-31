@@ -4,20 +4,17 @@ use rustc_hash::FxHashMap;
 
 use super::generic_constructors::GenericConstructors;
 use super::generic_definitions::GenericDefinitions;
+use super::use_collection::UseCollection;
 use crate::core::BindingId;
 use crate::expand::Program;
-use crate::source::Span;
 use crate::types::endless_instantiation::{ImplArgumentSearch, ImplArguments};
 use crate::types::function_uses::{
-    DefinitionUses, FunctionUses, PassingWriter, UseKind, UseResolution, UseSite,
+    CollectedUse, DefinitionUses, FunctionUses, ResolvedUses, UseResolution,
 };
 use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
-use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::ty::{GenericId, Type};
-use crate::types::typed::{
-    TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-};
+use crate::types::typed::TypedProgram;
 use crate::types::written_signatures::WrittenSignatures;
 
 #[derive(Default)]
@@ -33,10 +30,12 @@ impl InstantiationReport {
     pub fn of(program: &Program, graph: &DefinitionGraph, typed: &TypedProgram) -> Self {
         let targets = InstantiationTarget::all_of(typed, &WrittenSignatures::of(program));
         let groups = graph.component_indexes();
-        let (sites, generic_constructors) =
-            UseCollection::new(typed, &targets, &groups).collected();
-        let entries = Self::entries(targets, sites);
-        let (entries, substitutions) = UseResolution::new(entries).resolve(graph);
+        let (uses, generic_constructors) = UseCollection::new(typed, &targets, &groups).collected();
+        let entries = Self::entries(targets, uses);
+        let ResolvedUses {
+            entries,
+            substitutions,
+        } = UseResolution::new(entries).resolve(graph);
         Self {
             uses: DefinitionUses::new(entries),
             generic_constructors: generic_constructors.unless_refused(&substitutions),
@@ -71,154 +70,15 @@ impl InstantiationReport {
 
     fn entries(
         targets: FxHashMap<BindingId, InstantiationTarget>,
-        mut sites: FxHashMap<BindingId, Vec<UseSite>>,
+        mut uses: FxHashMap<BindingId, Vec<CollectedUse<'_>>>,
     ) -> BTreeMap<BindingId, FunctionUses> {
         (targets.into_iter())
             .map(|(binding, target)| {
-                let used_at = sites.remove(&binding).unwrap_or_default();
+                let collected = uses.remove(&binding).unwrap_or_default();
+                let used_at = collected.into_iter().map(CollectedUse::into_site).collect();
                 (binding, FunctionUses::new(target, used_at))
             })
             .collect()
-    }
-}
-
-#[derive(Clone, Copy)]
-struct UsingCode {
-    definition: BindingId,
-    writer: PassingWriter,
-}
-
-impl UsingCode {
-    fn of_definition(definition: BindingId) -> Self {
-        Self {
-            definition,
-            writer: PassingWriter::default(),
-        }
-    }
-
-    fn written_by(self, writer: PassingWriter) -> Self {
-        Self { writer, ..self }
-    }
-}
-
-struct UseCollection<'t> {
-    typed: &'t TypedProgram,
-    targets: &'t FxHashMap<BindingId, InstantiationTarget>,
-    groups: &'t FxHashMap<BindingId, usize>,
-    sites: FxHashMap<BindingId, Vec<UseSite>>,
-    constructors: GenericConstructors,
-}
-
-impl<'t> UseCollection<'t> {
-    fn new(
-        typed: &'t TypedProgram,
-        targets: &'t FxHashMap<BindingId, InstantiationTarget>,
-        groups: &'t FxHashMap<BindingId, usize>,
-    ) -> Self {
-        Self {
-            typed,
-            targets,
-            groups,
-            sites: FxHashMap::default(),
-            constructors: GenericConstructors::among(typed),
-        }
-    }
-
-    fn collected(mut self) -> (FxHashMap<BindingId, Vec<UseSite>>, GenericConstructors) {
-        for definition in ProgramDefinitions::new(self.typed).reached() {
-            let operands = self.typed.type_texts.operands_of(definition.binding);
-            for checked in std::iter::once(&definition.value)
-                .chain(operands.iter().map(|operand| &operand.value))
-            {
-                self.expr(checked, UsingCode::of_definition(definition.binding));
-            }
-        }
-        (self.sites, self.constructors)
-    }
-
-    fn expr(&mut self, expr: &TypedExpr, code: UsingCode) {
-        if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            let code = code.written_by(code.writer.within(expr));
-            self.callee(callee, code, expr.span);
-            self.constructors.record_call(callee, arguments);
-            for argument in arguments {
-                self.expr(&argument.value, code);
-            }
-            return;
-        }
-        if let Some(named) = expr.function_value() {
-            let site = UseSite {
-                enclosing: code.definition,
-                span: expr.span,
-                passing_expansion: code.writer.expansion(),
-                actual: named.ty.clone(),
-                kind: UseKind::Value,
-            };
-            self.record(named.binding, site);
-            return;
-        }
-        self.parts(expr, code);
-    }
-
-    fn parts(&mut self, expr: &TypedExpr, code: UsingCode) {
-        match &expr.kind {
-            TypedExprKind::Fn(lambda) => self.block(&lambda.body, code),
-            TypedExprKind::Control(TypedControl::Block(block)) => self.block(block, code),
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
-                self.expr(&matched.value, code);
-                for arm in &matched.arms {
-                    self.block(&arm.body, code);
-                }
-            }
-            _ => {
-                for child in expr.children() {
-                    self.expr(child, code);
-                }
-            }
-        }
-    }
-
-    fn block(&mut self, block: &TypedBlock, code: UsingCode) {
-        for item in &block.items {
-            match item {
-                TypedBodyItem::Let(binder, value) => {
-                    let writer = PassingWriter::of_value_bound_to(binder);
-                    self.expr(value, code.written_by(writer));
-                }
-                TypedBodyItem::Expr(value) => self.expr(value, code),
-            }
-        }
-    }
-
-    fn callee(&mut self, callee: &TypedExpr, code: UsingCode, call: Span) {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
-                let site = UseSite {
-                    enclosing: code.definition,
-                    span: call,
-                    passing_expansion: code.writer.expansion(),
-                    actual: callee.ty.clone(),
-                    kind: UseKind::Call,
-                };
-                self.record(*binding, site);
-            }
-            _ => self.expr(callee, code),
-        }
-    }
-
-    fn record(&mut self, function: BindingId, site: UseSite) {
-        let target = self
-            .typed
-            .ownership
-            .field_copies
-            .started()
-            .reader_of(function);
-        if self.groups.get(&site.enclosing) == self.groups.get(&target) {
-            return;
-        }
-        if self.targets.contains_key(&target) {
-            self.sites.entry(target).or_default().push(site);
-        }
     }
 }
 
@@ -304,6 +164,7 @@ mod tests {
     use super::{InstantiationReport, Pinning};
     use crate::core::{BindingId, PrimitiveType};
     use crate::typed_fixtures::TypedSource;
+    use crate::types::function_uses::FunctionUses;
     use crate::types::{DefinitionGraph, GenericId, Type};
 
     struct PinFixture;
@@ -396,7 +257,11 @@ mod tests {
         let program = source.program();
         let graph = DefinitionGraph::of(program);
         let report = InstantiationReport::of(program, &graph, &source.check(&graph));
-        assert!(report.uses().has_none_of(source.binding_named("spare")));
-        assert!(!report.uses().has_none_of(source.binding_named("inner")));
+        let is_unused = |function: &str| {
+            let uses = report.uses().of(source.binding_named(function));
+            uses.is_none_or(FunctionUses::is_unused)
+        };
+        assert!(is_unused("spare"));
+        assert!(!is_unused("inner"));
     }
 }

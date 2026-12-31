@@ -1,0 +1,9 @@
+(defn ping (x n)
+  (if (= n 0) (+ x 1) (pong x (- n 1))))
+
+(defn pong (x n)
+  (if (= n 0) (+ x 1) (ping x (- n 1))))
+
+(defn main ()
+  (println (ping 2 1))
+  (println (pong 1.5 1)))

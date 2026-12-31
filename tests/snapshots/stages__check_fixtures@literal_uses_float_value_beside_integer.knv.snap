@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_float_value_beside_integer.knv
+---
+(type half (where ((a number floating)) (fn (a) a)))
+(type main (fn () unit))

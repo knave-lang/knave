@@ -65,6 +65,7 @@ mod tests {
                 ty,
                 span: Span::new(SourceId::new(0), 0..0),
                 annotated: true,
+                names_its_type: true,
                 written_view: false,
                 bound_by: None,
             })

@@ -1,0 +1,5 @@
+(defn call-with-one (f) (f 1))
+
+(defn main ()
+  (println (call-with-one (fn ((x u8)) (+ x 1))))
+  (println (call-with-one (fn ((x float)) (+ x 0.5)))))

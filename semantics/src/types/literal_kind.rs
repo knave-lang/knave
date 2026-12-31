@@ -47,18 +47,10 @@ impl LiteralKind {
         }
     }
 
-    pub fn defaulting_to(default: PrimitiveType) -> Option<Self> {
-        [Self::Integer, Self::Float]
-            .into_iter()
-            .find(|kind| kind.default_type() == Type::Primitive(default))
-    }
-
     pub fn accepts(self, value: &Type) -> bool {
         match (self, value) {
             (_, Type::Primitive(PrimitiveType::Form)) => true,
-            (LiteralKind::Integer, Type::Primitive(primitive)) => {
-                primitive.is_integer() || primitive.is_float()
-            }
+            (LiteralKind::Integer, Type::Primitive(primitive)) => primitive.is_number(),
             (LiteralKind::Float, Type::Primitive(primitive)) => primitive.is_float(),
             (LiteralKind::Text | LiteralKind::Boolean, _) => *value == self.default_type(),
             _ => false,

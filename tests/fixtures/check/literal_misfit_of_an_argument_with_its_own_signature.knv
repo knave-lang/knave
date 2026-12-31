@@ -1,0 +1,12 @@
+(type narrow (fn (u8) u8))
+
+(defn narrow (x) x)
+
+(defn add-big (x) (+ x 1000))
+
+(defn add-more (x) (+ x 2000))
+
+(defn main ()
+  (println (add-big (narrow 5)))
+  (println (add-more (rust "5_i16 as u8" u8)))
+  (println (add-big (+ 1 (the i8 5)))))

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_callee_used_elsewhere.knv
+---
+(type double (where ((a number)) (fn (a) a)))
+(type total (where ((a number)) (fn (a) a)))
+(type main (fn () unit))

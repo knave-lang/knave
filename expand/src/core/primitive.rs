@@ -1,5 +1,8 @@
+mod rust_primitive;
+
 use std::ops::RangeInclusive;
 
+pub use self::rust_primitive::RustPrimitive;
 use super::{PrimitiveNames, WideInteger};
 
 #[derive(
@@ -155,10 +158,6 @@ impl PrimitiveType {
         matches!(self, PrimitiveType::Form | PrimitiveType::Never)
     }
 
-    pub fn named_in_rust(name: &str) -> Option<PrimitiveType> {
-        Self::writable().find(|primitive| primitive.names().rust() == name)
-    }
-
     pub fn names(self) -> PrimitiveNames {
         self.row().names
     }
@@ -174,6 +173,10 @@ impl PrimitiveType {
 
     pub fn is_float(self) -> bool {
         matches!(self, PrimitiveType::F32 | PrimitiveType::F64)
+    }
+
+    pub fn is_number(self) -> bool {
+        self.is_integer() || self.is_float()
     }
 
     fn row(self) -> &'static PrimitiveRow {

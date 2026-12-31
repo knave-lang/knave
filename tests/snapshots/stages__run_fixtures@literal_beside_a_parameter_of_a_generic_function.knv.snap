@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/literal_beside_a_parameter_of_a_generic_function.knv
+---
+3.5

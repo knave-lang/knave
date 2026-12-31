@@ -144,9 +144,7 @@ The closure passes each argument through the usual adjustments, and a Copy value
 
 A function parameter that the closure copies into takes the type the argument holds behind its borrows, before a literal in the body defaults it, as a closure's parameter takes its expected type: with `(defn small? (b) (< b 10))`, `(take-while (iter bytes) small?)` over a `(vec u8)` gives `small?` the type `(fn (u8) bool)` and emits `b < 10`.
 
-A function also called directly with a literal follows [the rule for two uses of a literal](literals.md#how-a-literal-takes-its-type), so `(small? 5)` beside that use is an error, `L0401`, at the use that disagrees, whose note names the value use.
-
-Whenever a value use takes part in the disagreement, the help suggests the function's inferred signature with each type parameter declared, the bounds its body needs, and, for a literal's parameter, the trait whose implementors are the literal's types, `(type small? (where ((a partial-ord number)) (fn (a) bool)))`, so that each use takes its own type.
+A function also called directly with a literal follows [the rule for a literal with several types](literals.md#literals-with-several-types), so `(small? 5)` beside that use gives `small?` the type `(where ((a partial-ord number)) (fn (a) bool))`, and each use takes its own type.
 
 A text parameter that ownership views as `&str` where the expected function takes `(ref string)` wraps the function value too, so the call site coerces: `(holds? plum? (ref fruit))` emits `is_holds(|argument: &String| is_plum(argument), &fruit)`.
 

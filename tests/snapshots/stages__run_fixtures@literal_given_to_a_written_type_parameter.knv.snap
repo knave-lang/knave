@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_given_to_a_written_type_parameter.knv
+---
+3000000002
+3000000001
+3000000000
+3000000000

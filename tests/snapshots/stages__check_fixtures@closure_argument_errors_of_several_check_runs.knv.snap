@@ -40,12 +40,10 @@ error[L0512]: cannot pass a closure that returns a borrow of a parameter to `sho
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
-error[L0401]: mismatched types
-  --> check/closure_argument_errors_of_several_check_runs.knv:25:22
+error[L0406]: the literal `9999999999999999999` does not fit in `int`
+  --> check/closure_argument_errors_of_several_check_runs.knv:21:22
    |
-25 |   (println (+ (zero) (the i32 4))))
-   |                      ^^^^^^^^^^^ expected `int`, found `i32`
+21 | (defn spare (x) (+ x 9999999999999999999))
+   |                      ^^^^^^^^^^^^^^^^^^^ out of range for `int`
    |
-   = note: the result of `zero` defaulted to `int`, because uses of `zero` take its result as `int` and as `i32`
-   = help: give `zero` one result type with a `type` signature, and use that type at every call
-   = note: run `knave doc L0401` for an explanation
+   = note: run `knave doc L0406` for an explanation

@@ -83,7 +83,7 @@ mod tests {
     use super::Instantiation;
     use crate::core::BindingId;
     use crate::types::bounds::ImpliedBounds;
-    use crate::types::generic_registry::GenericRegistry;
+    use crate::types::generic_registry::{GenericRegistry, LiteralOrigin};
     use crate::types::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
     use crate::types::unifier::{LiteralKind, Unifier};
 
@@ -155,7 +155,7 @@ mod tests {
         fixture
             .registry
             .origins_mut()
-            .mark_literal(fixture.param.id, LiteralKind::Integer);
+            .mark_literal(fixture.param.id, LiteralOrigin::Open(LiteralKind::Integer));
         let var = fixture.instance();
         assert_eq!(
             fixture.unifier.literal_kind(var),

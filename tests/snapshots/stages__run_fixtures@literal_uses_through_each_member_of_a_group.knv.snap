@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_uses_through_each_member_of_a_group.knv
+---
+3
+2.5

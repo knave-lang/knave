@@ -1,7 +1,7 @@
 use super::assumed_collections::AssumedCollections;
 use super::collection_assumption::CollectionAssumption;
 use super::copy::InferredCopies;
-use super::literal_defaults::LiteralDefaults;
+use super::literal_defaults::DisputedLiterals;
 use super::literal_parameters::LiteralParameters;
 use super::ty::Type;
 use super::typed::TypedExpr;
@@ -11,7 +11,7 @@ use crate::source::Span;
 
 #[derive(Default)]
 pub(super) struct LiteralState {
-    literal_defaults: LiteralDefaults,
+    disputed: DisputedLiterals,
     inferred_copies: InferredCopies,
     assumed_collections: AssumedCollections,
     literal_parameters: LiteralParameters,
@@ -19,20 +19,20 @@ pub(super) struct LiteralState {
 
 impl LiteralState {
     pub(super) fn new(
-        literal_defaults: LiteralDefaults,
+        disputed: DisputedLiterals,
         inferred_copies: InferredCopies,
         literal_parameters: LiteralParameters,
     ) -> Self {
         Self {
-            literal_defaults,
+            disputed,
             inferred_copies,
             assumed_collections: AssumedCollections::default(),
             literal_parameters,
         }
     }
 
-    pub(super) fn literal_defaults(&self) -> &LiteralDefaults {
-        &self.literal_defaults
+    pub(super) fn disputed(&self) -> &DisputedLiterals {
+        &self.disputed
     }
 
     pub(super) fn assumed_collection(

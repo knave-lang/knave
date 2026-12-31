@@ -6,6 +6,29 @@
 
   `(let (n (port)) (println (take n)))` emits `let n = port::<f64>();`, because the `let` states no type. What later code does with `n` does not count: Rust types the program in an order that a reader does not see.
 
+- A call also writes the type argument of a number type that its arguments hold only inside a larger type, if none of them states the type. With `(defn default-of (choice) (unwrap-or choice 7))` called with an `int` and a `float`, `(println (default-of none))` emits `default_of::<i64>(None)`.
+
+  So `(println (default-of (if ready (some 3) none)))` emits `default_of::<i64>(if ready { Some(3) } else { None })`.
+
+  An argument states the type if Rust can read it from the argument alone, or from a local that the argument names. `none` and `(->box :v none)` state none. A number literal states the type if it carries a suffix or if its type is Rust's default.
+
+  A closure and a call of a closure state what the body returns, so `(lazily (fn () none))` emits `lazily::<i64>(|| None)`.
+
+  A local whose `let` emits no type states what its value states: `(let (f (fn () none)) (println (lazily f)))` emits `lazily::<i64>(f)`.
+
+- A function value writes the type argument of each type parameter that the function has because of a number literal, unless something at the value states that type. `knave check` gives such a value the default type of the literal, and Rust does not know that default.
+
+  With `(defn step (x) (+ x 1))` called with an `int` and a `float`, `(vec step)` emits `vec![step::<i64>]`, and `(let (g step) (g 2))` emits `let g = step::<i64>;`.
+
+  Two things state the type:
+
+  - the place of the value, as the list of places below says
+  - another argument of the call that takes the value
+
+  So the `step` in `(reduce (map (range 0 3) step) 0 +)` writes none, because the type of the range is known.
+
+  A type parameter that is there for another reason, such as one with a written type, writes no type argument in a function value, unless it appears only in the result.
+
 - `(take (port))` emits `take(port())`, because the parameter of `take` is a `float`.
 - Each of these places states its type, if the type that the Rust there declares names no type parameter:
 

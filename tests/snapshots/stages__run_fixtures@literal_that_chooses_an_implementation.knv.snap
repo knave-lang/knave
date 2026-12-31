@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_that_chooses_an_implementation.knv
+---
+8
+8
+8

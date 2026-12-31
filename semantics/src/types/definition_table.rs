@@ -78,4 +78,13 @@ impl TypedDefinition {
     pub fn with_lambda(&self) -> Option<(&Self, &TypedLambda)> {
         Some((self, self.value.lambda_value()?))
     }
+
+    pub fn template_with_a_type_left_out(&self) -> Option<&RustTemplate> {
+        match &self.value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                Some(template.as_ref()).filter(|template| template.type_expr.leaves_a_type_out())
+            }
+            _ => None,
+        }
+    }
 }

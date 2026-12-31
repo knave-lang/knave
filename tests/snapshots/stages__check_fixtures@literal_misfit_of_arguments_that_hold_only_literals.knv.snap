@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_arguments_that_hold_only_literals.knv
+---
+error[L0406]: the literal `9999999999999999999` does not fit in `int`
+ --> check/literal_misfit_of_arguments_that_hold_only_literals.knv:3:20
+  |
+3 |     ((some x) (+ x 9999999999999999999))
+  |                    ^^^^^^^^^^^^^^^^^^^ out of range for `int`
+  |
+  = note: run `knave doc L0406` for an explanation

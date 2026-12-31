@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_int_beside_two_equal_calls.knv
+---
+(type bar (where ((a number)) (fn (a) a)))
+(type main (fn () unit))

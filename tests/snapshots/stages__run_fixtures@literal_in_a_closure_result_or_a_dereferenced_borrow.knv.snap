@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_in_a_closure_result_or_a_dereferenced_borrow.knv
+---
+1.5
+3000000000
+1.5
+3000000000

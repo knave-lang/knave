@@ -1,0 +1,40 @@
+(deftrait grow
+  (grown (fn ((ref self)) self)))
+
+(impl grow u8
+  (grown (self) (deref self)))
+
+(impl grow int
+  (grown (self) (deref self)))
+
+(type narrow (fn (u8) u8))
+
+(defn narrow (x) x)
+
+(defn total (xs)
+  (reduce (iter xs) 300
+    (fn (a b) (+ a b))))
+
+(defn summed (xs)
+  (reduce (iter xs) 301
+    (fn (a b) (+ a b))))
+
+(defn trait-value (x) (+ x 302))
+
+(defn trait-literal (x) (+ x 303))
+
+(defn counted (x) (+ x 9999999999999999998))
+
+(defn given-back (choice) (unwrap-or choice 304))
+
+(defn main ()
+  (println (total (collect (map (iter (vec 1 2))
+                             (fn (x) (narrow (deref x)))))))
+  (let ((narrow u8) (summed (vec (reduce (iter (vec 1 2)) 0
+                                   (fn (a b) (+ a b))))))
+    (println narrow))
+  (println (trait-value (grown (the u8 5))))
+  (let ((narrow u8) (trait-literal (grown 5)))
+    (println narrow))
+  (println (counted (len (vec 1 2))))
+  (println (given-back (some (narrow 5)))))

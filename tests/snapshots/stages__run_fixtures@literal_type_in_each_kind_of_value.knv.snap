@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_type_in_each_kind_of_value.knv
+---
+(core::option::Option<i64>, i64)
+fixture::Duo<core::option::Option<i64>, i64>
+core::option::Option<i64>
+core::option::Option<i64>
+alloc::vec::Vec<core::option::Option<i64>>
+std::collections::hash::map::HashMap<i64, core::option::Option<i64>>
+std::collections::hash::map::HashMap<i64, core::option::Option<i64>>
+std::collections::hash::map::HashMap<i64, (core::option::Option<i64>, core::option::Option<i64>)>
+alloc::vec::Vec<(core::option::Option<i64>, core::option::Option<i64>)>
+alloc::vec::Vec<core::option::Option<i64>>

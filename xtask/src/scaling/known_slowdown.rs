@@ -2,7 +2,6 @@ use std::fmt;
 
 use super::scaled_program::ScaledProgram;
 use super::subject_growth::SubjectGrowth;
-use crate::bench::GatedCounters;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KnownSlowdown {
@@ -14,18 +13,7 @@ pub struct KnownSlowdown {
 impl KnownSlowdown {
     const CHECK: &'static str = "check";
     const EMIT: &'static str = "emit";
-    pub const ALL: [Self; 5] = [
-        Self::new(ScaledProgram::CALL_CHAIN.name(), Self::EMIT, "rm-d2ad"),
-        Self::new(
-            ScaledProgram::CALL_CHAIN.name(),
-            GatedCounters::ALLOCATIONS,
-            "rm-d2ad",
-        ),
-        Self::new(
-            ScaledProgram::CALL_CHAIN.name(),
-            GatedCounters::ALLOCATED_BYTES,
-            "rm-d2ad",
-        ),
+    pub const ALL: [Self; 2] = [
         Self::new(ScaledProgram::VEC_ARGUMENTS.name(), Self::CHECK, "rm-eb42"),
         Self::new(ScaledProgram::VEC_ARGUMENTS.name(), Self::EMIT, "rm-28e0"),
     ];

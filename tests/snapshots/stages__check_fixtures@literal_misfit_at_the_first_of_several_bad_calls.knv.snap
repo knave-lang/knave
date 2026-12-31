@@ -1,0 +1,48 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_at_the_first_of_several_bad_calls.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+ --> check/literal_misfit_at_the_first_of_several_bad_calls.knv:4:21
+  |
+1 | (defn add-big (x) (+ x 300 400))
+  |                        --- out of range for `u8`
+...
+4 |   (println (add-big (the u8 5)))
+  |                     ^^^^^^^^^^ this argument is `u8`
+  |
+  = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `400` does not fit in `u8`
+ --> check/literal_misfit_at_the_first_of_several_bad_calls.knv:4:21
+  |
+1 | (defn add-big (x) (+ x 300 400))
+  |                            --- out of range for `u8`
+...
+4 |   (println (add-big (the u8 5)))
+  |                     ^^^^^^^^^^ this argument is `u8`
+  |
+  = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `300` does not fit in `i8`
+ --> check/literal_misfit_at_the_first_of_several_bad_calls.knv:5:21
+  |
+1 | (defn add-big (x) (+ x 300 400))
+  |                        --- out of range for `i8`
+...
+5 |   (println (add-big (the i8 6)))
+  |                     ^^^^^^^^^^ this argument is `i8`
+  |
+  = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `400` does not fit in `i8`
+ --> check/literal_misfit_at_the_first_of_several_bad_calls.knv:5:21
+  |
+1 | (defn add-big (x) (+ x 300 400))
+  |                            --- out of range for `i8`
+...
+5 |   (println (add-big (the i8 6)))
+  |                     ^^^^^^^^^^ this argument is `i8`
+  |
+  = note: run `knave doc L0406` for an explanation

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_uses_of_function_parameters.knv
+---
+2
+1.5

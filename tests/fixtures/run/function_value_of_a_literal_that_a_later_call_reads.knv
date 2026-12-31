@@ -1,0 +1,8 @@
+(defn step (x) (+ x 1))
+
+(defn main ()
+  (println (step 1.5))
+  (let (next step)
+    (println (next 3000000000)))
+  (let (nexts (vec (fn (y) (step y))))
+    (println (len nexts))))

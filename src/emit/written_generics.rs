@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use super::emitted_types::EmittedTypes;
 use super::runtime_supertraits::RuntimeSupertraits;
 use super::types::RustTypes;
+use crate::core::NumberTrait;
 use crate::types::{Bound, GenericId, GenericParam, Scheme, TraitTable, Type, TypedProgram};
 
 pub(super) struct WrittenGenerics<'t, 'a> {
@@ -16,7 +17,6 @@ impl<'t, 'a> WrittenGenerics<'t, 'a> {
     const MAYBE_UNSIZED: &'static str = "?Sized";
     const SIZED_TRAITS: [&'static str; 3] = ["Clone", "Copy", "Default"];
     const PREDICATE_SUBJECT: &'static str = "{0}";
-    const NUMBER_TRAIT: &'static str = "crate::rt::Number";
 
     pub(super) fn new(
         program: &'a TypedProgram,
@@ -95,8 +95,8 @@ impl<'t, 'a> WrittenGenerics<'t, 'a> {
         let converts_literals = literal_generics.contains(&param.id);
         let mut bounds = self.bound_paths(param);
         bounds.retain(|path| !Self::is_predicate(path));
-        if converts_literals && !RuntimeSupertraits::cover(Self::NUMBER_TRAIT, &bounds) {
-            bounds.push(Self::NUMBER_TRAIT.to_string());
+        if converts_literals && !RuntimeSupertraits::cover(NumberTrait::PATH, &bounds) {
+            bounds.push(NumberTrait::PATH.to_string());
         }
         if !converts_literals && self.needs_maybe_unsized(param, signature) {
             bounds.push(Self::MAYBE_UNSIZED.to_string());
@@ -160,9 +160,9 @@ impl<'t, 'a> WrittenGenerics<'t, 'a> {
 
     pub(super) fn is_number(&self, ty: &Type) -> bool {
         match ty {
-            Type::Primitive(primitive) => primitive.is_integer() || primitive.is_float(),
+            Type::Primitive(primitive) => primitive.is_number(),
             Type::Generic(generic) => self.program.generics.get(generic).is_some_and(|param| {
-                RuntimeSupertraits::cover(Self::NUMBER_TRAIT, &self.bound_paths(param))
+                RuntimeSupertraits::cover(NumberTrait::PATH, &self.bound_paths(param))
             }),
             _ => false,
         }

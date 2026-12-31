@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_passed_on_twice.knv
+---
+(type total (where ((a number)) (fn (a) a)))
+(type even (fn (int int) int))
+(type odd (fn (int int) int))
+(type relay (fn (int) int))
+(type main (fn () unit))

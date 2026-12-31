@@ -1,3 +1,4 @@
+mod binder;
 mod call_arguments;
 mod closure_type;
 mod pending_checks;
@@ -26,9 +27,9 @@ use crate::core::{
     ModuleId, ModulePath, ReferenceKind,
 };
 use crate::diagnostic::Diagnostics;
-use crate::scope::Scope;
 use crate::source::Span;
 
+pub use binder::TypedBinder;
 pub use call_arguments::CallArguments;
 pub use closure_type::ClosureType;
 pub use pending_checks::PendingChecks;
@@ -175,16 +176,6 @@ pub struct TypedAssignment {
 pub struct TypedArgument {
     pub value: TypedExpr,
     pub borrow: Borrow,
-}
-
-#[derive(Clone, Debug)]
-pub struct TypedBinder {
-    pub binding: BindingId,
-    pub ty: Type,
-    pub span: Span,
-    pub annotated: bool,
-    pub written_view: bool,
-    pub bound_by: Option<Scope>,
 }
 
 #[derive(Clone, Debug)]

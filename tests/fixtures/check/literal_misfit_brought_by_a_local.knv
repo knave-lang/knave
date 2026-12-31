@@ -1,0 +1,6 @@
+(defn add-big (x) (+ x 300))
+
+(defn main ()
+  (let (n 5)
+    (println (add-big n))
+    (println (max n (the u8 6)))))

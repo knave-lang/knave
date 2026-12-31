@@ -11,6 +11,11 @@ use crate::types::ty::{GenericId, Type};
 
 type Substitutions = FxHashMap<BindingId, FxHashMap<GenericId, Type>>;
 
+pub(in crate::types) struct ResolvedUses {
+    pub(in crate::types) entries: BTreeMap<BindingId, FunctionUses>,
+    pub(in crate::types) substitutions: Substitutions,
+}
+
 pub(in crate::types) struct UseResolution {
     entries: BTreeMap<BindingId, FunctionUses>,
     callers: CallerTypes,
@@ -24,10 +29,7 @@ impl UseResolution {
         }
     }
 
-    pub(in crate::types) fn resolve(
-        mut self,
-        graph: &DefinitionGraph,
-    ) -> (BTreeMap<BindingId, FunctionUses>, Substitutions) {
+    pub(in crate::types) fn resolve(mut self, graph: &DefinitionGraph) -> ResolvedUses {
         for component in graph.components().iter().rev() {
             let members: Vec<BindingId> = component
                 .iter()
@@ -37,7 +39,10 @@ impl UseResolution {
             self.resolve_uses(&members);
             self.settle(&members);
         }
-        (self.entries, self.callers.into_one_types())
+        ResolvedUses {
+            entries: self.entries,
+            substitutions: self.callers.into_one_types(),
+        }
     }
 
     fn resolve_uses(&mut self, members: &[BindingId]) {

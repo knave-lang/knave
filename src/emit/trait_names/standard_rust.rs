@@ -2,7 +2,7 @@ use knave_expand::rust_prelude::RustPrelude;
 
 use super::filled_template::FilledTemplate;
 use super::standard_macros::StandardMacros;
-use crate::core::{PrimitiveType, RustName};
+use crate::core::{RustName, RustPrimitive};
 use crate::emit::runtime::EmittedCode;
 
 pub(super) struct StandardRust;
@@ -16,7 +16,7 @@ impl StandardRust {
         root == FilledTemplate::FILLED_PLACEHOLDER
             || Self::ROOTS.contains(&root)
             || RustPrelude::holds(root)
-            || PrimitiveType::named_in_rust(root).is_some()
+            || RustPrimitive::named(root).is_some()
             || Self::is_the_runtime(name)
     }
 

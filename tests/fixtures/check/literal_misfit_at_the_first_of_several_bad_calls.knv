@@ -1,0 +1,6 @@
+(defn add-big (x) (+ x 300 400))
+
+(defn main ()
+  (println (add-big (the u8 5)))
+  (println (add-big (the i8 6)))
+  (println (add-big (the u8 7))))

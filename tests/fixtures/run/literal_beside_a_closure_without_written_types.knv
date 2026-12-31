@@ -1,0 +1,95 @@
+(def type-name
+  (rust "{{ let value = {0}; std::any::type_name_of_val(&value).to_string() }}"
+    (where (a) (fn (a) string))))
+
+(type both
+  (where (a) (fn (a a) (vec a))))
+
+(defn both (first second) (vec first second))
+
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(impl shape square
+  (area (tile)
+    (* (:side tile) (:side tile))))
+
+(type tag-of
+  (where (a) (fn ((ref a)) string)))
+
+(defn tag-of (_) (str "shape"))
+
+(type tile (fn () (box shape)))
+
+(defn tile () (box (->square 2)))
+
+(defn of-a-closure-without-written-types (ready)
+  (let (held (tile)
+        shown (fn ((shape (ref (box shape)))
+                   (count (option int)))
+                (str (tag-of shape) " " (type-name count))))
+    (shown (ref held)
+           (if ready (some 1) none))))
+
+(defn beside-a-parameter-without-a-written-type ()
+  (let (held (tile)
+        shown (fn ((shape (ref (box shape)))
+                   (count (option int)))
+                (str (tag-of shape)
+                     " "
+                     (type-name (both count (some 1))))))
+    (shown (ref held) none)))
+
+(defn of-a-called-closure-without-written-types (ready)
+  (let (held (tile))
+    ((fn ((shape (ref (box shape)))
+          (count (option int)))
+       (str (tag-of shape) " " (type-name count)))
+     (ref held)
+     (if ready (some 1) none))))
+
+(defn beside-an-open-literal ()
+  (let (held (tile))
+    ((fn ((shape (ref (box shape)))
+          (count (option int)))
+       (str (tag-of shape)
+            " "
+            (type-name (both none (some 2)))
+            " "
+            (type-name count)))
+     (ref held)
+     (some 1))))
+
+(defn of-a-type-left-out (ready)
+  (the string
+       ((rust "{{ let (value, _) = ({0}, {1}); std::any::type_name_of_val(&value).to_string() }}"
+          _)
+        (if ready (some 1) none)
+        2.5)))
+
+(defn of-a-part-left-out (ready)
+  ((rust "{{ let (value, _) = ({0}, {1}); std::any::type_name_of_val(&value).to_string() }}"
+     (fn (_ float) string))
+   (if ready (some 1) none)
+   2.5))
+
+(defn beside-an-ambiguous-part (ready word)
+  (the string
+       ((rust "{{ let (value, _) = ({0}, {1}); std::any::type_name_of_val(&value).to_string() }}"
+          _)
+        (if ready
+          (pair (some 1) (some 2))
+          (pair none none))
+        (len word))))
+
+(defn main ()
+  (println (of-a-closure-without-written-types true))
+  (println (beside-a-parameter-without-a-written-type))
+  (println (of-a-called-closure-without-written-types true))
+  (println (beside-an-open-literal))
+  (println (of-a-type-left-out true))
+  (println (of-a-part-left-out true))
+  (println (beside-an-ambiguous-part true "fig")))

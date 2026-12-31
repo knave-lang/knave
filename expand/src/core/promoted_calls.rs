@@ -1,4 +1,4 @@
-use super::primitive::PrimitiveType;
+use super::primitive::{PrimitiveType, RustPrimitive};
 use super::template_expression::TemplateExpression;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +79,7 @@ impl CertainOwners {
     }
 
     fn is_integer(name: &str) -> bool {
-        PrimitiveType::named_in_rust(name).is_some_and(PrimitiveType::is_integer)
+        RustPrimitive::named(name).is_some_and(PrimitiveType::is_integer)
     }
 }
 

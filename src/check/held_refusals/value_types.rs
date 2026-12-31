@@ -54,7 +54,7 @@ impl ValueTypes {
         if let Type::Generic(generic) = ty {
             let pins = &program.ownership.single_instantiations;
             return pins.type_of(*generic).is_some()
-                || program.generic_origins.is_literal(*generic);
+                || program.generic_origins.literal(*generic).is_some();
         }
         (ty.parts().into_iter()).any(|part| Self::is_learned_after(part, program))
     }

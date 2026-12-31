@@ -26,10 +26,6 @@ impl<'a> TypeAnchor<'a> {
             .map(|(position, _)| position)
     }
 
-    pub(super) fn certainties(&self, values: &[&TypedExpr]) -> Vec<Certainty> {
-        values.iter().map(|value| self.certainty(value)).collect()
-    }
-
     pub(super) fn certainty(&self, value: &TypedExpr) -> Certainty {
         if self.fixes_no_type(value) {
             return Certainty::Unfixed;

@@ -1,0 +1,59 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_a_struct_and_a_borrow_of_literals.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+  --> check/literal_misfit_of_a_struct_and_a_borrow_of_literals.knv:17:21
+   |
+ 4 | (defn named (held) (+ (:v held) 300))
+   |                                 --- out of range for `u8`
+...
+17 |   (let ((narrow u8) (named (->box :v 5)))
+   |                     ^^^^^^^^^^^^^^^^^^^^ this call of `named` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `301` does not fit in `u8`
+  --> check/literal_misfit_of_a_struct_and_a_borrow_of_literals.knv:19:21
+   |
+ 6 | (defn updated (held) (+ (:v held) 301))
+   |                                   --- out of range for `u8`
+...
+19 |   (let ((narrow u8) (updated (assoc (->box 5) :v 6)))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `updated` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `302` does not fit in `u8`
+  --> check/literal_misfit_of_a_struct_and_a_borrow_of_literals.knv:21:21
+   |
+ 8 | (defn read (x) (+ x 302))
+   |                     --- out of range for `u8`
+...
+21 |   (let ((narrow u8) (read (:v (->box 5))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^ this call of `read` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `303` does not fit in `u8`
+  --> check/literal_misfit_of_a_struct_and_a_borrow_of_literals.knv:23:21
+   |
+11 |   (reduce (iter xs) 303
+   |                     --- out of range for `u8`
+...
+23 |   (let ((narrow u8) (borrowed (ref (vec 1 2))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `borrowed` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `304` does not fit in `u8`
+  --> check/literal_misfit_of_a_struct_and_a_borrow_of_literals.knv:25:21
+   |
+14 | (defn copied (x) (+ x 304))
+   |                       --- out of range for `u8`
+...
+25 |   (let ((narrow u8) (copied (deref (ref 5))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^ this call of `copied` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation

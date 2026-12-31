@@ -1,0 +1,11 @@
+(defn add-big (choice)
+  (match choice
+    ((some x) (+ x 9999999999999999999))
+    (none 0)))
+
+(defn main ()
+  (println (add-big (some 5)))
+  (println (add-big (do (some 5))))
+  (println (add-big (match true
+                      (true (some 1))
+                      (false none)))))

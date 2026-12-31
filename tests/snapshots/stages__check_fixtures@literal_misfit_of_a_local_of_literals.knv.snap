@@ -1,0 +1,81 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_a_local_of_literals.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+  --> check/literal_misfit_of_a_local_of_literals.knv:28:21
+   |
+ 5 | (defn bound (x) (+ x 300))
+   |                      --- out of range for `u8`
+...
+28 |   (let ((narrow u8) (bound (let (n 5) n)))
+   |                     ^^^^^^^^^^^^^^^^^^^^^ this call of `bound` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `301` does not fit in `u8`
+  --> check/literal_misfit_of_a_local_of_literals.knv:30:21
+   |
+ 7 | (defn stored (x) (+ x 301))
+   |                       --- out of range for `u8`
+...
+30 |   (let ((narrow u8) (stored (let (n 5) (set! n 6) n)))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `stored` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `302` does not fit in `u8`
+  --> check/literal_misfit_of_a_local_of_literals.knv:32:21
+   |
+10 |   (reduce (iter xs) 302
+   |                     --- out of range for `u8`
+...
+32 |   (let ((narrow u8) (pushed (let (xs (vec)) (push! xs 5) xs)))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `pushed` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `303` does not fit in `u8`
+  --> check/literal_misfit_of_a_local_of_literals.knv:34:21
+   |
+14 |   (reduce (iter xs) 303
+   |                     --- out of range for `u8`
+...
+34 |   (let ((narrow u8) (replaced (assoc (vec 1 2) 0 5)))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `replaced` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `304` does not fit in `u8`
+  --> check/literal_misfit_of_a_local_of_literals.knv:36:21
+   |
+17 | (defn matched (x) (+ x 304))
+   |                        --- out of range for `u8`
+...
+36 |   (let ((narrow u8) (matched (match (some 5) ((some n) n) (none 6))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `matched` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `305` does not fit in `u8`
+  --> check/literal_misfit_of_a_local_of_literals.knv:38:21
+   |
+19 | (defn closed (x) (+ x 305))
+   |                       --- out of range for `u8`
+...
+38 |   (let ((narrow u8) (closed (let (f (fn () 5)) (f))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `closed` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `306` does not fit in `u8`
+  --> check/literal_misfit_of_a_local_of_literals.knv:40:21
+   |
+25 |      (unwrap-or choice 306))))
+   |                        --- out of range for `u8`
+...
+40 |   (let ((narrow u8) (beside-a-text (->labeled (str "five") (some 5))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this call of `beside-a-text` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation

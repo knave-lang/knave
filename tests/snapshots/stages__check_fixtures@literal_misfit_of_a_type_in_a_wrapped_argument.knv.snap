@@ -1,0 +1,97 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_a_type_in_a_wrapped_argument.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_in_a_wrapped_argument.knv:32:21
+   |
+ 9 | (defn carried (choice) (unwrap-or choice 300))
+   |                                          --- out of range for `u8`
+...
+32 |   (println (carried ((fn () (some (try (some (the u8 5))))))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this argument is `(option u8)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `301` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_in_a_wrapped_argument.knv:33:18
+   |
+12 |   (reduce (iter xs) 301
+   |                     --- out of range for `u8`
+...
+33 |   (println (lent (ref (vec (the u8 1) 2))))
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^ this argument is `(ref (vec u8))`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `302` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_in_a_wrapped_argument.knv:34:20
+   |
+15 | (defn copied (x) (+ x 302))
+   |                       --- out of range for `u8`
+...
+34 |   (println (copied (deref (ref (the u8 5)))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^ this argument is `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `303` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_in_a_wrapped_argument.knv:35:21
+   |
+18 |   (+ (:left held) 303))
+   |                   --- out of range for `u8`
+...
+35 |   (println (updated (assoc (->pair (the u8 5) 1) :right 2)))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this argument is `(pair u8 int)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `304` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_in_a_wrapped_argument.knv:36:21
+   |
+21 |   (+ (:left held) 304))
+   |                   --- out of range for `u8`
+...
+36 |   (println (rebuilt (assoc (->pair 5 1) :left (the u8 6))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this argument is `(pair u8 int)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `305` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_in_a_wrapped_argument.knv:37:20
+   |
+24 |   (reduce (iter xs) 305
+   |                     --- out of range for `u8`
+...
+37 |   (println (stored (assoc (vec (the u8 1) 2) 0 5)))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this argument is `(vec u8)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `306` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_in_a_wrapped_argument.knv:38:21
+   |
+27 |   (defn left-part (x) (+ x 306))
+   |                            --- out of range for `u8`
+...
+38 |     (let ((narrow u8) (left-part (match (->pair 1 (the i16 2))
+   |  _____________________^
+39 | |                                  ((pair :left a :right _) a))))
+   | |______________________________________________________________^ this call of `left-part` gives `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `307` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_in_a_wrapped_argument.knv:41:35
+   |
+29 |   (defn payload-part (x) (+ x 307))
+   |                               --- out of range for `u8`
+...
+41 |     (let ((narrow u8) (payload-part (match (pick/one 1)
+   |  ___________________________________^
+42 | |                                     ((pick/one a) a)
+43 | |                                     ((pick/other b) (the u8 b)))))
+   | |________________________________________________________________^ this argument is `u8`
+   |
+   = note: run `knave doc L0406` for an explanation

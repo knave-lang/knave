@@ -3,12 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/literal_result_two_uses.knv
 ---
-error[L0401]: mismatched types
- --> check/literal_result_two_uses.knv:8:18
-  |
-8 |   (println (code (port)))
-  |                  ^^^^^^ expected `u16`, found `int`
-  |
-  = note: the result of `port` defaulted to `int`, because uses of `port` take its result as `u16` and as `i32`
-  = help: give `port` one result type with a `type` signature, and use that type at every call
-  = note: run `knave doc L0401` for an explanation
+(type port (where ((a number)) (fn () a)))
+(type code (fn (u16) u16))
+(type wide (fn (i32) i32))
+(type main (fn () unit))

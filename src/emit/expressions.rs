@@ -57,7 +57,7 @@ use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
-use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
+use super::{bound_value::BoundValue, wrapped_call::WrappedCall};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
     ReferenceKind, RustTemplate, VariantInfo,
@@ -1523,7 +1523,6 @@ impl<'a> ExpressionEmitter<'a> {
             .template(&template.template)
             .with_literals(&formats);
         let parsed = self.with_fresh_template_binders(resolved);
-        let context = Self::argument_context(arguments);
         let roles: Vec<ArgumentRole> = arguments
             .iter()
             .enumerate()
@@ -1545,8 +1544,7 @@ impl<'a> ExpressionEmitter<'a> {
             } else {
                 0
             };
-            let context = BoundLiteral::template_argument_context(&argument.value, context);
-            emitter.argument_at_depth(argument, context, roles[position], levels)
+            emitter.argument_at_depth(argument, TypeContext::Known, roles[position], levels)
         };
         let positions = 0..arguments.len();
         let mut codes = if inlined.template().binds_arguments(&places) {
@@ -1785,20 +1783,6 @@ impl<'a> ExpressionEmitter<'a> {
             UpdateArgument::inline(code)
         } else {
             UpdateArgument::named(self.locals.temporary(role), code)
-        }
-    }
-
-    fn argument_context(arguments: &[TypedArgument]) -> TypeContext {
-        let all_literals = arguments.iter().all(|argument| {
-            matches!(
-                argument.value.kind,
-                TypedExprKind::Leaf(TypedLeaf::Literal(_))
-            )
-        });
-        if all_literals {
-            TypeContext::Unknown
-        } else {
-            TypeContext::Known
         }
     }
 

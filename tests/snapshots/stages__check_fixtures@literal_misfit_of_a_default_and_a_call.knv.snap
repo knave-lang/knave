@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_a_default_and_a_call.knv
+---
+error[L0406]: the literal `9999999999999999999` does not fit in `int`
+ --> check/literal_misfit_of_a_default_and_a_call.knv:6:21
+  |
+1 | (defn add-big (x) (+ x 9999999999999999999))
+  |                        ------------------- out of range for `int`
+...
+6 |   (println (add-big (the int 5))))
+  |                     ^^^^^^^^^^^ this argument is `int`
+  |
+  = note: run `knave doc L0406` for an explanation

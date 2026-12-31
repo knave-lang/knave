@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_after_borrowed_vector.knv
+---
+(type total (where ((a display) (b number)) (fn ((ref (slice a)) b) b)))
+(type relay (where ((a display)) (fn ((ref (slice a)) float) float)))
+(type main (fn () unit))

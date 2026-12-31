@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/literal_beside_a_trait_object_given_to_a_closure_that_tries.knv
+---
+3000000000
+(some 5)

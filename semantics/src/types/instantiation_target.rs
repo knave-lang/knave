@@ -49,6 +49,10 @@ impl InstantiationTarget {
         &self.params
     }
 
+    pub(super) fn body(&self) -> &Type {
+        &self.body
+    }
+
     pub(super) fn literals(&self) -> &LiteralGenerics {
         &self.literals
     }

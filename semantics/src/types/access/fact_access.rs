@@ -17,7 +17,6 @@ use crate::types::forms::{
     MacroOriginLookups, Obligations, PastedTypes, PlaceReads, PlainTypeDisplays,
     ProgramRustTypeLookups, SmallCopies, StringViewRules, TypeArguments,
 };
-use crate::types::literal_defaults::LiteralDefault;
 use crate::types::literal_parameters::LiteralParameters;
 use crate::types::literal_state::LiteralState;
 use crate::types::passing::{PassingFacts, PassingTables};
@@ -57,10 +56,6 @@ impl<C: FactAccess> CalleeParameterFacts for C {
 
     fn written_parameter_count(&self, function: BindingId) -> usize {
         (self.collected().checking_facts.written_parameters).written_parameter_count(function)
-    }
-
-    fn literal_default(&self, function: BindingId, position: usize) -> Option<&LiteralDefault> {
-        (self.collected().literals.literal_defaults()).get(function, position)
     }
 
     fn assumed_collection(

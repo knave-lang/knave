@@ -5,6 +5,18 @@ impl CopyTrait {
     pub const BROUGHT_METHODS: [&'static str; 2] = ["clone", "clone_from"];
 }
 
+pub struct NumberTrait;
+
+impl NumberTrait {
+    pub const PATH: &'static str = "crate::rt::Number";
+}
+
+pub struct FloatingTrait;
+
+impl FloatingTrait {
+    pub const PATH: &'static str = "crate::rt::Float";
+}
+
 pub struct OrderTrait;
 
 impl OrderTrait {

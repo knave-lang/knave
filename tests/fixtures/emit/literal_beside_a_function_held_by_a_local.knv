@@ -1,0 +1,35 @@
+(type apply
+  (where (a b) (fn ((fn (a) b) a) b)))
+
+(defn apply (change value) (change value))
+
+(type next (fn (int) int))
+
+(defn next (number) (+ number 1))
+
+(defstruct (paired a b)
+  :left a
+  :right b)
+
+(type beside-a-parameter
+  (fn ((fn (int) int)) int))
+
+(defn beside-a-parameter (change) (apply change 3000000000))
+
+(defn beside-a-named-function ()
+  (let (change next) (apply change 3000000000)))
+
+(defn beside-a-closure ()
+  (let (change (fn (number) (+ number 1)))
+    (apply change 3000000000)))
+
+(defn beside-a-matched-function ()
+  (match (some next)
+    ((some change) (apply change 3000000000))
+    (none 0)))
+
+(defn main ()
+  (println (beside-a-parameter next))
+  (println (beside-a-named-function))
+  (println (beside-a-closure))
+  (println (beside-a-matched-function)))

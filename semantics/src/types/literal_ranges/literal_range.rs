@@ -1,7 +1,7 @@
 use super::super::admissible::Admissible;
 use super::super::finalizer_sources::FinalizerSources;
 use super::super::finalizer_state::FinalizerState;
-use super::super::problems::TypeProblems;
+use super::super::problems::{LiteralRangeProblems, TypeProblems};
 use super::super::ty::{GenericId, Type};
 use super::literal_fit::LiteralFit;
 use super::written_number::WrittenNumber;
@@ -27,20 +27,16 @@ impl<'a, 'c> LiteralRange<'a, 'c> {
         let WrittenNumber { number, ty, span } = *written;
         match ty {
             _ if !LiteralFit::is_representable(number.value()) => {
-                Some(Self::out_of_range(number, PrimitiveType::F64, span))
+                Some(LiteralRangeProblems::new(number, span).out_of_range(PrimitiveType::F64))
             }
-            Type::Generic(generic) if !self.state.generics.origins().is_literal(*generic) => {
+            Type::Generic(generic) if self.state.generics.origins().literal(*generic).is_none() => {
                 self.generic_problem(number, *generic, span)
             }
             Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {
-                Some(Self::out_of_range(number, *primitive, span))
+                Some(LiteralRangeProblems::new(number, span).out_of_range(*primitive))
             }
             _ => None,
         }
-    }
-
-    fn out_of_range(number: &Number, primitive: PrimitiveType, span: Span) -> Diagnostic {
-        TypeProblems::out_of_range(number.text(), primitive.names().shown(), span)
     }
 
     fn generic_problem(

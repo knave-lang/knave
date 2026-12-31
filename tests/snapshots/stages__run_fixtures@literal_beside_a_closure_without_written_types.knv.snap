@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_beside_a_closure_without_written_types.knv
+---
+shape core::option::Option<i64>
+shape alloc::vec::Vec<core::option::Option<i64>>
+shape core::option::Option<i64>
+shape alloc::vec::Vec<core::option::Option<i64>> core::option::Option<i64>
+core::option::Option<i64>
+core::option::Option<i64>
+(core::option::Option<i64>, core::option::Option<i64>)

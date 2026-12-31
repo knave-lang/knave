@@ -1,0 +1,5 @@
+(defn size (x)
+  (match x (300 "big") (_ "many")))
+
+(defn main ()
+  (println (size (the u8 7))))

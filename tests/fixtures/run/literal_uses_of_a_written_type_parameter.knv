@@ -1,0 +1,8 @@
+(defn next (x) (+ x 1))
+
+(type go
+  (where ((a number)) (fn (a) a)))
+
+(defn go (x) (next x))
+
+(defn main () (println (go 5) (go 2.5)))

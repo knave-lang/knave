@@ -4,4 +4,4 @@
 
 (defn main ()
   (println (infer (port)))
-  (listen (port)))
+  (println (listen (port))))

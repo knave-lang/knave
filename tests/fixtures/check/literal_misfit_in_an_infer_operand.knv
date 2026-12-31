@@ -1,0 +1,6 @@
+(defn show-sum (x)
+  (println (infer (+ x 300)))
+  (+ x 1))
+
+(defn main ()
+  (println (show-sum (the u8 2))))

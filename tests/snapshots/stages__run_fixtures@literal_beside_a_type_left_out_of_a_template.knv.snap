@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_beside_a_type_left_out_of_a_template.knv
+---
+core::option::Option<i64>
+core::option::Option<i64>
+core::option::Option<i64>
+alloc::vec::Vec<core::option::Option<i64>>
+1.5
+3000000000

@@ -4,15 +4,17 @@ use std::rc::Rc;
 
 use super::generic_positions::GenericPositions;
 use super::plan::EmitPlan;
-use super::result_only_functions::ResultOnlyFunctions;
+use super::untyped::OpenFunctions;
 use crate::core::BindingId;
 use crate::types::TypedProgram;
+use crate::types::stated_types::SettledCalls;
 
 pub(super) struct GenericCallees<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     positions: RefCell<FxHashMap<BindingId, Option<Rc<GenericPositions>>>>,
-    result_only: OnceCell<ResultOnlyFunctions>,
+    open_functions: OnceCell<OpenFunctions>,
+    settled_calls: SettledCalls,
 }
 
 impl<'a> GenericCallees<'a> {
@@ -21,30 +23,43 @@ impl<'a> GenericCallees<'a> {
             program,
             plan,
             positions: RefCell::new(FxHashMap::default()),
-            result_only: OnceCell::new(),
+            open_functions: OnceCell::new(),
+            settled_calls: SettledCalls::default(),
         }
+    }
+
+    pub(super) fn program(&self) -> &'a TypedProgram {
+        self.program
     }
 
     pub(super) fn plan(&self) -> &'a EmitPlan<'a> {
         self.plan
     }
 
-    pub(super) fn result_only(&self) -> &ResultOnlyFunctions {
-        self.result_only
-            .get_or_init(|| ResultOnlyFunctions::of(self.program, self.plan))
+    pub(super) fn open_functions(&self) -> &OpenFunctions {
+        self.open_functions
+            .get_or_init(|| OpenFunctions::of(self.program, self.plan))
+    }
+
+    pub(super) fn settled_calls(&self) -> &SettledCalls {
+        &self.settled_calls
     }
 
     pub(super) fn positions_of(&self, callee: BindingId) -> Option<Rc<GenericPositions>> {
-        let scheme = &self.plan.definition(callee)?.scheme;
+        (self.positions.borrow_mut().entry(callee))
+            .or_insert_with(|| self.positions_in_definition(callee).map(Rc::new))
+            .clone()
+    }
+
+    fn positions_in_definition(&self, callee: BindingId) -> Option<GenericPositions> {
+        let definition = self.plan.definition(callee)?;
+        if let Some(template) = definition.template_with_a_type_left_out() {
+            return GenericPositions::of_template(&template.type_expr);
+        }
+        let scheme = &definition.scheme;
         if scheme.params.is_empty() {
             return None;
         }
-        self.positions
-            .borrow_mut()
-            .entry(callee)
-            .or_insert_with(|| {
-                GenericPositions::of_function(&scheme.params, &scheme.body).map(Rc::new)
-            })
-            .clone()
+        GenericPositions::of_function(&scheme.params, &scheme.body)
     }
 }

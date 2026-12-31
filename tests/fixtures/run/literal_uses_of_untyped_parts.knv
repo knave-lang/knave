@@ -1,0 +1,30 @@
+(defstruct (box a)
+  :v a)
+
+(defstruct (labeled a)
+  :label string
+  :choice (option a))
+
+(defn default-of (choice) (unwrap-or choice 7))
+
+(defn unboxed (held)
+  (match held
+    ((box :v choice) (unwrap-or choice 8))))
+
+(defn beside-a-text (held)
+  (match held
+    ((labeled :label label :choice choice)
+     (println label)
+     (unwrap-or choice 9))))
+
+(defn main ()
+  (println (default-of (some 1.5))
+           (unboxed (->box (some 1.5)))
+           (beside-a-text (->labeled (str "float") (some 1.5))))
+  (println (default-of (deref (ref none))))
+  (println (default-of (match (some none)
+                         ((some choice) choice)
+                         (none none))))
+  (println (default-of (unwrap (some none))))
+  (println (unboxed (assoc (->box none) :v none)))
+  (println (beside-a-text (->labeled (str "nothing") none))))

@@ -1,0 +1,109 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_a_type_deep_in_an_argument.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_deep_in_an_argument.knv:34:19
+   |
+11 | (defn named (held) (+ (:v held) 300))
+   |                                 --- out of range for `u8`
+...
+34 |   (println (named (->box :v (the u8 5))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^ this argument is `(box u8)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `301` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_deep_in_an_argument.knv:35:19
+   |
+13 | (defn field (x) (+ x 301))
+   |                      --- out of range for `u8`
+...
+35 |   (println (field (:age (->person 5))))
+   |                   ^^^^^^^^^^^^^^^^^^^ this argument is `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `302` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_deep_in_an_argument.knv:36:20
+   |
+15 | (defn lazily (f) (+ (f) 302))
+   |                         --- out of range for `u8`
+...
+36 |   (println (lazily (fn () (the u8 5))))
+   |                    ^^^^^^^^^^^^^^^^^^ this argument is `(fn () u8)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `303` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_deep_in_an_argument.knv:37:24
+   |
+17 | (defn changed-by (f) (+ (f 1) 303))
+   |                               --- out of range for `u8`
+...
+37 |   (println (changed-by (fn (x) (narrow x))))
+   |                        ^^^^^^^^^^^^^^^^^^^ this argument is `(fn (u8) u8)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `304` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_deep_in_an_argument.knv:38:23
+   |
+19 | (defn passed-to (f) (+ (f 1) 304))
+   |                              --- out of range for `u8`
+...
+38 |   (println (passed-to (fn ((x u8)) x)))
+   |                       ^^^^^^^^^^^^^^^ this argument is `(fn (u8) u8)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `305` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_deep_in_an_argument.knv:39:20
+   |
+21 | (defn stored (x) (+ x 305))
+   |                       --- out of range for `u8`
+...
+39 |   (println (stored (let (n 5) (set! n (the u8 6)) n)))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this argument is `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `306` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_deep_in_an_argument.knv:40:20
+   |
+24 |     (reduce (iter xs) 306
+   |                       --- out of range for `u8`
+...
+40 |     (println (pushed (let (xs (vec))
+   |  ____________________^
+41 | |                      (push! xs (the u8 5))
+42 | |                      xs)))
+   | |________________________^ this argument is `(vec u8)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `307` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_deep_in_an_argument.knv:43:22
+   |
+28 |   (reduce (iter xs) 307
+   |                     --- out of range for `u8`
+...
+43 |   (println (replaced (assoc (vec 1 2) 0 (the u8 5))))
+   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this argument is `(vec u8)`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `308` does not fit in `u8`
+  --> check/literal_misfit_of_a_type_deep_in_an_argument.knv:44:22
+   |
+31 |   (defn repeated (x) (+ x 308))
+   |                           --- out of range for `u8`
+...
+44 |     (println (repeated ((fn (n)
+   |  ______________________^
+45 | |                         (if (> n 3) n (recur (the u8 4))))
+46 | |                       1))))
+   | |________________________^ this argument is `u8`
+   |
+   = note: run `knave doc L0406` for an explanation

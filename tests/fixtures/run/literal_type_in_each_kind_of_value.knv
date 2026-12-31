@@ -1,0 +1,45 @@
+(def type-name
+  (rust "{{ let value = {0}; std::any::type_name_of_val(&value).to_string() }}"
+    (where (a) (fn (a) string))))
+
+(defstruct (duo a b)
+  :left a
+  :right b)
+
+(defenum (parcel a)
+  (packed a)
+  sealed)
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(type both
+  (where (a) (fn (a a) (vec a))))
+
+(defn both (first second) (vec first second))
+
+(defn main ()
+  (println (type-name (same (pair (if true none (some 1)) 2))))
+  (println (type-name (->duo (if true none (some 1)) 2)))
+  (println (type-name (match (parcel/packed (if true none (some 1)))
+                        ((parcel/packed held) held)
+                        (parcel/sealed none))))
+  (println (type-name (match (assoc (->duo none 1) :left (some 2))
+                        ((duo :left held :right _) held))))
+  (println (type-name (both none (some 1))))
+  (println (type-name (hash-map 1 none 2 (some 3))))
+  (println (type-name (assoc (hash-map (len "a") none)
+                             1
+                             (some 2))))
+  (println (type-name (update (hash-map 5 (pair none (some 1)))
+                              5
+                              (fn (held) held)
+                              (pair (some 2) none))))
+  (let (counts (vec))
+    (push! counts (pair none (some 1)))
+    (push! counts (pair (some 2) none))
+    (println (type-name counts)))
+  (let (counts (vec none))
+    (set! (at counts 0) (some 1))
+    (println (type-name counts))))

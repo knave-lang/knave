@@ -1,0 +1,8 @@
+(defn step (x) (+ x 1))
+
+(type through
+  (where ((a number)) (fn (a) a)))
+
+(defn through (x) (step x))
+
+(defn main () (println (through 2.5)))

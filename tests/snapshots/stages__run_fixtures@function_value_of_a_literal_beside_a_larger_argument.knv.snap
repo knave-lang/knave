@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/function_value_of_a_literal_beside_a_larger_argument.knv
+---
+6
+5
+11
+met

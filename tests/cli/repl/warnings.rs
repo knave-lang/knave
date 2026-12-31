@@ -2,18 +2,6 @@ use crate::support::sandbox::Sandbox;
 use crate::support::snapshots::assert_snapshot;
 
 #[test]
-fn repl_explains_a_literal_default_through_an_earlier_function_that_passes_its_parameter_on() {
-    let sandbox = Sandbox::admitted("repl_literal_default_passed_on");
-    let repl = sandbox.compiler_reading(
-        "(defn bar (x) (+ 1 2 3 x))\n\
-         (defn foo (x) (bar x))\n\
-         (defn main () (prn (foo 5)) (prn (bar 55.5)))\n",
-        &["repl"],
-    );
-    assert_snapshot!(repl.stderr());
-}
-
-#[test]
 fn repl_prints_a_warning_of_an_expression_once() {
     let sandbox = Sandbox::admitted("repl_expression_warning");
     let repl = sandbox.compiler_reading(

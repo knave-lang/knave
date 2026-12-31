@@ -1,0 +1,14 @@
+(defn add-big (x) (+ x 300))
+
+(type go (where (a) (fn (a) a)))
+
+(defn go (x) (add-big x))
+
+(type present
+  (where ((a display)) (fn (a) a)))
+
+(defn present (x) (add-big x))
+
+(defn main ()
+  (println (go 5))
+  (println (present 5)))

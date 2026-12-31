@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_uncalled_caller_two_calls_away.knv
+---
+(type total (where ((a number)) (fn (a) a)))
+(type near (fn (int) int))
+(type far (fn (int) int))
+(type main (fn () unit))

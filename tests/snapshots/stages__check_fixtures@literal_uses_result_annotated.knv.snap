@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_result_annotated.knv
+---
+(type port (where ((a number)) (fn () a)))
+(type main (fn () unit))

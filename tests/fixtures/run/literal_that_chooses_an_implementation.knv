@@ -1,0 +1,11 @@
+(deftrait sized
+  (bytes (fn ((ref self)) int)))
+
+(impl sized int (bytes (x) 8))
+
+(impl sized i32 (bytes (x) 4))
+
+(defn main ()
+  (println (bytes 5))
+  (println (bytes (deref (ref 1))))
+  (println (bytes (if true 1 2))))

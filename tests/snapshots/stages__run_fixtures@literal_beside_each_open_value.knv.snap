@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_beside_each_open_value.knv
+---
+fixture::Duo<core::option::Option<i64>, &str>
+(some "core::option::Option<i64>")
+std::collections::hash::map::HashMap<&str, core::option::Option<i64>>
+std::collections::hash::map::HashMap<&str, core::option::Option<i64>>
+fixture::Duo<core::option::Option<i64>, &str>
+alloc::vec::Vec<core::option::Option<i64>>
+alloc::vec::Vec<core::option::Option<i64>>
+alloc::vec::Vec<core::option::Option<i64>>
+core::option::Option<i64>
+alloc::vec::Vec<core::option::Option<i64>>
+core::option::Option<i64>
+alloc::vec::Vec<fixture::Duo<core::option::Option<i64>, &str>>
+alloc::vec::Vec<(&str, core::option::Option<i64>)>
+alloc::vec::Vec<core::option::Option<i64>>
+alloc::vec::Vec<core::option::Option<i64>>
+(i64, core::option::Option<i64>)
+core::option::Option<i64>

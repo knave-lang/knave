@@ -9,9 +9,10 @@ use super::refused_typing::RefusedTyping;
 use crate::expand::Program;
 use crate::ownership::{CopyBoundGenerics, DecidedErrors, OwnershipGate, OwnershipVerdict};
 use crate::types::constants::ConstantEvaluation;
+use crate::types::literal_ranges::LiteralMisfits;
 use crate::types::{
     CheckedRun, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InheritedRules,
-    InstantiationReport, Pinning, RefusedRun, SingleInstantiations, TypedProgram,
+    InstantiationReport, OriginSearch, Pinning, RefusedRun, SingleInstantiations, TypedProgram,
     UndecidedGenerics,
 };
 
@@ -76,6 +77,8 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         typed.ownership.constants = ConstantEvaluation::of(typed);
         let instantiations = InstantiationReport::of(self.program, self.graph, typed);
         FieldReadSettlement::new(&instantiations, self.program).settle(typed)?;
+        let misfits = LiteralMisfits::of(&instantiations, typed);
+        misfits.reported(|| OriginSearch::new(self.program, self.graph, typed))?;
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);

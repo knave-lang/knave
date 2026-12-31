@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_value_of_a_literal_where_nothing_states_its_type.knv
+---
+2.50.52.5
+32.5
+1
+2
+1
+1
+1
+true
+1
+1
+visited
+7

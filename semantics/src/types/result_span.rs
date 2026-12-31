@@ -58,6 +58,7 @@ mod tests {
                 ty: Type::bool(),
                 span: Self::span(at),
                 annotated: false,
+                names_its_type: false,
                 written_view: false,
                 bound_by: None,
             };

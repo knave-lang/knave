@@ -1,12 +1,11 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/literal_function_parameter_two_uses.knv
 ---
-error[L0401]: mismatched types
-  --> check/literal_function_parameter_two_uses.knv:12:31
-   |
-12 |   (println (:year (build-with ->car)))
-   |                               ^^^^^ expected `(fn (str int) _)`, found `(fn (str u16) car)`
-   |
-   = note: run `knave doc L0401` for an explanation
+(derive car clone copy partial-eq eq hash show)
+(derive bike clone copy partial-eq eq hash show)
+(type ->car (fn (str u16) car))
+(type ->bike (fn (str int) bike))
+(type build-with (where ((a number) b) (fn ((fn (str a) b)) b)))
+(type main (fn () unit))

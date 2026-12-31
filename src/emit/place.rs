@@ -6,6 +6,7 @@ pub(super) enum Place {
     Stated,
     Coerced,
     Opaque,
+    Passed,
     Open,
 }
 
@@ -15,6 +16,13 @@ impl Place {
             Self::Stated
         } else {
             Self::Open
+        }
+    }
+
+    pub(super) fn beside_other_arguments(self) -> Self {
+        match self {
+            Self::Open => Self::Passed,
+            _ => self,
         }
     }
 

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_calls.knv
+---
+(type count-up (where ((a integer step number)) (fn (a) int)))
+(type main (fn () unit))

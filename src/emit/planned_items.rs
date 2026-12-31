@@ -1,4 +1,6 @@
-use rustc_hash::FxHashMap;
+use std::rc::Rc;
+
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::item_info::ItemInfo;
 use super::plan::ModuleItems;
@@ -9,6 +11,7 @@ use crate::types::PlacedCopies;
 pub struct PlannedItems {
     by_binding: FxHashMap<BindingId, ItemInfo>,
     by_module: ModuleItems,
+    names: Vec<(ModuleId, Rc<FxHashSet<String>>)>,
 }
 
 impl PlannedItems {
@@ -21,6 +24,15 @@ impl PlannedItems {
             (self.by_binding.iter()).map(|(binding, info)| (*binding, info.module)),
             copies,
         );
+        self.names = (self.by_module.modules())
+            .map(|module| (module, Rc::new(self.names_of(module))))
+            .collect();
+    }
+
+    fn names_of(&self, module: ModuleId) -> FxHashSet<String> {
+        (self.in_module(module).iter())
+            .map(|binding| self.by_binding[binding].name.clone())
+            .collect()
     }
 
     pub fn get(&self, binding: BindingId) -> Option<&ItemInfo> {
@@ -33,6 +45,13 @@ impl PlannedItems {
 
     pub fn in_module(&self, module: ModuleId) -> &[BindingId] {
         self.by_module.in_module(module)
+    }
+
+    pub fn names_in(&self, module: ModuleId) -> Rc<FxHashSet<String>> {
+        (self.names.iter())
+            .find(|(named, _)| *named == module)
+            .map(|(_, names)| Rc::clone(names))
+            .unwrap_or_default()
     }
 
     pub fn by_module(&self) -> &ModuleItems {

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_passed_on_beside_trait_object.knv
+---
+(derive square clone copy partial-eq eq hash show)
+(type ->square (fn (int) square))
+(type measure (fn ((ref (box shape))) int))
+(type bar (where ((a number)) (fn (a) a)))
+(type foo (fn ((ref (box shape)) int) int))
+(type main (fn () unit))

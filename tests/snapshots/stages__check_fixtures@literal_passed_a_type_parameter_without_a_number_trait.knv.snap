@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_passed_a_type_parameter_without_a_number_trait.knv
+---
+error[L0440]: `a` might not implement `number`
+ --> check/literal_passed_a_type_parameter_without_a_number_trait.knv:5:23
+  |
+5 | (defn go (x) (add-big x))
+  |                       ^ this needs `number`
+  |
+  = help: add the trait to the signature's `where`: `(a number)`
+  = note: run `knave doc L0440` for an explanation
+
+error[L0440]: `a` might not implement `number`
+  --> check/literal_passed_a_type_parameter_without_a_number_trait.knv:10:28
+   |
+10 | (defn present (x) (add-big x))
+   |                            ^ this needs `number`
+   |
+   = help: add the trait to the signature's `where`: `(a number)`
+   = note: run `knave doc L0440` for an explanation

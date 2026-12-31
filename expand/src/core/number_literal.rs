@@ -1,5 +1,5 @@
-use super::PrimitiveType;
 use super::template_lexer::TemplateLexer;
+use super::{PrimitiveType, RustPrimitive};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NumberLiteral {
@@ -48,7 +48,7 @@ impl NumberLiteral {
         (1..text.len())
             .filter(|&split| text.is_char_boundary(split))
             .find_map(|split| {
-                let suffix = PrimitiveType::named_in_rust(&text[split..])?;
+                let suffix = RustPrimitive::named(&text[split..])?;
                 let suffixes_the_radix = radix == Self::DECIMAL_RADIX || suffix.is_integer();
                 suffixes_the_radix.then_some((&text[..split], Some(suffix)))
             })

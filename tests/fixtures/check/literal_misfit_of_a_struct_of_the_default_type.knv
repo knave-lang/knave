@@ -1,0 +1,8 @@
+(defstruct (box a)
+  :v a)
+
+(defn add-big (held)
+  (+ (:v held) 9999999999999999999))
+
+(defn main ()
+  (println (add-big (->box :v 5))))

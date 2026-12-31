@@ -25,6 +25,10 @@ impl ModuleItems {
             .map(|(module, binding)| (ModuleId::new(*module), *binding))
     }
 
+    pub fn modules(&self) -> impl Iterator<Item = ModuleId> + '_ {
+        (self.modules.chunk_by(|left, right| left == right)).map(|items| ModuleId::new(items[0]))
+    }
+
     pub fn in_module(&self, module: ModuleId) -> &[BindingId] {
         let start = self.modules.partition_point(|held| *held < module.index());
         let end = self.modules.partition_point(|held| *held <= module.index());

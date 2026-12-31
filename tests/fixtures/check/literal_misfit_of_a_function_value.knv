@@ -1,0 +1,15 @@
+(defn add-big (x) (+ x 300))
+
+(defn port () 400)
+
+(type run (fn ((fn (u8) u8)) u8))
+
+(defn run (f) (f 1))
+
+(type start (fn ((fn () u8)) u8))
+
+(defn start (f) (f))
+
+(defn main ()
+  (println (run add-big))
+  (println (start port)))

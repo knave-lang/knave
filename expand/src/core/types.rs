@@ -1,3 +1,6 @@
+mod variable_replacement;
+
+pub use self::variable_replacement::VariableReplacement;
 use super::{BindingId, FieldLabel, PrimitiveType, ReferenceKind};
 use crate::source::Span;
 
@@ -144,6 +147,12 @@ impl TypeExpr {
         }
     }
 
+    pub fn leaves_a_type_out(&self) -> bool {
+        let written = self.where_body();
+        matches!(written.kind(), TypeExprKind::Hole)
+            || written.parts().into_iter().any(Self::leaves_a_type_out)
+    }
+
     pub fn span(&self) -> Span {
         self.span
     }
@@ -177,34 +186,6 @@ impl TypeExpr {
             }
             _ => self.parts(),
         }
-    }
-
-    pub fn replacing(&self, variable: BindingId, replacement: &TypeExpr) -> TypeExpr {
-        let kind = match self.kind() {
-            TypeExprKind::Named(binding, _) if *binding == variable => replacement.kind().clone(),
-            TypeExprKind::Named(binding, arguments) => TypeExprKind::Named(
-                *binding,
-                arguments
-                    .iter()
-                    .map(|argument| argument.replacing(variable, replacement))
-                    .collect(),
-            ),
-            TypeExprKind::Function(kind, parameters, result) => TypeExprKind::Function(
-                *kind,
-                parameters
-                    .iter()
-                    .map(|parameter| parameter.replacing(variable, replacement))
-                    .collect(),
-                Box::new(result.replacing(variable, replacement)),
-            ),
-            TypeExprKind::Reference(kind, lifetime, inner) => TypeExprKind::Reference(
-                *kind,
-                *lifetime,
-                Box::new(inner.replacing(variable, replacement)),
-            ),
-            other => other.clone(),
-        };
-        TypeExpr::new(kind, self.span)
     }
 }
 
@@ -306,5 +287,55 @@ mod named_binding_tests {
         ));
         assert_eq!(NamedFixture::indices(made.named_bindings()), vec![10]);
         assert_eq!(NamedFixture::indices(borrowed.named_bindings()), vec![11]);
+    }
+}
+
+#[cfg(test)]
+mod left_out_type_tests {
+    use super::{BindingId, ClosureKind, PrimitiveType, ReferenceKind, TypeExpr, TypeExprKind};
+    use crate::source::{SourceId, Span};
+
+    struct WrittenType;
+
+    impl WrittenType {
+        fn of(kind: TypeExprKind) -> TypeExpr {
+            TypeExpr::new(kind, Span::new(SourceId::new(0), 0..0))
+        }
+
+        fn number() -> TypeExpr {
+            Self::of(TypeExprKind::Primitive(PrimitiveType::I64))
+        }
+
+        fn each_holding(part: &TypeExpr) -> [TypeExpr; 4] {
+            let number = Self::number();
+            let list = BindingId::from_index(0);
+            let function = |parameter: &TypeExpr, result: &TypeExpr| {
+                let parameters = vec![parameter.clone()];
+                TypeExprKind::Function(ClosureKind::Fn, parameters, Box::new(result.clone()))
+            };
+            [
+                TypeExprKind::Named(list, vec![part.clone()]),
+                TypeExprKind::Reference(ReferenceKind::Shared, None, Box::new(part.clone())),
+                function(part, &number),
+                function(&number, part),
+            ]
+            .map(Self::of)
+        }
+    }
+
+    #[test]
+    fn a_hole_leaves_a_type_out_of_each_type_that_holds_it() {
+        let hole = WrittenType::of(TypeExprKind::Hole);
+        assert!(hole.leaves_a_type_out());
+        for written in WrittenType::each_holding(&hole) {
+            assert!(written.leaves_a_type_out());
+        }
+    }
+
+    #[test]
+    fn a_type_without_a_hole_leaves_no_type_out() {
+        for written in WrittenType::each_holding(&WrittenType::number()) {
+            assert!(!written.leaves_a_type_out());
+        }
     }
 }

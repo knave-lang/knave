@@ -120,7 +120,8 @@ impl<'a> ItemEmitter<'a> {
         let (items, leading_uses) = self.with_use_lines(self.program.entry, items);
         let entry_function = self
             .plan
-            .items_of(self.program.entry)
+            .items()
+            .in_module(self.program.entry)
             .iter()
             .position(|binding| self.plan.entry().is(*binding));
         (items, entry_function.map(|index| leading_uses + index))
@@ -149,7 +150,8 @@ impl<'a> ItemEmitter<'a> {
     fn declared_items(&mut self, module: ModuleId) -> Vec<Vec<Fragment>> {
         let mut items: Vec<Vec<Fragment>> = self
             .plan
-            .items_of(module)
+            .items()
+            .in_module(module)
             .iter()
             .map(|binding| self.item(*binding))
             .collect();
@@ -1244,13 +1246,7 @@ impl<'a> ItemEmitter<'a> {
     where
         'a: 'v,
     {
-        let reserved = self
-            .plan
-            .items_of(module)
-            .iter()
-            .filter_map(|binding| self.plan.item(*binding))
-            .map(|item| item.name.clone());
-        let locals = LocalNames::new(reserved);
+        let locals = LocalNames::beside_items(self.plan.items().names_in(module));
         let assemblies = Assemblies::new(self.program, self.plan, &self.sharing_structs);
         let expected_types = ExpectedTypes::of(self.program, &self.generic_callees, &item.value)
             .with_struct_functions(StructFunctions::of(assemblies, item, result_position));

@@ -1,0 +1,10 @@
+(defn ones () (vec 1 1))
+
+(defn positive (x)
+  (if (> x 0) (some x) none))
+
+(defn main ()
+  (let ((bytes (vec u8)) (ones)
+        (ratios (vec float)) (ones))
+    (prn bytes ratios))
+  (prn (positive 4) (positive 2.5)))

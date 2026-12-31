@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/literal_whose_type_another_argument_names_only_through_a_trait.knv
+---
+3000000000
+3000000001

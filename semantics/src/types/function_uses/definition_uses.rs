@@ -6,7 +6,7 @@ use rustc_hash::FxHashMap;
 use super::function_uses::FunctionUses;
 use super::sited_use::SitedUse;
 use crate::core::BindingId;
-use crate::types::ty::GenericId;
+use crate::types::ty::{GenericId, Type};
 
 #[derive(Default)]
 pub struct DefinitionUses {
@@ -30,8 +30,15 @@ impl DefinitionUses {
         self.by_definition.get(&binding)
     }
 
-    pub(in crate::types) fn has_none_of(&self, binding: BindingId) -> bool {
-        self.of(binding).is_none_or(FunctionUses::is_unused)
+    pub(in crate::types) fn types_passed_to(
+        &self,
+        literal: GenericId,
+    ) -> impl Iterator<Item = &Type> {
+        (self.functions_over(literal).iter())
+            .filter_map(|function| self.of(*function))
+            .flat_map(move |function| function.uses_of(literal))
+            .filter_map(move |(_, used)| used.traced(literal))
+            .flatten()
     }
 
     pub(in crate::types) fn functions_over(&self, parameter: GenericId) -> &[BindingId] {

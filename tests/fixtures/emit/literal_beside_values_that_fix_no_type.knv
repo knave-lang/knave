@@ -1,0 +1,20 @@
+(defn default-of (choice) (unwrap-or choice 7))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(defn typed-by-the-result ()
+  (if true (some 3) none))
+
+(defn main ()
+  (let (ready (default-of (some 2.5))
+        known (default-of (some (len "abc"))))
+    (println ready known))
+  (println (default-of (if true (some 3) none)))
+  (println (default-of (some 3)))
+  (println (default-of none))
+  (prn (same (pair (typed-by-the-result) (some 3))))
+  (let (counts (vec none (typed-by-the-result)))
+    (push! counts (some 4))
+    (prn counts)))

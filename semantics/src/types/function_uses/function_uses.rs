@@ -81,7 +81,8 @@ mod tests {
 
     #[test]
     fn a_function_without_calls_is_unused() {
-        assert!(FunctionUsesFixture::new().called_with_each([]).is_unused());
+        let uses = FunctionUsesFixture::new().called_with_each([]);
+        assert!(uses.is_unused());
     }
 
     #[test]

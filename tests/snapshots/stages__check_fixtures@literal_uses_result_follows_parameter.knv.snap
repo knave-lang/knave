@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_result_follows_parameter.knv
+---
+(type bump (where ((a number signed)) (fn (a) a)))
+(type main (fn () unit))

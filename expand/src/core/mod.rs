@@ -119,7 +119,8 @@ pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
 pub use clone_trait::CloneTrait;
 pub use consulted_traits::{
-    BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, HashTrait, OrderTrait,
+    BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, FloatingTrait, HashTrait, NumberTrait,
+    OrderTrait,
 };
 pub use conversion::Conversion;
 pub use declaration::Declaration;
@@ -174,7 +175,7 @@ pub use pattern::{Pattern, PatternArguments, PatternKind, PatternPart};
 pub use piece::Piece;
 pub use piece_literals::PieceLiterals;
 pub use placeholder_order::PlaceholderOrder;
-pub use primitive::PrimitiveType;
+pub use primitive::{PrimitiveType, RustPrimitive};
 pub use primitive_names::PrimitiveNames;
 pub use print_format::PrintFormat;
 pub use printer::CorePrinter;
@@ -206,7 +207,7 @@ pub use text_arguments::{PassedArguments, TakenArgument};
 pub use text_origin::TextOrigin;
 pub use text_view::TextView;
 pub use tuple_template::TupleTemplate;
-pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
+pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind, VariableReplacement};
 pub use unnamed_part_path::UnnamedPartPath;
 pub use where_binders::WhereBinders;
 pub use wide_integer::WideInteger;

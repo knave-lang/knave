@@ -1,0 +1,20 @@
+---
+source: tests/cli/repl/redefinition.rs
+expression: "RedefinitionSession::transcript(\"repl_literal_misfit\", PROMPT_LITERAL_MISFIT)"
+---
+exit code: Some(0)
+--- stdout
+305
+--- stderr
+error[L0406]: the literal `300` does not fit in `u8`
+ --> <input 2>:1:35
+  |
+1 | (defn caller () (println (add-big (the u8 5))))
+  |                                   ^^^^^^^^^^ this argument is `u8`
+  |
+ ::: <input 1>:1:24
+  |
+1 | (defn add-big (x) (+ x 300))
+  |                        --- out of range for `u8`
+  |
+  = note: run `knave doc L0406` for an explanation

@@ -1,5 +1,5 @@
 use crate::core::{
-    PrimitiveType, PromotedCalls, PromotedValue, TemplateExpression, TemplateLiteral,
+    PrimitiveType, PromotedCalls, PromotedValue, RustPrimitive, TemplateExpression, TemplateLiteral,
 };
 use crate::types::{LiteralPrimitives, Type, TypedArgument, TypedProgram};
 
@@ -44,7 +44,7 @@ impl<'p> OperandTypes<'p> {
             TemplateExpression::Unary(..) => true,
             TemplateExpression::Binary(operator, ..) => !operator.makes_a_range(),
             TemplateExpression::Cast(_, target) => {
-                target.is_some_and(|name| PrimitiveType::named_in_rust(name).is_some())
+                target.is_some_and(|name| RustPrimitive::named(name).is_some())
             }
             call => PromotedCalls::value(call) == Some(PromotedValue::Builtin),
         }
@@ -53,7 +53,7 @@ impl<'p> OperandTypes<'p> {
     fn names_a_builtin(segments: &[&str]) -> bool {
         match segments {
             [single] => Self::BOOLEANS.contains(single),
-            [head, _, ..] => PrimitiveType::named_in_rust(head).is_some(),
+            [head, _, ..] => RustPrimitive::named(head).is_some(),
             [] => false,
         }
     }

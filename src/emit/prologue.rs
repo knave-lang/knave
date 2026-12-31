@@ -1,3 +1,4 @@
+use super::fragment::Fragment;
 use crate::core::BindingId;
 
 pub(super) enum Prologue {
@@ -15,6 +16,19 @@ pub(super) enum Prologue {
 }
 
 impl Prologue {
+    pub(super) fn before(prologue: &[Self], body: Vec<Fragment>) -> Vec<Fragment> {
+        let mut fragments = Vec::new();
+        for entry in prologue {
+            fragments.push(Fragment::Newline);
+            fragments.push(Fragment::Text(entry.statement().to_string()));
+        }
+        if !fragments.is_empty() && !matches!(body.first(), Some(Fragment::Newline)) {
+            fragments.push(Fragment::Newline);
+        }
+        fragments.extend(body);
+        fragments
+    }
+
     pub(super) fn statement(&self) -> &str {
         match self {
             Prologue::Peel { statement, .. }

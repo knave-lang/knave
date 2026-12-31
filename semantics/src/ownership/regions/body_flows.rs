@@ -1,4 +1,8 @@
+mod storing_body;
+
 use rustc_hash::{FxHashMap, FxHashSet};
+
+pub(super) use storing_body::StoringBody;
 
 use super::callee_parameters::CalleeParameters;
 use super::lambda_flows::LambdaFlows;
@@ -21,6 +25,7 @@ pub(super) struct BodyFlows<'r> {
     calls: CallFlows,
     parameters: FxHashSet<BindingId>,
     aliases: FxHashMap<BindingId, FxHashSet<BindingId>>,
+    stored: FxHashMap<BindingId, FxHashSet<BindingId>>,
     earliest_reached: Option<usize>,
 }
 
@@ -80,6 +85,7 @@ impl<'r> BodyFlows<'r> {
             calls: CallFlows::EveryArgument,
             parameters: lambda.params.iter().map(|param| param.binding).collect(),
             aliases: FxHashMap::default(),
+            stored: FxHashMap::default(),
             earliest_reached: order,
         }
     }
@@ -243,10 +249,12 @@ impl<'r> BodyFlows<'r> {
     }
 
     fn local(&self, binding: BindingId) -> FxHashSet<BindingId> {
-        if self.parameters.contains(&binding) {
+        let mut sources = if self.parameters.contains(&binding) {
             FxHashSet::from_iter([binding])
         } else {
             self.aliases.get(&binding).cloned().unwrap_or_default()
-        }
+        };
+        sources.extend(self.stored.get(&binding).into_iter().flatten());
+        sources
     }
 }

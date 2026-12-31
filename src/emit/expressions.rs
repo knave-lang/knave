@@ -78,8 +78,11 @@ use crate::types::{
 
 mod compound_assignment;
 mod compound_operators;
+mod rebound_parameters;
 mod tail_loop;
 mod tied_lets;
+
+use rebound_parameters::ReboundParameters;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {
@@ -549,7 +552,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut statements = vec![Fragment::Newline];
         statements.extend(binding);
         let body = self.block_contents(&arm.body);
-        statements.extend(Self::with_prologue(body, &prologue));
+        statements.extend(Prologue::before(&prologue, body));
         self.locals.leave();
         statements
     }
@@ -621,7 +624,7 @@ impl<'a> ExpressionEmitter<'a> {
             .filter(|entry| entry.expression_of(binding).is_none())
             .collect();
         let body = vec![Fragment::Text(expression)];
-        let contents = Self::with_prologue(body, &remaining);
+        let contents = Prologue::before(&remaining, body);
         Fragment::braced(contents)
     }
 
@@ -638,7 +641,7 @@ impl<'a> ExpressionEmitter<'a> {
         };
         let arm = matched.sole_sure_arm(self.program)?;
         let contents = self.sure_arm_contents(matched, arm);
-        Some(Fragment::braced(Self::with_prologue(contents, prologue)))
+        Some(Fragment::braced(Prologue::before(prologue, contents)))
     }
 
     fn prologue_body(&mut self, body: &TypedBlock, prologue: Vec<Prologue>) -> Vec<Fragment> {
@@ -646,7 +649,7 @@ impl<'a> ExpressionEmitter<'a> {
         if prologue.is_empty() {
             return body;
         }
-        Fragment::braced(Self::with_prologue(body, &prologue))
+        Fragment::braced(Prologue::before(&prologue, body))
     }
 
     fn peeled_local(prologue: &[Prologue], binding: BindingId) -> Option<&str> {
@@ -666,19 +669,6 @@ impl<'a> ExpressionEmitter<'a> {
             }
             _ => self.block(body).fragments,
         }
-    }
-
-    fn with_prologue(body: Vec<Fragment>, prologue: &[Prologue]) -> Vec<Fragment> {
-        let mut fragments = Vec::new();
-        for entry in prologue {
-            fragments.push(Fragment::Newline);
-            fragments.push(Fragment::Text(entry.statement().to_string()));
-        }
-        if !fragments.is_empty() && !matches!(body.first(), Some(Fragment::Newline)) {
-            fragments.push(Fragment::Newline);
-        }
-        fragments.extend(body);
-        fragments
     }
 
     fn pattern(&mut self, pattern: &TypedPattern, place: PatternPlace<'_>) -> PatternEmission {
@@ -1193,7 +1183,7 @@ impl<'a> ExpressionEmitter<'a> {
         let binder = &self.unnamed_closures.annotated(binder, value);
         if let Some(closure) = TiedClosure::of(self.program, binder, value) {
             let signature = TiedSignatureBuilder::new(self.program, self.types, self.types())
-                .of(&closure, self.definition_locals.borrowed_functions());
+                .of(&closure, &self.definition_locals);
             return TiedLet::new(binder, closure, signature).code(self);
         }
         let value = value.let_block_value().unwrap_or(value);
@@ -1947,6 +1937,7 @@ impl<'a> ExpressionEmitter<'a> {
     ) -> Code {
         let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
         self.locals.enter();
+        let rebound = ReboundParameters::of(lambda, &mut self.definition_locals);
         let inferred = ClosureAnnotations::new(self.program).are_left_out(lambda);
         let params: Vec<String> = lambda
             .params
@@ -1962,13 +1953,23 @@ impl<'a> ExpressionEmitter<'a> {
                 }
             })
             .collect();
-        let body = self.closure_body(lambda, result_annotation.is_some());
+        let body = if rebound.is_empty() {
+            self.closure_body(lambda, result_annotation.is_some())
+        } else {
+            self.rebinding_body(lambda, &rebound)
+        };
         self.locals.leave();
         self.tail_loop = previous;
         let capture = if lambda.facts.is_move() { "move " } else { "" };
         let result = result_annotation.unwrap_or_default();
         let head = Code::atom(format!("{capture}|{}| {result}", params.join(", ")));
         Code::joined(vec![head, body], Precedence::Operator)
+    }
+
+    fn rebinding_body(&mut self, lambda: &TypedLambda, rebound: &ReboundParameters) -> Code {
+        let body = self.function_body(&lambda.body);
+        let prologue = rebound.prologue(&self.locals);
+        Code::block(Fragment::braced(Prologue::before(&prologue, body)))
     }
 
     fn closure_body(&mut self, lambda: &TypedLambda, annotated: bool) -> Code {

@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::body_flows::BodyFlows;
+use super::body_flows::{BodyFlows, StoringBody};
 use super::lambda_flows::FunctionFlows;
 use super::region_rules::RegionRules;
 use super::store_sites::StoreSite;
@@ -19,7 +19,7 @@ impl<'r> ParameterJoins<'r> {
         calls: &TailCalls,
     ) -> FunctionFlows {
         let mut body = BodyFlows::new(rules, lambda, None);
-        let flows = body.block(&lambda.body);
+        let flows = StoringBody::new(lambda, &mut body).flows();
         let flows = body.separating_higher_ranked(flows, lambda);
         let mut joins = Self { rules, body };
         FunctionFlows {

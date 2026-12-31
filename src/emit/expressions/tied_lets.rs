@@ -1,7 +1,9 @@
 use super::ExpressionEmitter;
+use super::rebound_parameters::ReboundParameters;
 use crate::emit::fragment::Code;
 use crate::emit::let_annotation::LetAnnotation;
 use crate::emit::nested_function::NestedFunction;
+use crate::emit::prologue::Prologue;
 use crate::emit::tied_let_writer::TiedLetWriter;
 use crate::emit::tied_signature::TiedSignature;
 use crate::ownership::TailLoop;
@@ -31,10 +33,12 @@ impl TiedLetWriter for ExpressionEmitter<'_> {
         let nested_names = self.names.of_nested_function();
         let names = std::mem::replace(&mut self.names, nested_names);
         self.locals.enter();
+        let rebound = ReboundParameters::of(lambda, &mut self.definition_locals);
         let parameters = (lambda.params.iter())
             .map(|param| self.bind_untyped_parameter(param))
             .collect();
         let body = self.function_body(&lambda.body);
+        let body = Prologue::before(&rebound.prologue(&self.locals), body);
         self.locals.leave();
         self.tail_loop = tail_loop;
         self.names = names;

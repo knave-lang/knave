@@ -36,6 +36,10 @@ impl<'e> StoreTarget<'e> {
         self.crossed_from_root.map(|(root, _)| root)
     }
 
+    pub(super) fn is_held_by_the_body(&self) -> bool {
+        matches!(self.crossed_from_root, Some((_, 0)))
+    }
+
     pub(super) fn crossed_from(&self, target: BindingId) -> usize {
         match self.crossed_from_root {
             Some((root, crossed)) if root == target => crossed,

@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::body_flows::BodyFlows;
+use super::body_flows::StoringBody;
 use super::parameter_joins::ParameterJoins;
 use super::region_rules::RegionRules;
 use super::store_sites::StoreSites;
@@ -37,7 +37,7 @@ impl<'r> LendingParameters<'r> {
 
     fn of(&self, closure: &TypedLambda) -> FxHashSet<BindingId> {
         let sites = StoreSites::of(self.rules, closure);
-        let mut lending = BodyFlows::of(self.rules, closure, None).flows;
+        let mut lending = StoringBody::analysed(self.rules, closure).flows;
         lending.extend(ParameterJoins::of_stores(self.rules, closure, &sites).tied_values());
         lending
     }

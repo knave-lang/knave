@@ -33,7 +33,7 @@ Two functions keep a parameter by value that they replace, so the caller sees no
 - a function whose `match` binds the whole parameter to a name, as `(match p (whole (keep whole)))` and the last arm of `(match p ((some x) x) (other (keep other)))` do
 - a function called at one type that holds a borrow, such as a `(pair str str)`, that replaces the parameter inside the `match` arm that binds its parts, as `(match p ((pair a b) (set! p (pair b a))))`, and also moves it
 
-A closure's own parameter and a `loop` binder stay by value, so a `set!` on one changes the local copy, as `|mut x: i64|` does.
+A closure's own parameter and a `loop` binder stay by value, so a `set!` on one changes the local copy, as `|mut x: i64|` does. A changed closure parameter that holds a borrow gets a local of its own, `let mut x = x;`.
 
 A body that wants a value of its own binds a copy first, as `(let (limited x) ...)`.
 

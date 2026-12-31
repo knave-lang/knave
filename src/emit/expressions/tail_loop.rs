@@ -1,5 +1,5 @@
 use super::compound_operators::CompoundOperators;
-use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
+use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace, Prologue};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::kept_binders::KeptBinders;
@@ -190,7 +190,7 @@ impl ExpressionEmitter<'_> {
             inner.extend(head);
             inner.push(Fragment::Text(" => {".to_string()));
             let body = self.loop_block(&arm.body);
-            inner.push(Fragment::Indented(Self::with_prologue(body, &prologue)));
+            inner.push(Fragment::Indented(Prologue::before(&prologue, body)));
             inner.push(Fragment::Newline);
             inner.push(Fragment::Text("}".to_string()));
             self.locals.leave();
@@ -207,7 +207,7 @@ impl ExpressionEmitter<'_> {
         self.locals.enter();
         let (mut fragments, prologue) = self.sure_binding(matched, arm, value);
         let body = self.loop_block(&arm.body);
-        fragments.extend(Self::with_prologue(body, &prologue));
+        fragments.extend(Prologue::before(&prologue, body));
         self.locals.leave();
         fragments
     }

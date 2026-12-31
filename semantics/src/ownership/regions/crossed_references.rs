@@ -46,10 +46,10 @@ impl CrossedReferences {
     }
 
     pub(super) fn leading(ty: &Type) -> usize {
-        if ty.is_reference() {
+        if ty.is_reference() && !ty.referent().is_held_as_view() {
             1 + Self::leading(ty.referent())
         } else {
-            0
+            usize::from(ty.is_reference() || ty.is_held_as_view())
         }
     }
 

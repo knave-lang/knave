@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::body_flows::BodyFlows;
+use super::body_flows::{BodyFlows, StoringBody};
 use super::callee_parameters::{CalleeParameters, OpenCallees};
 use super::callee_visit::CalleeVisit;
 use super::definition_stores::{DefinitionStores, GenericStores};
@@ -43,7 +43,7 @@ impl<'a> ResultBorrows<'a> {
     }
 
     pub fn analyse(&self, lambda: &TypedLambda) -> LambdaFlows {
-        BodyFlows::of(self, lambda, None)
+        StoringBody::analysed(self, lambda)
     }
 
     pub fn analyse_shared_arguments(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
@@ -95,9 +95,10 @@ impl<'a> ResultBorrows<'a> {
     }
 
     fn receives_a_borrow(&self, param: &TypedBinder, sites: &[StoreSite]) -> bool {
-        match param.ty {
-            Type::Ref(..) => (sites.iter()).any(|site| site.target.root() == Some(param.binding)),
-            _ => self.referent_holds_borrow(&param.ty),
+        if matches!(param.ty, Type::Ref(..)) || param.ty.is_held_as_view() {
+            (sites.iter()).any(|site| site.target.root() == Some(param.binding))
+        } else {
+            self.referent_holds_borrow(&param.ty)
         }
     }
 
@@ -109,6 +110,7 @@ impl<'a> ResultBorrows<'a> {
     fn referent_holds_borrow(&self, ty: &Type) -> bool {
         match ty {
             Type::Ref(_, held) => held.is_held_as_view(),
+            Type::Primitive(_) => ty.is_held_as_view(),
             Type::Mut(_, referent) => self.program.type_holds_borrow(referent),
             owned => self.program.type_holds_borrow(owned),
         }

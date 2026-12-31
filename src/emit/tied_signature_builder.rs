@@ -10,7 +10,7 @@ use super::tied_signature::TiedSignature;
 use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
 use super::written_generics::WrittenGenerics;
 use crate::core::BindingId;
-use crate::ownership::BorrowedFunctions;
+use crate::ownership::{BorrowedFunctions, ChangedBorrows, DefinitionLocals};
 use crate::types::{TiedClosure, Type, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
 
 pub(super) struct TiedSignatureBuilder<'a> {
@@ -44,17 +44,18 @@ impl<'a> TiedSignatureBuilder<'a> {
     pub(super) fn of(
         &self,
         tied: &TiedClosure,
-        borrowed_functions: &BorrowedFunctions,
+        definition_locals: &DefinitionLocals,
     ) -> TiedSignature {
         let mut closure = SignedClosure {
             tied,
-            borrowed_functions,
+            borrowed_functions: definition_locals.borrowed_functions(),
             tied_lifetime: None,
             fresh: FreshLifetimes::new(Vec::new()),
         };
         if !tied.is_a_nested_function()
             || self.leaves_out_a_borrow(&closure)
             || self.elision_cannot_tie(&closure)
+            || self.a_change_joins_borrows(&closure, definition_locals)
         {
             closure.tied_lifetime = Some(closure.fresh.issue());
         }
@@ -77,6 +78,15 @@ impl<'a> TiedSignatureBuilder<'a> {
         self.program
             .function_type_returns_borrow(closure.tied.result())
             && self.lifetime_positions(closure) > 1
+    }
+
+    fn a_change_joins_borrows(
+        &self,
+        closure: &SignedClosure,
+        definition_locals: &DefinitionLocals,
+    ) -> bool {
+        self.lifetime_positions(closure) > 1
+            && ChangedBorrows::within(definition_locals).are_in(closure.tied.lambda())
     }
 
     fn lifetime_positions(&self, closure: &SignedClosure) -> usize {

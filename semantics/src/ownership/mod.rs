@@ -270,7 +270,8 @@ use values::FunctionValueModes;
 use written_modes::WrittenModes;
 
 pub use block_calls::{
-    BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
+    BorrowedFunctions, CallForm, ChangedBorrows, ConflictingArguments, DefinitionLocals,
+    ParameterRebinder, TailLoop,
 };
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;

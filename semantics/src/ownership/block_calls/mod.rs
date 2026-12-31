@@ -14,7 +14,7 @@ pub use borrowed_functions::BorrowedFunctions;
 pub use call_form::CallForm;
 pub use conflicting_arguments::ConflictingArguments;
 pub use declared_callee::DeclaredCallee;
-pub use definition_locals::DefinitionLocals;
+pub use definition_locals::{ChangedBorrows, DefinitionLocals, ParameterRebinder};
 pub use emitted_order::EmittedOrder;
 pub use tail_loop::TailLoop;
 pub use trait_method_callee::TraitMethodCallee;

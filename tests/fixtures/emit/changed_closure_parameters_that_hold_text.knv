@@ -1,0 +1,13 @@
+(defn longer! (best next)
+  (when (> next best) (set! best next)))
+
+(defn main ()
+  (let (show (fn (a b) (longer! a b) (println a)))
+    (show "x" "y"))
+  (let (longest (fn (a b) (longer! a b) a)
+        owned (str "owned"))
+    (println (longest "x" (as-str owned))))
+  (let (letters (fn (a b) (longer! a b) (chars a))
+        owned (str "owned"))
+    (println (count (letters "x" (as-str owned)))))
+  (let (n 1) (longer! n 2) (prn n)))

@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_closure_parameters_that_hold_text.knv
+---
+y
+y
+y
+owned
+y
+(some "y")
+(pair "y" 2)
+(->tag :name "y" :size 2)
+"y"
+"x" "y"
+y
+2
+3
+4
+3

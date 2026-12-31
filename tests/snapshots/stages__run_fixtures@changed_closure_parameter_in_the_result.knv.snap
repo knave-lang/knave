@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_closure_parameter_in_the_result.knv
+---
+owned
+text
+(some "y")
+1
+2
+2

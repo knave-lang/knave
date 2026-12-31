@@ -1,0 +1,30 @@
+use crate::core::BindingId;
+use crate::emit::locals::LocalNames;
+use crate::emit::prologue::Prologue;
+use crate::ownership::{DefinitionLocals, ParameterRebinder};
+use crate::types::TypedLambda;
+
+pub(super) struct ReboundParameters {
+    bindings: Vec<BindingId>,
+}
+
+impl ReboundParameters {
+    pub(super) fn of(closure: &TypedLambda, locals: &mut DefinitionLocals) -> Self {
+        Self {
+            bindings: ParameterRebinder::within(locals).rebind_changed_borrows_of(closure),
+        }
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.bindings.is_empty()
+    }
+
+    pub(super) fn prologue(&self, names: &LocalNames) -> Vec<Prologue> {
+        (self.bindings.iter())
+            .filter_map(|binding| names.get(*binding))
+            .map(|name| Prologue::Assign {
+                statement: format!("let mut {name} = {name};"),
+            })
+            .collect()
+    }
+}

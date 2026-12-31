@@ -77,7 +77,7 @@ The emitted Rust writes the `fn` type again where rustc does not carry it over:
 
 rustc knows a value without its function in these places:
 
-- in the result of a `defn`, as in `(defn packed-pair () (crate/packed (some seven) (some eight)))`
+- in the result of a `defn`, if the emitted result says `impl Fn`, as in `(defn packed-pair () (crate/packed (some seven) (some eight)))`
 - after an element without a function, as in `(vec (crate/packed none none) (crate/packed (some seven) (some eight)))`
 - in a payload or a parameter whose declared type writes that value, such as `(option a)`
 
@@ -90,6 +90,8 @@ A map also takes the cast for one function in each of these places, because the 
 - an argument of a `defn` or of a trait method that the program calls by its name
 - a field that a positional constructor fills, as in `(->shelf (hash-map 1 seven) 1)`
 - an enum payload whose declared type holds the map, as in `(e/held (hash-map 1 seven))` with `(defenum e (held (hash-map int (fn () int))))`
+- the result of a `defn` or of a closure, if [the emitted signature names the `fn` type](#where-the-emitted-signature-names-the-type)
+- the result of a closure in a `let` with a written type, as in `(let ((f (fn () (hash-map int (fn () int)))) (fn () (hash-map 1 seven))) ...)`
 
 [The rule does not cover](#what-the-two-rules-do-not-cover) one function in a map in any other place with a `fn` type.
 
@@ -97,15 +99,28 @@ No cast goes where rustc joins the functions without one, as in `(vec seven eigh
 
 No cast goes where the declared type of a payload names the `fn` type, as in `(rota/slots (vec (some seven) (some eight)))` with `(defenum rota (slots (vec (option (fn () int)))))`. The same holds for a parameter that names the type.
 
+If one element of a `vec` is an `if`, a `match` or a `do`, rustc needs the cast on the first element: `(vec nine (if c seven eight))` emits `vec![nine as fn() -> i64, if c { seven } else { eight }]`.
+
+If the result of the function holds a borrow, the cast writes `_` for the result, as the type on a `let` does.
+
+### Where the emitted signature names the type
+
+No cast goes in the result of a `defn` where the emitted signature names the `fn` type, except in a map. The signature names the type in these places:
+
+- in the result of a `defn` with a borrowed parameter, written or inferred. `(defn slots ((s (ref str))) (vec (some seven) (some eight)))` emits `fn slots(s: &str) -> Vec<Option<fn() -> i64>>`. A result that is itself a function says `impl Fn`.
+- in the result of a closure that a `defn` or a trait method returns. `(defn slots () (fn () (vec (some seven) (some eight))))` emits `fn slots() -> impl Fn() -> Vec<Option<fn() -> i64>>`. The closure can also be a side of a `pair` or the end of a `loop`.
+
+In the result of any other `defn`, the signature says `impl Fn`, and the casts stay.
+
+If the `defn` has no borrowed parameter, the casts also stay in a returned closure that stands in another value, such as a `some` or a `vec`. They stay in every `defn` if a `let` holds the closure first, or if a branch of an `if` gives it, because rustc then checks the closure without the signature.
+
+### Arguments that the emitted Rust borrows or binds
+
 If the parameter is a `(ref (vec a))` or a slice, rustc knows the type only in a `vec` that is the argument itself: `(size (vec (some seven) (some eight)))` takes no cast, and `(size (if c (vec (some seven)) (vec (some eight))))` takes one in each branch.
 
 If a `let` keeps a borrow that the call gives back, the emitted Rust puts the `vec` in a `let` of its own, where the first function takes the cast: `(let (slot (front (vec (some seven) (some eight)))) ...)` emits `let owner = vec![Some(seven as fn() -> i64), Some(eight)];`.
 
 The same holds for an argument that the emitted Rust puts in a `let`, because a template repeats it or because it reads what a `mut` argument lends.
-
-If one element of a `vec` is an `if`, a `match` or a `do`, rustc needs the cast on the first element: `(vec nine (if c seven eight))` emits `vec![nine as fn() -> i64, if c { seven } else { eight }]`.
-
-If the result of the function holds a borrow, the cast writes `_` for the result, as the type on a `let` does.
 
 ## What the two rules do not cover
 
@@ -121,7 +136,8 @@ rustc reports a second function in each of these cases, unless another part of t
   - the result of a trait method, as in `(impl acts dog (acts (d) (hash-map 1 seven)))`
   - a field that a constructor with labels fills, as in `(->reg :m (hash-map 1 seven))`, and the default of a field
   - an argument of a `fn`, or of a function that a local, a parameter or a field holds, as in `(let (f (fn (m) (len m))) (f (hash-map 1 seven)))`
-  - the result of a `fn` in a place with a written type, as in `(let ((f (fn () (hash-map int (fn () int)))) (fn () (hash-map 1 seven))) ...)`
+  - the result of a `fn` that is an argument or fills a field, as in `(call (fn () (hash-map 1 seven)))`
+  - the result of a closure that a `defn` gives back from a `let`, from a branch of an `if` or inside another value, as in `(defn made () (some (fn () (hash-map 1 seven))))`
   - the first value of a `loop` binder, as in `(loop (m (hash-map 1 seven) n 0) ...)`, and a value that `recur` passes
 - **A function that goes through a call.** The call is of a `defn`, a Rust template, a method such as `unwrap-or`, or a `fn` that the source writes in place. The call and its arguments keep the Rust that they have without this rule in each of these cases:
   - two arguments share a type parameter, as in `(unwrap-or (some nine) seven)`

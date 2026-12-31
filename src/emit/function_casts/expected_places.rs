@@ -60,18 +60,18 @@ impl ExpectedPlaces {
         self.places.is_empty() && self.undecided.is_empty()
     }
 
-    pub(super) fn of_opaque_result(definition: &Type) -> Self {
-        let mut places = Self::unknown();
-        if let Type::Function(_, parameters, result) = definition {
-            places.undecided = FunctionPlaces::of(result).within(parameters.len());
-        }
-        places
+    pub(super) fn of_emitted_result(written: &Type, named: &Type) -> Self {
+        let named = Self::from(named);
+        let undecided = FunctionPlaces::of(written).moved(|place| {
+            let is_undecided = named.covering(place).is_none();
+            is_undecided.then(|| place.to_vec()).into_iter().collect()
+        });
+        named.undecided_at(undecided)
     }
 
     fn expect_written(&mut self, ty: &Type, place: &[usize]) {
         if matches!(ty, Type::Function(..)) {
             self.expect(place, Expectation::Pointer);
-            return;
         }
         for (position, part) in ty.parts().into_iter().enumerate() {
             self.expect_written(part, &[place, &[position]].concat());
@@ -130,6 +130,14 @@ impl ExpectedPlaces {
         let covers = |expected: &&ExpectedPlace| place.starts_with(&expected.place);
         let covering = self.places.iter().find(covers);
         covering.map(|expected| expected.expectation)
+    }
+
+    pub(super) fn in_part(mut self, part: usize) -> Self {
+        for expected in &mut self.places {
+            expected.place.insert(0, part);
+        }
+        self.undecided = self.undecided.within(part);
+        self
     }
 
     pub(super) fn within(&self, part: usize) -> Self {

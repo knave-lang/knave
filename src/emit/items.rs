@@ -1244,16 +1244,14 @@ impl<'a> ItemEmitter<'a> {
     where
         'a: 'v,
     {
-        let reserved = self
-            .plan
-            .items_of(module)
-            .iter()
+        let reserved = (self.plan.items_of(module).iter())
             .filter_map(|binding| self.plan.item(*binding))
             .map(|item| item.name.clone());
         let locals = LocalNames::new(reserved);
         let assemblies = Assemblies::new(self.program, self.plan, &self.sharing_structs);
+        let callees = (self.program, &self.generic_callees);
         let functions = StructFunctions::of(assemblies, item, result_position);
-        let expected = ExpectedTypes::of((self.program, &self.generic_callees), item, functions);
+        let expected = ExpectedTypes::of(callees, (item, result_position), functions);
         ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
             .within(&item.value)
             .with_expected_types(expected)

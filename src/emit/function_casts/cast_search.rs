@@ -2,11 +2,13 @@ use super::enclosing_statements::EnclosingStatement;
 use super::expectation::Expectation;
 use super::expected_places::{ArgumentPlaces, BranchPlaces, CallPlaces, ExpectedPlaces};
 use super::found_casts::FoundCasts;
+use super::result_places::ResultPlaces;
 use crate::emit::let_annotation::LetAnnotation;
 use crate::emit::plan::EmitPlan;
 use crate::emit::shared_functions::{
     Construction, ConstructionReader, SharedAnnotations, WrittenFunctions,
 };
+use crate::emit::type_position::TypePosition;
 use crate::emit::unnamed_closures::UnnamedClosures;
 use crate::ownership::TailLoop;
 use crate::types::{
@@ -16,6 +18,7 @@ use crate::types::{
 
 pub(super) struct CastSearch<'a> {
     program: &'a TypedProgram,
+    results: ResultPlaces<'a>,
     constructions: ConstructionReader<'a>,
     calls: CallPlaces<'a>,
     functions: WrittenFunctions<'a>,
@@ -27,10 +30,12 @@ impl<'a> CastSearch<'a> {
     pub(super) fn new(
         program: &'a TypedProgram,
         plan: &'a EmitPlan<'a>,
-        definition: &'a TypedExpr,
+        results: ResultPlaces<'a>,
     ) -> Self {
+        let definition = &results.definition().value;
         Self {
             program,
+            results,
             constructions: ConstructionReader::new(program, plan),
             calls: CallPlaces::new(program, plan, definition),
             functions: WrittenFunctions::new(program, plan),
@@ -39,12 +44,9 @@ impl<'a> CastSearch<'a> {
         }
     }
 
-    pub(super) fn casts(
-        mut self,
-        definition: &'a TypedExpr,
-        expected: &ExpectedPlaces,
-    ) -> FoundCasts {
-        self.expr(definition, expected);
+    pub(super) fn casts(mut self, result_position: TypePosition) -> FoundCasts {
+        let expected = self.results.of_definition(result_position);
+        self.expr(&self.results.definition().value, &expected);
         self.casts
     }
 
@@ -53,7 +55,8 @@ impl<'a> CastSearch<'a> {
             TypedExprKind::Leaf(_) => self.function(value, expected),
             TypedExprKind::Fn(lambda) => {
                 self.function(value, expected);
-                self.block(&lambda.body, &expected.within(lambda.params.len()));
+                let expected = self.results.of_body(value, lambda, expected);
+                self.block(&lambda.body, &expected);
             }
             TypedExprKind::Control(control) => self.control(value, control, expected),
             TypedExprKind::Borrow(_, inner) => self.expr(inner, &expected.behind_a_borrow()),
@@ -250,8 +253,9 @@ impl<'a> CastSearch<'a> {
 #[cfg(test)]
 mod tests {
     use super::CastSearch;
-    use crate::emit::function_casts::expected_places::ExpectedPlaces;
+    use crate::emit::function_casts::result_places::ResultPlaces;
     use crate::emit::test_program::TestProgram;
+    use crate::emit::type_position::TypePosition;
     use crate::ownership::Subtree;
 
     struct CastFixture;
@@ -307,13 +311,12 @@ mod tests {
         fn cast_count(body: &str) -> usize {
             let source = format!("{} (defn main () {body})", Self::DECLARATIONS);
             let program = TestProgram::checked(source.leak());
-            let definition = program.definition_value("main");
+            let definition = program.definition("main");
             let plan = program.plan();
-            let casts = CastSearch::new(program.program(), &plan, definition).casts(
-                definition,
-                &ExpectedPlaces::of_opaque_result(&definition.ty),
-            );
-            (Subtree::of(definition).into_iter())
+            let places = ResultPlaces::new((program.program(), &plan), definition);
+            let casts =
+                CastSearch::new(program.program(), &plan, places).casts(TypePosition::StaticResult);
+            (Subtree::of(&definition.value).into_iter())
                 .filter(|value| casts.contain(value))
                 .count()
         }

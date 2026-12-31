@@ -1,0 +1,30 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn beside-a-borrow ((name (ref str)))
+  (println name)
+  (hash-map 1 seven))
+
+(defn in-a-holder-beside-a-borrow ((name (ref str)))
+  (println name)
+  (some (hash-map 1 seven)))
+
+(defn in-a-closure ()
+  (fn () (hash-map 1 seven)))
+
+(defn in-each-branch-of-a-closure-of-a-closure ()
+  (fn ()
+    (fn (first?)
+      (if first? (hash-map 1 seven) (hash-map 1 eight)))))
+
+(defn in-a-closure-of-a-written-type ()
+  (let ((make (fn () (hash-map int (fn () int)))) (fn () (hash-map 1 seven)))
+    (make)))
+
+(defn main ()
+  (println (len (beside-a-borrow "a"))
+           (len (unwrap (in-a-holder-beside-a-borrow "b")))
+           (len ((in-a-closure)))
+           (len (((in-each-branch-of-a-closure-of-a-closure)) true))
+           (len (in-a-closure-of-a-written-type))))

@@ -10,7 +10,7 @@ use crate::types::{
     OpaqueTypes, Type, TypeVar, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
 };
 
-pub(super) struct OpaqueFunctions<'a> {
+pub(in crate::emit) struct OpaqueFunctions<'a> {
     templates: CalledTemplates<'a>,
     opaque_types: OpaqueTypes<'a>,
     passage: OpaquePassage<'a>,
@@ -18,7 +18,7 @@ pub(super) struct OpaqueFunctions<'a> {
 }
 
 impl<'a> OpaqueFunctions<'a> {
-    pub(super) fn within(
+    pub(in crate::emit) fn within(
         (program, plan): (&'a TypedProgram, &'a EmitPlan<'a>),
         definition: &TypedDefinition,
     ) -> Self {
@@ -31,7 +31,11 @@ impl<'a> OpaqueFunctions<'a> {
         }
     }
 
-    pub(super) fn named_type(&mut self, definition: &Type, result_position: TypePosition) -> Type {
+    pub(in crate::emit) fn named_type(
+        &mut self,
+        definition: &Type,
+        result_position: TypePosition,
+    ) -> Type {
         match definition {
             Type::Function(kind, parameters, result) => {
                 let result = self.named_part(result, result_position);
@@ -102,6 +106,13 @@ impl<'a> OpaqueFunctions<'a> {
             Type::Function(_, _, result) => result.as_ref().clone(),
             Type::Var(stand_in) if self.passage.reaches(closure) => self.result_behind(*stand_in),
             _ => UnnamedType::placeholder(),
+        }
+    }
+
+    pub(in crate::emit) fn returned_type_of<'e>(&self, closure: &'e TypedExpr) -> Option<&'e Type> {
+        match &closure.ty {
+            Type::Function(_, _, result) if self.passage.reaches(closure) => Some(result),
+            _ => None,
         }
     }
 

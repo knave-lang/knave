@@ -6,6 +6,7 @@ use super::open_literals::OpenLiterals;
 use super::slice_coercions::SliceCoercions;
 use super::struct_functions::StructFunctions;
 use super::type_context::TypeContext;
+use super::type_position::TypePosition;
 use crate::core::RustTemplate;
 use crate::source::Span;
 use crate::types::{PassedCall, TypedDefinition, TypedExpr, TypedProgram};
@@ -21,14 +22,18 @@ pub(super) struct ExpectedTypes<'a> {
 impl<'a> ExpectedTypes<'a> {
     pub(super) fn of<'c>(
         (program, callees): (&'a TypedProgram, &GenericCallees<'c>),
-        definition: &'a TypedDefinition,
+        (definition, result_position): (&'a TypedDefinition, TypePosition),
         struct_functions: StructFunctions,
     ) -> Self
     where
         'c: 'a,
     {
         let item = &definition.value;
-        let casts = FunctionCasts::of((program, callees.plan()), definition, struct_functions);
+        let casts = FunctionCasts::of(
+            (program, callees.plan()),
+            (definition, result_position),
+            struct_functions,
+        );
         Self {
             open_instantiations: OpenInstantiations::of(program, callees, item),
             open_literals: OpenLiterals::of(program, callees, item),

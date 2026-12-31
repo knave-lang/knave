@@ -12,6 +12,7 @@ mod untyped_locals;
 mod untyped_positions;
 
 pub(super) use assemblies::Assemblies;
+pub(super) use opaque_functions::OpaqueFunctions;
 pub(super) use sharing_structs::SharingStructs;
 
 use rustc_hash::FxHashSet;

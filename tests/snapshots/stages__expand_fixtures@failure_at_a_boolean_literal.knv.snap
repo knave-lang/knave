@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/expand/failure_at_a_boolean_literal.knv
+---
+error[L0301]: the value is written here
+ --> expand/failure_at_a_boolean_literal.knv:4:51
+  |
+4 |   (macro (form) (fail "the value is written here" true)))
+  |                                                   ^^^^ here
+5 |
+6 | (fails-at-a-literal)
+  | -------------------- in this macro call
+  |
+  = note: run `knave doc L0301` for an explanation

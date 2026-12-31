@@ -1,0 +1,5 @@
+(def splices-a-literal
+  (macro (form)
+    (template (do (splice true)))))
+
+(splices-a-literal)

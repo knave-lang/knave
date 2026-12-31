@@ -58,13 +58,12 @@ impl<'m> Arguments<'m> {
     }
 
     pub fn code(&self, index: usize) -> Result<Value, Diagnostic> {
-        let value = self.value(index);
-        if value.is_code() {
-            return Ok(value.clone());
+        match self.value(index) {
+            Value::List(list) => Ok(Value::List(list.clone())),
+            value => (value.as_form().cloned())
+                .map(Value::Form)
+                .ok_or_else(|| self.wrong(index, "code")),
         }
-        let form = value.as_form().cloned();
-        form.map(Value::Form)
-            .ok_or_else(|| self.wrong(index, "code"))
     }
 
     pub fn form(&self, index: usize) -> Result<Form, Diagnostic> {

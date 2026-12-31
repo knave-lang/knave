@@ -204,7 +204,9 @@ No program can write `form` or `never` as a type. A program can give its own typ
 
 In macro code, a string, number or boolean literal is a `form` where a `form` is expected. Elsewhere it has the type that it has in a program.
 
-**A written `true` or `false` that reaches a built-in that takes code is the symbol.** So `(list true)` gives the list `(true)`. The literal MAY pass through a `let`, an `if` or a function first. A boolean that macro code computes, such as `(empty? form)`, is no `form`, and a built-in that takes code refuses it.
+**A written `true` or `false` is its symbol wherever macro code gives code to a built-in or to the compiler, such as the result of a macro, and a boolean that macro code computes, such as `(empty? form)`, is refused there.**
+
+So `(list true)` gives the list `(true)`. The literal MAY pass through a `let`, an `if` or a function first.
 
 **`value-eq` also compares two booleans while macros run without a type check.** So `(value-eq (empty? form) false)` compares the two values.
 

@@ -86,7 +86,10 @@ impl Value {
     }
 
     pub fn is_code(&self) -> bool {
-        matches!(self, Value::Form(_) | Value::List(_))
+        matches!(
+            self,
+            Value::Form(_) | Value::List(_) | Value::WrittenBool(..)
+        )
     }
 
     #[inline]

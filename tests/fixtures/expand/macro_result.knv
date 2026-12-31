@@ -1,3 +1,6 @@
-(def returns-boolean (macro (form) true))
+(use code empty?)
+
+(def returns-boolean
+  (macro (form) (empty? form)))
 
 (returns-boolean)

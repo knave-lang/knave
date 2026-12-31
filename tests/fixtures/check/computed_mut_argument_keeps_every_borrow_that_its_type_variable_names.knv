@@ -1,0 +1,58 @@
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (left right item)
+  (push! left item)
+  (push! right item)
+  item)
+
+(type given-back!
+  (fn ((mut (vec int))) (mut (vec int))))
+
+(defn given-back! (xs) xs)
+
+(type applied-twice
+  (where (a b c)
+    (fn ((fn (b) c) (fn (a) b) a) c)))
+
+(defn applied-twice (outer inner x)
+  (outer (inner x)))
+
+(type second-of
+  (where (a) (fn ((pair a a) a) a)))
+
+(defn second-of (_ x) x)
+
+(defstruct held
+  :items (mut (vec int)))
+
+(deftrait preferring
+  (preferred (fn (self self) self)))
+
+(impl preferring held (preferred (_ other) other))
+
+(type fill-held!
+  (fn ((mut (vec int)) held int) int))
+
+(defn fill-held! (left right item)
+  (push! left item)
+  (push! (:items right) item)
+  item)
+
+(defn main ()
+  (local v (vec 1))
+  (local w (vec 1))
+  (local k (vec 1))
+  (local u (vec 1))
+  (println (fill! (mut v)
+                  (applied-twice given-back! given-back! (mut w))
+                  (len w)))
+  (println (fill! (mut v)
+                  (second-of (pair (mut w) (mut u))
+                             (mut k))
+                  (len w)))
+  (println (fill-held! (mut v)
+                       (preferred (->held :items (mut w))
+                                  (->held :items (mut k)))
+                       (len w))))

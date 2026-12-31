@@ -36,9 +36,7 @@
 
 (defn branch-of-an-if! (w k n)
   (local v (vec 1))
-  (fill! (mut v)
-         (if (> n 5) k w)
-         (+ (len v) (len w))))
+  (fill! (mut v) (if (> n 5) k w) (len w)))
 
 (type other-branch-of-an-if!
   (fn ((mut (vec int)) (mut (vec int)) int)
@@ -56,7 +54,7 @@
   (local v (vec 1))
   (fill! (mut v)
          (do (push! k n) w)
-         (+ (len v) (len w))))
+         (len w)))
 
 (type arm-of-a-match!
   (fn ((mut (vec int)) (mut (vec int)) int)
@@ -66,7 +64,7 @@
   (local v (vec 1))
   (fill! (mut v)
          (match (some n) ((some 7) k) (_ w))
-         (+ (len v) (len w))))
+         (len w)))
 
 (type case-of-a-cond!
   (fn ((mut (vec int)) (mut (vec int)) int)
@@ -76,7 +74,7 @@
   (local v (vec 1))
   (fill! (mut v)
          (cond ((> n 5) k) (else w))
-         (+ (len v) (len w))))
+         (len w)))
 
 (type branch-in-a-do!
   (fn ((mut (vec int)) (mut (vec int)) int)
@@ -96,7 +94,7 @@
   (local v (vec 1))
   (fill! (mut v)
          (grown! (if (> n 5) k w) 1)
-         (+ (len v) (len w))))
+         (len w)))
 
 (type change-by-the-later-argument!
   (fn ((mut (vec int)) (mut (vec int)) int)
@@ -106,7 +104,7 @@
   (local v (vec 1))
   (fill! (mut v)
          (if (> n 5) k w)
-         (+ (len v) (len (grown! w 1)))))
+         (len (grown! w 1))))
 
 (type branch-as-the-first-argument!
   (fn ((mut (vec int)) (mut (vec int)) int)
@@ -114,9 +112,7 @@
 
 (defn branch-as-the-first-argument! (w k n)
   (local v (vec 1))
-  (fill! (if (> n 5) k w)
-         (mut v)
-         (+ (len v) (len k))))
+  (fill! (if (> n 5) k w) (mut v) (len k)))
 
 (type local-that-holds-a-borrow!
   (fn ((mut (vec int)) (mut (vec int)) int)
@@ -126,9 +122,7 @@
   (local v (vec 1))
   (local m (mut v))
   (local q (vec (len k)))
-  (fill! (mut q)
-         (if (> n 5) w m)
-         (+ (len q) (len m))))
+  (fill! (mut q) (if (> n 5) w m) (len m)))
 
 (type place-lent-twice!
   (fn ((mut (vec int)) (mut (vec int)) int)
@@ -144,9 +138,7 @@
 
 (defn trait-method! (w k n)
   (local v (vec 1))
-  (put! (mut v)
-        (if (> n 5) k w)
-        (+ (len v) (len w))))
+  (put! (mut v) (if (> n 5) k w) (len w)))
 
 (type function-value!
   (fn ((mut (vec int)) (mut (vec int)) int)
@@ -157,7 +149,7 @@
   (local fill-both! fill!)
   (fill-both! (mut v)
               (if (> n 5) k w)
-              (+ (len v) (len w))))
+              (len w)))
 
 (type field-of-a-parameter!
   (fn ((mut duo) (mut (vec int)) int) int))
@@ -166,4 +158,4 @@
   (local v (vec 1))
   (fill! (mut v)
          (if (> n 5) (mut (:a d)) k)
-         (+ (len v) (len (:a d)))))
+         (len (:a d))))

@@ -41,14 +41,14 @@
   (local ys (vec 1 2))
   (println (fill! (mut ys)
                   (grown! (mut xs) 1)
-                  (+ (len ys) (len xs)))))
+                  (len xs))))
 
 (defn read-after-a-computed-loan-first ()
   (local xs (vec 1))
   (local ys (vec 1 2))
   (println (fill! (grown! (mut xs) 1)
                   (mut ys)
-                  (+ (len ys) (len xs)))))
+                  (len xs))))
 
 (defn change-after-a-computed-loan ()
   (local xs (vec 1))

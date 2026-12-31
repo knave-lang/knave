@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/closure_stores_a_borrow_in_its_own_parameter.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `parts`
+ --> check/closure_stores_a_borrow_in_its_own_parameter.knv:8:34
+  |
+2 |   (let (owned (str "a,b")
+  |         ----- this local is dropped at the end of its block
+...
+5 |                    (text (ref str)))
+  |                    ---------------- `parts` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+8 |     (println (count (parts names (as-str owned))))
+  |                                  ^^^^^^^^^^^^^^ this borrows a local value
+  |
+  = note: run `knave doc L0512` for an explanation

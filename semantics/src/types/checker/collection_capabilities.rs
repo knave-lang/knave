@@ -11,7 +11,7 @@ use crate::types::declarations::{
     DeclaredNames, DeclaredRow, GenericDeclarations, ImplementationJudgments, ProjectionRecords,
     TraitDeclarationCollector, TraitRequirements, TypeDeclarationCollector,
 };
-use crate::types::definition_facts::DefinitionFacts;
+use crate::types::facts::DefinitionFacts;
 use crate::types::fields::DefiningModule;
 use crate::types::program::WrittenBodies;
 use crate::types::rust_types::PreludeMaps;

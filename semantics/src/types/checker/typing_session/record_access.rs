@@ -1,10 +1,10 @@
 use super::TypingSession;
 use crate::types::access::RecordAccess;
 use crate::types::declarations::Declarations;
+use crate::types::facts::TypingRecords;
 use crate::types::schemes::DefinitionOrder;
 use crate::types::templates::TemplateBorrows;
 use crate::types::traits::StructuralUses;
-use crate::types::typing_records::TypingRecords;
 
 impl RecordAccess for TypingSession<'_> {
     fn records(&self) -> &TypingRecords {

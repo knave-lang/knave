@@ -285,7 +285,7 @@ mod tests {
         PrimitiveType, TypeExpr, TypeExprKind,
     };
     use crate::types::checker::TypeChecker;
-    use crate::types::macros::MacroCallSites;
+    use crate::types::facts::MacroCallSites;
     use crate::types::program::Definition;
     use crate::types::ty::Type;
     use crate::types::{DroppedInlineSchemes, TypedDefinition};

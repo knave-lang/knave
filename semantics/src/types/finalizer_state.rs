@@ -1,7 +1,6 @@
 use super::declarations::GenericRegistry;
+use super::facts::{Reports, TypingRecords};
 use super::open_annotations::OpenAnnotations;
-use super::reports::Reports;
-use super::typing_records::TypingRecords;
 use super::unification::Unifier;
 
 pub(super) struct FinalizerState<'c> {

@@ -1,6 +1,6 @@
 use crate::core::BindingId;
 use crate::types::access::FormContext;
-use crate::types::group_recording::GroupRecording;
+use crate::types::facts::GroupRecording;
 use crate::types::schemes::SchemeEnvironment;
 
 pub(in crate::types) trait ComponentContext {

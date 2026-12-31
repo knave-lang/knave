@@ -108,8 +108,8 @@ impl OpenAnnotations {
 mod tests {
     use super::OpenAnnotations;
     use crate::types::bounds::BoundOrigins;
+    use crate::types::facts::MacroCallSites;
     use crate::types::fields::FieldBoundProblems;
-    use crate::types::macros::MacroCallSites;
 
     #[test]
     fn a_held_read_counts_as_open() {

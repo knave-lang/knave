@@ -1,12 +1,12 @@
 use rustc_hash::FxHashMap;
 
 use super::declarations::Declarations;
+use super::facts::TypingRecords;
 use super::open_round_end::OpenRoundEnd;
 use super::traits::ImplSelector;
 use super::ty::Type;
 use super::type_slots::TypeSlots;
 use super::typed::{TypedDefinition, TypedExpr};
-use super::typing_records::TypingRecords;
 use super::unification::Unifier;
 use crate::core::BindingId;
 
@@ -74,6 +74,7 @@ mod tests {
     use crate::core::{BindingId, PrimitiveType};
     use crate::types::closures::WrappedFunction;
     use crate::types::declarations::DeclarationsFixture;
+    use crate::types::facts::TypingRecords;
     use crate::types::schemes::GeneralizationFixture;
     use crate::types::templates::TemplateBorrows;
     use crate::types::traits::ImplSelection;
@@ -82,7 +83,6 @@ mod tests {
         ClosureType, TypeTextOperand, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind,
         TypedLambda, TypedLeaf,
     };
-    use crate::types::typing_records::TypingRecords;
     use crate::types::unification::Unifier;
     use crate::types::{ClosureFacts, ClosureKind, Type};
 

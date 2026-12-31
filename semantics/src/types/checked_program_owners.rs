@@ -1,9 +1,7 @@
 use super::bounds::ImpliedBounds;
-use super::collected_facts::CollectedFacts;
 use super::declarations::{Declarations, GenericRegistry};
 use super::deferred_decisions::DeferredDecisions;
-use super::reports::Reports;
-use super::typing_records::TypingRecords;
+use super::facts::{CollectedFacts, Reports, TypingRecords};
 use crate::core::BindingArena;
 
 pub(super) struct CheckedProgramOwners {

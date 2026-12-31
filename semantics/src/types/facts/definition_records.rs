@@ -1,38 +1,41 @@
-use super::ty::Type;
-use super::typed::{ClosureType, TypeTextOperand, TypedExpr, TypedExprKind};
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::ty::Type;
+use crate::types::typed::{ClosureType, TypeTextOperand, TypedExpr, TypedExprKind};
 
 #[derive(Default)]
-pub(super) struct DefinitionRecords {
+pub(in crate::types) struct DefinitionRecords {
     closures: Vec<Type>,
     type_text_operands: Vec<TypeTextOperand>,
 }
 
 impl DefinitionRecords {
-    pub(super) fn note_closure(&mut self, expr: &TypedExpr) {
+    pub(in crate::types) fn note_closure(&mut self, expr: &TypedExpr) {
         if let TypedExprKind::Fn(_) = expr.kind {
             self.closures.push(expr.ty.clone());
         }
     }
 
-    pub(super) fn forget_closures(&mut self) {
+    pub(in crate::types) fn forget_closures(&mut self) {
         self.closures.clear();
     }
 
-    pub(super) fn keep_operand(&mut self, form: Span, operand: &TypedExpr) {
+    pub(in crate::types) fn keep_operand(&mut self, form: Span, operand: &TypedExpr) {
         self.type_text_operands.push(TypeTextOperand {
             form,
             value: operand.clone(),
         });
     }
 
-    pub(super) fn take_closure_types(&mut self, definition: BindingId) -> Vec<ClosureType> {
+    pub(in crate::types) fn take_closure_types(
+        &mut self,
+        definition: BindingId,
+    ) -> Vec<ClosureType> {
         let closures = self.closures.drain(..);
         closures.map(|ty| ClosureType { definition, ty }).collect()
     }
 
-    pub(super) fn take_operands(&mut self) -> Vec<TypeTextOperand> {
+    pub(in crate::types) fn take_operands(&mut self) -> Vec<TypeTextOperand> {
         std::mem::take(&mut self.type_text_operands)
     }
 }

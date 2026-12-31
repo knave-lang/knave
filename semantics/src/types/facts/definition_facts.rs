@@ -1,20 +1,23 @@
 use super::collected_facts::CollectedFacts;
-use super::program::Definition;
-use super::signatures::{WrittenExtent, WrittenParameter};
 use crate::core::{
     BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, StructExpr, TypeExpr, TypeExprKind,
 };
+use crate::types::program::Definition;
+use crate::types::signatures::{WrittenExtent, WrittenParameter};
 
-pub(super) struct DefinitionFacts<'a> {
+pub(in crate::types) struct DefinitionFacts<'a> {
     collected: &'a mut CollectedFacts,
 }
 
 impl<'a> DefinitionFacts<'a> {
-    pub(super) fn new(collected: &'a mut CollectedFacts) -> Self {
+    pub(in crate::types) fn new(collected: &'a mut CollectedFacts) -> Self {
         Self { collected }
     }
 
-    pub(super) fn record<'d>(&mut self, definitions: impl IntoIterator<Item = &'d Definition<'d>>) {
+    pub(in crate::types) fn record<'d>(
+        &mut self,
+        definitions: impl IntoIterator<Item = &'d Definition<'d>>,
+    ) {
         for definition in definitions {
             self.record_single_field_reader(definition.binding, definition.value);
             self.record_written_parameters(definition.binding, definition.value);
@@ -98,7 +101,7 @@ mod tests {
     use super::DefinitionFacts;
     use crate::core::{BindingId, ItemKind};
     use crate::typed_fixtures::TypedSource;
-    use crate::types::collected_facts::CollectedFacts;
+    use crate::types::facts::CollectedFacts;
     use crate::types::program::DefinitionGraph;
 
     struct RecordedFixture {

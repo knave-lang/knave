@@ -1,7 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::definition_records::DefinitionRecords;
 use super::enclosing_definition::EnclosingDefinition;
+use super::facts::DefinitionRecords;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
 use super::literals::{LiteralRange, OpenLiterals, WrittenNumbers};

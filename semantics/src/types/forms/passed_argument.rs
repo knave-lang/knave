@@ -3,7 +3,7 @@ use crate::core::{Expr, ExprKind, Lambda};
 use crate::diagnostic::Diagnostic;
 use crate::types::collections::ArgumentSite;
 use crate::types::expectation::{Expectation, ExpectedOrigin};
-use crate::types::macros::BuiltinFunctions;
+use crate::types::facts::BuiltinFunctions;
 use crate::types::problems::MismatchContext;
 use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;

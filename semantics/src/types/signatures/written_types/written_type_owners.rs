@@ -2,8 +2,8 @@ use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use crate::core::BindingArena;
-use crate::types::collected_facts::CollectedFacts;
 use crate::types::declarations::{Declarations, GenericDeclarations};
+use crate::types::facts::CollectedFacts;
 
 pub(in crate::types) struct WrittenTypeOwners<'a> {
     pub(in crate::types) bindings: &'a BindingArena,

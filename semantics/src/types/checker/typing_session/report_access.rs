@@ -3,8 +3,8 @@ use rustc_hash::FxHashSet;
 use super::TypingSession;
 use crate::core::BindingId;
 use crate::types::access::ReportAccess;
+use crate::types::facts::Reports;
 use crate::types::recursive_try_warning::RecursiveTryWarning;
-use crate::types::reports::Reports;
 
 impl ReportAccess for TypingSession<'_> {
     fn reports_mut(&mut self) -> &mut Reports {

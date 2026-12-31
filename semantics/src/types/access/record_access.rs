@@ -5,6 +5,7 @@ use crate::core::{FieldLabel, RustTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::{Declarations, TraitDeclarations};
+use crate::types::facts::TypingRecords;
 use crate::types::forms::{
     ExpectedBorrows, MacroFieldReads, MacroOriginLookups, SharedPassingRules, TemplateSchemes,
     TypeTextRecords,
@@ -18,7 +19,6 @@ use crate::types::templates::{TemplateBorrows, TemplateName};
 use crate::types::traits::{ImplBoundUse, StructuralUse, StructuralUseRecords, StructuralUses};
 use crate::types::ty::{Scheme, Type};
 use crate::types::typed::TypedExpr;
-use crate::types::typing_records::TypingRecords;
 
 pub(in crate::types) trait RecordAccess {
     fn records(&self) -> &TypingRecords;

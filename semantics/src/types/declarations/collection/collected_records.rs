@@ -1,6 +1,6 @@
 use crate::core::{BindingId, CoreModule, TypeExpr};
 use crate::source::Span;
-use crate::types::definition_facts::DefinitionFacts;
+use crate::types::facts::DefinitionFacts;
 use crate::types::traits::ReachedTraits;
 
 pub(in crate::types) trait CollectedRecords {

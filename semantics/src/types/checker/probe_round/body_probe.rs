@@ -57,7 +57,7 @@ mod tests {
     use crate::core::{BindingId, PrimitiveType};
     use crate::types::checker::TypeChecker;
     use crate::types::component::ComponentCheck;
-    use crate::types::macros::MacroCallSites;
+    use crate::types::facts::MacroCallSites;
     use crate::types::obligations::{Obligation, ObligationSite};
     use crate::types::program::{Definition, DefinitionGraph};
     use crate::types::rust_definition::RustDefinition;

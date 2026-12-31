@@ -15,7 +15,6 @@ use super::body_scope::BodyScope;
 use super::bounds::{ChooserBounds, ImplBounds};
 use super::check_round::{CheckRound, EndedRound, RoundClosing, RoundClosingSources, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
-use super::collected_facts::CollectedFacts;
 use super::collections::UnsettledCollections;
 use super::component::{DefinitionChecks, NoProbes};
 use super::declarations::{
@@ -23,18 +22,16 @@ use super::declarations::{
     TraitDeclarationCollector, TypeDeclarationCollector,
 };
 use super::deferred_decisions::DeferredDecisions;
-use super::definition_facts::DefinitionFacts;
+use super::facts::{CollectedFacts, DefinitionFacts, GroupRecording, Reports, TypingRecords};
 use super::field_copies::CopyCheck;
 use super::fields::StructFieldTraits;
 use super::finalize::Finalizer;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
-use super::group_recording::GroupRecording;
 use super::obligations::{ObligationDischarge, ObligationPass};
 use super::passing::{PassingTables, VectorParameters};
 use super::program::DefinitionGraph;
 use super::program_end_sources::ProgramEndSources;
-use super::reports::Reports;
 use super::runs::RoundFacts;
 use super::schemes::{DefinitionOutcomes, SchemeEnvironment};
 use super::signatures::{
@@ -47,7 +44,6 @@ use super::traits::{
 };
 use super::ty::TypeDisplay;
 use super::typed::TypedModuleBuilder;
-use super::typing_records::TypingRecords;
 use super::unification::Unifier;
 use crate::core::{BindingArena, BindingId};
 use typing_session::TypingSession;
@@ -318,8 +314,8 @@ mod tests {
     use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
     use crate::types::component::{DefinitionChecks, NoProbes};
+    use crate::types::facts::{MacroCallSites, MacroOrigins};
     use crate::types::forms::MacroFieldReads;
-    use crate::types::macros::{MacroCallSites, MacroOrigins};
     use crate::types::signatures::CollectedProgramFixture;
     use crate::types::traits::ImplAbsorption;
 

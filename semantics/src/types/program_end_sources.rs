@@ -1,7 +1,7 @@
 use super::declarations::Declarations;
+use super::facts::TypingRecords;
 use super::passing::ParameterCallRequest;
 use super::ty::TypeDisplay;
-use super::typing_records::TypingRecords;
 use crate::core::BindingArena;
 use crate::diagnostic::Diagnostics;
 

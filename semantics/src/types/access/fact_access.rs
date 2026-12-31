@@ -5,11 +5,11 @@ use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::bounds::BoundOrigins;
-use crate::types::collected_facts::CollectedFacts;
 use crate::types::collections::{
     ArgumentSite, BorrowedItemsHelp, BorrowedItemsSources, CollectionAssumption,
 };
 use crate::types::declarations::TypeArities;
+use crate::types::facts::CollectedFacts;
 use crate::types::field_copies::CopyContext;
 use crate::types::forms::{
     BorrowedItemsExplanations, CalleeParameterFacts, ChangedArguments, CollectionAssumptions,

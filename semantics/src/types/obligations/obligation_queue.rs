@@ -56,7 +56,7 @@ impl ObligationQueue {
 mod tests {
     use super::ObligationQueue;
     use crate::core::BindingId;
-    use crate::types::macros::MacroCallSites;
+    use crate::types::facts::MacroCallSites;
     use crate::types::obligations::{Obligation, ObligationSite, OpenVariable};
     use crate::types::ty::{Bound, Type, TypeVar};
 

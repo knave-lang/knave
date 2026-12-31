@@ -33,7 +33,7 @@ mod tests {
 
     use super::MacroOrigins;
     use crate::source::Span;
-    use crate::types::macros::MacroCallSites;
+    use crate::types::facts::macros::MacroCallSites;
 
     struct MacroNameFixture {
         origins: MacroOrigins,

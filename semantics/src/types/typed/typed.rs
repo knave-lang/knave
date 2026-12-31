@@ -230,7 +230,7 @@ pub struct TypedProgram {
     pub entry: ModuleId,
     pub entry_function: Option<BindingId>,
     pub bindings: BindingArena,
-    pub macros: crate::types::macros::MacroFacts,
+    pub macros: crate::types::facts::MacroFacts,
     pub coercions: crate::types::typed::Coercions,
     pub declarations: Declarations,
     pub structural_uses: StructuralUses,

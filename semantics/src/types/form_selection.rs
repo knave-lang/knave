@@ -2,13 +2,13 @@ use super::access::FactAccess;
 use super::checker::typing_session::TypingSession;
 use super::collections::{CollectionCall, CollectionCallSelection};
 use super::expectation::Expectation;
+use super::facts::MacroCodeTyping;
 use super::forms::{
     Application, Bindings, Borrowing, ClosureLiteral, Conditional, Dereference, ExpectedFunction,
     ExpressionForm, FieldAccess, IfOperands, InlineRust, LabeledVariantConstruction, LiteralValue,
     PatternMatch, Propagation, Recurrence, Sequence, ShallowResolution, StructConstruction,
     StructUpdate, TypeTextRequest, VariableReference, VariantConstruction,
 };
-use super::macros::MacroCodeTyping;
 use super::problems::TypeProblems;
 use super::ty::Type;
 use super::typed::TypedExpr;

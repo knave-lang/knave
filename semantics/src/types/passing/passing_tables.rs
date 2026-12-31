@@ -2,8 +2,8 @@ use rustc_hash::FxHashMap;
 
 use crate::core::BindingArena;
 use crate::source::Span;
-use crate::types::collected_facts::CollectedFacts;
 use crate::types::declarations::{Declarations, DeclaredTypes};
+use crate::types::facts::CollectedFacts;
 use crate::types::traits::CopyRules;
 use crate::types::ty::{GenericId, GenericParam, TypeDisplay};
 use crate::types::unification::{Unification, Unifier};

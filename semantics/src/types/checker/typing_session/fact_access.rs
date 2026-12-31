@@ -1,7 +1,7 @@
 use super::TypingSession;
 use crate::types::access::FactAccess;
-use crate::types::collected_facts::CollectedFacts;
 use crate::types::declarations::TypeArities;
+use crate::types::facts::CollectedFacts;
 use crate::types::field_copies::CopyContext;
 use crate::types::literals::LiteralState;
 use crate::types::passing::{PassingFacts, PassingTables};

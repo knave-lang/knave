@@ -14,12 +14,10 @@ mod substitution_access;
 
 use crate::core::BindingArena;
 use crate::types::body_scope::BodyScope;
-use crate::types::collected_facts::CollectedFacts;
 use crate::types::declarations::{Declarations, GenericRegistry};
 use crate::types::deferred_decisions::DeferredDecisions;
-use crate::types::reports::Reports;
+use crate::types::facts::{CollectedFacts, Reports, TypingRecords};
 use crate::types::schemes::SchemeEnvironment;
-use crate::types::typing_records::TypingRecords;
 use crate::types::unification::Unifier;
 
 pub(in crate::types) struct TypingSession<'s> {

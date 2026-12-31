@@ -1,5 +1,5 @@
 use crate::core::{BindingId, Literal};
-use crate::types::macros::MacroCodeLeaf;
+use crate::types::facts::MacroCodeLeaf;
 use crate::types::{ImplSelection, TemplateLeaf};
 
 #[derive(Clone, Debug)]

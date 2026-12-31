@@ -1,17 +1,17 @@
 use super::collected_facts::CollectedFacts;
-use super::passing::VectorParameters;
-use super::typed::TypedDefinition;
-use super::unification::Unifier;
 use crate::core::BindingId;
+use crate::types::passing::VectorParameters;
+use crate::types::typed::TypedDefinition;
+use crate::types::unification::Unifier;
 
-pub(super) struct GroupRecording<'a> {
+pub(in crate::types) struct GroupRecording<'a> {
     collected: &'a mut CollectedFacts,
     vectors: VectorParameters<'a>,
     unifier: &'a Unifier,
 }
 
 impl<'a> GroupRecording<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         collected: &'a mut CollectedFacts,
         vectors: VectorParameters<'a>,
         unifier: &'a Unifier,
@@ -23,7 +23,7 @@ impl<'a> GroupRecording<'a> {
         }
     }
 
-    pub(super) fn record(&mut self, group: &[(BindingId, TypedDefinition)]) {
+    pub(in crate::types) fn record(&mut self, group: &[(BindingId, TypedDefinition)]) {
         let definitions = group.iter().map(|(_, definition)| definition);
         for definition in definitions.clone() {
             (self.collected.body_held_types).record(definition, self.unifier);

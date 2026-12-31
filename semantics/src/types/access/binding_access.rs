@@ -1,6 +1,6 @@
 use crate::core::{BindingArena, BindingId, BindingKind};
+use crate::types::closures::{FunctionValueWrapper, PreparedFunctionValue};
 use crate::types::forms::{Bindings, FunctionValueWrappers};
-use crate::types::named_functions::{FunctionValueWrapper, PreparedFunctionValue};
 use crate::types::ty::{NameDisplay, OwnerName, Type};
 use crate::types::typed::TypedExpr;
 

@@ -79,7 +79,6 @@ mod macros;
 mod meetable_bounds;
 mod missing_annotations;
 mod missing_read;
-mod named_functions;
 mod negative_index_literals;
 mod obligation_discharge;
 mod obligations;
@@ -167,7 +166,8 @@ pub use crate::core::ClosureKind;
 pub use bounds::BoundOrigins;
 pub use clause_choice::ClauseChoice;
 pub use closures::{
-    CaptureMode, ClosureAnnotations, ClosureFacts, ClosureForms, RecordedClosures, TiedClosure,
+    CaptureMode, ClosureAnnotations, ClosureFacts, ClosureForms, FunctionValueWrapper,
+    NamedFunction, RecordedClosures, TiedClosure, WrappedFunction,
 };
 pub use collections::{Collection, CollectionKind, MapType};
 pub use declarations::{
@@ -187,7 +187,6 @@ pub use generalization::MentionedGenerics;
 pub use inherited_rules::InheritedRules;
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use literals::LiteralPrimitives;
-pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction};
 pub use obligations::Implementor;
 pub use owners::{
     Destructors, MethodLifetimes, Regions, ResultRegions, StoredFlows, TraitMethodLifetimes,

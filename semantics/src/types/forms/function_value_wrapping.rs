@@ -155,13 +155,13 @@ mod tests {
     use crate::core::{BindingArena, BindingId, ClosureKind, Literal};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
+    use crate::types::closures::{FunctionValueWrapper, PreparedFunctionValue};
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
         BoxedTypes, FunctionValueWrappers, LiteralDefaultNotes, LocalScope, ReferenceLayers,
         ReportedErrors, TypeFitting, UnknownResolution,
     };
-    use crate::types::named_functions::{FunctionValueWrapper, PreparedFunctionValue};
     use crate::types::passing::ParameterSlot;
     use crate::types::problems::TypeProblems;
     use crate::types::signatures::WrittenExtent;

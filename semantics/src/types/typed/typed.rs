@@ -15,10 +15,9 @@ use crate::core::{
 use crate::diagnostic::Diagnostics;
 use crate::scope::Scope;
 use crate::source::Span;
-use crate::types::closures::ClosureFacts;
+use crate::types::closures::{ClosureFacts, NamedFunction, WrappedFunction};
 use crate::types::declarations::{EnumDefinition, VariantDefinition, VariantPayload};
 use crate::types::fields::{AccessPath, FieldOrder, FieldPlace};
-use crate::types::named_functions::{NamedFunction, WrappedFunction};
 use crate::types::runs::CheckWork;
 use crate::types::templates::TemplateRecords;
 use crate::types::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};

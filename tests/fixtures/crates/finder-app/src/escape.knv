@@ -1,0 +1,21 @@
+(def plus-mark
+  (rust "{{
+      let clean = |text: &str| text.trim_matches(['\\x00','\"']).len() as i64;
+      use finder::Marked;
+      let end = |text: &str| text.ends_with(['\\x00','\"']);
+      {0} + {1}.mark() + clean(\"\") + i64::from(end(\"\"))
+    }}"
+    (fn (int int) int)))
+
+(deftrait picked
+  (max! (fn ((mut self)) int)))
+
+(defstruct parcel
+  :weight int)
+
+(impl picked parcel
+  (max! (p) (:weight p)))
+
+(defn main ()
+  (local p (->parcel 7))
+  (println (plus-mark (max! p) 1)))

@@ -1,0 +1,45 @@
+(use trait_methods_that_keep_their_names/warehouse stretched)
+
+(deftrait (labeled (display) (clone))
+  (relabel!
+    (fn ((mut self) int) unit)))
+
+(deftrait elastic
+  (stretch!
+    (fn ((mut self) int) int)))
+
+(defstruct crate
+  :weight int)
+
+(derive crate clone partial-eq)
+
+(display crate (c) (:weight c))
+
+(impl labeled crate
+  (relabel! (c n) (set! (:weight c) n)))
+
+(impl elastic crate
+  (stretch! (c n)
+    (set! (:weight c) (* n (:weight c)))
+    (:weight c)))
+
+(type stretch-any!
+  (where ((a elastic clone partial-eq display))
+    (fn (a) int)))
+
+(defn stretch-any! (item)
+  (println item)
+  (stretch! item 3))
+
+(type relabel-any!
+  (where ((a labeled)) (fn (a) a)))
+
+(defn relabel-any! (item)
+  (relabel! item 7)
+  item)
+
+(defn main ()
+  (println (stretch-any! (->crate :weight 2))
+           (stretched 4))
+  (local c (relabel-any! (->crate :weight 1)))
+  (println c))

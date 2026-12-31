@@ -1,7 +1,7 @@
 use super::plan::EmitPlan;
 use super::trait_scope::TraitScope;
 use super::type_parameters::TypeParameters;
-use crate::core::ModuleId;
+use crate::core::{BindingId, ModuleId};
 use crate::types::TraitMethodInfo;
 
 pub(super) struct TraitPaths<'a> {
@@ -44,7 +44,15 @@ impl<'a> TraitPaths<'a> {
         self.plan.trait_path(method.trait_binding, self.module)
     }
 
+    pub(super) fn method(&self, method: BindingId, info: &TraitMethodInfo) -> String {
+        format!("{}::{}", self.name(info), self.method_name(method))
+    }
+
+    pub(super) fn method_name(&self, method: BindingId) -> String {
+        self.plan.traits().method_names().of(method)
+    }
+
     pub(super) fn scope(&self) -> TraitScope<'a> {
-        self.plan.trait_scope(self.module)
+        self.plan.traits().scope(self.module)
     }
 }

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_whose_new_name_is_a_method_of_a_layout.knv
+---
+ran
+done

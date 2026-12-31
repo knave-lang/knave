@@ -1,0 +1,29 @@
+(use trait_method_on_a_type_parameter_given_a_function_of_a_local_named_as_one_of_a_supertrait/warehouse ->crate
+                                                                                                         crate
+                                                                                                         viewed)
+
+(deftrait (shaped (viewed))
+  (grade!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int))
+
+  (grade-twice! (fn ((mut self)) int)
+    (+ (grade! self trim 1) (grade! self trim 2))))
+
+(impl shaped crate
+  (grade! (c shorten n)
+    (set! (:weight c)
+          (+ n (len (shorten " abc "))))
+    (:weight c)))
+
+(type grade-any!
+  (where ((a shaped)) (fn (a) int)))
+
+(defn grade-any! (item) (grade! item trim 3))
+
+(defn main ()
+  (local c (->crate :weight 5))
+  (println (grade-twice! c))
+  (println (grade-any! c)))

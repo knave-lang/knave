@@ -1,0 +1,14 @@
+(export count!)
+
+(deftrait tally
+  (reset! (fn ((mut self) int) int)))
+
+(impl tally (vec int)
+  (reset! (counts n)
+    (push! counts n)
+    (len counts)))
+
+(type count! (fn ((mut (vec int))) int))
+
+(defn count! (counts)
+  (reset! counts (len counts)))

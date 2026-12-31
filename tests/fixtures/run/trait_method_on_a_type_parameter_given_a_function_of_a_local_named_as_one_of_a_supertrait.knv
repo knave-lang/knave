@@ -1,0 +1,64 @@
+(use trait_method_on_a_type_parameter_given_a_function_of_a_local_named_as_one_of_a_supertrait/warehouse ->crate
+                                                                                                         crate
+                                                                                                         viewed)
+
+(deftrait shaped
+  (grade!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl shaped crate
+  (grade! (c shorten n)
+    (set! (:weight c)
+          (+ n (len (shorten " abc "))))
+    (:weight c)))
+
+(defstruct (holder a)
+  :item a)
+
+(type local-grade!
+  (where ((a shaped viewed))
+    (fn (a (ref str)) int)))
+
+(defn local-grade! (c text)
+  (grade! c
+          (do
+            (local r text)
+            (fn ((s (ref str)))
+              (println (len r))
+              (trim s)))
+          (size c)))
+
+(type field-grade!
+  (where ((a shaped viewed))
+    (fn ((holder a) (ref str)) int)))
+
+(defn field-grade! (h text)
+  (grade! (:item h)
+          (do
+            (local r text)
+            (fn ((s (ref str)))
+              (println (len r))
+              (trim s)))
+          (size (:item h))))
+
+(type matched-grade!
+  (where ((a shaped viewed))
+    (fn (a (ref str)) int)))
+
+(defn matched-grade! (c text)
+  (grade! c
+          (match (pair text 1)
+            ((pair r n)
+             (println n)
+             (fn ((s (ref str)))
+               (println (len r))
+               (trim s))))
+          (size c)))
+
+(defn main ()
+  (println (local-grade! (->crate :weight 5) "outer"))
+  (println (field-grade! (->holder :item (->crate :weight 6)) "outer"))
+  (println (matched-grade! (->crate :weight 7) "outer")))

@@ -1,4 +1,4 @@
-use super::RustTypeTable;
+use super::{RustType, RustTypeTable};
 use crate::types::ty::Type;
 
 #[derive(Clone, Copy)]
@@ -9,6 +9,10 @@ pub struct RustDefinedTypes<'a> {
 impl<'a> RustDefinedTypes<'a> {
     pub fn new(rust_types: &'a RustTypeTable) -> Self {
         Self { rust_types }
+    }
+
+    pub fn all(&self) -> impl Iterator<Item = &'a RustType> {
+        self.rust_types.types.values()
     }
 
     pub fn include(&self, ty: &Type) -> bool {

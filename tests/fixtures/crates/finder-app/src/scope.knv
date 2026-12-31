@@ -1,0 +1,17 @@
+(deftrait marked
+  (rust "finder::Marked")
+  (method mark (fn ((ref self)) i64))
+  int)
+
+(defstruct parcel
+  :weight int)
+
+(deftrait picked
+  (max! (fn ((mut self)) int)))
+
+(impl picked parcel (max! (p) 7))
+
+(defn main ()
+  (local marked-as (the i64 (mark 4)))
+  (local p (->parcel 1))
+  (println marked-as (max! p)))

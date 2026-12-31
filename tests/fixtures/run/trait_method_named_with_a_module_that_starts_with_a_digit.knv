@@ -1,0 +1,3 @@
+(use trait_method_named_with_a_module_that_starts_with_a_digit/2024 labeled)
+
+(defn main () (println (labeled)))

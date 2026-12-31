@@ -1,0 +1,41 @@
+(deftrait reshaped
+  (weigh (fn ((ref self)) int))
+
+  (max!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int))
+
+  (min!
+    (fn ((mut self) (fn (int) int) int) int)))
+
+(impl reshaped int
+  (weigh (n) (deref n))
+
+  (max! (n shorten more)
+    (set! n more)
+    (len (shorten " abc ")))
+
+  (min! (n change more)
+    (set! n more)
+    (change more)))
+
+(type numbers (fn () (vec int)))
+
+(defn numbers () (vec 1 2 3))
+
+(type adder
+  (fn ((ref (vec int))) (fn (int) int)))
+
+(defn adder (xs)
+  (fn (x) (+ x (len xs))))
+
+(defn main ()
+  (local n 5)
+  (println (max! n
+                 (fn (text) (trim text))
+                 (weigh n)))
+  (println (min! n
+                 (adder (ref (numbers)))
+                 (weigh n))))

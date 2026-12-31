@@ -145,6 +145,7 @@ mod tests {
             "{0} == ::std::vec![1]",
             "{0} == std::vec![1]",
             "std::i64::MAX != {0}",
+            "glue::shown({0})",
         ] {
             assert!(!CodeFixture::may_call_an_unknown_macro(text), "{text}");
         }

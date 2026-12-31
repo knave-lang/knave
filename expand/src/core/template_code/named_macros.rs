@@ -77,8 +77,7 @@ impl<'l, 't> NamedMacros<'l, 't> {
                 Self::PATH_SEPARATOR,
                 Lexeme::Word(_),
             ] if Self::ends_in_a_segment(outer) => Self::starts_in_a_standard_crate(outer),
-            [.., first] => Self::STANDARD_CRATES.contains(first),
-            [] => false,
+            _ => (path.last()).is_some_and(|first| Self::STANDARD_CRATES.contains(first)),
         }
     }
 

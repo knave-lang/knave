@@ -38,7 +38,9 @@ impl<'a> PathTraitRules<'a> {
     pub fn hold_when(&self, value: &Type, known: impl Fn(&Type) -> Option<bool>) -> bool {
         let generics = GenericAnswer::new(|generic, _| self.hold_for_generic(generic));
         let answer = |candidate: &Type, required: &Bound| {
-            known(candidate).or_else(|| generics.answer(candidate, required))
+            Self::known_of_compile_time_type(candidate)
+                .or_else(|| known(candidate))
+                .or_else(|| generics.answer(candidate, required))
         };
         self.any_satisfies(value, &answer)
     }
@@ -49,7 +51,13 @@ impl<'a> PathTraitRules<'a> {
         known: impl Fn(&Type) -> Option<bool>,
     ) -> bool {
         let open = OpenType::new(self.traits.projections()).of(value);
+        let known = |part: &Type| Self::known_of_compile_time_type(part).or_else(|| known(part));
         self.any_satisfies(&open, &OpenAnswer::new(known))
+    }
+
+    fn known_of_compile_time_type(candidate: &Type) -> Option<bool> {
+        matches!(candidate, Type::Primitive(primitive) if primitive.is_compile_time_only())
+            .then_some(true)
     }
 
     fn any_satisfies(&self, value: &Type, answer: &dyn CandidateAnswer) -> bool {

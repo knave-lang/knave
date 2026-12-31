@@ -192,3 +192,10 @@ fn a_derive_of_a_trait_of_the_module_stops_no_imported_type() {
     OutsideImpl::beside(&sound, "eval_derive_of_own_trait", "(derive sized clone)")
         .assert_runs("(mk)", "(->point :x 2)\n");
 }
+
+#[test]
+fn an_impl_of_a_missing_trait_for_a_type_of_the_module_stops_no_use_of_a_trait() {
+    let sound = "(use sized-points mk sized)\n(defstruct shape :x int)";
+    OutsideImpl::beside(sound, "eval_impl_imported_trait", "(impl sizd shape)")
+        .assert_runs("(:x (mk))", "2\n");
+}

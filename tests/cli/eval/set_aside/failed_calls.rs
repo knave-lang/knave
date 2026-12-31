@@ -158,6 +158,12 @@ fn a_call_of_a_malformed_macro_reports_the_macro() {
 }
 
 #[test]
+fn a_call_above_its_macro_stops_every_form() {
+    let call = format!("(mk-inc)\n{MAKER}");
+    FailedCall::beside("", "eval_call_above_sound", &call).assert_stops_every_form("(inc 5)");
+}
+
+#[test]
 fn a_call_above_its_malformed_macro_stops_every_form() {
     let call = "(mk inc)\n(defmacro mk)";
     let failed = FailedCall::beside("", "eval_call_above", call);
@@ -190,6 +196,18 @@ fn a_call_with_a_part_too_many_in_a_library_stops_every_form() {
     let library = format!("{MAKER}\n(mk-inc 1)");
     FailedCall::in_a_library("eval_call_library_extra", &library)
         .assert_stops_every_form("(inc 5)");
+}
+
+#[test]
+fn a_misspelled_call_in_a_library_leaves_a_note_for_a_failed_function_of_the_module() {
+    let module = "(use makers side)\n(defn h (x)\n  (let))";
+    let library = "(export side)\n(def side 3)\n(mk-icn)\n";
+    let failed = FailedCall::beside(module, "eval_call_library_beside", "");
+    let evaluation = failed.evaluation.with_file("makers.knv", library);
+    let outcome = evaluation.outcome("(h 1)");
+    let notes = outcome.stderr();
+    outcome.assert_exit_code(1);
+    assert_eq!(notes.matches("`eval` set aside `h`").count(), 1, "{notes}");
 }
 
 #[test]
@@ -257,6 +275,29 @@ fn a_failed_form_whose_name_eval_can_read_does_not_stop_the_users_of_other_names
     ] {
         FailedCall::beside("", name, call).assert_stops_no_form();
     }
+}
+
+#[test]
+fn a_malformed_kernel_form_that_takes_no_name_stops_no_form() {
+    for (word, call) in [
+        ("export", "(export 3)"),
+        ("impl", "(impl 3)"),
+        ("mismatch-help", "(mismatch-help 3)"),
+        ("text-view", "(text-view 3 \"x\")"),
+        ("type", "(type 3 int)"),
+    ] {
+        let name = format!("eval_takes_no_name_{word}");
+        FailedCall::beside(&format!("(use kernel {word})"), &name, call).assert_stops_no_form();
+    }
+}
+
+#[test]
+fn a_malformed_def_is_a_note_beside_a_missing_name_in_its_value() {
+    let failed = FailedCall::beside("", "eval_def_value", "(def h zed 2)");
+    let outcome = failed.evaluation.outcome("(zed 1)");
+    let notes = outcome.stderr();
+    outcome.assert_exit_code(1);
+    assert_eq!(notes.matches("`eval` set aside").count(), 1, "{notes}");
 }
 
 #[test]

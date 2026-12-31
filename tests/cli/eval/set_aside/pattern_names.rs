@@ -80,3 +80,17 @@ fn a_qualified_pattern_reaches_a_failed_enum_that_writes_its_case() {
     )
     .assert_reaches("(k 1)");
 }
+
+#[test]
+fn a_qualified_pattern_reaches_a_failed_kernel_enum_that_writes_its_case() {
+    let failing = "(use kernel enum)\n(enum shade red blue 3)";
+    let matching = "(defn k (c)\n  (match c (color/red 1) (_ 2)))";
+    PatternName::beside("eval_kernel_qualified_case", failing, matching).assert_reaches("(k 1)");
+}
+
+#[test]
+fn a_match_that_binds_the_last_part_of_the_name_of_a_failed_trait_runs() {
+    let matching = "(defn k (c)\n  (match c (red 1)))";
+    PatternName::beside("eval_trait_part", "(deftrait shade/red 3)", matching)
+        .assert_prints("(k 4)", "1\n");
+}

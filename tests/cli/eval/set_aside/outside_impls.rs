@@ -191,3 +191,35 @@ fn a_library_that_implements_its_own_trait_does_not_stop_a_function_of_another_u
     OutsideImpl::in_a_library("eval_library_own_trait", &library)
         .assert_runs("(mk)", "(->point :x 2)\n");
 }
+
+#[test]
+fn a_malformed_signature_stops_no_imported_name_and_no_type_of_the_module() {
+    let sound = format!("{ONE_USE}\n(defstruct own :y int)\n(defn f (x) x)");
+    let outside = OutsideImpl::beside(&sound, "eval_signature_beside_use", "(type f)");
+    outside.assert_runs("(mk)", "(->point :x 2)\n");
+    outside.assert_runs("(->own 1)", "(->own :y 1)\n");
+}
+
+#[test]
+fn a_misspelled_signature_of_prelude_types_stops_no_imported_name_and_no_type_of_the_module() {
+    let sound = format!("{ONE_USE}\n(defstruct own :y int)\n(defn f (x) x)");
+    let broken = "(tpye f (fn (float) float))";
+    let outside = OutsideImpl::beside(&sound, "eval_tpye_beside_use", broken);
+    outside.assert_runs("(mk)", "(->point :x 2)\n");
+    outside.assert_runs("(->own 1)", "(->own :y 1)\n");
+}
+
+#[test]
+fn a_misspelled_impl_of_a_trait_and_a_type_of_the_module_stops_no_imported_name() {
+    let sound = format!("{ONE_USE}\n{OWN_SIZED}\n(defstruct own :y int)");
+    let broken = "(imp sized own\n  (area (self) 9))";
+    OutsideImpl::beside(&sound, "eval_own_imp", broken).assert_runs("(mk)", "(->point :x 2)\n");
+}
+
+#[test]
+fn an_impl_of_a_trait_of_the_module_for_a_misspelled_type_stops_no_imported_name() {
+    let sound = format!("{ONE_USE}\n{OWN_SIZED}");
+    let broken = "(impl sized pont\n  (area (self) 9))";
+    OutsideImpl::beside(&sound, "eval_own_trait_of_no_type", broken)
+        .assert_runs("(mk)", "(->point :x 2)\n");
+}

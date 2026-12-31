@@ -20,7 +20,9 @@ A `loop` keeps a temporary that Rust extends to the `let` of a first value, as i
 - `(loop (left (:left (make-duo))) ...)`
 - `(loop (name (at (vec (str "Zoe")) 0)) ...)`
 
-A sole `match` arm that always matches emits a `let`, so a temporary of the matched value is dropped before the arm runs, as in `(match (peek (if on 7 n)) (number ...))`. The temporary lives on where Rust extends it to that `let`, as in `(match (ref (str "Zoe")) (name ...))`, and where an `owner` keeps it, as [matched-temporaries.md](matched-temporaries.md) says of `(match (shown (as-str (str "Zoe"))) (name ...))`.
+A sole `match` arm that always matches emits a `let`, so a temporary of the matched value is dropped before the arm runs, as in `(match (peek (if on 7 n)) (number ...))`.
+
+The temporary lives on where Rust extends it to that `let`, as in `(match (ref (str "Zoe")) (name ...))`. It also lives on where an `owner` keeps it, as [matched-temporaries.md](matched-temporaries.md) says of `(match (shown (as-str (str "Zoe"))) (name ...))`.
 
 A value that Rust makes a constant lives for the whole program, so no borrow of it is an error. `check` reports a borrow of an unnamed temporary only when Rust certainly makes no constant of it: rustc alone checks a borrow of `(vec)` in `(match (size (vec)) (sizes ...))`.
 

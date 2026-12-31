@@ -49,16 +49,18 @@ impl<'p, 'e> LastingTemporaries<'p, 'e> {
             }
             Some(temporary) if scope == TemporaryScope::Statement => self.owned(temporary),
             Some(temporary) => self.operand(temporary, scope),
-            None if scope == TemporaryScope::Binding
-                && let Some(borrow) = Self::borrow_read_back(operand) =>
-            {
-                self.operand(borrow, scope);
-            }
-            None => {
-                self.behind_a_field(operand);
-                self.loans_of(operand, scope);
-            }
+            None => self.lent_by_its_parts(operand, scope),
         }
+    }
+
+    fn lent_by_its_parts(&mut self, operand: &'e TypedExpr, scope: TemporaryScope) {
+        if scope == TemporaryScope::Binding
+            && let Some(borrow) = Self::borrow_read_back(operand)
+        {
+            return self.operand(borrow, scope);
+        }
+        self.behind_a_field(operand);
+        self.loans_of(operand, scope);
     }
 
     fn borrow_read_back(operand: &TypedExpr) -> Option<&TypedExpr> {

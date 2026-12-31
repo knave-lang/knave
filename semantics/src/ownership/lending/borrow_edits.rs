@@ -1,8 +1,11 @@
+use rustc_hash::FxHashSet;
+
 use super::lender::Lender;
 use super::parameter_place::ParameterPlace;
 use super::written_type::WrittenType;
-use crate::core::{BindingArena, BindingId, ReferenceKind};
+use crate::core::{BindingArena, BindingId, ModuleId, ReferenceKind};
 use crate::diagnostic::{Help, ProposedEdit, Suggestion};
+use crate::modules::ModuleOrigin;
 use crate::ownership::written_functions::WrittenFunctions;
 use crate::types::{DefinitionTable, Type, TypedBinder, TypedLambda, TypedProgram};
 
@@ -10,6 +13,7 @@ pub struct BorrowEdits<'p> {
     definitions: &'p DefinitionTable<'p>,
     bindings: &'p BindingArena,
     written: WrittenFunctions<'p>,
+    project_modules: FxHashSet<ModuleId>,
 }
 
 type WrittenParameter<'b> = (&'b TypedBinder, WrittenType);
@@ -20,6 +24,12 @@ impl<'p> BorrowEdits<'p> {
             definitions,
             bindings: &program.bindings,
             written: WrittenFunctions::new(program),
+            project_modules: (program.modules.iter())
+                .filter(|module| {
+                    ModuleOrigin::new(&module.path, module.library.as_deref()).is_project()
+                })
+                .map(|module| module.id)
+                .collect(),
         }
     }
 
@@ -28,7 +38,7 @@ impl<'p> BorrowEdits<'p> {
     }
 
     fn found_for(&self, lender: &Lender, place: ParameterPlace) -> Option<Vec<ProposedEdit>> {
-        let (_, lambda) = self.definitions.definition(place.function)?.with_lambda()?;
+        let lambda = self.project_function(place.function)?;
         let parameter = self.unwritten(lambda.params.get(place.position)?)?;
         let read = vec![(
             parameter,
@@ -40,6 +50,12 @@ impl<'p> BorrowEdits<'p> {
                 .filter_map(|written| self.proposed(place.function, written))
                 .collect(),
         )
+    }
+
+    fn project_function(&self, function: BindingId) -> Option<&'p TypedLambda> {
+        let entry = self.definitions.entry(function)?;
+        let (_, lambda) = entry.definition.with_lambda()?;
+        (self.project_modules.contains(&entry.module)).then_some(lambda)
     }
 
     fn changed<'b>(

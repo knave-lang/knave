@@ -110,3 +110,21 @@ fn a_local_module_that_shares_a_library_path_is_an_error() {
     let check = Sandbox::check_fixture("libraries/local-keymap");
     assert_snapshot!(check.assert_exit_code(1).stderr());
 }
+
+#[test]
+fn a_value_that_a_library_function_lends_is_cloned_at_the_call() {
+    let check = Sandbox::check_fixture("libraries/lend-app");
+    assert_snapshot!(check.assert_exit_code(1).stderr());
+}
+
+#[test]
+fn a_value_that_a_project_function_passes_to_a_library_lender_is_cloned_at_the_call() {
+    let check = Sandbox::check_fixture("libraries/lend-through-app");
+    assert_snapshot!(check.assert_exit_code(1).stderr());
+}
+
+#[test]
+fn a_value_that_an_imported_project_function_lends_is_borrowed_in_its_module() {
+    let check = Sandbox::check_fixture("libraries/lend-import-app");
+    assert_snapshot!(check.assert_exit_code(1).stderr());
+}

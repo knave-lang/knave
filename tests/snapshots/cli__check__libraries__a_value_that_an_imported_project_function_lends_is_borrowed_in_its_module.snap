@@ -1,0 +1,24 @@
+---
+source: tests/cli/check/libraries.rs
+expression: check.assert_exit_code(1).stderr()
+---
+error[L0501]: use of moved value `xs`
+ --> src/main.knv:9:17
+  |
+8 |   (once-here show xs)
+  |                   -- value moved here
+9 |   (println (len xs)))
+  |                 ^^ value used here after it moved
+  |
+ ::: src/lending.knv:3:26
+  |
+3 | (defn once-here (f x) (f x))
+  |                          - `once-here` owns `x` because of this use
+  |
+help: write the type of `x` as a borrow, because every function that `once-here` passes it to can borrow it
+ --> src/lending.knv:3:20
+  |
+3 - (defn once-here (f x) (f x))
+3 + (defn once-here (f (x (ref _))) (f x))
+  |
+  = note: run `knave doc L0501` for an explanation

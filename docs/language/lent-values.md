@@ -13,7 +13,7 @@ The compiler tries the edits in this order and gives the first one that works:
 
 It tries an edit only where all of these hold:
 
-- The user wrote the function and the parameter, and the parameter has no written type. The same holds for `f` in the second edit.
+- The user wrote the function and the parameter in a module of the project, not of a library, and the parameter has no written type. The same holds for `f` in the second edit.
 - No macro of the program receives the written name of the parameter, or of `f` in the second edit, and no other form of the expanded program comes from that name, so the checked copy is the program that the edit gives.
 - Each use that owns `x` passes it to a function value, or to a definition whose parameter is itself passed on that way. In the second case the edit is to the definition's parameter.
 

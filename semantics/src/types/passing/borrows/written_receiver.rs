@@ -1,8 +1,8 @@
-use super::passing_tables::PassingTables;
+use super::borrow_rules::BorrowRules;
 use super::referent_traits::ReferentTraits;
 use crate::core::ReferenceKind;
 use crate::diagnostic::Diagnostic;
-use crate::types::borrow_rules::BorrowRules;
+use crate::types::passing::PassingTables;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{Borrow, TypedExpr, TypedExprKind};
 use crate::types::unification::Unifier;

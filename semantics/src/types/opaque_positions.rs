@@ -8,7 +8,7 @@ use result_lambdas::ResultLambdas;
 
 use super::checked_program::CheckedProgram;
 use super::declarations::TypeDeclarations;
-use super::method_receivers::MethodReceivers;
+use super::passing::MethodReceivers;
 use super::problems::TypeProblems;
 use super::ty::{Type, TypeDisplay};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLambda};

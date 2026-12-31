@@ -1,30 +1,23 @@
 use std::rc::Rc;
 
-use super::argument_passing::ArgumentPassing;
 use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
-use super::shared_call::SharedCall;
-use super::shared_group::SharedGroup;
-use super::shared_member_passing::SharedMemberPassing;
-use super::shared_variable_group::SharedVariableGroup;
-use super::view_argument_borrows::ViewArgumentBorrows;
 use crate::core::{
     BindingId, ClosureKind, PrimitiveType, ReferenceKind, RustTemplate, TextOrigin, TypeExpr,
     TypeExprKind,
 };
 use crate::source::{SourceId, Span};
-use crate::types::borrow_rules::BorrowRules;
-use crate::types::callee_borrows::CalleeBorrows;
 use crate::types::collected_facts::CollectedFacts;
-use crate::types::copy_requirement::CopyRequirement;
 use crate::types::declarations::DeclarationsFixture;
 use crate::types::deferred_decisions::DeferredDecisions;
-use crate::types::group_depths::GroupDepths;
 use crate::types::literal_kind::LiteralKind;
 use crate::types::locals::Locals;
+use crate::types::passing::{
+    ArgumentPassing, BorrowRules, CalleeBorrows, CopyRequirement, GroupDepths, PendingBorrow,
+    ReferenceDepth, SharedCall, SharedGroup, SharedMemberPassing, SharedVariableGroup,
+    ViewArgumentBorrows, WrittenArgument,
+};
 use crate::types::patterns::{PatternTyping, VariantCandidates};
-use crate::types::pending::PendingBorrow;
-use crate::types::reference_depth::ReferenceDepth;
 use crate::types::reopened_positions::ReopenedPositions;
 use crate::types::string_views::StringViews;
 use crate::types::templates::TemplateBorrows;
@@ -32,7 +25,6 @@ use crate::types::try_conversion::TryConversion;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::{Borrow, PlaceTypes, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unification::Unifier;
-use crate::types::written_argument::WrittenArgument;
 
 pub(in crate::types) struct PassingFixture {
     declarations: DeclarationsFixture,

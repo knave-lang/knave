@@ -1,17 +1,15 @@
 use rustc_hash::FxHashMap;
 
-use super::passing_facts::PassingFacts;
-use super::passing_tables::PassingTables;
+use super::group_depths::GroupDepths;
+use super::reference_depth::ReferenceDepth;
 use super::shared_call::SharedCall;
 use super::shared_group::SharedGroup;
+use super::written_argument::WrittenArgument;
 use crate::types::bounds::DeclaredGenericBounds;
-use crate::types::callee_borrows::CalleeBorrows;
-use crate::types::group_depths::GroupDepths;
-use crate::types::reference_depth::ReferenceDepth;
+use crate::types::passing::{CalleeBorrows, PassingFacts, PassingTables};
 use crate::types::ty::{Bound, Type, TypeVar};
 use crate::types::typed::{PlaceTypes, TypedArgument};
 use crate::types::unification::Unifier;
-use crate::types::written_argument::WrittenArgument;
 
 pub(in crate::types) struct SharedVariableGroup<'a> {
     group: &'a SharedGroup,
@@ -203,7 +201,7 @@ impl<'a> SharedVariableGroup<'a> {
 mod tests {
     use crate::types::Type;
     use crate::types::passing::PassingFixture;
-    use crate::types::reference_depth::ReferenceDepth;
+    use crate::types::passing::shared::ReferenceDepth;
     use crate::types::ty::{Bound, GenericId};
 
     #[test]

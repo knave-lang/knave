@@ -1,9 +1,9 @@
 use rustc_hash::FxHashMap;
 
-use super::passing::PassedCallMut;
-use super::ty::{Type, TypeVar};
-use super::typed::{Borrow, TypedExpr, TypedExprKind};
 use crate::source::Span;
+use crate::types::passing::PassedCallMut;
+use crate::types::ty::{Type, TypeVar};
+use crate::types::typed::{Borrow, TypedExpr, TypedExprKind};
 
 pub struct PendingBorrow {
     pub var: TypeVar,

@@ -1,22 +1,22 @@
-use super::bounds::BoundOrigins;
-use super::ty::{Bound, Type};
-use super::unification::Unifier;
 use crate::core::BindingId;
+use crate::types::bounds::BoundOrigins;
+use crate::types::ty::{Bound, Type};
+use crate::types::unification::Unifier;
 
-pub(super) struct CopyRequirement<'u> {
+pub(in crate::types) struct CopyRequirement<'u> {
     copy_trait: Option<BindingId>,
     unifier: &'u mut Unifier,
 }
 
 impl<'u> CopyRequirement<'u> {
-    pub(super) fn new(copy_trait: Option<BindingId>, unifier: &'u mut Unifier) -> Self {
+    pub(in crate::types) fn new(copy_trait: Option<BindingId>, unifier: &'u mut Unifier) -> Self {
         Self {
             copy_trait,
             unifier,
         }
     }
 
-    pub(super) fn require(&mut self, value: &Type, origins: BoundOrigins) {
+    pub(in crate::types) fn require(&mut self, value: &Type, origins: BoundOrigins) {
         let Type::Var(var) = self.unifier.shallow(value) else {
             return;
         };

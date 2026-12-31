@@ -1,5 +1,5 @@
 use super::shared_group::SharedGroup;
-use crate::types::callee_borrows::CalleeBorrows;
+use crate::types::passing::CalleeBorrows;
 
 pub(in crate::types) struct SharedCall<'a> {
     pub(in crate::types) group: &'a SharedGroup,

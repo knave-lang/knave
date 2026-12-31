@@ -1,71 +1,55 @@
-mod argument_change;
-mod argument_passing;
-mod argument_usage;
-mod callee_passing;
+mod borrows;
+mod calls;
 mod extra_layers;
-mod lambda_parameters;
-mod lasting_lenders;
-mod parameter_call_labels;
-mod parameter_call_request;
-mod parameter_call_search;
+mod modes;
+mod parameter_borrows;
 mod parameter_copy;
 mod parameter_modes;
 mod parameter_names;
 mod parameter_role;
 mod parameter_slot;
-mod parameter_usage;
 mod parameterized;
-mod passed_call;
-mod passed_call_mut;
 mod passed_types;
 mod passing_borrows;
 mod passing_facts;
 #[cfg(test)]
 mod passing_fixture;
 mod passing_tables;
-mod read_usage;
-mod referent_traits;
-mod shared_arguments;
-mod shared_call;
-mod shared_group;
-mod shared_member_passing;
-mod shared_variable_group;
-mod shared_variables;
-mod stored_lenders;
-mod view_argument_borrows;
-mod written_mut_blame;
-mod written_receiver;
+mod shared;
+mod usage;
 
-pub use argument_change::ArgumentChange;
-pub(super) use argument_passing::ArgumentPassing;
-pub use argument_usage::ArgumentUsage;
-pub(super) use callee_passing::CalleePassing;
+#[cfg(test)]
+use borrows::BorrowRules;
+use borrows::WrittenMutBlame;
+pub(super) use borrows::{
+    ArgumentPassing, CalleeBorrows, CalleePassing, CopyRequirement, DecidedBorrows, ExpectedBorrow,
+    MutBorrowProblems, PendingBorrow, ViewArgumentBorrows,
+};
+pub use calls::{ArgumentChange, PassedCall, PassedCallMut};
+pub(super) use calls::{
+    CalledParameters, MethodReceivers, ParameterCall, ParameterCallLabels, ParameterCallRequest,
+};
 pub use extra_layers::ExtraLayers;
-pub(super) use lasting_lenders::LastingLenders;
-pub(super) use parameter_call_labels::ParameterCallLabels;
-pub(super) use parameter_call_request::ParameterCallRequest;
-pub(super) use parameter_call_search::CalledParameters;
+pub use modes::{ModeDemands, ModeWalk};
+pub(super) use modes::{VectorModes, VectorParameters};
+pub use parameter_borrows::ParameterBorrows;
 pub use parameter_copy::ParameterCopy;
 pub use parameter_modes::{ParamMode, ParameterModes};
 pub(super) use parameter_names::ParameterNames;
 pub use parameter_role::ParameterRole;
 pub(super) use parameter_slot::ParameterSlot;
-pub(super) use parameter_usage::ParameterUsage;
 pub use parameterized::Parameterized;
-pub use passed_call::PassedCall;
-pub use passed_call_mut::PassedCallMut;
-pub(super) use passed_types::PassedTypes;
+use passed_types::PassedTypes;
 pub(super) use passing_borrows::PassingBorrows;
 pub(super) use passing_facts::PassingFacts;
 #[cfg(test)]
 pub(super) use passing_fixture::PassingFixture;
 pub(super) use passing_tables::PassingTables;
-pub use read_usage::ReadUsage;
-pub(super) use shared_arguments::SharedArguments;
-pub(super) use shared_call::SharedCall;
-pub(super) use shared_group::SharedGroup;
-pub(super) use shared_member_passing::SharedMemberPassing;
-pub(super) use shared_variable_group::SharedVariableGroup;
-pub(super) use shared_variables::SharedVariables;
-pub use stored_lenders::StoredLenders;
-pub(super) use view_argument_borrows::ViewArgumentBorrows;
+#[cfg(test)]
+use shared::{GroupDepths, ReferenceDepth, WrittenArgument};
+pub(super) use shared::{
+    SharedArguments, SharedCall, SharedGroup, SharedMemberPassing, SharedVariableGroup,
+    SharedVariables,
+};
+pub use usage::{ArgumentUsage, ReadUsage, StoredLenders};
+pub(super) use usage::{LastingLenders, ParameterUsage};

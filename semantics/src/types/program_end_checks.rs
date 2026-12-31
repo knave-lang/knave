@@ -1,10 +1,9 @@
 use rustc_hash::FxHashMap;
 
 use super::checked_program::CheckedProgram;
-use super::method_receivers::MethodReceivers;
 use super::opaque_positions::OpaquePositions;
 use super::owners::DestructorCheck;
-use super::passing::{CalledParameters, ParameterCallLabels};
+use super::passing::{CalledParameters, MethodReceivers, ParameterCallLabels};
 use super::program_end_sources::ProgramEndSources;
 use super::typed::TypedDefinition;
 use crate::core::{BindingId, CoreModule};

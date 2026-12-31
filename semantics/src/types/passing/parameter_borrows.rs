@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{Type, TypeDisplay};
-use super::typed::{TypeTexts, TypedProgram};
 use crate::core::BindingId;
+use crate::types::ty::{Type, TypeDisplay};
+use crate::types::typed::{TypeTexts, TypedProgram};
 
 pub struct ParameterBorrows {
     passed_parameters: FxHashMap<BindingId, Vec<Type>>,

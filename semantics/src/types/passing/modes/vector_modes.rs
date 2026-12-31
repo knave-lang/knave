@@ -2,18 +2,18 @@ use rustc_hash::FxHashMap;
 
 use super::mode_demands::ModeDemands;
 use super::mode_walk::ModeWalk;
-use super::passing::ParamMode;
-use super::ty::Type;
-use super::typed::{
-    TailCalls, TailRecurrence, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf,
-};
 use super::vector_parameters::VectorParameters;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::passing::ParamMode;
+use crate::types::ty::Type;
+use crate::types::typed::{
+    TailCalls, TailRecurrence, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf,
+};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct VectorModes {
+pub(in crate::types) struct VectorModes {
     functions: FxHashMap<BindingId, Vec<ParamMode>>,
 }
 
@@ -24,7 +24,7 @@ struct VectorModeDemands<'a> {
 }
 
 impl VectorModes {
-    pub(super) fn record_group<'d>(
+    pub(in crate::types) fn record_group<'d>(
         &mut self,
         group: impl Iterator<Item = &'d TypedDefinition>,
         vectors: &VectorParameters<'_>,
@@ -39,7 +39,11 @@ impl VectorModes {
         while self.raise_modes(&functions, vectors) {}
     }
 
-    pub(super) fn changes_argument_at(&self, callee: &TypedExpr, position: usize) -> bool {
+    pub(in crate::types) fn changes_argument_at(
+        &self,
+        callee: &TypedExpr,
+        position: usize,
+    ) -> bool {
         let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return false;
         };
@@ -76,7 +80,7 @@ impl VectorModes {
         self.functions.get(&function).cloned().unwrap_or_default()
     }
 
-    pub(super) fn forget(&mut self, function: BindingId) {
+    pub(in crate::types) fn forget(&mut self, function: BindingId) {
         self.functions.remove(&function);
     }
 }

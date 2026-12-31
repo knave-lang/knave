@@ -1,5 +1,5 @@
 use super::SharedGroup;
-use super::written_mut_blame::WrittenMutBlame;
+use super::group_depths::GroupDepths;
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
@@ -7,7 +7,7 @@ use crate::types::forms::{
     BorrowedStringViews, CalleePassings, PlaceReads, SharedPassingRules, TypeFitting,
     UnknownResolution,
 };
-use crate::types::group_depths::GroupDepths;
+use crate::types::passing::WrittenMutBlame;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
 

@@ -2,14 +2,14 @@ use rustc_hash::FxHashMap;
 
 use super::argument_context::ArgumentContext;
 use super::mode_demands::ModeDemands;
-use super::passing::{ParamMode, PassedCall};
-use super::ty::Type;
-use super::typed::{
+use crate::core::{BindingId, ReferenceKind};
+use crate::source::Span;
+use crate::types::passing::{ParamMode, PassedCall};
+use crate::types::ty::Type;
+use crate::types::typed::{
     TailRecurrence, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
-use crate::core::{BindingId, ReferenceKind};
-use crate::source::Span;
 
 pub struct ModeWalk<'d, D> {
     demands: &'d mut D,

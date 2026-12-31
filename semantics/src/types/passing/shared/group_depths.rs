@@ -1,27 +1,27 @@
 use super::written_argument::WrittenArgument;
 
-pub(super) struct GroupDepths {
+pub(in crate::types) struct GroupDepths {
     arguments: Vec<WrittenArgument>,
 }
 
 impl GroupDepths {
-    pub(super) fn new(arguments: Vec<WrittenArgument>) -> Self {
+    pub(in crate::types) fn new(arguments: Vec<WrittenArgument>) -> Self {
         Self { arguments }
     }
 
-    pub(super) fn arguments(&self) -> &[WrittenArgument] {
+    pub(in crate::types) fn arguments(&self) -> &[WrittenArgument] {
         &self.arguments
     }
 
-    pub(super) fn first(&self) -> &WrittenArgument {
+    pub(in crate::types) fn first(&self) -> &WrittenArgument {
         self.arguments.first().expect("a group has a position")
     }
 
-    pub(super) fn depths_agree(&self) -> bool {
+    pub(in crate::types) fn depths_agree(&self) -> bool {
         (self.arguments.windows(2)).all(|pair| pair[0].depth == pair[1].depth)
     }
 
-    pub(super) fn referents_agree(&self) -> bool {
+    pub(in crate::types) fn referents_agree(&self) -> bool {
         let referent = self.first().resolved.innermost_referent();
         (self.arguments.iter()).all(|argument| argument.resolved.innermost_referent() == referent)
     }

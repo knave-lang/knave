@@ -4,15 +4,16 @@ use super::{DeclarationAccess, FactAccess, GenericAccess, ReportAccess, Substitu
 use crate::core::{FieldLabel, RustTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::callee_borrows::CalleeBorrows;
 use crate::types::declarations::{Declarations, TraitDeclarations};
 use crate::types::definition_order::DefinitionOrder;
-use crate::types::expected_borrow::ExpectedBorrow;
 use crate::types::forms::{
     ExpectedBorrows, MacroFieldReads, MacroOriginLookups, SharedPassingRules, TemplateSchemes,
     TypeTextRecords,
 };
-use crate::types::passing::{SharedCall, SharedGroup, SharedMemberPassing, SharedVariableGroup};
+use crate::types::passing::{
+    CalleeBorrows, ExpectedBorrow, SharedCall, SharedGroup, SharedMemberPassing,
+    SharedVariableGroup,
+};
 use crate::types::templates::{TemplateBorrows, TemplateName};
 use crate::types::traits::{ImplBoundUse, StructuralUse, StructuralUseRecords, StructuralUses};
 use crate::types::ty::{Scheme, Type};

@@ -1,9 +1,9 @@
 use std::rc::Rc;
 
+use super::parameter_call::ParameterCall;
 use crate::core::{BindingArena, BindingId, CoreModule, Expr, ExprKind, ItemKind, Lambda, Leaf};
 use crate::expand::{DefinitionValues, Program};
 use crate::source::Span;
-use crate::types::parameter_call::ParameterCall;
 
 struct CallSite {
     span: Span,

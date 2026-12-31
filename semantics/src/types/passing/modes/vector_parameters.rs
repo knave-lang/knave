@@ -1,18 +1,18 @@
-use super::declarations::GenericRegistry;
-use super::rust_types::RustTypeTable;
-use super::ty::Type;
-use super::typed::{TypedBinder, TypedDefinition, TypedLambda};
-use super::unification::Unifier;
 use crate::core::BindingId;
+use crate::types::declarations::GenericRegistry;
+use crate::types::rust_types::RustTypeTable;
+use crate::types::ty::Type;
+use crate::types::typed::{TypedBinder, TypedDefinition, TypedLambda};
+use crate::types::unification::Unifier;
 
-pub(super) struct VectorParameters<'a> {
+pub(in crate::types) struct VectorParameters<'a> {
     rust_types: &'a RustTypeTable,
     generics: &'a GenericRegistry,
     unifier: &'a Unifier,
 }
 
 impl<'a> VectorParameters<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         rust_types: &'a RustTypeTable,
         generics: &'a GenericRegistry,
         unifier: &'a Unifier,
@@ -24,7 +24,7 @@ impl<'a> VectorParameters<'a> {
         }
     }
 
-    pub(super) fn function_inferring_a_mode<'d>(
+    pub(in crate::types) fn function_inferring_a_mode<'d>(
         &self,
         definition: &'d TypedDefinition,
     ) -> Option<(BindingId, &'d TypedLambda)> {
@@ -35,7 +35,7 @@ impl<'a> VectorParameters<'a> {
             .then_some((definition.binding, lambda))
     }
 
-    pub(super) fn may_be_a_vector(&self, ty: &Type) -> bool {
+    pub(in crate::types) fn may_be_a_vector(&self, ty: &Type) -> bool {
         match self.unifier.resolve(ty) {
             Type::Var(open) => self.unifier.literal_kind(open).is_none(),
             Type::Generic(generic) => !self.generics.origins().is_literal(generic),

@@ -1,24 +1,27 @@
-use super::passing::SharedGroup;
-use super::templates::TemplateBorrows;
-use super::typed::TypedExpr;
+use crate::types::passing::SharedGroup;
+use crate::types::templates::TemplateBorrows;
+use crate::types::typed::TypedExpr;
 
 #[derive(Clone, Copy)]
-pub(super) struct CalleeBorrows<'a> {
+pub(in crate::types) struct CalleeBorrows<'a> {
     callee: Option<&'a TypedExpr>,
     templates: &'a TemplateBorrows,
 }
 
 impl<'a> CalleeBorrows<'a> {
-    pub(super) fn new(callee: Option<&'a TypedExpr>, templates: &'a TemplateBorrows) -> Self {
+    pub(in crate::types) fn new(
+        callee: Option<&'a TypedExpr>,
+        templates: &'a TemplateBorrows,
+    ) -> Self {
         Self { callee, templates }
     }
 
-    pub(super) fn borrows_at(&self, position: usize) -> bool {
+    pub(in crate::types) fn borrows_at(&self, position: usize) -> bool {
         self.callee
             .is_some_and(|callee| self.templates.borrows(callee, position))
     }
 
-    pub(super) fn borrows_every(&self, group: &SharedGroup) -> bool {
+    pub(in crate::types) fn borrows_every(&self, group: &SharedGroup) -> bool {
         group.positions().all(|position| self.borrows_at(position))
     }
 }

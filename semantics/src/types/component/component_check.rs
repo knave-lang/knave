@@ -10,7 +10,7 @@ use crate::types::expectation::Expectation;
 use crate::types::forms::{ExpectedChildTyping, UnknownResolution};
 use crate::types::obligation_discharge::ObligationDischarge;
 use crate::types::obligations::{ObligationPass, ObligationScheduler};
-use crate::types::pending::DecidedBorrows;
+use crate::types::passing::DecidedBorrows;
 use crate::types::program::Definition;
 use crate::types::rust_definition::RustDefinition;
 use crate::types::rust_scheme_assignment::RustSchemeAssignment;

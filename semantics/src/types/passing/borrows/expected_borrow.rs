@@ -1,20 +1,20 @@
-use super::passing::{PassingFacts, PassingTables};
-use super::ty::Type;
-use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use super::unification::Unifier;
 use crate::core::BindingId;
+use crate::types::passing::{PassingFacts, PassingTables};
+use crate::types::ty::Type;
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::unification::Unifier;
 
-pub(super) struct ExpectedBorrow<'a> {
+pub(in crate::types) struct ExpectedBorrow<'a> {
     tables: PassingTables<'a>,
     unifier: &'a Unifier,
 }
 
 impl<'a> ExpectedBorrow<'a> {
-    pub(super) fn new(tables: PassingTables<'a>, unifier: &'a Unifier) -> Self {
+    pub(in crate::types) fn new(tables: PassingTables<'a>, unifier: &'a Unifier) -> Self {
         Self { tables, unifier }
     }
 
-    pub(super) fn fit(&self, value: TypedExpr, expected: &Type) -> FittedBorrow {
+    pub(in crate::types) fn fit(&self, value: TypedExpr, expected: &Type) -> FittedBorrow {
         if PassingFacts::new(self.tables, self.unifier).passes_as_written(&value) {
             return FittedBorrow::AsWritten(value);
         }
@@ -55,14 +55,14 @@ impl<'a> ExpectedBorrow<'a> {
     }
 }
 
-pub(super) enum FittedBorrow {
+pub(in crate::types) enum FittedBorrow {
     AsWritten(TypedExpr),
     Coerced(TypedExpr),
     CopiedOut(TypedExpr),
 }
 
 impl FittedBorrow {
-    pub(super) fn coerced_local(&self) -> Option<BindingId> {
+    pub(in crate::types) fn coerced_local(&self) -> Option<BindingId> {
         match self {
             FittedBorrow::Coerced(value) => match value.kind {
                 TypedExprKind::Leaf(TypedLeaf::Local(local)) => Some(local),
@@ -72,7 +72,7 @@ impl FittedBorrow {
         }
     }
 
-    pub(super) fn into_value(self) -> TypedExpr {
+    pub(in crate::types) fn into_value(self) -> TypedExpr {
         match self {
             FittedBorrow::AsWritten(value)
             | FittedBorrow::Coerced(value)

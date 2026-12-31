@@ -1,5 +1,5 @@
-use super::parameterized::Parameterized;
 use crate::core::BindingId;
+use crate::types::passing::Parameterized;
 use crate::types::typed::TypedLambda;
 
 impl Parameterized for TypedLambda {

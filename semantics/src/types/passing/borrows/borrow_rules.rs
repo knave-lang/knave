@@ -1,23 +1,23 @@
-use super::bounds::BoundFit;
-use super::expectation::Expectation;
-use super::passing::{PassingFacts, PassingTables};
-use super::ty::{Type, TypeVar};
-use super::unification::{Unification, Unifier};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::bounds::BoundFit;
+use crate::types::expectation::Expectation;
+use crate::types::passing::{PassingFacts, PassingTables};
+use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::Borrow;
+use crate::types::unification::{Unification, Unifier};
 
-pub(super) struct BorrowRules<'s, 'a> {
+pub(in crate::types) struct BorrowRules<'s, 'a> {
     tables: PassingTables<'a>,
     unifier: &'s mut Unifier,
 }
 
 impl<'s, 'a> BorrowRules<'s, 'a> {
-    pub(super) fn new(tables: PassingTables<'a>, unifier: &'s mut Unifier) -> Self {
+    pub(in crate::types) fn new(tables: PassingTables<'a>, unifier: &'s mut Unifier) -> Self {
         Self { tables, unifier }
     }
 
-    pub(super) fn plain_mismatch(
+    pub(in crate::types) fn plain_mismatch(
         &mut self,
         expected: &Type,
         found: &Type,
@@ -26,7 +26,7 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
         self.unification().plain_mismatch(expected, found, span)
     }
 
-    pub(super) fn pass_types(
+    pub(in crate::types) fn pass_types(
         &mut self,
         parameter: &Type,
         argument: &Type,
@@ -113,7 +113,7 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
         }
     }
 
-    pub(super) fn without_references(value: &Type, levels: usize) -> Type {
+    pub(in crate::types) fn without_references(value: &Type, levels: usize) -> Type {
         match value {
             Type::Ref(_, inner) if levels > 0 => Self::without_references(inner, levels - 1),
             _ => value.clone(),
@@ -169,7 +169,7 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
         fails_traits && self.facts().holds_copy_value(referent)
     }
 
-    pub(super) fn fit(
+    pub(in crate::types) fn fit(
         &mut self,
         expected: &Type,
         found: &Type,

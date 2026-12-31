@@ -1,18 +1,24 @@
-use super::passing::PassedCall;
-use super::templates::TemplateBorrows;
-use super::typed::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf};
+use super::passed_call::PassedCall;
 use crate::core::BindingId;
+use crate::types::templates::TemplateBorrows;
+use crate::types::typed::{
+    TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf,
+};
 
-pub(super) struct MethodReceivers<'t> {
+pub(in crate::types) struct MethodReceivers<'t> {
     templates: &'t TemplateBorrows,
 }
 
 impl<'t> MethodReceivers<'t> {
-    pub(super) fn new(templates: &'t TemplateBorrows) -> Self {
+    pub(in crate::types) fn new(templates: &'t TemplateBorrows) -> Self {
         Self { templates }
     }
 
-    pub(super) fn calls_method_on(&self, body: &TypedBlock, parameter: BindingId) -> bool {
+    pub(in crate::types) fn calls_method_on(
+        &self,
+        body: &TypedBlock,
+        parameter: BindingId,
+    ) -> bool {
         let names = Self::names_of(body, parameter);
         body.expressions()
             .any(|expr| self.reaches_method_on(expr, &names))

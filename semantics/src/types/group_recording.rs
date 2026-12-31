@@ -1,7 +1,7 @@
 use super::collected_facts::CollectedFacts;
+use super::passing::VectorParameters;
 use super::typed::TypedDefinition;
 use super::unification::Unifier;
-use super::vector_parameters::VectorParameters;
 use crate::core::BindingId;
 
 pub(super) struct GroupRecording<'a> {

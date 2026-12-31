@@ -35,7 +35,7 @@ use super::group_recording::GroupRecording;
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::ObligationPass;
 use super::open_collections::UnsettledCollections;
-use super::passing::PassingTables;
+use super::passing::{PassingTables, VectorParameters};
 use super::program::DefinitionGraph;
 use super::program_end_sources::ProgramEndSources;
 use super::reports::Reports;
@@ -52,7 +52,6 @@ use super::ty::TypeDisplay;
 use super::typed::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unifier;
-use super::vector_parameters::VectorParameters;
 use crate::core::{BindingArena, BindingId};
 use typing_session::TypingSession;
 

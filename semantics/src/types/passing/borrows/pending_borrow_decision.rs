@@ -1,25 +1,28 @@
 use super::borrow_rules::BorrowRules;
-use super::bounds::{BoundOrigin, BoundOrigins};
 use super::copy_requirement::CopyRequirement;
-use super::passing::{PassedTypes, PassingFacts, PassingTables};
 use super::pending::PendingBorrow;
-use super::ty::{Type, TypeVar};
-use super::unification::Unifier;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::bounds::{BoundOrigin, BoundOrigins};
+use crate::types::passing::{PassedTypes, PassingFacts, PassingTables};
+use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::Borrow;
+use crate::types::unification::Unifier;
 
-pub(super) struct PendingBorrowDecision<'s, 'a> {
+pub(in crate::types) struct PendingBorrowDecision<'s, 'a> {
     tables: PassingTables<'a>,
     unifier: &'s mut Unifier,
 }
 
 impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
-    pub(super) fn new(tables: PassingTables<'a>, unifier: &'s mut Unifier) -> Self {
+    pub(in crate::types) fn new(tables: PassingTables<'a>, unifier: &'s mut Unifier) -> Self {
         Self { tables, unifier }
     }
 
-    pub(super) fn decide(&mut self, pending: &PendingBorrow) -> Result<Borrow, Diagnostic> {
+    pub(in crate::types) fn decide(
+        &mut self,
+        pending: &PendingBorrow,
+    ) -> Result<Borrow, Diagnostic> {
         let argument = self.unifier.resolve(&pending.argument);
         let parameter = self.unifier.shallow(&Type::Var(pending.var));
         if let Type::Var(var) = parameter

@@ -1,4 +1,3 @@
-use super::{ParameterCallRequest, ParameterSlot};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 use crate::types::access::FormContext;
 use crate::types::borrowed_items::ArgumentSite;
@@ -8,6 +7,7 @@ use crate::types::forms::{
     DeferredCallChecks, LiteralDefaultNotes, PastedTypes, ShallowResolution, TypeFitting,
     UnknownResolution,
 };
+use crate::types::passing::{ParameterCallRequest, ParameterSlot};
 use crate::types::problems::{AssumedCollectionProblems, LiteralDefaultProblems};
 use crate::types::ty::{PastedType, Type};
 use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr, TypedExprKind, TypedLeaf};

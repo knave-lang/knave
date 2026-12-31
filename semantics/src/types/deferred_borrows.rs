@@ -1,5 +1,5 @@
 use super::key_borrow::KeyBorrow;
-use super::pending::PendingBorrow;
+use super::passing::PendingBorrow;
 
 #[derive(Default)]
 pub(super) struct DeferredBorrows {

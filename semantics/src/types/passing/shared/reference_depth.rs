@@ -1,8 +1,8 @@
-use super::ty::Type;
-use super::typed::Borrow;
+use crate::types::ty::Type;
+use crate::types::typed::Borrow;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct ReferenceDepth {
+pub(in crate::types) struct ReferenceDepth {
     target: usize,
     deeper_reference: DeeperReference,
 }
@@ -14,27 +14,27 @@ enum DeeperReference {
 }
 
 impl ReferenceDepth {
-    pub(super) const VALUE: Self = Self {
+    pub(in crate::types) const VALUE: Self = Self {
         target: 0,
         deeper_reference: DeeperReference::Reduced,
     };
-    pub(super) const VALUE_THROUGH_BORROW: Self = Self {
+    pub(in crate::types) const VALUE_THROUGH_BORROW: Self = Self {
         target: 0,
         deeper_reference: DeeperReference::PassedThrough,
     };
 
-    pub(super) fn new(target: usize) -> Self {
+    pub(in crate::types) fn new(target: usize) -> Self {
         Self {
             target,
             deeper_reference: DeeperReference::Reduced,
         }
     }
 
-    pub(super) fn wrap(self, referent: Type) -> Type {
+    pub(in crate::types) fn wrap(self, referent: Type) -> Type {
         (0..self.target).fold(referent, |inner, _| Type::shared(inner))
     }
 
-    pub(super) fn borrow_from(self, depth: usize) -> Borrow {
+    pub(in crate::types) fn borrow_from(self, depth: usize) -> Borrow {
         let target = self.target;
         if depth == target {
             Borrow::None

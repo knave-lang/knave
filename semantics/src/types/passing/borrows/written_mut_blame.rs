@@ -1,7 +1,7 @@
-use super::SharedGroup;
+use super::mut_borrow_problems::MutBorrowProblems;
 use crate::core::ReferenceKind;
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
-use crate::types::problems::MutBorrowProblems;
+use crate::types::passing::SharedGroup;
 use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct WrittenMutBlame<'a> {

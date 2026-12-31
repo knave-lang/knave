@@ -1,8 +1,8 @@
+use super::reference_depth::ReferenceDepth;
 use super::shared_group::SharedGroup;
 use crate::core::ReferenceKind;
-use crate::types::callee_borrows::CalleeBorrows;
 use crate::types::literal_kind::LiteralKind;
-use crate::types::reference_depth::ReferenceDepth;
+use crate::types::passing::CalleeBorrows;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, PlaceTypes, TypedArgument, TypedExpr, TypedExprKind};
 use crate::types::unification::Unifier;

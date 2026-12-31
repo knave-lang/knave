@@ -15,7 +15,7 @@ impl<'p> LoneNames<'p> {
         let Some(name) = self.program.bindings.get(binding).span() else {
             return false;
         };
-        !(self.program.macro_calls.expansions).program_macro_receives(name)
+        !self.program.macro_calls.received_forms.contain(name)
             && !self.names_another_binding(binding, name)
             && !self.stands_for_an_expression(name)
     }
@@ -47,13 +47,11 @@ impl<'p> LoneNames<'p> {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use super::LoneNames;
     use crate::core::{BindingInfo, BindingKind};
     use crate::expand::Program;
     use crate::expand::expanded_module::ExpandedModule;
-    use crate::expand::introducing_macros::IntroducingMacros;
+    use crate::expand::macro_origins::ReceivedForms;
 
     struct NamesFixture {
         program: Program,
@@ -83,7 +81,7 @@ mod tests {
         }
 
         fn without_its_macro_calls(mut self) -> Self {
-            self.program.macro_calls.expansions = Rc::new(IntroducingMacros::default());
+            self.program.macro_calls.received_forms = ReceivedForms::default();
             self
         }
 

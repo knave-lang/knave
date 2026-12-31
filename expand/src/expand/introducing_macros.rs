@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::binder_site::BinderSite;
 use super::expanded_call::ExpandedCall;
-use super::macro_origin::MacroOrigin;
+use super::macro_origins::ReceivedForms;
 use crate::core::{BindingId, TextOrigin};
 use crate::reader::Symbol;
 use crate::scope::Scope;
@@ -39,7 +39,10 @@ impl ProjectWriter {
 }
 
 struct Expansion {
-    origin: MacroOrigin,
+    name: Rc<str>,
+    call_site: Span,
+    through_prelude: bool,
+    in_project: bool,
     call_writer: Option<Scope>,
     form_writer: Option<Scope>,
     generator: Option<Scope>,
@@ -49,7 +52,7 @@ impl IntroducingMacros {
     pub fn define(&mut self, binding: BindingId, definition_writer: Option<Scope>) {
         let mut writer = definition_writer;
         while let Some(expansion) = writer.and_then(|scope| self.expansions.get(&scope))
-            && expansion.origin.through_prelude
+            && expansion.through_prelude
         {
             writer = expansion.call_writer;
         }
@@ -60,7 +63,10 @@ impl IntroducingMacros {
 
     pub fn record(&mut self, introduction: Scope, call: &ExpandedCall<'_>) {
         let expansion = Expansion {
-            origin: call.origin.clone(),
+            name: Rc::clone(&call.origin.name),
+            call_site: call.origin.call_site,
+            through_prelude: call.origin.through_prelude,
+            in_project: call.origin.in_project,
             call_writer: call.head_writer.filter(|writer| *writer < introduction),
             form_writer: call.written_by,
             generator: self.generators.get(&call.binding).copied(),
@@ -71,7 +77,7 @@ impl IntroducingMacros {
     pub fn text_origin(&self, mut introductions: impl Iterator<Item = Scope>) -> TextOrigin {
         let all_in_the_prelude = introductions.all(|introduction| {
             let expansion = self.expansions.get(&introduction);
-            expansion.is_some_and(|expansion| expansion.origin.through_prelude)
+            expansion.is_some_and(|expansion| expansion.through_prelude)
         });
         if all_in_the_prelude {
             TextOrigin::Embedded
@@ -82,25 +88,33 @@ impl IntroducingMacros {
 
     pub fn project_writer_of(&self, binder: &Symbol) -> Option<ProjectWriter> {
         let writer = self.writer_of(binder)?;
-        writer.origin.in_project.then(|| ProjectWriter {
-            name: Rc::clone(&writer.origin.name),
+        writer.in_project.then(|| ProjectWriter {
+            name: Rc::clone(&writer.name),
             generator_call: writer
                 .generator
                 .and_then(|generator| self.expansions.get(&generator))
-                .map(|generator| generator.origin.call_site),
+                .map(|generator| generator.call_site),
         })
     }
 
-    pub fn program_macro_receives(&self, form: Span) -> bool {
-        (self.expansions.values())
-            .filter(|expansion| !expansion.origin.through_prelude)
-            .any(|expansion| self.receives(expansion, form))
+    pub fn forms_received_by_the_program(&self) -> ReceivedForms {
+        let mut calls = FxHashMap::default();
+        for (introduction, expansion) in &self.expansions {
+            if !expansion.through_prelude {
+                self.follow_writers(*introduction, &mut calls);
+            }
+        }
+        ReceivedForms::of_calls(calls.into_values())
     }
 
-    fn receives(&self, expansion: &Expansion, form: Span) -> bool {
-        let writer = |written: &&Expansion| self.expansions.get(&written.form_writer?);
-        std::iter::successors(Some(expansion), writer)
-            .any(|expansion| expansion.origin.call_site.contains(form))
+    fn follow_writers(&self, introduction: Scope, calls: &mut FxHashMap<Scope, Span>) {
+        let mut writer = Some(introduction);
+        while let Some(scope) = writer
+            && let Some(expansion) = self.expansions.get(&scope)
+            && calls.insert(scope, expansion.call_site).is_none()
+        {
+            writer = expansion.form_writer;
+        }
     }
 
     fn writer_of(&self, binder: &Symbol) -> Option<&Expansion> {
@@ -200,7 +214,7 @@ mod tests {
         let mut fixture = WalkFixture::new();
         let program = fixture.fresh();
         fixture.record_program_call(program);
-        let received = |form| fixture.macros.program_macro_receives(form);
+        let received = |form| fixture.macros.forms_received_by_the_program().contain(form);
         assert!(received(WalkFixture::program_call()));
         assert!(!received(OriginsFixture::call_site()));
     }
@@ -211,7 +225,7 @@ mod tests {
         let (prelude, program) = (fixture.fresh(), fixture.fresh());
         fixture.record_prelude_call(prelude, prelude);
         let received = |fixture: &WalkFixture| {
-            (fixture.macros).program_macro_receives(OriginsFixture::call_site())
+            (fixture.macros.forms_received_by_the_program()).contain(OriginsFixture::call_site())
         };
         assert!(!received(&fixture));
         fixture.record_program_call_written_by(program, Some(prelude));

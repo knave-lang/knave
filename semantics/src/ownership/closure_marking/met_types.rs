@@ -1,6 +1,6 @@
 use crate::core::ReferenceKind;
 use crate::ownership::loans::{BorrowHoldingTypes, CaptureUses};
-use crate::types::owners::PlainDrop;
+use crate::types::owners::ReachedTypes;
 use crate::types::{Type, TypedLambda};
 
 pub struct MetTypes<'l> {
@@ -13,19 +13,19 @@ impl<'l> MetTypes<'l> {
         Self { closure, captured }
     }
 
-    pub fn are_known(&self, plain: &PlainDrop) -> bool {
+    pub fn are_known(&self, reached: &ReachedTypes) -> bool {
         let captured = self.captured.iter().copied();
         let parameters = (self.closure.params.iter()).map(|parameter| &parameter.ty);
-        (captured.chain(parameters).chain(self.result())).all(|ty| plain.every_part(ty).is_some())
+        (captured.chain(parameters).chain(self.result())).all(|ty| reached.of(ty).is_some())
     }
 
     pub fn may_lend_a_capture_out(
         &self,
-        plain: &PlainDrop,
+        reached: &ReachedTypes,
         borrowing: &BorrowHoldingTypes,
     ) -> bool {
         (self.result().into_iter().chain(self.changed_captures())).any(|ty| borrowing.include(ty))
-            || (self.changed_through_parameters(plain).iter()).any(|ty| borrowing.include(ty))
+            || (self.changed_through_parameters(reached).iter()).any(|ty| borrowing.include(ty))
     }
 
     fn result(&self) -> Option<&'l Type> {
@@ -38,9 +38,9 @@ impl<'l> MetTypes<'l> {
             .map(|captured| captured.ty)
     }
 
-    fn changed_through_parameters(&self, plain: &PlainDrop) -> Vec<Type> {
+    fn changed_through_parameters(&self, reached: &ReachedTypes) -> Vec<Type> {
         (self.closure.params.iter())
-            .filter_map(|parameter| plain.every_part(&parameter.ty))
+            .filter_map(|parameter| reached.of(&parameter.ty))
             .flatten()
             .filter_map(|part| match part {
                 Type::Mut(_, changed) => Some(changed.as_ref().clone()),

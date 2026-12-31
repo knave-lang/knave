@@ -9,7 +9,7 @@ use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::lambda_nesting::LambdaNesting;
 use crate::ownership::loans::BorrowHoldingTypes;
 use crate::ownership::marked_lambda_walk::MarkedLambdaWalk;
-use crate::types::owners::PlainDrop;
+use crate::types::owners::ReachedTypes;
 use crate::types::{CaptureMode, ClosureFacts, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct TakingClosures {
@@ -52,7 +52,7 @@ struct TakingSearch<'p> {
     program: &'p TypedProgram,
     destroyed: &'p FxHashSet<BindingId>,
     copies: OwnedCopies<'p>,
-    plain: PlainDrop<'p>,
+    reached: ReachedTypes<'p>,
     borrowing: BorrowHoldingTypes<'p>,
 }
 
@@ -62,7 +62,7 @@ impl<'p> TakingSearch<'p> {
             program,
             destroyed,
             copies: OwnedCopies::new(program),
-            plain: PlainDrop::new(program),
+            reached: ReachedTypes::new(&program.declarations),
             borrowing: BorrowHoldingTypes::new(program),
         }
     }
@@ -97,8 +97,8 @@ impl<'p> TakingSearch<'p> {
         let met = captures.met_types();
         captures.move_as_copies(&self.copies)
             && !captures.reach_a_destructor(self.destroyed)
-            && met.are_known(&self.plain)
-            && !met.may_lend_a_capture_out(&self.plain, &self.borrowing)
+            && met.are_known(&self.reached)
+            && !met.may_lend_a_capture_out(&self.reached, &self.borrowing)
     }
 }
 

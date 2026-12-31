@@ -12,6 +12,10 @@
 
 (defn eight () 8)
 
+(defn say-seven () (println 7))
+
+(defn say-eight () (println 8))
+
 (def chosen
   (if (> (len (vec 1)) 0) seven eight))
 
@@ -73,14 +77,16 @@
 
 (defn closure-in-a-pair-of-a-branch (turn)
   (if (= turn 1)
-    (pair (fn () (->duo seven eight)) 1)
+    (pair (fn () (->duo say-seven say-eight))
+          1)
     (stop)))
 
 (defn closure-in-a-pair-of-a-loop (turn)
   (if (= turn 1)
     (loop (step 0)
       (if (> step 1)
-        (pair (fn () (->duo seven eight)) 1)
+        (pair (fn () (->duo say-seven say-eight))
+              1)
         (recur (+ step 1))))
     (stop)))
 
@@ -115,7 +121,7 @@
 (defn closure-after-a-local-of-a-side (turn)
   (pair (let (step (+ turn 1))
           (println step)
-          (fn () (->duo seven eight)))
+          (fn () (->duo say-seven say-eight)))
         1))
 
 (defn main ()
@@ -139,9 +145,9 @@
   (match ((closure-of-a-sure-match 1))
     ((duo :first f :last g) (println (f) (g))))
   (match ((first (closure-in-a-pair-of-a-branch 1)))
-    ((duo :first f :last g) (println (f) (g))))
+    ((duo :first f :last g) (f) (g)))
   (match ((first (closure-in-a-pair-of-a-loop 1)))
-    ((duo :first f :last g) (println (f) (g))))
+    ((duo :first f :last g) (f) (g)))
   (match (at-each-end-of-a-local)
     ((duo :first f :last g) (println (f) (g))))
   (match (at-each-end-of-a-receiver)
@@ -151,4 +157,4 @@
   (match ((closure-after-a-local 1))
     ((duo :first f :last g) (println (f) (g))))
   (match ((first (closure-after-a-local-of-a-side 1)))
-    ((duo :first f :last g) (println (f) (g)))))
+    ((duo :first f :last g) (f) (g))))

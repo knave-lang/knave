@@ -6,6 +6,10 @@
 
 (defn eight () 8)
 
+(defn say-seven () (println 7))
+
+(defn say-eight () (println 8))
+
 (defn call (held)
   (match held
     ((duo :first first :last last) (println (first) (last)))))
@@ -35,8 +39,11 @@
       (->duo eight seven))))
 
 (defn returned-pair ()
-  (pair (fn () (->duo seven eight))
-        (->duo seven eight)))
+  (pair (fn () (->duo say-seven say-eight))
+        1))
+
+(defn unnamed-side ()
+  (pair (->duo seven eight) 1))
 
 (defn unnamed () (->duo seven eight))
 
@@ -52,9 +59,9 @@
     ((some held) (call held))
     (none (println "none")))
   (call ((returned-branch) 1))
-  (match (returned-pair)
-    ((pair make (duo :first first :last last))
-     (call (make))
-     (println (first) (last))))
+  (match ((first (returned-pair)))
+    ((duo :first first :last last) (first) (last)))
+  (match (first (unnamed-side))
+    ((duo :first first :last last) (println (first) (last))))
   (match (unnamed)
     ((duo :first first :last last) (println (first) (last)))))

@@ -8,10 +8,10 @@ use crate::types::access::{
 use crate::types::collection_capabilities::{CollectionReports, DeclarationLowerings};
 use crate::types::expectation::Expectation;
 use crate::types::forms::{ExpectedChildTyping, UnknownResolution};
-use crate::types::graph::Definition;
 use crate::types::obligation_discharge::ObligationDischarge;
 use crate::types::obligations::{ObligationPass, ObligationScheduler};
 use crate::types::pending::DecidedBorrows;
+use crate::types::program::Definition;
 use crate::types::rust_definition::RustDefinition;
 use crate::types::rust_scheme_assignment::RustSchemeAssignment;
 use crate::types::rust_scheme_context::RustSchemeContext;
@@ -286,8 +286,8 @@ mod tests {
         PrimitiveType, TypeExpr, TypeExprKind,
     };
     use crate::types::checker::TypeChecker;
-    use crate::types::graph::Definition;
     use crate::types::macros::MacroCallSites;
+    use crate::types::program::Definition;
     use crate::types::ty::Type;
     use crate::types::{DroppedInlineSchemes, TypedDefinition};
 

@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::graph::Definition;
+use super::program::Definition;
 use super::schemes::Schemes;
 use super::ty::Scheme;
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};

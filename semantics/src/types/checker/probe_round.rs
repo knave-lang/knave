@@ -8,7 +8,7 @@ use super::TypeChecker;
 use crate::core::BindingId;
 use crate::expand::Program;
 use crate::types::component::DefinitionChecks;
-use crate::types::graph::DefinitionGraph;
+use crate::types::program::DefinitionGraph;
 use crate::types::runs::RoundFacts;
 use body_probes::BodyProbes;
 

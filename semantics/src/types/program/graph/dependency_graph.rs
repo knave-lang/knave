@@ -13,7 +13,7 @@ pub struct DependencyGraph {
 }
 
 impl DependencyGraph {
-    pub(super) fn build(
+    pub(in crate::types) fn build(
         walked: &FxHashMap<BindingId, References>,
         conditionally_checked: ConditionallyChecked<'_>,
         always_checked: FxHashSet<BindingId>,

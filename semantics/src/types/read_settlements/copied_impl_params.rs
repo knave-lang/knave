@@ -1,8 +1,8 @@
 use rustc_hash::FxHashSet;
 
 use super::copy_bound::CopyBound;
-use crate::types::definition_table::DefinitionTable;
 use crate::types::impls::ImplPosition;
+use crate::types::program::DefinitionTable;
 use crate::types::ty::{GenericId, GenericParam};
 use crate::types::typed::{TypedProgram, TypedTraitImpl};
 

@@ -1,11 +1,11 @@
-use super::problems::TypeProblems;
 use super::program_definitions::ProgramDefinitions;
-use super::ty::{Bound, Type, TypeDisplay};
-use super::typed::{TypedBodyItem, TypedDefinition, TypedExprKind, TypedProgram};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::GenericAnswer;
+use crate::types::problems::TypeProblems;
+use crate::types::ty::{Bound, Type, TypeDisplay};
+use crate::types::typed::{TypedBodyItem, TypedDefinition, TypedExprKind, TypedProgram};
 
 #[derive(Clone, Debug)]
 pub enum FormResult {

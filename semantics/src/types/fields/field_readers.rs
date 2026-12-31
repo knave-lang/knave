@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::field_reader::FieldReader;
 use crate::types::declarations::Declarations;
 use crate::types::inferred_at::InferredAt;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::ProgramDefinitions;
 use crate::types::typed::{TypedDefinition, TypedProgram};
 
 pub(in crate::types) struct FieldReaders;

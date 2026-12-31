@@ -8,13 +8,13 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::check_order::CheckOrder;
 use super::conditionally_checked::ConditionallyChecked;
 use super::dependency_graph::DependencyGraph;
-use super::reached_traits::ReachedTraits;
-use super::rust_types::PreludeMaps;
-use super::traits::TraitReach;
 use super::written_bodies::WrittenBodies;
 use crate::core::{BindingArena, BindingId, Expr, ItemKind, References};
 use crate::expand::Program;
 use crate::source::Span;
+use crate::types::reached_traits::ReachedTraits;
+use crate::types::rust_types::PreludeMaps;
+use crate::types::traits::TraitReach;
 use check_scope::CheckScope;
 pub use macro_code_graph::MacroCodeGraph;
 
@@ -108,7 +108,7 @@ impl<'p> DefinitionGraph<'p> {
     }
 
     #[cfg(test)]
-    pub(super) fn walked(program: &'p Program) -> FxHashMap<BindingId, References> {
+    pub(in crate::types) fn walked(program: &'p Program) -> FxHashMap<BindingId, References> {
         let deferred = CheckScope::of(program).deferred;
         ReferenceWalk::new(&program.bindings, &deferred).run(Self::definitions_in(program))
     }
@@ -238,7 +238,7 @@ mod tests {
     use crate::modules::ModuleSources;
     use crate::typed_fixtures::TypedSource;
     use crate::types::TypedProgram;
-    use crate::types::written_impls::WrittenImpls;
+    use crate::types::program::graph::WrittenImpls;
 
     #[test]
     fn reserves_the_definition_list_once_for_every_item() {

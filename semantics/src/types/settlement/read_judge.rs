@@ -9,8 +9,8 @@ use super::private_read_verdict::PrivateReadVerdict;
 use super::read_passages::ReadPassages;
 use super::refused_read::RefusedRead;
 use crate::core::{BindingId, FieldLabel};
-use crate::types::definition_table::DefinitionTable;
 use crate::types::fields::PossiblyPrivateRead;
+use crate::types::program::DefinitionTable;
 use crate::types::ty::{GenericId, Type};
 
 type ReadByName = (GenericId, Rc<str>, BindingId);

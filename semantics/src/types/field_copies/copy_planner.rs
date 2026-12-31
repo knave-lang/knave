@@ -14,7 +14,7 @@ use super::site_readings::SiteReadings;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::pinning::InstantiationReport;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::ProgramDefinitions;
 use crate::types::rust_types::Pipelines;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedDefinition, TypedProgram};

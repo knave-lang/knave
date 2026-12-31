@@ -5,7 +5,7 @@ use super::copy_key::CopyKey;
 use super::copy_plan::CopyPlan;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::graph::{Definition, DefinitionGraph};
+use crate::types::program::{Definition, DefinitionGraph};
 
 pub(super) struct CheckedReaders<'g> {
     plan: &'g CopyPlan,

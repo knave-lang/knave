@@ -2,8 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::expand::Program;
-use crate::types::deferred_definitions::DeferredDefinitions;
-use crate::types::written_bodies::WrittenBodies;
+use crate::types::program::graph::{DeferredDefinitions, WrittenBodies};
 
 pub(super) struct CheckScope {
     pub(super) deferred: FxHashSet<BindingId>,

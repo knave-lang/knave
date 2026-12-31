@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use super::dependency_graph::DependencyGraph;
+use super::program::DependencyGraph;
 use crate::core::BindingId;
 
 #[derive(Clone, Default)]

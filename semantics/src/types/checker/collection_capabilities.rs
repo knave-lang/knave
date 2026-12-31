@@ -19,6 +19,7 @@ use crate::types::definition_signatures::DefinitionSignatures;
 use crate::types::fields::DefiningModule;
 use crate::types::implementation_check::ImplementationCheck;
 use crate::types::implementation_collector::ImplementationCollector;
+use crate::types::program::WrittenBodies;
 use crate::types::projection::ProjectionTable;
 use crate::types::projections_builder::ProjectionsBuilder;
 use crate::types::reached_traits::ReachedTraits;
@@ -26,7 +27,6 @@ use crate::types::rust_types::PreludeMaps;
 use crate::types::trait_claim_check::TraitClaimCheck;
 use crate::types::traits::StructuralTrait;
 use crate::types::ty::Bound;
-use crate::types::written_bodies::WrittenBodies;
 use crate::types::written_type_lowering::WrittenTypeLowering;
 
 impl CollectedRecords for TypeChecker {

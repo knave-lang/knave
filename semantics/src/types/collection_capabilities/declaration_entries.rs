@@ -5,9 +5,9 @@ use crate::types::declarations::{
     CollectedEnum, CollectedImpl, CollectedRustTrait, CollectedStruct, CollectedTrait, DeclaredRow,
 };
 use crate::types::fields::DefiningModule;
+use crate::types::program::WrittenBodies;
 use crate::types::rust_types::PreludeMaps;
 use crate::types::traits::StructuralTrait;
-use crate::types::written_bodies::WrittenBodies;
 
 pub(in crate::types) trait DeclarationEntries {
     fn enter_struct(&mut self, binding: BindingId, collected: CollectedStruct);

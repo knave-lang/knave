@@ -6,7 +6,7 @@ use super::owner_pass::{CallerStep, OwnerPass};
 use crate::core::BindingId;
 use crate::types::function_uses::SitedUse;
 use crate::types::pinning::InstantiationReport;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::ProgramDefinitions;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedProgram;
 

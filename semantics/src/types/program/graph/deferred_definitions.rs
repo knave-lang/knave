@@ -34,7 +34,7 @@ mod tests {
     use crate::expand::Program;
     use crate::modules::ReservedModulePaths;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::written_bodies::WrittenBodies;
+    use crate::types::program::graph::WrittenBodies;
 
     struct PreludeModuleFixture {
         source: TypedSource,

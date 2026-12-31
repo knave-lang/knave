@@ -1,7 +1,7 @@
 use super::DroppedInlineSchemes;
 use super::checker::TypeChecker;
 use super::declaration_collection::DeclarationCollection;
-use super::graph::DefinitionGraph;
+use super::program::DefinitionGraph;
 use super::ty::Type;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, DiagnosticCode};

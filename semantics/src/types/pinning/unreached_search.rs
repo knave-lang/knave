@@ -3,8 +3,7 @@ use rustc_hash::FxHashSet;
 use super::open_scheme::OpenScheme;
 use super::unreached_functions::UnreachedFunctions;
 use crate::core::BindingId;
-use crate::types::graph::DefinitionGraph;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::{DefinitionGraph, ProgramDefinitions};
 use crate::types::ty::{GenericParam, Scheme};
 use crate::types::typed::{TypedDefinition, TypedExprKind, TypedProgram};
 

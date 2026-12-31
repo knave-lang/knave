@@ -3,8 +3,8 @@ use super::trait_declarations::TraitDeclarations;
 use super::type_declarations::TypeDeclarations;
 use crate::core::BindingId;
 use crate::types::fields::FieldTraitPlan;
+use crate::types::program::WrittenBodies;
 use crate::types::ty::GenericParam;
-use crate::types::written_bodies::WrittenBodies;
 
 #[derive(Default)]
 pub struct Declarations {

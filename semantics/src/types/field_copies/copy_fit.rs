@@ -3,7 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::copy_sites::{CopySites, UsedFunction};
 use super::copying_reader::CopyingReader;
 use crate::core::BindingId;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::ProgramDefinitions;
 use crate::types::typed::{TypedDefinition, TypedProgram};
 
 pub(in crate::types) struct CopyFit<'p> {

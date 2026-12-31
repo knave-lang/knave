@@ -1,7 +1,7 @@
 use super::{AppliedImpl, DeclaredMethod, ImplSource, Instance};
 use crate::core::BindingId;
-use crate::types::definition_table::DefinitionTable;
 use crate::types::impls::ImplSearch;
+use crate::types::program::DefinitionTable;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::{
     TypedDefinition, TypedProgram, TypedTrait, TypedTraitImpl, TypedTraitMethod,

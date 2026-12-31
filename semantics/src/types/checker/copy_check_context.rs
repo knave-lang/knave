@@ -6,9 +6,9 @@ use crate::types::component::ComponentCheck;
 use crate::types::field_copies::{
     CopyCheckContext, CopyContext, CopyFailure, CopyProblems, PlannedCopy, StartedCopies,
 };
-use crate::types::graph::Definition;
 use crate::types::obligation_discharge::ObligationDischarge;
 use crate::types::obligations::ObligationPass;
+use crate::types::program::Definition;
 use crate::types::typed::TypedDefinition;
 
 type TypedCopies = FxHashMap<BindingId, TypedDefinition>;

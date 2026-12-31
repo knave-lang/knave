@@ -6,7 +6,7 @@ use crate::types::access::{
 };
 use crate::types::forms::Unknowns;
 use crate::types::generalization::MentionedGenerics;
-use crate::types::graph::Definition;
+use crate::types::program::Definition;
 use crate::types::ty::{GenericParam, Scheme, Type};
 
 pub(super) struct MemberPreparation<'c, C> {

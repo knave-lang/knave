@@ -6,7 +6,7 @@ use super::caller_types::CallerTypes;
 use super::function_uses::FunctionUses;
 use super::use_agreement::UseAgreement;
 use crate::core::BindingId;
-use crate::types::graph::DefinitionGraph;
+use crate::types::program::DefinitionGraph;
 use crate::types::ty::{GenericId, Type};
 
 type Substitutions = FxHashMap<BindingId, FxHashMap<GenericId, Type>>;

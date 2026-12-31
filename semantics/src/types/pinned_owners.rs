@@ -1,9 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::fields::FieldReader;
-use super::graph::DefinitionGraph;
 use super::inferred_at::InferredAt;
 use super::pinning::InstantiationReport;
+use super::program::DefinitionGraph;
 use super::reaching_structs::ReachingStructs;
 use super::ty::GenericId;
 use super::typed::TypedProgram;

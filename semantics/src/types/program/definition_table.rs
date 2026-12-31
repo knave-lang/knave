@@ -2,10 +2,10 @@ use rustc_hash::FxHashMap;
 
 use super::called_function::CalledFunction;
 use super::definition_entry::DefinitionEntry;
-use super::typed::{
+use crate::core::{BindingId, RustTemplate};
+use crate::types::typed::{
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
-use crate::core::{BindingId, RustTemplate};
 
 pub struct DefinitionTable<'p> {
     entries: FxHashMap<BindingId, DefinitionEntry<'p>>,

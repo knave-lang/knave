@@ -1,7 +1,7 @@
 use super::definition_table::DefinitionTable;
 use super::program_definitions::ProgramDefinitions;
-use super::typed::TypedDefinition;
 use crate::core::BindingId;
+use crate::types::typed::TypedDefinition;
 
 pub trait DefinitionLookup<'p> {
     fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition>;
@@ -24,7 +24,7 @@ mod tests {
     use super::DefinitionLookup;
     use crate::core::BindingId;
     use crate::typed_fixtures::TypedProgramFixture;
-    use crate::types::program_definitions::ProgramDefinitions;
+    use crate::types::program::ProgramDefinitions;
 
     struct LookupFixture;
 

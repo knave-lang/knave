@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::bound_links::BoundLinks;
-use super::dependency_graph::DependencyGraph;
+use super::program::DependencyGraph;
 use super::schemes::Schemes;
 use super::ty::TypeVar;
 use super::unification::TypeVariables;

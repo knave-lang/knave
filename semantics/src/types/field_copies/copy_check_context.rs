@@ -3,7 +3,7 @@ use super::copy_failure::CopyFailure;
 use super::copy_family::StartedCopies;
 use super::planned_copy::PlannedCopy;
 use crate::core::{BindingArena, BindingId};
-use crate::types::graph::Definition;
+use crate::types::program::Definition;
 
 pub(in crate::types) trait CopyCheckContext {
     fn copy_context(&mut self) -> &mut CopyContext;

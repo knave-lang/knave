@@ -8,9 +8,9 @@ use self::reader_survey::{ReaderRead, ReaderSurvey, SurveyedCopies};
 use super::check_round::{CheckRound, ReadGrowth, RoundGrowth};
 use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReadGenerics};
 use super::fields::{FieldReader, FieldReaders, JudgedReads};
-use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
+use super::program::DefinitionGraph;
 use super::runs::RoundFacts;
 use super::settled_read::{PinnedStruct, SettledRead};
 use super::settlement::{

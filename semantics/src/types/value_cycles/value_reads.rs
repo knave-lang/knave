@@ -5,8 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{ValueCycle, ValueUse};
 use crate::core::{BindingId, Block, BodyItem, Control, Expr, ExprKind, Leaf};
-use crate::types::graph::Definition;
-use crate::types::strongly_connected::StronglyConnected;
+use crate::types::program::{Definition, StronglyConnected};
 
 pub(super) struct ValueReads {
     in_source_order: Vec<BindingId>,

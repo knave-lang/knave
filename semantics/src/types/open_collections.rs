@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::program::DefinitionGraph;
 use super::rust_types::PreludeTypes;
 use super::unification::Unifier;
 use crate::core::BindingId;
@@ -10,7 +11,6 @@ use crate::types::check_round::{CheckRound, RoundGrowth};
 use crate::types::collection::Collection;
 use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::expectation::Expectation;
-use crate::types::graph::DefinitionGraph;
 use crate::types::open_write::OpenWrite;
 use crate::types::passing::PassingTables;
 use crate::types::pinning::InstantiationReport;

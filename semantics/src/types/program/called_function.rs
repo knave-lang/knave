@@ -1,5 +1,5 @@
-use super::typed::{TypedArgument, TypedLambda};
 use crate::core::BindingId;
+use crate::types::typed::{TypedArgument, TypedLambda};
 
 pub struct CalledFunction<'p, 'e> {
     pub function: BindingId,

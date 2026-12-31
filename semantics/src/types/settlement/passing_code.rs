@@ -1,8 +1,8 @@
 use super::passed_struct::PassedStruct;
 use crate::core::{BindingId, FieldLabel, ModuleId};
 use crate::expand::Program;
-use crate::types::definition_table::DefinitionTable;
 use crate::types::function_uses::StructPassage;
+use crate::types::program::DefinitionTable;
 use crate::types::typed::TypedProgram;
 
 pub(super) struct PassingCode<'p> {

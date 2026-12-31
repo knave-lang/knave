@@ -1,4 +1,4 @@
-use crate::types::graph::Definition;
+use crate::types::program::Definition;
 
 pub(in crate::types) trait ComponentProbes<C> {
     fn probe_unchecked(&mut self, context: &mut C, members: &[&Definition]);

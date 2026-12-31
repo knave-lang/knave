@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::unreached_bodies::UnreachedBodies;
 use super::unreached_functions::UnreachedFunctions;
 use super::unreached_search::UnreachedSearch;
-use crate::types::graph::DefinitionGraph;
+use crate::types::program::DefinitionGraph;
 use crate::types::typed::TypedProgram;
 
 #[derive(Clone, Default)]

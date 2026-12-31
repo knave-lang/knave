@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use super::owner_pass::CallerStep;
 use crate::core::BindingId;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::ProgramDefinitions;
 use crate::types::ty::GenericId;
 use crate::types::typed::{TypedDefinition, TypedExpr, TypedProgram};
 

@@ -1,5 +1,5 @@
 use super::{ImplArguments, ImplUses, Implementations, InstantiationSearch};
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::ProgramDefinitions;
 use crate::types::typed::{TypedProgram, TypedTraitImpl};
 
 pub(in crate::types) struct ImplArgumentSearch<'p> {

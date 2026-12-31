@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::literal_primitives::LiteralPrimitives;
-use super::program_definitions::ProgramDefinitions;
+use super::program::ProgramDefinitions;
 use super::ty::{Bound, GenericId, SchemeBindings, Type};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::core::{ParsedTemplate, RustTemplate};

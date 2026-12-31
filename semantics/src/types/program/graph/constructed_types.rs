@@ -4,14 +4,14 @@ use super::dependency_graph::DependencyGraph;
 use crate::core::{BindingId, ItemKind, References};
 use crate::expand::Program;
 
-pub(super) struct ConstructedTypes<'d> {
+pub(in crate::types) struct ConstructedTypes<'d> {
     enum_of_variant: FxHashMap<BindingId, BindingId>,
     references: &'d FxHashMap<BindingId, References>,
     dependencies: &'d DependencyGraph,
 }
 
 impl<'d> ConstructedTypes<'d> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         program: &Program,
         references: &'d FxHashMap<BindingId, References>,
         dependencies: &'d DependencyGraph,
@@ -23,7 +23,7 @@ impl<'d> ConstructedTypes<'d> {
         }
     }
 
-    pub(super) fn by_method(&self, method: BindingId) -> Vec<BindingId> {
+    pub(in crate::types) fn by_method(&self, method: BindingId) -> Vec<BindingId> {
         let mut built: Vec<BindingId> = self
             .dependencies
             .reachable_from(&[method])
@@ -66,8 +66,7 @@ impl<'d> ConstructedTypes<'d> {
 mod tests {
     use super::ConstructedTypes;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::graph::DefinitionGraph;
-    use crate::types::written_impls::WrittenImpls;
+    use crate::types::program::graph::{DefinitionGraph, WrittenImpls};
 
     struct ConstructedTypesFixture {
         source: TypedSource,

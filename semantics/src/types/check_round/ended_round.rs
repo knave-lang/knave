@@ -1,8 +1,8 @@
 use super::CheckRound;
 use crate::expand::Program;
-use crate::types::graph::DefinitionGraph;
 use crate::types::open_collections::UnsettledCollections;
 use crate::types::pinning::KnownUnreached;
+use crate::types::program::DefinitionGraph;
 use crate::types::typed::TypedProgram;
 
 pub(in crate::types) struct EndedRound {

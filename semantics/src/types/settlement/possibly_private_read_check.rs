@@ -5,10 +5,9 @@ use super::private_read_verdict::PrivateReadVerdict;
 use super::read_judge::ReadJudge;
 use super::read_passages::ReadPassages;
 use crate::expand::Program;
-use crate::types::definition_table::DefinitionTable;
 use crate::types::fields::PossiblyPrivateRead;
-use crate::types::graph::DefinitionGraph;
 use crate::types::pinning::InstantiationReport;
+use crate::types::program::{DefinitionGraph, DefinitionTable};
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
 

@@ -5,7 +5,7 @@ use super::copy_name::CopyName;
 use super::placed_copies::{PlacedCopies, PlacedCopy};
 use super::shared_parameters::SharedParameters;
 use crate::core::BindingId;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::ProgramDefinitions;
 use crate::types::typed::{TypedDefinition, TypedProgram};
 
 pub(in crate::types) struct CopyPlacement<'p> {

@@ -1,7 +1,7 @@
-use super::DefinitionGraph;
 use super::check_scope::CheckScope;
 use crate::core::BindingId;
 use crate::expand::Program;
+use crate::types::program::graph::DefinitionGraph;
 
 pub struct MacroCodeGraph;
 

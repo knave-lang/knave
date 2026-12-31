@@ -1,8 +1,8 @@
-use super::field_copies::JudgedDefinitions;
-use super::ty::GenericId;
-use super::typed::{TypedDefinition, TypedModule, TypedProgram};
 use crate::core::BindingId;
 use crate::modules::ModuleSources;
+use crate::types::field_copies::JudgedDefinitions;
+use crate::types::ty::GenericId;
+use crate::types::typed::{TypedDefinition, TypedModule, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct ProgramDefinitions<'p> {
@@ -37,7 +37,7 @@ impl<'p> ProgramDefinitions<'p> {
         self.iter().find(|definition| definition.binding == binding)
     }
 
-    pub(super) fn generic_over(
+    pub(in crate::types) fn generic_over(
         &self,
         generic: GenericId,
     ) -> impl Iterator<Item = &'p TypedDefinition> + use<'p> {

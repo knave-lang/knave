@@ -5,7 +5,7 @@ use super::learned_facts::LearnedFacts;
 use crate::types::bounds::ImplBoundSeeds;
 use crate::types::check_round::{EndedRound, ReadGrowth, RoundGrowth};
 use crate::types::field_copies::CopyPlan;
-use crate::types::graph::DefinitionGraph;
+use crate::types::program::DefinitionGraph;
 
 #[derive(Default)]
 pub(in crate::types) struct RoundFacts {

@@ -75,7 +75,7 @@ mod tests {
     use crate::source::{SourceId, Span};
     use crate::typed_fixtures::TypedSource;
     use crate::types::collection_assumption::CollectionAssumption;
-    use crate::types::graph::DefinitionGraph;
+    use crate::types::program::DefinitionGraph;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
     use crate::types::unification::Unifier;

@@ -3,12 +3,12 @@ use rustc_hash::FxHashMap;
 use crate::core::{BindingId, ItemKind, NamedTypes};
 use crate::expand::Program;
 
-pub(super) struct ContainedTypes {
+pub(in crate::types) struct ContainedTypes {
     contained: FxHashMap<BindingId, Vec<BindingId>>,
 }
 
 impl ContainedTypes {
-    pub(super) fn of(program: &Program) -> Self {
+    pub(in crate::types) fn of(program: &Program) -> Self {
         let definitions = program.modules.iter().flat_map(|module| &module.items);
         let contained = definitions
             .filter_map(|item| Self::contained_by(&item.kind))
@@ -16,7 +16,7 @@ impl ContainedTypes {
         Self { contained }
     }
 
-    pub(super) fn in_type(&self, binding: BindingId) -> &[BindingId] {
+    pub(in crate::types) fn in_type(&self, binding: BindingId) -> &[BindingId] {
         self.contained
             .get(&binding)
             .map(Vec::as_slice)

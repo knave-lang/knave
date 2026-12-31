@@ -4,7 +4,7 @@ use super::copy_families::CopyFamilies;
 use super::copy_key::CopyKey;
 use super::copy_plan::CopyPlan;
 use crate::diagnostic::Diagnostics;
-use crate::types::graph::DefinitionGraph;
+use crate::types::program::DefinitionGraph;
 
 pub(super) struct CopyOutcomes<'g> {
     families: CopyFamilies<'g>,

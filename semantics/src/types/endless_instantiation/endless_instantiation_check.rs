@@ -3,7 +3,7 @@ use super::{
     Implementations, InstantiationSearch, RepeatedGrowth,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::ProgramDefinitions;
 use crate::types::typed::TypedProgram;
 
 pub struct EndlessInstantiationCheck<'p> {

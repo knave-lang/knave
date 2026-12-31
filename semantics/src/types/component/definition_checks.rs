@@ -6,8 +6,8 @@ use crate::types::TypedDefinition;
 use crate::types::collection_capabilities::{CollectionReports, DeclarationLowerings};
 use crate::types::definition_order::DefinitionOrder;
 use crate::types::field_copies::{CopyCheck, CopyCheckContext};
-use crate::types::graph::{Definition, DefinitionGraph};
 use crate::types::impls::ImplAbsorption;
+use crate::types::program::{Definition, DefinitionGraph};
 use crate::types::rust_scheme_context::RustSchemeContext;
 
 pub(in crate::types) struct DefinitionChecks<'c, C, Probes> {

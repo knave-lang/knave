@@ -10,7 +10,7 @@ use super::copy_outcomes::CopyOutcomes;
 use super::copy_plan::CopyPlan;
 use crate::core::{BinderOrigin, BindingId, Expr};
 use crate::source::Span;
-use crate::types::graph::{Definition, DefinitionGraph};
+use crate::types::program::{Definition, DefinitionGraph};
 
 pub(in crate::types) struct CopyCheck<'c, C> {
     context: &'c mut C,

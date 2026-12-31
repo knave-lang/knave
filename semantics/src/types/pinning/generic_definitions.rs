@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::ProgramDefinitions;
 use crate::types::ty::GenericId;
 use crate::types::typed::TypedProgram;
 

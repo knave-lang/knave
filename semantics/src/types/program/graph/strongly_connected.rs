@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
 
-pub(super) struct StronglyConnected<'a> {
+pub(in crate::types) struct StronglyConnected<'a> {
     edges: &'a FxHashMap<BindingId, Vec<BindingId>>,
     index: FxHashMap<BindingId, usize>,
     low_link: FxHashMap<BindingId, usize>,
@@ -12,7 +12,7 @@ pub(super) struct StronglyConnected<'a> {
 }
 
 impl<'a> StronglyConnected<'a> {
-    pub(super) fn new(edges: &'a FxHashMap<BindingId, Vec<BindingId>>) -> Self {
+    pub(in crate::types) fn new(edges: &'a FxHashMap<BindingId, Vec<BindingId>>) -> Self {
         Self {
             edges,
             index: FxHashMap::default(),
@@ -23,7 +23,7 @@ impl<'a> StronglyConnected<'a> {
         }
     }
 
-    pub(super) fn run(mut self, order: &[BindingId]) -> Vec<Vec<BindingId>> {
+    pub(in crate::types) fn run(mut self, order: &[BindingId]) -> Vec<Vec<BindingId>> {
         for binding in order {
             if !self.index.contains_key(binding) {
                 self.visit(*binding);

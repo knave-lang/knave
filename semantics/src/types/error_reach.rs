@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::dependency_graph::DependencyGraph;
 use super::error_sites::ErrorSites;
+use super::program::DependencyGraph;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;

@@ -3,21 +3,21 @@ use rustc_hash::FxHashMap;
 use crate::core::{BindingId, ImplMethod, ItemKind, TypeExpr, TypeExprKind};
 use crate::expand::Program;
 
-pub(super) struct WrittenImpls<'p> {
+pub(in crate::types) struct WrittenImpls<'p> {
     entries: Vec<ImplEntry<'p>>,
     methods_of_trait: FxHashMap<BindingId, Vec<BindingId>>,
     methods_of_impl: FxHashMap<(BindingId, BindingId), Vec<BindingId>>,
     trait_of_method: FxHashMap<BindingId, BindingId>,
 }
 
-pub(super) struct ImplEntry<'p> {
-    pub(super) trait_binding: BindingId,
-    pub(super) implementor: Option<BindingId>,
-    pub(super) methods: &'p [ImplMethod],
+pub(in crate::types) struct ImplEntry<'p> {
+    pub(in crate::types) trait_binding: BindingId,
+    pub(in crate::types) implementor: Option<BindingId>,
+    pub(in crate::types) methods: &'p [ImplMethod],
 }
 
 impl<'p> WrittenImpls<'p> {
-    pub(super) fn of(program: &'p Program) -> Self {
+    pub(in crate::types) fn of(program: &'p Program) -> Self {
         let entries: Vec<ImplEntry<'p>> = Self::entries_of(program).collect();
         Self {
             methods_of_trait: Self::methods_by_trait(&entries),
@@ -27,15 +27,18 @@ impl<'p> WrittenImpls<'p> {
         }
     }
 
-    pub(super) fn entries(&self) -> &[ImplEntry<'p>] {
+    pub(in crate::types) fn entries(&self) -> &[ImplEntry<'p>] {
         &self.entries
     }
 
-    pub(super) fn methods_of_trait(&self, trait_binding: BindingId) -> Option<&[BindingId]> {
+    pub(in crate::types) fn methods_of_trait(
+        &self,
+        trait_binding: BindingId,
+    ) -> Option<&[BindingId]> {
         self.methods_of_trait.get(&trait_binding).map(Vec::as_slice)
     }
 
-    pub(super) fn methods_of_impl(
+    pub(in crate::types) fn methods_of_impl(
         &self,
         trait_binding: BindingId,
         head: BindingId,
@@ -46,7 +49,7 @@ impl<'p> WrittenImpls<'p> {
             .unwrap_or_default()
     }
 
-    pub(super) fn trait_of(&self, method: BindingId) -> Option<BindingId> {
+    pub(in crate::types) fn trait_of(&self, method: BindingId) -> Option<BindingId> {
         self.trait_of_method.get(&method).copied()
     }
 

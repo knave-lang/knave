@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::pinning::InstantiationReport;
 use crate::core::BindingId;
 use crate::types::function_uses::FunctionUses;
-use crate::types::graph::DefinitionGraph;
+use crate::types::program::DefinitionGraph;
 use crate::types::ty::{GenericId, Type};
 
 pub struct UndecidedGenerics<'r> {

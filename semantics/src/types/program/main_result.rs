@@ -1,14 +1,14 @@
-use super::problems::TypeProblems;
-use super::ty::TypeDisplay;
+use crate::types::problems::TypeProblems;
+use crate::types::ty::TypeDisplay;
 use rustc_hash::FxHashMap;
 
-use super::ty::{GenericId, SuggestedType, Type, TypeVar};
-use super::typed::{
+use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::source::Span;
+use crate::types::ty::{GenericId, SuggestedType, Type, TypeVar};
+use crate::types::typed::{
     TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedProgram,
 };
-use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::source::Span;
 
 pub struct MainResult<'a> {
     program: &'a TypedProgram,

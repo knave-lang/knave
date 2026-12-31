@@ -4,7 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::held_types_walk::{CalleeHeldTypes, HeldTypesWalk, RecordedHeld};
 use crate::core::BindingId;
-use crate::types::definition_table::DefinitionTable;
+use crate::types::program::DefinitionTable;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 

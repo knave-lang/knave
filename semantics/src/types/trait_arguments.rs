@@ -41,7 +41,7 @@ mod tests {
     use super::TraitArguments;
     use crate::core::BindingId;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::graph::DefinitionGraph;
+    use crate::types::program::DefinitionGraph;
 
     struct ArgumentFixture;
 

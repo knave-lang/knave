@@ -8,10 +8,10 @@ use super::collection_capabilities::{
 };
 use super::enum_item::EnumItem;
 use super::fields::DefiningModule;
-use super::graph::DefinitionGraph;
 use super::implementation_verdict::ImplementationVerdict;
 use super::impls::ImplItem;
 use super::problems::TypeProblems;
+use super::program::DefinitionGraph;
 use super::reached_traits::ReachedTraits;
 use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;

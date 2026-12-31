@@ -10,8 +10,8 @@ use super::surveyed_reader::{SurveyedReader, SurveyedReads};
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::fields::FieldReader;
-use crate::types::graph::DefinitionGraph;
 use crate::types::pinning::InstantiationReport;
+use crate::types::program::DefinitionGraph;
 use crate::types::typed::TypedProgram;
 
 pub(in crate::types) struct CopyingReaders<'r> {

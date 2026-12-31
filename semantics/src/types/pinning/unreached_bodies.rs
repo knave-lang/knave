@@ -2,8 +2,7 @@ use super::unreached_functions::UnreachedFunctions;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
-use crate::types::graph::DefinitionGraph;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::{DefinitionGraph, ProgramDefinitions};
 use crate::types::typed::TypedProgram;
 
 pub struct UnreachedBodies {

@@ -1,6 +1,6 @@
 use super::planned_copy::PlannedCopy;
 use crate::diagnostic::Diagnostic;
-use crate::types::graph::Definition;
+use crate::types::program::Definition;
 
 pub(in crate::types) struct CopyFailure<'c> {
     pub(super) copy: &'c PlannedCopy,

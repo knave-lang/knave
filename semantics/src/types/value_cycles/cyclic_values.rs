@@ -4,7 +4,7 @@ use super::{ValueCycle, ValueReads};
 use crate::core::{BindingId, ExprKind, Leaf};
 use crate::diagnostic::Diagnostics;
 use crate::types::collection_capabilities::DeclaredNames;
-use crate::types::graph::{Definition, DefinitionGraph};
+use crate::types::program::{Definition, DefinitionGraph};
 
 pub(in crate::types) struct CyclicValues {
     cycles: Vec<ValueCycle>,

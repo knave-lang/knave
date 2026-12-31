@@ -1,5 +1,5 @@
 use super::collected_facts::CollectedFacts;
-use super::graph::Definition;
+use super::program::Definition;
 use super::written_parameters::{WrittenExtent, WrittenParameter};
 use crate::core::{
     BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, StructExpr, TypeExpr, TypeExprKind,
@@ -99,7 +99,7 @@ mod tests {
     use crate::core::{BindingId, ItemKind};
     use crate::typed_fixtures::TypedSource;
     use crate::types::collected_facts::CollectedFacts;
-    use crate::types::graph::DefinitionGraph;
+    use crate::types::program::DefinitionGraph;
 
     struct RecordedFixture {
         source: TypedSource,

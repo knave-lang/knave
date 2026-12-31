@@ -8,7 +8,7 @@ use super::owner_passes::OwnerPasses;
 use crate::core::BindingId;
 use crate::types::copy::CopyRules;
 use crate::types::pinning::InstantiationReport;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::ProgramDefinitions;
 use crate::types::ty::{GenericId, NameDisplay, Type};
 use crate::types::typed::{TypedDefinition, TypedProgram};
 

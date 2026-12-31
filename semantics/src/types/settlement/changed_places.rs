@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
-use crate::types::definition_table::DefinitionTable;
 use crate::types::fields::{ChangedLabels, PossiblyPrivateRead};
+use crate::types::program::DefinitionTable;
 use crate::types::ty::GenericId;
 
 pub(super) struct ChangedPlaces<'p> {

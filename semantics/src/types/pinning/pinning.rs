@@ -11,9 +11,8 @@ use crate::types::endless_instantiation::{ImplArgumentSearch, ImplArguments};
 use crate::types::function_uses::{
     DefinitionUses, FunctionUses, PassingWriter, UseKind, UseResolution, UseSite,
 };
-use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
-use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::program::{DefinitionGraph, ProgramDefinitions};
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{
     TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,

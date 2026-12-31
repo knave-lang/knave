@@ -3,9 +3,9 @@ use super::trait_declarations_builder::TraitDeclarationsBuilder;
 use super::type_declarations::TypeDeclarations;
 use super::type_declarations_builder::TypeDeclarationsBuilder;
 use crate::types::fields::PrivateStructs;
+use crate::types::program::WrittenBodies;
 use crate::types::projections_builder::ProjectionsBuilder;
 use crate::types::traits::DerivesBuilder;
-use crate::types::written_bodies::WrittenBodies;
 
 pub(in crate::types) struct DeclarationsBuilder<'a> {
     types: &'a mut TypeDeclarations,

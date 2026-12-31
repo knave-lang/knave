@@ -8,7 +8,7 @@ use super::contained_types::ContainedTypes;
 use super::dependency_graph::DependencyGraph;
 use super::written_impls::{ImplEntry, WrittenImpls};
 
-pub(super) struct CheckOrder<'p> {
+pub(in crate::types) struct CheckOrder<'p> {
     references: FxHashMap<BindingId, References>,
     impls: WrittenImpls<'p>,
     same_trait_callees: FxHashMap<BindingId, Vec<BindingId>>,
@@ -22,7 +22,7 @@ enum Step {
 }
 
 impl<'p> CheckOrder<'p> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         program: &'p Program,
         references: FxHashMap<BindingId, References>,
         dependencies: &DependencyGraph,
@@ -41,7 +41,10 @@ impl<'p> CheckOrder<'p> {
         }
     }
 
-    pub(super) fn order(mut self, definitions: impl Iterator<Item = BindingId>) -> Vec<BindingId> {
+    pub(in crate::types) fn order(
+        mut self,
+        definitions: impl Iterator<Item = BindingId>,
+    ) -> Vec<BindingId> {
         let (methods, others): (Vec<BindingId>, Vec<BindingId>) =
             definitions.partition(|binding| self.impls.trait_of(*binding).is_some());
         for method in methods {
@@ -162,10 +165,9 @@ mod tests {
     use super::{CheckOrder, SameTraitCallees, TypesReached};
     use crate::core::BindingId;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::constructed_types::ConstructedTypes;
-    use crate::types::contained_types::ContainedTypes;
-    use crate::types::graph::DefinitionGraph;
-    use crate::types::written_impls::WrittenImpls;
+    use crate::types::program::graph::{
+        ConstructedTypes, ContainedTypes, DefinitionGraph, WrittenImpls,
+    };
 
     struct SameTraitFixture {
         source: TypedSource,

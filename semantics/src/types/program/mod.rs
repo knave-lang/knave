@@ -1,7 +1,25 @@
+mod called_function;
+mod definition_entry;
+mod definition_lookup;
+mod definition_table;
+mod entry_problems;
+mod form_results;
+mod graph;
+mod main_result;
 mod parameter_bounds;
 mod prelude_bindings;
+mod program_definitions;
 mod program_reach;
 
+pub use called_function::CalledFunction;
+pub use definition_entry::DefinitionEntry;
+pub use definition_lookup::DefinitionLookup;
+pub use definition_table::DefinitionTable;
+pub use form_results::{FormResult, FormResults};
+pub(super) use graph::{Definition, DependencyGraph, StronglyConnected, WrittenBodies};
+pub use graph::{DefinitionGraph, MacroCodeGraph};
+pub use main_result::MainResult;
 pub use parameter_bounds::ParameterBounds;
 pub use prelude_bindings::PreludeBindings;
+pub use program_definitions::ProgramDefinitions;
 pub use program_reach::ProgramReach;

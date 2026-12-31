@@ -167,14 +167,11 @@ impl ReachRecord {
     }
 
     fn surveyed_uses(&self) -> SurveyedUses {
-        let forms_of = |budgets: &mut dyn Iterator<Item = BudgetId>| {
-            budgets
-                .filter_map(|budget| self.writers.form(budget))
-                .collect()
-        };
+        let hiding = self.hiding();
         SurveyedUses {
-            importers: forms_of(&mut self.imports.modules().iter().map(|(importer, _)| *importer)),
-            hiding: forms_of(&mut self.hiding()),
+            hiding: hiding
+                .filter_map(|budget| self.writers.form(budget))
+                .collect(),
             unread: self.imports.unread().to_vec(),
         }
     }

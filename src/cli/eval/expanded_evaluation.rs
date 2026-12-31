@@ -1,5 +1,4 @@
 use super::expanded_forms::ExpandedForms;
-use super::module_report::ModuleReport;
 use super::shown_warnings::ShownWarnings;
 use super::typed_results::TypedResults;
 use crate::check::ProgramChecker;
@@ -13,7 +12,7 @@ use crate::types::TypedProgram;
 
 pub struct ExpandedEvaluation {
     checked: CheckedModule,
-    report: ModuleReport,
+    module_notes: Diagnostics,
     forms: ExpandedForms,
 }
 
@@ -40,10 +39,6 @@ impl FormsCheck {
         }
     }
 
-    fn errors(&self) -> Diagnostics {
-        self.outcome.as_ref().err().cloned().unwrap_or_default()
-    }
-
     fn warnings(&self) -> Diagnostics {
         let checked = self.outcome.as_ref().ok().and_then(Option::as_ref);
         checked
@@ -53,10 +48,10 @@ impl FormsCheck {
 }
 
 impl ExpandedEvaluation {
-    pub fn new(checked: CheckedModule, report: ModuleReport, forms: ExpandedForms) -> Self {
+    pub fn new(checked: CheckedModule, module_notes: Diagnostics, forms: ExpandedForms) -> Self {
         Self {
             checked,
-            report,
+            module_notes,
             forms,
         }
     }
@@ -69,7 +64,7 @@ impl ExpandedEvaluation {
         let shown = ShownWarnings::new(self.forms.source(), enclosing, &self.checked.warnings);
         let check = self.check_forms(terminal, &shown);
         let notes = [
-            self.report.notes_beside(&check.errors()),
+            self.module_notes.clone(),
             self.forms.definition_notes(),
             check.result_notes.clone(),
             check.warnings(),
@@ -77,10 +72,8 @@ impl ExpandedEvaluation {
         for notes in &notes {
             terminal.source_report().print(notes).passed()?;
         }
-        check.outcome.map_err(|refusal| {
-            let errors = self.report.errors_with(refusal);
-            terminal.source_report().report(&errors)
-        })
+        let report_refusal = |refusal| terminal.source_report().report(&refusal);
+        check.outcome.map_err(report_refusal)
     }
 
     fn check_forms(&mut self, terminal: &mut Terminal, shown: &ShownWarnings) -> FormsCheck {

@@ -5,9 +5,7 @@ use super::evaluation_inputs::EvaluationInputs;
 use super::evaluation_round::EvaluationRound;
 use super::expanded_evaluation::{CheckedModule, ExpandedEvaluation};
 use super::expanded_forms::ExpandedForms;
-use super::module_report::ModuleReport;
 use super::round_errors::RoundErrors;
-use super::set_aside_notes::SetAsideNotes;
 use crate::cli::error_location::{EnteredPlace, InputLocator};
 use crate::cli::evaluation_request::EvaluationRequest;
 use crate::cli::exit_status::ExitStatus;
@@ -20,7 +18,7 @@ use crate::types::TypedProgram;
 pub struct EvaluationRounds<'a> {
     inputs: EvaluationInputs<'a>,
     request: EvaluationRequest,
-    notes: SetAsideNotes,
+    notes: Diagnostics,
 }
 
 type Round = EvaluationRound<ExpandedForms>;
@@ -30,7 +28,7 @@ impl<'a> EvaluationRounds<'a> {
         Self {
             inputs,
             request,
-            notes: SetAsideNotes::default(),
+            notes: Diagnostics::default(),
         }
     }
 
@@ -39,8 +37,8 @@ impl<'a> EvaluationRounds<'a> {
             let (program, round) = self.expand(terminal)?;
             match self.settled(program, &round, terminal) {
                 Ok(Some(checked)) => {
-                    let report = self.module_report(&checked.warnings);
-                    return Ok(ExpandedEvaluation::new(checked, report, round.forms));
+                    let notes = self.module_notes(&checked.warnings);
+                    return Ok(ExpandedEvaluation::new(checked, notes, round.forms));
                 }
                 Ok(None) => {}
                 Err(refusal) => return Err(terminal.source_report().report(&refusal)),
@@ -99,10 +97,12 @@ impl<'a> EvaluationRounds<'a> {
         }
     }
 
-    fn module_report(self, warnings: &Diagnostics) -> ModuleReport {
-        let is_reported = self.inputs.module.is_reported();
-        let shown = is_reported.then(|| warnings.clone());
-        ModuleReport::new(self.notes, shown.unwrap_or_default())
+    fn module_notes(self, warnings: &Diagnostics) -> Diagnostics {
+        let mut notes = self.notes;
+        if self.inputs.module.is_reported() {
+            notes.extend(warnings.clone());
+        }
+        notes
     }
 
     fn located(
@@ -145,7 +145,7 @@ impl<'a> EvaluationRounds<'a> {
             return Ok(None);
         }
         let mut refusal = errors.warnings;
-        refusal.extend(self.notes.beside(&refusing));
+        refusal.extend(self.notes.clone());
         refusal.extend(refusing);
         refusal.extend(BrokenForm::notes(&unreached, survey));
         Err(refusal)
@@ -178,7 +178,7 @@ impl<'a> EvaluationRounds<'a> {
     }
 
     fn set_aside(&mut self, broken: &[BrokenForm], survey: &EvaluationSurvey) {
-        self.notes.add(broken, survey);
+        self.notes.extend(BrokenForm::notes(broken, survey));
         let set_aside = &mut self.request.set_aside;
         set_aside.extend(broken.iter().map(BrokenForm::form));
         let nodes = broken.iter().map(|broken| broken.reach_node(survey));

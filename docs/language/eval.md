@@ -81,12 +81,6 @@ A `use` in a library that the module loads counts too. `eval` then checks no eva
 
 The error belongs to the form that holds it: `eval` reports the error if the evaluated forms reach that form, and prints it as a note otherwise.
 
-**A lost `impl` adds one error to these.** A library that `eval` sets aside takes its `impl`s with it, so a form can fail only because the module lost one.
-
-If `eval` reports a later error that a lost `impl` can cause, it reports the error of the library beside it as an error and not as a note. An error of the evaluated forms themselves counts as a later error.
-
-These later errors are `L0401`, `L0404`, `L0423`, `L0446` and `L0472`. Beside any other error, such as an ownership error, the error of the library stays a note.
-
 **Each error that `eval` does not report as an error is a `note` with no code,** such as `` `eval` set aside `f`, which does not check ``. The note marks the error's place and carries the error's title. A form set aside only because it reaches another one gets no note. The program's exit code stands.
 
 ```lisp

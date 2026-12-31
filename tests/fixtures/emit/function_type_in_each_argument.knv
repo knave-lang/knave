@@ -2,9 +2,7 @@
   (packed a a)
   empty)
 
-(defenum (wrap a)
-  (held (option a))
-  unheld)
+(defenum (wrap a) (held (option a)))
 
 (defn seven () 7)
 

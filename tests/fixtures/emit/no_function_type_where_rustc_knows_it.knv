@@ -110,10 +110,10 @@
                      (crate/packed nine seven)))))
 
 (defn in-a-closure-of-a-result ()
-  (reduce (range 0 2) none
+  (reduce (range 0 2) crate/empty
     (fn (held turn)
-      (some (crate/packed (vec (fn () 3) nine)
-                          (vec eight eight))))))
+      (crate/packed (vec (fn () 3) nine)
+                    (vec eight eight)))))
 
 (defn in-each-exit-of-a-loop ()
   (let (packed (loop (turn 0)
@@ -155,7 +155,9 @@
   (in-a-closure-after-an-element)
   (in-a-call-that-gives-its-argument)
   (in-a-closure-that-gives-its-held-value)
-  (println (some? (in-a-closure-of-a-result)))
+  (match (in-a-closure-of-a-result)
+    ((crate/packed held _) (println (len held)))
+    (crate/empty (println 0)))
   (in-each-exit-of-a-loop)
   (println (len (in-a-result)))
   (after-a-closure-that-writes-the-type)

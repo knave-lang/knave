@@ -118,6 +118,7 @@ mod shadowed_names;
 mod shape;
 mod sourced_items;
 mod spliced_forms;
+mod state;
 mod state_before_trial;
 mod structural_path_claim;
 mod structural_path_claims;
@@ -148,7 +149,7 @@ use crate::diagnostic::{DefinitionErrors, Diagnostics};
 use crate::interpret::Value;
 use crate::modules::{ModuleOrigin, ModuleRegistry, ModuleSources};
 use crate::reader::Form;
-use crate::scope::{BindingTable, Phase, ScopeSupply, Scopes};
+use crate::scope::{BindingTable, ScopeSupply, Scopes};
 use crate::source::{SourceId, SourceMap, Span};
 use bindings::Bindings;
 use budget_arena::BudgetArena;
@@ -192,6 +193,7 @@ pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
 pub use shadowed_names::ShadowedNames;
+use state::ExpansionContext;
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
@@ -266,13 +268,10 @@ pub struct Expander<'s> {
     module_sources: ModuleSources,
     modules: ModuleRegistry,
     tables: ExpansionTables,
-    current_module: Option<ModuleId>,
+    context: ExpansionContext,
     problems: ProblemReport,
     reported_hidden_modules: Vec<std::path::PathBuf>,
     text_modules: LoadedTextModules,
-    phase: Phase,
-    expansion_depth: usize,
-    nesting_depth: usize,
     form_budgets: BudgetArena,
     recovered: RecoveredErrors,
     name_context: NameContext,
@@ -285,7 +284,6 @@ pub struct Expander<'s> {
     known_templates: rust_form::KnownTemplates,
     declared_definitions: Vec<failed_definition::DeclaredName>,
     rejected_definitions: rejected_definitions::RejectedDefinitions,
-    running_calls: running_calls::RunningCalls,
     duplicate_definitions: DuplicateDefinitions,
 }
 
@@ -345,13 +343,10 @@ impl<'s> Expander<'s> {
             module_sources,
             modules: ModuleRegistry::default(),
             tables: ExpansionTables::default(),
-            current_module: None,
+            context: ExpansionContext::default(),
             problems: ProblemReport::default(),
             reported_hidden_modules: Vec::new(),
             text_modules: LoadedTextModules::default(),
-            phase: Phase::Runtime,
-            expansion_depth: 0,
-            nesting_depth: 0,
             form_budgets: BudgetArena::default(),
             recovered: RecoveredErrors::default(),
             name_context: NameContext::default(),
@@ -364,7 +359,6 @@ impl<'s> Expander<'s> {
             known_templates: Default::default(),
             declared_definitions: Vec::new(),
             rejected_definitions: Default::default(),
-            running_calls: running_calls::RunningCalls::default(),
             duplicate_definitions: DuplicateDefinitions::default(),
         }
     }
@@ -469,7 +463,11 @@ impl<'s> Expander<'s> {
     }
 
     fn bindings(&self) -> Bindings<'_> {
-        Bindings::new(&self.tables.table, &self.tables.bindings, self.phase)
+        Bindings::new(
+            &self.tables.table,
+            &self.tables.bindings,
+            self.context.phase,
+        )
     }
 
     fn noted_terms(&mut self, module: ModuleId, since: NotesCheckpoint) -> NotedTerms {

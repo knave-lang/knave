@@ -71,7 +71,7 @@ impl Expander<'_> {
 
     pub(super) fn expand_module_body(&mut self, mut core: CoreModule, forms: Vec<Form>) {
         let module = core.id;
-        let outer_module = self.current_module.replace(module);
+        let outer_module = self.context.module.replace(module);
         let (pending, budgets) = self.register_definitions(module, forms);
         let (impls, rest) = pending.partition(|item| matches!(item, PendingItem::Impl(..)));
         let (exports, rest) = rest.partition(|item| matches!(item, PendingItem::Export(..)));
@@ -83,7 +83,7 @@ impl Expander<'_> {
         self.check_documented_terms(module, NotesCheckpoint::START);
         self.tables.order.push(module);
         self.tables.expanded.insert(module, core);
-        self.current_module = outer_module;
+        self.context.module = outer_module;
     }
 
     fn lower_pending_group(
@@ -1843,7 +1843,7 @@ impl Expander<'_> {
     ) -> Option<BindingId> {
         let symbol = name.as_symbol()?;
         let names = self.tables.table.visible_names();
-        let mut visible = names.bindings(symbol.scopes(), Namespace::Type, self.phase);
+        let mut visible = names.bindings(symbol.scopes(), Namespace::Type, self.context.phase);
         visible.sort();
         let path = RustTraitPath::from(path);
         visible.into_iter().find(|existing| {

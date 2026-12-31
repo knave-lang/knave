@@ -84,7 +84,7 @@ impl Expander<'_> {
                 self.lower_spliced_do(form, rest_of_body, context)
             }
             _ => {
-                self.name_context.record_body_item(form, self.phase);
+                self.name_context.record_body_item(form, self.context.phase);
                 return Ok(BodyItem::Expr(self.lower_recovered(form)?));
             }
         };
@@ -156,7 +156,7 @@ impl Expander<'_> {
         let Some(DefParts { binder, value }) = DefParts::of(form) else {
             return Err(misplaced);
         };
-        self.recovered.keep(misplaced, self.phase)?;
+        self.recovered.keep(misplaced, self.context.phase)?;
         let scope = self.tables.scopes.fresh_local();
         rest_of_body.add_scope(scope);
         let binder = self.lower_binder(&Self::scoped(binder, scope.into()), Some(context))?;
@@ -195,11 +195,12 @@ impl Expander<'_> {
         else {
             return Err(misplaced);
         };
-        self.recovered.keep(misplaced, self.phase)?;
+        self.recovered.keep(misplaced, self.context.phase)?;
         let scope = self.tables.scopes.fresh_local();
         rest_of_body.add_scope(scope);
         let module = self
-            .current_module
+            .context
+            .module
             .expect("a body expands while a module expands");
         let scoped_name = Self::scoped(name, scope.into());
         self.define_local(

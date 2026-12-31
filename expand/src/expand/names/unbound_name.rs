@@ -58,7 +58,7 @@ impl<'n> UnboundName<'n> {
         SimilarNames::new(
             &expander.modules,
             expander.bindings(),
-            expander.current_module,
+            expander.context.module,
         )
         .closest(self.symbol, self.namespace)
     }
@@ -76,7 +76,7 @@ impl<'n> UnboundName<'n> {
 
     fn macro_code_use(&self, expander: &Expander<'_>) -> Option<WrittenUse> {
         let is_macro_code =
-            expander.phase == Phase::CompileTime && self.namespace == Namespace::Value;
+            expander.context.phase == Phase::CompileTime && self.namespace == Namespace::Value;
         is_macro_code.then(|| expander.name_context.use_of(self.symbol, self.span))
     }
 }

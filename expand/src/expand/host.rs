@@ -119,9 +119,8 @@ impl ModuleQueries for Expander<'_> {
     }
 
     fn current_module(&self) -> Symbol {
-        let module = self
-            .current_module
-            .expect("macro code runs while a module expands");
+        let module = self.context.module;
+        let module = module.expect("macro code runs while a module expands");
         self.modules.get(module).symbol()
     }
 
@@ -165,9 +164,8 @@ impl DefinitionQueries for Expander<'_> {
 
 impl ModuleNotes for Expander<'_> {
     fn add_module_note(&mut self, key: &str, note: Form) -> Result<(), NotesTooLarge> {
-        let module = self
-            .current_module
-            .expect("macro code runs while a module expands");
+        let module = self.context.module;
+        let module = module.expect("macro code runs while a module expands");
         self.tables.module_notes.add(module, key, note)
     }
 
@@ -201,8 +199,8 @@ impl ExpansionCallbacks for Expander<'_> {
                 .and_then(Form::as_symbol);
             let is_macro = |binding| matches!(self.kind(binding), BindingKind::Macro(_));
             let names = self.tables.table.visible_names();
-            if let Some(head) = head.filter(|head| names.hides_a_macro(head, self.phase, is_macro))
-            {
+            let phase = self.context.phase;
+            if let Some(head) = head.filter(|head| names.hides_a_macro(head, phase, is_macro)) {
                 self.bindings()
                     .lookup(head, Namespace::Value)
                     .mark_bound_winner();
@@ -210,7 +208,7 @@ impl ExpansionCallbacks for Expander<'_> {
             return Ok(None);
         };
         match MacroTrial::new(self, binding).discarded_expansion(call) {
-            Ok(expansion) => Ok(Some(expansion.handed_to(&mut self.running_calls))),
+            Ok(expansion) => Ok(Some(expansion.handed_to(&mut self.context.running_calls))),
             Err(failure) if ExpansionLimit::stopped(&failure) => {
                 self.form_budgets.current_mut().exhaust_if_passed(&failure);
                 Err(failure)
@@ -224,10 +222,8 @@ impl ExpansionCallbacks for Expander<'_> {
     }
 
     fn declare_definition(&mut self, name: Form, declaration: Declaration) {
-        let introduction = self
-            .running_calls
-            .introduction()
-            .expect("macro code runs inside a macro call");
+        let running = self.context.running_calls.introduction();
+        let introduction = running.expect("macro code runs inside a macro call");
         self.declared_definitions
             .push(DeclaredName::new(name, declaration, introduction));
     }
@@ -242,7 +238,7 @@ impl ExpansionCallbacks for Expander<'_> {
     }
 
     fn keep_place(&mut self, place: Span) {
-        self.running_calls.keep_place(place);
+        self.context.running_calls.keep_place(place);
     }
 }
 

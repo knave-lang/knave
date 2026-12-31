@@ -24,7 +24,7 @@ impl<'e, 'x> TemplateOrigin<'e, 'x> {
     }
 
     pub(in crate::expand) fn in_module(&self) -> TextOrigin {
-        let module = self.expander.current_module;
+        let module = self.expander.context.module;
         match module.map(|module| self.expander.modules.get(module)) {
             Some(module) if ModuleSources::is_prelude(module.path()) => TextOrigin::Embedded,
             _ => TextOrigin::Written,

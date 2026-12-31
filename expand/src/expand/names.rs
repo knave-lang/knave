@@ -29,7 +29,11 @@ impl Expander<'_> {
         namespace: Namespace,
         span: Span,
     ) -> Result<BindingId, Diagnostic> {
-        match self.tables.table.resolve_use(symbol, namespace, self.phase) {
+        match self
+            .tables
+            .table
+            .resolve_use(symbol, namespace, self.context.phase)
+        {
             Resolution::Bound(binding) => Ok(binding),
             Resolution::Unbound => Err(self.unbound(symbol, namespace, span)),
             Resolution::Ambiguous(bindings) => {
@@ -61,7 +65,7 @@ impl Expander<'_> {
         kind: BindingKind,
         context: Option<&DefinitionContext>,
     ) -> Result<BindingId, Diagnostic> {
-        let binding = self.define(binder, namespace, kind, self.phase, context)?;
+        let binding = self.define(binder, namespace, kind, self.context.phase, context)?;
         if kind == BindingKind::Local {
             self.note_origin(binding, binder);
         }

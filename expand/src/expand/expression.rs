@@ -26,12 +26,12 @@ impl Expander<'_> {
     const LABEL_AND_VALUE: usize = 2;
 
     pub(super) fn lower_expr(&mut self, form: &Form) -> Result<Expr, Diagnostic> {
-        if form.as_list().is_some() && self.nesting_depth == Form::NESTING_LIMIT {
+        if form.as_list().is_some() && self.context.nesting.is_at_limit() {
             return Err(self.nests_too_deep(form.span()));
         }
-        self.nesting_depth += 1;
+        self.context.nesting.enter();
         let lowered = DeepRecursion::guard(|| self.lower_form(form));
-        self.nesting_depth -= 1;
+        self.context.nesting.leave();
         lowered
     }
 
@@ -209,7 +209,7 @@ impl Expander<'_> {
     }
 
     fn lower_callee(&mut self, call: &Form, head: &Form) -> Result<Expr, Diagnostic> {
-        self.name_context.record_call(call, self.phase);
+        self.name_context.record_call(call, self.context.phase);
         if self.names_struct(head) {
             return self.without_type_note(|expander| expander.lower_recovered(head));
         }
@@ -328,7 +328,7 @@ impl Expander<'_> {
         diagnostic: Diagnostic,
         span: Span,
     ) -> Result<Expr, Diagnostic> {
-        self.recovered.keep(diagnostic, self.phase)?;
+        self.recovered.keep(diagnostic, self.context.phase)?;
         Ok(Self::placeholder(span))
     }
 

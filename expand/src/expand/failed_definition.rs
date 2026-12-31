@@ -62,7 +62,8 @@ impl Expander<'_> {
 
     pub(super) fn bind_failed_call_names(&mut self, call: &Form, context: &DefinitionContext) {
         let module = self
-            .current_module
+            .context
+            .module
             .expect("a top-level call expands inside a module");
         let arguments = call.as_list().into_iter().flatten().skip(1);
         for argument in arguments {
@@ -74,7 +75,8 @@ impl Expander<'_> {
 
     pub(super) fn bind_failed_imports(&mut self, names: &[Form], context: &DefinitionContext) {
         let module = self
-            .current_module
+            .context
+            .module
             .expect("a `use` expands inside a module");
         for name in names {
             for declaration in Self::FAILED_IMPORT_DECLARATIONS {
@@ -192,7 +194,8 @@ impl Expander<'_> {
 
     fn bind_failed_names(&mut self, context: &DefinitionContext) {
         let module = self
-            .current_module
+            .context
+            .module
             .expect("a top-level call expands inside a module");
         let declared = std::mem::take(&mut self.declared_definitions);
         for name in &declared {

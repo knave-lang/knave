@@ -129,9 +129,9 @@ impl Expander<'_> {
     }
 
     pub(super) fn lower_expansion(&mut self, expanded: &Form) -> Result<Expr, Diagnostic> {
-        self.expansion_depth += 1;
+        self.context.macro_depth.enter();
         let lowered = self.lower_expr(expanded);
-        self.expansion_depth -= 1;
+        self.context.macro_depth.leave();
         lowered
     }
 
@@ -185,21 +185,21 @@ impl Expander<'_> {
         context: Option<&mut DefinitionContext>,
     ) -> Result<Expansion, Diagnostic> {
         let call_site = form.span();
-        if self.expansion_depth >= Self::MAX_EXPANSION_DEPTH {
+        if self.context.macro_depth.reaches(Self::MAX_EXPANSION_DEPTH) {
             return Err(ExpandProblems::expansion_too_deep(call_site));
         }
         if self.form_budgets.current().is_exhausted() {
             return Err(self.expansion_too_large(binding, call_site));
         }
         let closure = self.macro_closure(binding, call_site)?;
-        let form = self.running_calls.claimed(form);
+        let form = self.context.running_calls.claimed(form);
         let written_by = FormWriter::of(&form);
         let head_writer = self.tables.scopes.introductions().latest_at_head(&form);
         let (input, introduction) = self.prepare_input(form, context);
         let origin = self.macro_origin(binding, call_site);
         let call = ExpandedCall {
             binding,
-            calling_module: self.current_module,
+            calling_module: self.context.module,
             defining_module: self.kind(binding).defining_module(),
             written_by,
             head_writer,
@@ -207,15 +207,15 @@ impl Expander<'_> {
         };
         self.tables.macro_origins.record(introduction, &call);
         let arguments = ReturnedArguments::of_call(&input);
-        self.expansion_depth += 1;
-        self.running_calls.enter(introduction);
+        self.context.macro_depth.enter();
+        self.context.running_calls.enter(introduction);
         let steps = self.form_budgets.current().steps();
         let reported = self.problems.mark();
         let runtime = self.macro_code.runtime();
         let run = MacroRun::new(self, call_site, steps);
         let result = runtime.call(&Value::Closure(closure), vec![Value::Form(input)], run);
-        let located = self.running_calls.leave();
-        self.expansion_depth -= 1;
+        let located = self.context.running_calls.leave();
+        self.context.macro_depth.leave();
         self.problems
             .relabel_warnings_since(reported, |warning| Self::point_at_call(warning, call_site));
         let sources = &*self.sources;
@@ -449,9 +449,9 @@ impl Expander<'_> {
         if shape.list(&items[1])?.len() != Self::MACRO_PARAMETERS {
             return Err(shape.malformed(&items[1]));
         }
-        let outer_phase = std::mem::replace(&mut self.phase, Phase::CompileTime);
+        let outer_phase = std::mem::replace(&mut self.context.phase, Phase::CompileTime);
         let lambda = self.lower_lambda(&shape, &items[1], &items[2..]);
-        self.phase = outer_phase;
+        self.context.phase = outer_phase;
         lambda
     }
 }

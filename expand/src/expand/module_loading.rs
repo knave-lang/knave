@@ -270,7 +270,7 @@ impl Expander<'_> {
     }
 
     fn importing_from_prelude(&self) -> bool {
-        self.current_module.is_some_and(|module| {
+        self.context.module.is_some_and(|module| {
             ModuleSources::is_embedded_prelude(self.modules.get(module).path())
         })
     }
@@ -284,7 +284,7 @@ impl Expander<'_> {
     }
 
     fn importing_owner(&self) -> Option<Rc<str>> {
-        let module = self.current_module?;
+        let module = self.context.module?;
         self.text_modules.owner_of(self.modules.get(module).path())
     }
 

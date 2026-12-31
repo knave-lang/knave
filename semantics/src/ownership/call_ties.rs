@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
+use super::emitted_signatures::KeptByResult;
 use super::emitted_signatures::KeptPart;
-use super::kept_by_result::KeptByResult;
 use crate::types::{PassedCall, TemplateTies, TypedExpr};
 
 pub trait CallTies {

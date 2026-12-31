@@ -7,8 +7,8 @@ use super::template_call_ties::TemplateCallTies;
 use super::variable_ties::VariableTies;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
+use crate::ownership::emitted_signatures::KeptByResult;
 use crate::ownership::emitted_signatures::KeptPart;
-use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::{

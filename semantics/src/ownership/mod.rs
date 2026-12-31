@@ -77,7 +77,6 @@ mod inferred_modes;
 mod instantiated_copies;
 mod joined_map;
 mod kept_borrows;
-mod kept_by_result;
 mod kept_call;
 mod kept_passes;
 mod kept_temporaries;

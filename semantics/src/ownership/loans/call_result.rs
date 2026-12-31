@@ -7,8 +7,8 @@ use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
+use crate::ownership::emitted_signatures::KeptByResult;
 use crate::ownership::emitted_signatures::KeptPart;
-use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove};
 use crate::types::{PassedCall, PositionTie, TemplateTies};
 

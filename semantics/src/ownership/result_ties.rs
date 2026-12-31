@@ -5,8 +5,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::block_calls::{DeclaredCallee, EmittedOrder};
 use super::call_ties::CallTies;
+use super::emitted_signatures::KeptByResult;
 use super::emitted_signatures::{EmittedTies, FunctionLocals, KeptPart, PassedFunctionTies};
-use super::kept_by_result::KeptByResult;
 use super::loan_slots::{
     CalleeSignatures, FlowSource, FunctionResult, PassedFunctions, SlotLinks, SlotMove,
     TemplateLinks,

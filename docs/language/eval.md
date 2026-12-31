@@ -88,6 +88,8 @@ The error belongs to the form that holds it: `eval` reports the error if the eva
 
 **Each error that `eval` does not report as an error is a `note` with no code,** such as `` `eval` set aside `f`, which does not check ``. The note marks the error's place and carries the error's title. A form set aside only because it reaches another one gets no note. The program's exit code stands.
 
+A form that lists the names of the module, such as `(dir)`, shows only the definitions that `eval` kept, and the notes name each form that has an error.
+
 ```lisp
 (defn f (x) (+ x "one"))
 (defn g (x) (* x 2))

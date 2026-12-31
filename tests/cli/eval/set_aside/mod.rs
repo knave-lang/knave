@@ -265,3 +265,9 @@ fn eval_notes_a_definition_whose_type_no_use_fixes() {
     let evaluation = Evaluation::of("eval_untyped_value", UNTYPED_VALUE);
     assert_snapshot!(evaluation.transcript("(g 1)"));
 }
+
+#[test]
+fn a_listing_of_the_module_shows_only_the_definitions_that_eval_kept() {
+    let evaluation = Evaluation::of("eval_listing", BROKEN_CALLEE);
+    assert_snapshot!(evaluation.transcript("(dir)"));
+}

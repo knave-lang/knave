@@ -29,13 +29,11 @@ impl<'a> NumberOperations<'a> {
     }
 
     pub fn compare(&self, accepts: fn(Ordering) -> bool) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let ordering = self.arguments.integer(0)?.cmp(&self.arguments.integer(1)?);
         Ok(Value::Bool(accepts(ordering)))
     }
 
     fn arithmetic(&self, operation: fn(i128, i128) -> Option<i128>) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let result =
             operation(self.arguments.integer(0)?, self.arguments.integer(1)?).ok_or_else(|| {
                 InterpretProblems::arithmetic_failed(

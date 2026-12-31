@@ -1,0 +1,40 @@
+(def parts-of
+  (rust "{0}.split({1})"
+    (where ('a 'b)
+      (fn ((ref 'a str) (ref 'b str))
+        (iterator (ref 'a str))))))
+
+(def last-of
+  (rust "{0}.last()"
+    (where (a)
+      (fn ((iterator a)) (option a)))))
+
+(defn split-by ((text (ref str)) (n (ref int)))
+  (println n)
+  (parts-of text "x"))
+
+(defn split-beside ((text (ref str)) (mark (ref str)))
+  (println mark)
+  (parts-of text "x"))
+
+(defn split-after ((n (ref int)) (text (ref str)))
+  (println n)
+  (parts-of text "x"))
+
+(defn beside-a-size ((text (ref str)))
+  (collect (split-by text (ref (len text)))))
+
+(defn beside-a-printed-text ((text (ref str)))
+  (collect (split-beside text (as-str (str "m")))))
+
+(defn after-a-size ((text (ref str)))
+  (collect (split-after (ref (len text)) text)))
+
+(defn last-beside-a-size ((text (ref str)))
+  (unwrap (last-of (split-by text (ref (len text))))))
+
+(defn main ()
+  (println (len (beside-a-size "axb")))
+  (println (len (beside-a-printed-text "axb")))
+  (println (len (after-a-size "axb")))
+  (println (last-beside-a-size "axb")))

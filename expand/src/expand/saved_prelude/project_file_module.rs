@@ -4,7 +4,7 @@ use super::lone_prelude_module::LonePreludeModule;
 use crate::core::ModulePath;
 use crate::expand::MacroRuntime;
 use crate::modules::EmbeddedModules;
-use crate::project::{LevelKeys, ProjectRoles, ProjectVocabulary};
+use crate::project::{LevelKeys, ProjectNames, ProjectRoles};
 use crate::reader::Form;
 
 pub struct ProjectFileModule {
@@ -19,7 +19,7 @@ impl ProjectFileModule {
         Self::of(&LonePreludeModule::expanded(&path, runtime))
     }
 
-    pub fn vocabulary(&self) -> ProjectVocabulary {
+    pub fn names(&self) -> ProjectNames {
         LevelKeys::read(&self.levels)
             .and_then(|levels| ProjectRoles::new(&self.macros).read(&self.roles, levels))
             .unwrap_or_else(|problem| {

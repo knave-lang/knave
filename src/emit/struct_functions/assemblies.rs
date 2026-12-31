@@ -103,7 +103,7 @@ impl<'a> Assemblies<'a> {
         match leaf {
             TypedLeaf::Rust(_) => Some(UnnamedType::placeholder()),
             TypedLeaf::Global(named, _) => Some(self.plan.definition(*named)?.scheme.body.clone()),
-            TypedLeaf::Literal(_) | TypedLeaf::Local(_) => None,
+            TypedLeaf::Literal(_) | TypedLeaf::Local(_) | TypedLeaf::MacroCode(_) => None,
         }
     }
 

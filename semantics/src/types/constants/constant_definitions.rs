@@ -108,7 +108,7 @@ impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
                 self.answers.answer(*binding).ok_or(Unsettled(*binding))
             }
             TypedLeaf::Rust(template) => Ok(Self::is_operator_template(&template.template)),
-            TypedLeaf::Local(_) => Ok(false),
+            TypedLeaf::Local(_) | TypedLeaf::MacroCode(_) => Ok(false),
         }
     }
 

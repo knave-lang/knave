@@ -32,7 +32,7 @@
     (local folders (project-folders form))
     (if (holds-folder? folders (quote source))
       (test-outside-tests form (test-move-help folders))
-      form)))
+      (do))))
 
 (def test-move-help
   (fn (folders)

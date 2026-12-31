@@ -7,6 +7,13 @@ pub struct SourceName {
 }
 
 impl SourceName {
+    pub fn of_file(text: String) -> Self {
+        Self {
+            text,
+            kind: SourceKind::File,
+        }
+    }
+
     pub fn of_folder(text: String) -> Self {
         Self {
             text,
@@ -38,6 +45,12 @@ impl From<String> for SourceName {
     }
 }
 
+impl From<&str> for SourceName {
+    fn from(text: &str) -> Self {
+        text.to_string().into()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::SourceName;
@@ -60,6 +73,15 @@ mod tests {
     fn every_other_name_is_a_file() {
         for name in ["src/main.knv", "<main.knv", "main>", "src/"] {
             assert_eq!(NameFixture::kind_of(name), SourceKind::File);
+        }
+    }
+
+    #[test]
+    fn a_file_is_a_file_whatever_its_name() {
+        for name in ["src/main.knv", "<main>"] {
+            let file = SourceName::of_file(name.to_string());
+            assert_eq!(file.kind(), SourceKind::File);
+            assert_eq!(file.text(), name);
         }
     }
 

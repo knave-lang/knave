@@ -1,0 +1,11 @@
+(defn main ()
+  (local k
+    (the (vec (mut (vec int))) (vec)))
+  (loop (i 0)
+    (when (< i 2)
+      (local a (vec i))
+      (println (len k))
+      (set! k (vec (mut a)))
+      (println (len k))
+      (set! k (vec))
+      (recur (+ i 1)))))

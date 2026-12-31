@@ -292,6 +292,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             inferred_copies: self.inferred_copies.clone(),
             pins: pins.clone(),
             inherited,
+            ..RunRules::default()
         };
         CheckRun::new(self.program, &self.graph, rules)
     }

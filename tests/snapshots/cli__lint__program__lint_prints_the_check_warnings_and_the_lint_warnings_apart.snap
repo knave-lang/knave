@@ -1,11 +1,11 @@
 ---
-source: tests/cli.rs
+source: tests/cli/lint/program.rs
 expression: lint.transcript()
 ---
 exit code: Some(1)
 --- stdout
 --- stderr
-warning[L0803]: unreachable `match` arm
+error[L0803]: unreachable `match` arm
  --> pick.knv:1:32
   |
 1 | (defn pick (x) (match x (_ 1) (_ 2)))
@@ -15,7 +15,7 @@ warning[L0803]: unreachable `match` arm
   |
   = note: run `knave doc L0803` for an explanation
 
-warning[L0801]: `unused` is never read
+error[L0801]: `unused` is never read
  --> pick.knv:4:9
   |
 4 |   (let (unused 1)

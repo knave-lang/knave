@@ -17,14 +17,14 @@ impl<R: StatingRules> StatedTypes<R> {
     }
 
     pub fn include(&self, value: &TypedExpr, sought: SoughtNumber<'_>) -> bool {
-        TypeReading::new(&self.rules, value.span).states(value, sought)
+        TypeReading::new(&self.rules).states(value, sought)
     }
 
     pub fn type_arguments_fixed_in(&self, call: &TypedExpr) -> FxHashSet<(Span, GenericId)> {
-        TypeReading::new(&self.rules, call.span).type_arguments_fixed_in(call)
+        TypeReading::new(&self.rules).type_arguments_fixed_in(call)
     }
 
     pub fn literals_left_open(&self, definition: &TypedExpr) -> Vec<Span> {
-        TypeReading::new(&self.rules, definition.span).literals_left_open(definition)
+        TypeReading::new(&self.rules).literals_left_open(definition)
     }
 }

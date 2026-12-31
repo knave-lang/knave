@@ -6,13 +6,15 @@ use super::generic_positions::GenericPositions;
 use super::plan::EmitPlan;
 use super::untyped::OpenFunctions;
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::TypedProgram;
+use crate::types::stated_types::SettledCalls;
 
 pub(super) struct GenericCallees<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     positions: RefCell<FxHashMap<BindingId, Option<Rc<GenericPositions>>>>,
     open_functions: OnceCell<OpenFunctions>,
+    settled_calls: SettledCalls,
 }
 
 impl<'a> GenericCallees<'a> {
@@ -22,6 +24,7 @@ impl<'a> GenericCallees<'a> {
             plan,
             positions: RefCell::new(FxHashMap::default()),
             open_functions: OnceCell::new(),
+            settled_calls: SettledCalls::default(),
         }
     }
 
@@ -36,6 +39,10 @@ impl<'a> GenericCallees<'a> {
     pub(super) fn open_functions(&self) -> &OpenFunctions {
         self.open_functions
             .get_or_init(|| OpenFunctions::of(self.program, self.plan))
+    }
+
+    pub(super) fn settled_calls(&self) -> &SettledCalls {
+        &self.settled_calls
     }
 
     pub(super) fn positions_of(&self, callee: BindingId) -> Option<Rc<GenericPositions>> {
@@ -54,24 +61,5 @@ impl<'a> GenericCallees<'a> {
             return None;
         }
         GenericPositions::of_function(&scheme.params, &scheme.body)
-    }
-
-    pub(super) fn declares_its_types(&self, callee: &TypedExpr) -> bool {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => (self.plan.definition(*binding))
-                .is_some_and(|definition| definition.template_with_a_type_left_out().is_none()),
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => template.has_written_type(),
-            _ => false,
-        }
-    }
-
-    pub(super) fn positions_of_callee(&self, callee: &TypedExpr) -> Option<Rc<GenericPositions>> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self.positions_of(*binding),
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                GenericPositions::of_template(&template.type_expr).map(Rc::new)
-            }
-            _ => None,
-        }
     }
 }

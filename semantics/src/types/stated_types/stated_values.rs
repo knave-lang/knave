@@ -1,22 +1,21 @@
 use std::cell::{RefCell, RefMut};
 
 use super::stating_rules::StatingRules;
-use super::type_reading::ValueQuestions;
+use super::type_reading::{SettledCalls, ValueQuestions};
 use crate::core::BindingId;
-use crate::source::Span;
 use crate::types::typed::{TypedArgument, TypedExpr, TypedLambda};
 
 pub struct StatedValues<'r, R> {
     rules: &'r R,
-    function: Span,
-    questions: RefCell<Option<ValueQuestions<'r, R>>>,
+    settled_calls: &'r SettledCalls,
+    questions: RefCell<Option<Box<ValueQuestions<'r, R>>>>,
 }
 
 impl<'r, R: StatingRules> StatedValues<'r, R> {
-    pub fn in_function(rules: &'r R, function: Span) -> Self {
+    pub fn new(rules: &'r R, settled_calls: &'r SettledCalls) -> Self {
         Self {
             rules,
-            function,
+            settled_calls,
             questions: RefCell::new(None),
         }
     }
@@ -39,7 +38,11 @@ impl<'r, R: StatingRules> StatedValues<'r, R> {
 
     fn questions(&self) -> RefMut<'_, ValueQuestions<'r, R>> {
         RefMut::map(self.questions.borrow_mut(), |questions| {
-            questions.get_or_insert_with(|| ValueQuestions::in_function(self.rules, self.function))
+            questions
+                .get_or_insert_with(|| {
+                    Box::new(ValueQuestions::new(self.rules, self.settled_calls))
+                })
+                .as_mut()
         })
     }
 }

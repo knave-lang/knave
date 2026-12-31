@@ -18,4 +18,5 @@ pub use sought_number::SoughtNumber;
 pub use stated_types::StatedTypes;
 pub use stated_values::StatedValues;
 pub use stating_rules::StatingRules;
+pub use type_reading::SettledCalls;
 pub use untyped_sources::UntypedSources;

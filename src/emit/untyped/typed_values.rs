@@ -1,6 +1,6 @@
 use super::literal_context::LiteralContext;
 use super::rust_type_rules::RustTypeRules;
-use crate::types::stated_types::StatedValues;
+use crate::types::stated_types::{SettledCalls, StatedValues};
 use crate::types::{TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub(in crate::emit) struct TypedValues<'a> {
@@ -12,6 +12,7 @@ impl<'a> TypedValues<'a> {
     pub(in crate::emit) fn in_function(
         function: &'a TypedExpr,
         rules: &'a RustTypeRules<'a>,
+        settled_calls: &'a SettledCalls,
     ) -> Self {
         let parameters = match &function.kind {
             TypedExprKind::Fn(function) => function.params.as_slice(),
@@ -19,7 +20,7 @@ impl<'a> TypedValues<'a> {
         };
         Self {
             parameters,
-            stated: StatedValues::in_function(rules, function.span),
+            stated: StatedValues::new(rules, settled_calls),
         }
     }
 

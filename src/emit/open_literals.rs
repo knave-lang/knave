@@ -1,15 +1,19 @@
+mod argument_contexts;
+mod callee_signatures;
+mod waiting_literals;
+
 use rustc_hash::FxHashSet;
 
+use self::argument_contexts::ArgumentContexts;
+use self::waiting_literals::WaitingLiterals;
 use super::bound_literal::BoundLiteral;
 use super::declared_payloads::DeclaredPayloads;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
 use super::let_binder::LetBinder;
 use super::rust_fallback::RustFallback;
-use super::type_anchor::TypeAnchor;
 use super::untyped::{
-    BranchContexts, GivenValues, LiteralContext, LiteralSuffixes, PassedValues, RustTypeRules,
-    TemplateLiterals, TypedValues,
+    LiteralContext, LiteralSuffixes, RustTypeRules, TemplateLiterals, TypedValues,
 };
 use crate::core::{BindingId, FieldLabel, Literal};
 use crate::reader::Number;
@@ -35,15 +39,14 @@ impl OpenLiterals {
         let no_suffixes = LiteralSuffixes::default();
         let rules = RustTypeRules::new(sources, (program, callees.plan()), &no_suffixes)
             .with_closures_left_open();
+        let typed_values = TypedValues::in_function(value, &rules, callees.settled_calls());
         let mut search = OpenLiteralSearch {
             program,
-            callees,
+            contexts: ArgumentContexts::new(program, callees, typed_values),
             template_literals: TemplateLiterals::new(program, callees.plan()),
-            anchor: TypeAnchor::new(callees),
-            typed_values: TypedValues::in_function(value, &rules),
             binders: LetBinder::new(program, callees.plan()),
             spans: FxHashSet::default(),
-            presumed: Vec::new(),
+            waiting: WaitingLiterals::default(),
         };
         match &value.kind {
             TypedExprKind::Fn(function) => search.block(&function.body, LiteralContext::Known),
@@ -51,20 +54,18 @@ impl OpenLiterals {
         }
         Self {
             suffixes: LiteralSuffixes::new(search.spans),
-            presume_a_type: !search.presumed.is_empty(),
+            presume_a_type: search.waiting.need_the_function(),
         }
     }
 }
 
 struct OpenLiteralSearch<'a> {
     program: &'a TypedProgram,
-    callees: &'a GenericCallees<'a>,
+    contexts: ArgumentContexts<'a>,
     template_literals: TemplateLiterals<'a>,
-    anchor: TypeAnchor<'a>,
-    typed_values: TypedValues<'a>,
     binders: LetBinder<'a>,
     spans: FxHashSet<Span>,
-    presumed: Vec<Span>,
+    waiting: WaitingLiterals,
 }
 
 impl<'a> OpenLiteralSearch<'a> {
@@ -74,7 +75,7 @@ impl<'a> OpenLiteralSearch<'a> {
                 self.literal(expr, number, context)
             }
             TypedExprKind::Fn(lambda) => {
-                self.typed_values.enter_closure(lambda);
+                self.contexts.typed_values().enter_closure(lambda);
                 self.block(&lambda.body, context)
             }
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
@@ -109,19 +110,21 @@ impl<'a> OpenLiteralSearch<'a> {
         if RustFallback::gives(number, &literal.ty) {
             return;
         }
-        match context {
-            LiteralContext::Known => {}
-            LiteralContext::Presumed => self.presumed.push(literal.span),
-            LiteralContext::Unknown => {
-                self.spans.insert(literal.span);
-            }
+        self.waiting.add(context);
+        if context == LiteralContext::Unknown {
+            self.spans.insert(literal.span);
         }
     }
 
     fn association(&mut self, value: &TypedExpr, path: &AccessPath<TypedExpr>, item: &TypedExpr) {
         self.expr(value, LiteralContext::Presumed);
-        let context = self.typed_values.beside(value);
-        for part in path.keys().chain([item]) {
+        let parts: Vec<&TypedExpr> = path.keys().chain([item]).collect();
+        let context = self.contexts.beside(value, &parts);
+        self.each_part(&parts, context);
+    }
+
+    fn each_part(&mut self, parts: &[&TypedExpr], context: LiteralContext) {
+        for part in parts {
             self.expr(part, context);
         }
     }
@@ -131,65 +134,39 @@ impl<'a> OpenLiteralSearch<'a> {
         if let Some(literals) = self.template_literals.given_to(callee, arguments) {
             self.spans.extend(literals);
         }
-        if !(arguments.iter()).any(|argument| LiteralContext::is_read_by(&argument.value)) {
+        if !(arguments.iter()).any(|argument| self.contexts.are_read_by(&argument.value)) {
             return self.each_argument(arguments, LiteralContext::Known);
         }
-        let contexts = self.argument_contexts(callee, arguments, context);
-        for (argument, context) in arguments.iter().zip(contexts) {
-            self.expr(&argument.value, context);
-        }
-    }
-
-    fn argument_contexts(
-        &self,
-        callee: &TypedExpr,
-        arguments: &[TypedArgument],
-        context: LiteralContext,
-    ) -> Vec<LiteralContext> {
-        let mut contexts = match self.callees.positions_of_callee(callee) {
-            Some(positions) => self.of_generic_values(&positions, arguments, context),
-            None if self.callees.declares_its_types(callee) => {
-                vec![LiteralContext::Known; arguments.len()]
-            }
-            None => self.of_undeclared_places(callee, arguments),
-        };
-        if contexts.contains(&LiteralContext::Presumed)
-            && self.typed_values.include_each_argument(callee, arguments)
+        let contexts = self.contexts.of_call(callee, arguments, context);
+        let earlier = self.waiting;
+        let left_to_this_call = self.literals_left_to_the_call(arguments, contexts);
+        let awaiting = self.waiting.on_an_enclosing_call_since(earlier);
+        if awaiting > 0
+            && self
+                .contexts
+                .typed_values()
+                .include_each_argument(callee, arguments)
         {
-            (contexts.iter_mut())
-                .filter(|context| **context == LiteralContext::Presumed)
-                .for_each(|presumed| *presumed = LiteralContext::Known);
+            self.waiting.settle(awaiting);
+        } else {
+            self.waiting.leave_to_the_function(left_to_this_call);
         }
-        let conversions = self.program.templates.borrows.conversions(callee);
-        for (position, conversion) in conversions.iter().flat_map(|passed| passed.iter()) {
-            if conversion.leaves_argument_type_open() {
-                contexts[*position] = LiteralContext::Unknown;
+    }
+
+    fn literals_left_to_the_call(
+        &mut self,
+        arguments: &[TypedArgument],
+        contexts: Vec<LiteralContext>,
+    ) -> usize {
+        let mut left_to_the_call = 0;
+        for (argument, context) in arguments.iter().zip(contexts) {
+            let earlier = self.waiting;
+            self.expr(&argument.value, context.within_an_argument());
+            if context == LiteralContext::Presumed {
+                left_to_the_call += self.waiting.on_an_enclosing_call_since(earlier);
             }
         }
-        contexts
-    }
-
-    fn of_undeclared_places(
-        &self,
-        callee: &TypedExpr,
-        arguments: &[TypedArgument],
-    ) -> Vec<LiteralContext> {
-        match &callee.kind {
-            TypedExprKind::Fn(closure) => (closure.params.iter())
-                .map(|parameter| self.typed_values.beside_parameter(parameter))
-                .collect(),
-            _ => vec![LiteralContext::Presumed; arguments.len()],
-        }
-    }
-
-    fn of_generic_values(
-        &self,
-        positions: &GenericPositions,
-        values: &(impl PassedValues + ?Sized),
-        context: LiteralContext,
-    ) -> Vec<LiteralContext> {
-        let given = GivenValues::new(values, &self.anchor, &self.typed_values);
-        positions.contexts(&given, context)
+        left_to_the_call
     }
 
     fn each_argument(&mut self, arguments: &[TypedArgument], context: LiteralContext) {
@@ -217,23 +194,19 @@ impl<'a> OpenLiteralSearch<'a> {
             TypedControl::If(test, then, otherwise) => {
                 self.expr(test, LiteralContext::Known);
                 let branches = [then.as_ref(), otherwise.as_ref()];
-                let contexts = self.branches().contexts(&branches.map(Some), context);
+                let contexts = self.contexts.of_branches(&branches.map(Some), context);
                 self.positions(&branches, contexts);
             }
             TypedControl::Match(matched) => {
                 self.expr(&matched.value, LiteralContext::Unknown);
                 let tails: Vec<Option<&TypedExpr>> =
                     matched.arms.iter().map(|arm| arm.body.tail()).collect();
-                let contexts = self.branches().contexts(&tails, context);
+                let contexts = self.contexts.of_branches(&tails, context);
                 for (arm, context) in matched.arms.iter().zip(contexts) {
                     self.block(&arm.body, context);
                 }
             }
         }
-    }
-
-    fn branches(&self) -> BranchContexts<'_, 'a> {
-        BranchContexts::new(&self.anchor, &self.typed_values)
     }
 
     fn block(&mut self, block: &TypedBlock, context: LiteralContext) {
@@ -255,10 +228,9 @@ impl<'a> OpenLiteralSearch<'a> {
             TypedStructExpr::New(binding, fields) => self.construction(*binding, fields, context),
             TypedStructExpr::Update(_, base, fields) => {
                 self.expr(base, context);
-                let of_fields = self.typed_values.beside(base);
-                for (_, value) in fields {
-                    self.expr(value, of_fields);
-                }
+                let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
+                let context = self.contexts.beside(base, &values);
+                self.each_part(&values, context);
             }
             TypedStructExpr::Field(owner, _) => self.expr(owner, LiteralContext::Unknown),
         }
@@ -273,14 +245,16 @@ impl<'a> OpenLiteralSearch<'a> {
         let declared = DeclaredPayloads::of_struct(self.program, binding, fields);
         let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
         let positions = GenericPositions::of_fields(declared.generics(), declared.types());
-        let contexts = self.of_generic_values(&positions, &*values, context);
+        let contexts = self
+            .contexts
+            .of_generic_values(&positions, &*values, context);
         self.positions(&values, contexts);
     }
 
     fn variant(&mut self, binding: BindingId, values: &[&TypedExpr], context: LiteralContext) {
         let declared = DeclaredPayloads::of_variant(self.program, binding);
         let positions = GenericPositions::of_fields(declared.generics(), declared.types());
-        let contexts = self.of_generic_values(&positions, values, context);
+        let contexts = self.contexts.of_generic_values(&positions, values, context);
         self.positions(values, contexts);
     }
 }

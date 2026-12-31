@@ -2,6 +2,7 @@ mod construction_reading;
 mod control_reading;
 mod literal_holes;
 mod operation_reading;
+mod settled_calls;
 mod value_questions;
 mod value_reader;
 
@@ -11,6 +12,7 @@ use self::construction_reading::ConstructionReading;
 use self::control_reading::ControlReading;
 use self::literal_holes::LiteralHoles;
 use self::operation_reading::OperationReading;
+pub use self::settled_calls::SettledCalls;
 pub(super) use self::value_questions::ValueQuestions;
 use self::value_reader::{ReadingState, ValueReader};
 use super::constructed_types::ConstructedTypes;
@@ -65,13 +67,13 @@ impl<'r, R: StatingRules + 'r> ValueReader<'r> for TypeReading<'r, R> {
 }
 
 impl<'r, R: StatingRules> TypeReading<'r, R> {
-    pub(super) fn new(rules: &'r R, span: Span) -> Self {
+    pub(super) fn new(rules: &'r R) -> Self {
         Self {
             state: ReadingState {
                 rules,
                 constructed: ConstructedTypes::new(rules.program()),
                 open: OpenTypes {
-                    holes: TypeHoles::new(rules.program(), span),
+                    holes: TypeHoles::new(rules.program()),
                     links: TypeLinks::new(rules.program()),
                     type_arguments: TypeArgumentHoles::default(),
                 },
@@ -213,8 +215,19 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
 
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) -> Type {
         let callee = self.callee(callee);
+        if let Some(result) = self.result_stated_by(&callee) {
+            return result;
+        }
         let passed = self.read_each(arguments);
         self.returned(&callee, passed)
+    }
+
+    fn result_stated_by(&self, callee: &Type) -> Option<Type> {
+        let Type::Function(_, _, result) = callee else {
+            return None;
+        };
+        let answers_a_question = self.remembered.is_some();
+        (answers_a_question && self.state.open.holes.is_filled(result)).then(|| (**result).clone())
     }
 
     fn returned(&mut self, callee: &Type, passed: Vec<Type>) -> Type {

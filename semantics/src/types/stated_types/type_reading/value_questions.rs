@@ -1,22 +1,28 @@
 use rustc_hash::FxHashMap;
 
 use super::TypeReading;
+use super::settled_calls::{LoneLiteral, SettledCalls};
 use super::value_reader::ValueReader;
 use crate::core::BindingId;
-use crate::source::Span;
 use crate::types::stated_types::stating_rules::StatingRules;
+use crate::types::ty::Type;
 use crate::types::typed::{TypedArgument, TypedExpr, TypedLambda};
 
 pub(in crate::types::stated_types) struct ValueQuestions<'r, R> {
     reading: TypeReading<'r, R>,
+    settled_calls: &'r SettledCalls,
 }
 
 impl<'r, R: StatingRules> ValueQuestions<'r, R> {
-    pub(in crate::types::stated_types) fn in_function(rules: &'r R, function: Span) -> Self {
+    pub(in crate::types::stated_types) fn new(
+        rules: &'r R,
+        settled_calls: &'r SettledCalls,
+    ) -> Self {
         Self {
+            settled_calls,
             reading: TypeReading {
                 remembered: Some(FxHashMap::default()),
-                ..TypeReading::new(rules, function)
+                ..TypeReading::new(rules)
             },
         }
     }
@@ -45,15 +51,42 @@ impl<'r, R: StatingRules> ValueQuestions<'r, R> {
         arguments: &[TypedArgument],
     ) -> bool {
         let links_elsewhere = self.reading.state.open.links.set_aside();
-        let callee = self.reading.callee(callee);
         let passed = self.reading.read_each(arguments);
-        self.reading.returned(&callee, passed.clone());
-        self.reading
-            .state
-            .open
-            .links
-            .follow(&mut self.reading.state.open.holes);
+        let states_each = self.states_each_passed(callee, (arguments, &passed));
         self.reading.state.open.links.restore(links_elsewhere);
-        (passed.iter()).all(|passed| self.reading.state.open.holes.is_filled(passed))
+        states_each
+    }
+
+    fn states_each_passed(
+        &mut self,
+        callee: &TypedExpr,
+        (arguments, passed): (&[TypedArgument], &[Type]),
+    ) -> bool {
+        let open = self.left_open(passed);
+        if open.is_empty() {
+            return true;
+        }
+        match LoneLiteral::given_to(callee, arguments, &open) {
+            Some(literal) => {
+                let settled_calls = self.settled_calls;
+                settled_calls.state(&literal, || self.settles_each(callee, passed))
+            }
+            None => self.settles_each(callee, passed),
+        }
+    }
+
+    fn left_open(&self, passed: &[Type]) -> Vec<usize> {
+        let holes = &self.reading.state.open.holes;
+        (0..passed.len())
+            .filter(|position| !holes.is_filled(&passed[*position]))
+            .collect()
+    }
+
+    fn settles_each(&mut self, callee: &TypedExpr, passed: &[Type]) -> bool {
+        let callee = self.reading.callee(callee);
+        self.reading.returned(&callee, passed.to_vec());
+        let open = &mut self.reading.state.open;
+        open.links.follow(&mut open.holes);
+        self.left_open(passed).is_empty()
     }
 }

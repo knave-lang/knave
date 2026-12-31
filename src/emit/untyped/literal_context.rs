@@ -6,14 +6,24 @@ use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::emit) enum LiteralContext {
     Known,
+    Awaited,
     Presumed,
     Unknown,
 }
 
 impl LiteralContext {
+    pub(in crate::emit) fn within_an_argument(self) -> Self {
+        match self {
+            Self::Presumed => Self::Awaited,
+            context => context,
+        }
+    }
+
     pub(in crate::emit) fn is_read_by(value: &TypedExpr) -> bool {
         match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(_))) => true,
+            TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) => {
+                !RustFallback::gives(number, &value.ty)
+            }
             TypedExprKind::Leaf(_) => false,
             _ => Self::may_hold_a_suffixed_number(&value.ty),
         }

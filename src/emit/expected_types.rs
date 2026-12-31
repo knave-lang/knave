@@ -119,6 +119,11 @@ mod tests {
               (where () (with i32 i32))
               (where () (with int int)))
 
+            (deftrait joins (rust "Joins")
+              (where () (with int int))
+              (where () (with u8 int))
+              (where () (with u8 u8)))
+
             (deftrait shape (area (fn ((ref self)) int)))
             (defstruct square :side int)
             (impl shape square (area (tile) (:side tile)))
@@ -127,6 +132,8 @@ mod tests {
             (defn grown? (size step) true)
             (type moved? (where ((a (moves step)) step) (fn (a step) bool)))
             (defn moved? (size step) true)
+            (type joined? (where ((a (joins step)) step) (fn (a step) bool)))
+            (defn joined? (size step) true)
             (type packed? (where ((a (packs step)) step) (fn (a step) bool)))
             (defn packed? (size step) true)
             (type lifted? (where ((a (lifts step)) step) (fn ((ref a) step) bool)))
@@ -166,6 +173,12 @@ mod tests {
 
             (defn beside-two-rows () (grown? (the i32 2) 3))
             (defn beside-rows-of-unequal-numbers () (moved? (len "fig") 3))
+            (type small (fn () u8))
+            (defn small () 2)
+            (defn on-each-side-of-one-type ()
+              (println (joined? (len "fig") 3) (joined? 4 (len "fig"))))
+            (defn beside-two-types ()
+              (println (joined? (len "fig") 3) (joined? (small) 4)))
             (defn beside-a-row-with-a-type-parameter ()
               (packed? (some 3) (the u8 4)))
             (defn beside-one-row-of-a-number () (lifted? (ref 3) 4))
@@ -220,6 +233,8 @@ mod tests {
             (defn main ()
               (println (beside-two-rows))
               (println (beside-rows-of-unequal-numbers))
+              (on-each-side-of-one-type)
+              (beside-two-types)
               (println (beside-a-row-with-a-type-parameter))
               (println (beside-one-row-of-a-number))
               (println (beside-a-chain-of-rows))
@@ -299,6 +314,16 @@ mod tests {
             suffixes.suffixed_literals("beside-an-untyped-method"),
             ["1", "2"]
         );
+    }
+
+    #[test]
+    fn each_call_of_one_function_decides_the_suffix_of_its_literal() {
+        let suffixes = SuffixesFixture::new();
+        assert_eq!(
+            suffixes.suffixed_literals("on-each-side-of-one-type"),
+            ["4"]
+        );
+        assert_eq!(suffixes.suffixed_literals("beside-two-types"), ["4"]);
     }
 
     #[test]

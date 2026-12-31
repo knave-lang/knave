@@ -1,0 +1,30 @@
+(type apply
+  (where (a b) (fn ((fn (a) b) a) b)))
+
+(defn apply (step value) (step value))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(type grown (fn (int) int))
+
+(defn grown (size) (+ size 1))
+
+(defn held-by-a-local ()
+  (let (held (same grown))
+    (apply held 3000000070)))
+
+(defn held-by-an-option ()
+  (match (same (some grown))
+    ((some held) (apply held 3000000070))
+    (none 1)))
+
+(defn held-by-a-pair ()
+  (match (pair grown 1)
+    ((pair held _) (apply held 3000000070))))
+
+(defn main ()
+  (println (held-by-a-local)
+           (held-by-an-option)
+           (held-by-a-pair)))

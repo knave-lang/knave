@@ -1,20 +1,20 @@
-use std::rc::Rc;
+mod matched_enum_guess;
 
 use super::{
     Bindings, Body, BodyTyping, ChildTyping, ExpressionForm, LiteralChecks, MatchJudging,
     MatchedText, PatternLowering, ReferenceLayers, ShallowResolution, SmallCopies, TextViewing,
     TypeArguments, TypeFitting, TypeUnification, UnknownResolution, VariantOwners,
 };
-use crate::core::{Arm, BindingId, Expr, ModulePath, Pattern, PatternKind};
+use crate::core::{Arm, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::problems::CaseProblems;
 use crate::types::result_span::ResultSpan;
 use crate::types::ty::Type;
 use crate::types::typed::{
     TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
 };
+use matched_enum_guess::MatchedEnumGuess;
 
 pub(in crate::types) struct PatternMatch<'e> {
     value: &'e Expr,
@@ -240,73 +240,6 @@ impl ResultCopy<'_> {
         }
         let target = context.resolve(&value);
         context.is_small_copy(&target).then_some(target)
-    }
-}
-
-struct MatchedEnumGuess {
-    fitting: Option<Vec<BindingId>>,
-    first: Option<(Rc<str>, Span)>,
-}
-
-impl MatchedEnumGuess {
-    fn of<C: VariantOwners>(arms: &[Arm], context: &mut C) -> Self {
-        let mut guess = Self {
-            fitting: None,
-            first: None,
-        };
-        for arm in arms {
-            guess.collect_arm_candidates(context, &arm.pattern);
-        }
-        guess
-    }
-
-    fn owner<C: Bindings>(self, context: &C) -> Result<Option<BindingId>, Diagnostic> {
-        let Some(mut fitting) = self.fitting else {
-            return Ok(None);
-        };
-        fitting.sort();
-        fitting.dedup();
-        match fitting.as_slice() {
-            [] => Ok(None),
-            [owner] => Ok(Some(*owner)),
-            _ => {
-                let (name, span) = self
-                    .first
-                    .expect("a fitting enum comes from a variant pattern");
-                let names: Vec<String> =
-                    (fitting.iter().map(|owner| context.shown_name(*owner))).collect();
-                let qualified = ModulePath::joined(&[&context.binding_name(fitting[0]), &name]);
-                Err(CaseProblems::ambiguous_arm(&names, &qualified, span))
-            }
-        }
-    }
-
-    fn collect_arm_candidates<C: VariantOwners>(&mut self, context: &mut C, pattern: &Pattern) {
-        let (name, candidates): (Rc<str>, &[BindingId]) = match &pattern.kind {
-            PatternKind::Variant(binding, _) => (
-                context.variant_name(*binding),
-                std::slice::from_ref(binding),
-            ),
-            PatternKind::ShortVariant {
-                name, candidates, ..
-            }
-            | PatternKind::BareName {
-                name, candidates, ..
-            } => (name.clone(), candidates),
-            _ => return,
-        };
-        let owners: Vec<BindingId> = candidates
-            .iter()
-            .map(|binding| context.variant_owner(*binding))
-            .collect();
-        self.fitting = Some(match self.fitting.take() {
-            Some(current) => current
-                .into_iter()
-                .filter(|owner| owners.contains(owner))
-                .collect(),
-            None => owners,
-        });
-        self.first.get_or_insert((name, pattern.span));
     }
 }
 

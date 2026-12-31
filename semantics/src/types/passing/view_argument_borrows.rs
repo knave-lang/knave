@@ -85,7 +85,7 @@ mod tests {
         }
 
         fn template() -> TypedLeaf {
-            TypedLeaf::Rust(Rc::new(RustTemplate {
+            let template = RustTemplate {
                 template: Rc::from(Self::TEMPLATE),
                 type_expr: TypeExpr::new(
                     TypeExprKind::Primitive(PrimitiveType::I64),
@@ -95,7 +95,8 @@ mod tests {
                 lent: None,
                 native: None,
                 origin: TextOrigin::Written,
-            }))
+            };
+            TypedLeaf::Rust(Rc::new(template).into())
         }
 
         fn written_view_after_call_to(&mut self, leaf: TypedLeaf) -> TypedArgument {

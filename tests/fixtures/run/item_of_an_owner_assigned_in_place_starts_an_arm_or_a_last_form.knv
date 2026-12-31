@@ -1,0 +1,23 @@
+(defstruct page
+  :title string
+  :size int)
+
+(type made (fn (int) page))
+
+(defn made (n)
+  (->page :title (str "page " n) :size n))
+
+(defn main ()
+  (let (n 3)
+    (let (in-arm (match n
+                   (9 (as-str (:title (at (vec (made 9)) 0))))
+                   (_ (as-str (:title (at (vec (made n)) 0))))))
+      (println "arm" in-arm))
+    (let (in-branch (if (> n 2)
+                      (ref (:title (at (vec (made n)) 0)))
+                      (ref (:title (at (vec (made 9)) 0)))))
+      (println "branch" in-branch))
+    (let (in-do (ref (do
+                       (println "do")
+                       (:title (at (vec (made n)) 0)))))
+      (println "do" in-do))))

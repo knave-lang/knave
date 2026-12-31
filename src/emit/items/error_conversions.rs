@@ -50,7 +50,7 @@ impl<'a> ErrorConversions<'a> {
                 "impl{generics} From<{error}> for {} {{",
                 shown(&implementor)
             )),
-            Fragment::Indented(self.method(conversion.enum_binding, case, &error)),
+            Fragment::indented(self.method(conversion.enum_binding, case, &error)),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]
@@ -67,7 +67,7 @@ impl<'a> ErrorConversions<'a> {
         vec![
             Fragment::Newline,
             Fragment::Text(format!("fn from(error: {error}) -> Self {{")),
-            Fragment::Indented(vec![
+            Fragment::indented(vec![
                 Fragment::Newline,
                 Fragment::Text(format!("{}::{case_name}(error)", info.name)),
             ]),

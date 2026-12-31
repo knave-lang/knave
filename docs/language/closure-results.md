@@ -145,7 +145,7 @@ The same copy runs as an argument, as in `(println (deref (at (vec (f (as-str (s
 
 At every other place the closure gets neither form, and the call gets `L0512`. These are the common ones:
 
-- the value of a `match` whose only arm always matches, because it emits a `let` whose temporaries end at its `;`, as in `(match (f (as-str (str "tt"))) (z (len z)))`
+- the value of a `match` whose only arm always matches, because it emits a `let`, and the compiler counts on no `owner` for the temporaries of that `let`, as in `(match (f (as-str (str "tt"))) (z (len z)))`
 - an argument or the result of a called closure literal, even when a `try` in the literal keeps it a Rust closure, and a first value or a next value of a `loop`
 - an argument of a tail call of the function to itself, because it emits an assignment to the parameter in a Rust `loop`, as in `(go (f (as-str (str "tt"))) (- n 1))` at the end of `go`
 - a value that becomes a trait object, as in `(box (->tag (f (as-str (str "tt")))))` for a `(box shape)` parameter, because the trait object's type is `'static`

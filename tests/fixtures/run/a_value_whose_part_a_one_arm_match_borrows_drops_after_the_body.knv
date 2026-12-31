@@ -1,0 +1,66 @@
+(defstruct session
+  :id int)
+
+(impl destructor session
+  (drop (self)
+    (println "closed" (:id self))))
+
+(defstruct visit
+  :number int
+  :held session)
+
+(def same
+  (rust "{0}" (where (t) (fn (t) t))))
+
+(def address
+  (rust "{0} as *const Session as usize as i64"
+    (fn ((ref session)) int)))
+
+(type opened (fn (int) session))
+
+(defn opened (id)
+  (println "opened" id)
+  (->session :id id))
+
+(type visited (fn (int) visit))
+
+(defn visited (number)
+  (->visit :number number :held (opened number)))
+
+(defn main ()
+  (let (n 1
+        c true)
+    (let-match ((pair id k) (pair (ref (:id (opened n))) "field"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (:number (visited n)))
+                                  "field beside a session"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (:id (:held (visited n))))
+                                  "field of a field"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (same (:id (opened n))))
+                                  "template around the field"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (:id (same (opened n))))
+                                  "template around the struct"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (:id (do (println "block") (opened n))))
+                                  "block"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (:id (if c (opened n) (opened 9))))
+                                  "if"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (:id (match n
+                                              (9 (opened 9))
+                                              (_ (opened n)))))
+                                  "match"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (first (pair n (opened n))))
+                                  "first"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (:id (->session :id n)))
+                                  "struct literal"))
+      (println "using" id k))
+    (let-match ((pair place k) (pair (ref (address (ref (opened n))))
+                                     "address"))
+      (println "using" (= place 0) k))))

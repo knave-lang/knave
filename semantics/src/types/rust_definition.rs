@@ -44,7 +44,7 @@ impl<'d> RustDefinition<'d> {
 
     fn typed_template(&self, scheme: &Scheme) -> TypedExpr {
         TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::clone(self.template))),
+            kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::clone(self.template).into())),
             ty: scheme.body.clone(),
             span: self.member.value.span(),
         }

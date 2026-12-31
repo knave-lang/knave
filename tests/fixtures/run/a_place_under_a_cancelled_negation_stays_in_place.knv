@@ -1,0 +1,89 @@
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct switch
+  :on bool)
+
+(type looked-at
+  (fn ((ref bool)) (ref bool)))
+
+(defn looked-at (lit) lit)
+
+(defn twice ((lit (ref bool)))
+  (let-match ((pair a _) (pair (ref (not (not (deref lit)))) 1))
+    a))
+
+(defn four-times ((lit (ref bool)))
+  (let-match ((pair a _) (pair (ref (not (not (not (not (deref lit))))))
+                               1))
+    a))
+
+(defn of-a-field ((switch (ref switch)))
+  (let-match ((pair a _) (pair (ref (not (not (:on switch)))) 1))
+    a))
+
+(defn around ((lit (ref bool)))
+  (let-match ((pair a _) (pair (peek (identity (not (not (deref lit)))))
+                               1))
+    a))
+
+(defn between ((lit (ref bool)))
+  (let-match ((pair a _) (pair (peek (not (identity (not (deref lit)))))
+                               1))
+    a))
+
+(defn through-a-borrow ((lit (ref bool)))
+  (let-match ((pair a _) (pair (peek (not (deref (ref (not (deref lit))))))
+                               1))
+    a))
+
+(defn pushed ((n int))
+  (let (lit (> n 1)
+        switch (->switch :on (> n 2))
+        lights (vec (> n 1) (> n 9))
+        outs (vec))
+    (let-match ((pair a _) (pair (peek (not (not lit))) 1))
+      (push! outs a))
+    (let-match ((pair a _) (pair (peek (not (not (not (not lit)))))
+                                 1))
+      (push! outs a))
+    (let-match ((pair a _) (pair (peek (not (not (:on switch)))) 1))
+      (push! outs a))
+    (let-match ((pair a _) (pair (ref (not (not (:on switch)))) 1))
+      (push! outs a))
+    (let-match ((pair a _) (pair (peek (not (not (at lights 1))))
+                                 1))
+      (push! outs a))
+    (let-match ((pair a _) (pair (peek (identity (not (not lit))))
+                                 1))
+      (push! outs a))
+    (let-match ((pair a _) (pair (peek (not (identity (not lit))))
+                                 1))
+      (push! outs a))
+    (let-match ((pair a _) (pair (peek (not (deref (ref (not lit)))))
+                                 1))
+      (push! outs a))
+    (let-match ((pair a _) (pair (peek (not (not (looked-at lit))))
+                                 1))
+      (push! outs a))
+    (prn outs)))
+
+(defn computed ((n int))
+  (let (lit (> n 1))
+    (let-match ((pair a k) (pair (peek (not (not (not lit)))) 1))
+      (println a k))
+    (let-match ((pair a k) (pair (peek (not (not (> n 1)))) 2))
+      (println a k))))
+
+(defn main ()
+  (pushed 3)
+  (computed 3)
+  (let (lit true
+        switch (->switch :on false))
+    (println (twice lit)
+             (four-times lit)
+             (of-a-field switch))
+    (println (around lit)
+             (between lit)
+             (through-a-borrow lit))))

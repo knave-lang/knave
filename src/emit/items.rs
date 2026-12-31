@@ -254,7 +254,7 @@ impl<'a> ItemEmitter<'a> {
                 };
                 vec![
                     Fragment::Text(header),
-                    Fragment::Indented(methods),
+                    Fragment::indented(methods),
                     Fragment::Newline,
                     Fragment::Text("}".to_string()),
                 ]
@@ -376,7 +376,7 @@ impl<'a> ItemEmitter<'a> {
         self.absorb(emitter);
         vec![
             Fragment::Text(format!("{header} {{")),
-            Fragment::Indented(body),
+            Fragment::indented(body),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]
@@ -520,7 +520,7 @@ impl<'a> ItemEmitter<'a> {
             }
             items.push(vec![
                 Fragment::Text(format!("impl{generics} {trait_path} for {type_name} {{")),
-                Fragment::Indented(body),
+                Fragment::indented(body),
                 Fragment::Newline,
                 Fragment::Text("}".to_string()),
             ]);
@@ -652,7 +652,7 @@ impl<'a> ItemEmitter<'a> {
                     "fn {name}{generics}({}){result} {{",
                     params.join(", ")
                 )),
-                Fragment::Indented(body),
+                Fragment::indented(body),
                 Fragment::Newline,
                 Fragment::Text("}".to_string()),
             ],
@@ -691,10 +691,10 @@ impl<'a> ItemEmitter<'a> {
             span,
             vec![
                 Fragment::Text(Self::MAIN_HEADER.to_string()),
-                Fragment::Indented(vec![
+                Fragment::indented(vec![
                     Fragment::Newline,
                     Fragment::Text(format!("if let Err(error) = {body}() {{")),
-                    Fragment::Indented(vec![
+                    Fragment::indented(vec![
                         Fragment::Newline,
                         Fragment::Text("eprintln!(\"{}\", error);".to_string()),
                         Fragment::Newline,
@@ -849,7 +849,7 @@ impl<'a> ItemEmitter<'a> {
             definition.span,
             vec![
                 Fragment::Text(header),
-                Fragment::Indented(body),
+                Fragment::indented(body),
                 Fragment::Newline,
                 Fragment::Text("}".to_string()),
             ],
@@ -931,7 +931,7 @@ impl<'a> ItemEmitter<'a> {
         fragments.extend([
             self.spanned_head(binding, format!("{visibility}struct {}{params}", info.name)),
             Fragment::Text(" {".to_string()),
-            Fragment::Indented(fields),
+            Fragment::indented(fields),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]);
@@ -968,7 +968,7 @@ impl<'a> ItemEmitter<'a> {
         fragments.extend([
             self.spanned_head(binding, format!("{visibility}enum {}{params}", info.name)),
             Fragment::Text(" {".to_string()),
-            Fragment::Indented(variants),
+            Fragment::indented(variants),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]);
@@ -1241,7 +1241,7 @@ impl<'a> ItemEmitter<'a> {
                 inner.push(Fragment::Text(line.to_string()));
             }
         }
-        lines.push(Fragment::Indented(inner));
+        lines.push(Fragment::indented(inner));
         lines.push(Fragment::Newline);
         lines.push(Fragment::Text("}".to_string()));
         lines

@@ -1,0 +1,83 @@
+(defstruct (holder a)
+  :v a)
+
+(type wrap
+  (where (a) (fn (a) (holder a))))
+
+(defn wrap (x) (->holder :v x))
+
+(defstruct tagged
+  :x (ref str)
+  :n int)
+
+(defstruct page
+  :title string)
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(type size-of
+  (fn ((ref str)) (option int)))
+
+(defn size-of (text)
+  (if (empty? text)
+    none
+    (some (len text))))
+
+(defn shown (text)
+  (let-match ((pair a b) (pair (as-str (str (try (size-of text))))
+                               1))
+    (println a b)
+    (some (len a))))
+
+(defn counted-down (n total)
+  (let-match ((pair text next) (pair (as-str (str "n" n)) (- n 1)))
+    (if (< next 0)
+      (do (println text total) total)
+      (counted-down next (+ total (len text))))))
+
+(defn matched-tail (s)
+  (let-match ((pair a _) (pair (as-str (str "tail")) (as-str s)))
+    (println a s)))
+
+(defn main ()
+  (let (name (str "nm")
+        s (str "a")
+        n 2
+        xs (vec 1 2 3)
+        shout (fn ((x (ref str))) (str x "?")))
+    (let-match ((pair t k) (pair (as-str (str name "!")) n))
+      (println t k))
+    (let-match ((pair (pair a _) _) (pair (pair (as-str (str "inner")) 1)
+                                          (as-str s)))
+      (println a))
+    (let-match ((tagged :x x :n k) (->tagged :x (as-str (str "field")) :n 4))
+      (println x k))
+    (let-match ((holder :v (pair _ b)) (wrap (pair (as-str (str "wrapped"))
+                                                   (as-str s))))
+      (println b))
+    (match (as-str (str "alone"))
+      (text (println text)))
+    (let-match (tag (->tagged :x (as-str (str "whole")) :n 5))
+      (println (:x tag) (:n tag)))
+    (let-match ((pair a _) (pair (as-str (shout "called")) 1))
+      (println a))
+    (let-match ((pair a _) (pair (as-str (if (> n 1) (str "then") (str "else")))
+                                 1))
+      (println a))
+    (let-match ((pair a _) (pair (as-str (do (println "first") (str s "block")))
+                                 1))
+      (println a))
+    (let-match ((pair p k) (pair (peek (->page :title (str "page")))
+                                 1))
+      (println (:title p) k))
+    (let-match ((pair p k) (pair (peek (assoc xs 0 9)) 1))
+      (println (len p) k))
+    (let-match ((pair p k) (pair (peek (some n)) (peek (+ n 1))))
+      (println (unwrap (deref p)) (deref k)))
+    (println (let-match ((pair a b) (pair (as-str (str "zz")) (as-str s)))
+               (str a b)))
+    (matched-tail s)
+    (println (counted-down 2 0))
+    (println (unwrap (shown "12")))))

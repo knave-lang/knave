@@ -36,7 +36,7 @@ impl TextViewNode {
         }
         let span = lent.span;
         let callee = TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::clone(&self.template))),
+            kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::clone(&self.template).into())),
             ty: self.scheme.clone(),
             span,
         };

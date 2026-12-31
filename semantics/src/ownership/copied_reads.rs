@@ -6,8 +6,8 @@ use super::whole_value_changes::WholeValueChanges;
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
 use crate::types::{
-    CopyRules, PassedCallMut, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram, TypedStructExpr,
+    ArgumentUsage, CopyRules, PassedCallMut, ReadUsage, Type, TypedArgument, TypedControl,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Default)]
@@ -23,6 +23,7 @@ pub struct ChangedCopy {
 }
 
 struct CopyOut<'a> {
+    usage: ArgumentUsage<'a>,
     changed_copies: &'a FxHashSet<BindingId>,
     function_params: &'a FxHashMap<BindingId, Vec<Type>>,
 }
@@ -84,6 +85,7 @@ impl CopiedMutReads {
             return;
         }
         let copy_out = CopyOut {
+            usage: ArgumentUsage::new(&program.templates.borrows),
             changed_copies: &self.changed_copies,
             function_params,
         };
@@ -126,11 +128,21 @@ impl CopyOut<'_> {
         let params = self.callee_params(callee);
         self.visit(callee);
         for (position, argument) in arguments.iter_mut().enumerate() {
+            let usage = self.usage.of(callee, position, argument);
             match params.get(position) {
-                Some(param) if param.is_reference() => self.keep(&mut argument.value),
+                Some(param)
+                    if param.is_reference() && !Self::moves_text(argument, param, usage) =>
+                {
+                    self.keep(&mut argument.value)
+                }
                 _ => self.read(&mut argument.value),
             }
         }
+    }
+
+    fn moves_text(argument: &TypedArgument, param: &Type, usage: ReadUsage) -> bool {
+        usage == ReadUsage::Move
+            && matches!(&argument.value.ty, Type::Mut(_, referent) if **referent == *param)
     }
 
     fn callee_params(&self, callee: &TypedExpr) -> Vec<Type> {

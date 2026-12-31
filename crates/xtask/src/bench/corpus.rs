@@ -2,6 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::failure::TaskFailure;
+use crate::workspace::CargoWorkspace;
 
 pub struct Corpus {
     directory: PathBuf,
@@ -9,13 +10,19 @@ pub struct Corpus {
 }
 
 impl Corpus {
-    pub const DIRECTORY: &'static str = "tests/fixtures/corpus";
+    pub const DIRECTORY: &'static str = "crates/knave/tests/fixtures/corpus";
+    const WITHIN_COMPILER: &'static str = "tests/fixtures/corpus";
 
     pub fn new(directory: PathBuf, extension: String) -> Self {
         Self {
             directory,
             extension,
         }
+    }
+
+    pub fn directory_in(checkout: &CargoWorkspace) -> Option<PathBuf> {
+        let manifest = checkout.manifests().of_default_member()?;
+        Some(manifest.with_file_name(Self::WITHIN_COMPILER))
     }
 
     #[cfg(test)]
@@ -54,6 +61,18 @@ mod tests {
     use super::*;
     use crate::language::LanguageSource;
     use crate::workspace::WorkspaceFixture;
+
+    #[test]
+    fn the_corpus_lies_in_the_default_package_of_a_checkout() {
+        assert_eq!(
+            Corpus::directory_in(&WorkspaceFixture::this_repository()),
+            Some(PathBuf::from(Corpus::DIRECTORY))
+        );
+        assert_eq!(
+            Corpus::directory_in(&WorkspaceFixture::workspace()),
+            Some(PathBuf::from("tests/fixtures/corpus"))
+        );
+    }
 
     #[test]
     fn lists_the_entry_programs_but_not_their_modules() {

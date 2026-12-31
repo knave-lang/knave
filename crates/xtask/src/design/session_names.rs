@@ -9,9 +9,9 @@ pub struct SessionNames;
 
 impl SessionNames {
     const SESSION: &str = "TypingSession";
-    const SESSION_MODULE: &str = "semantics/src/types/checker/typing_session";
-    const FORM_SELECTION_FILE: &str = "semantics/src/types/form_selection.rs";
-    const FACTORY_FILE: &str = "semantics/src/types/checker.rs";
+    const SESSION_MODULE: &str = "crates/semantics/src/types/checker/typing_session";
+    const FORM_SELECTION_FILE: &str = "crates/semantics/src/types/form_selection.rs";
+    const FACTORY_FILE: &str = "crates/semantics/src/types/checker.rs";
 
     pub fn measure(sources: &[ParsedSource]) -> Counts {
         sources
@@ -187,7 +187,7 @@ mod tests {
     impl Source {
         const IMPORT: &str = "use typing_session::TypingSession;";
         const FORM: &str = "struct Form { session: TypingSession<'static> }";
-        const FORM_SELECTION: &str = "semantics/src/types/form_selection.rs";
+        const FORM_SELECTION: &str = "crates/semantics/src/types/form_selection.rs";
         const ALIASES: [&str; 3] = [
             "type Session<'s> = TypingSession<'s>;",
             "pub use typing_session::TypingSession as Session;",
@@ -203,7 +203,7 @@ mod tests {
 
     #[test]
     fn a_form_that_names_the_session_is_counted() {
-        let file = "semantics/src/types/forms/conditional.rs";
+        let file = "crates/semantics/src/types/forms/conditional.rs";
         assert_eq!(Source::names_in(file, Source::FORM), Some(1));
         assert_eq!(Source::names_in(file, Source::IMPORT), Some(1));
         assert_eq!(Source::names_in(file, "struct Form;"), Some(0));
@@ -212,8 +212,8 @@ mod tests {
     #[test]
     fn a_name_inside_a_macro_call_is_counted() {
         for file in [
-            "semantics/src/types/forms/conditional.rs",
-            "semantics/src/types/checker.rs",
+            "crates/semantics/src/types/forms/conditional.rs",
+            "crates/semantics/src/types/checker.rs",
             Source::FORM_SELECTION,
         ] {
             for text in [
@@ -229,8 +229,8 @@ mod tests {
     #[test]
     fn the_session_module_may_name_the_session_but_not_alias_it() {
         for file in [
-            "semantics/src/types/checker/typing_session.rs",
-            "semantics/src/types/checker/typing_session/child_typing.rs",
+            "crates/semantics/src/types/checker/typing_session.rs",
+            "crates/semantics/src/types/checker/typing_session/child_typing.rs",
         ] {
             assert_eq!(Source::names_in(file, Source::FORM), Some(0), "{file}");
             for alias in Source::ALIASES {
@@ -266,7 +266,7 @@ mod tests {
 
     #[test]
     fn a_module_beside_the_session_may_not_name_the_session() {
-        let file = "semantics/src/types/checker/typing_session_reader.rs";
+        let file = "crates/semantics/src/types/checker/typing_session_reader.rs";
         assert_eq!(Source::names_in(file, Source::FORM), Some(1));
     }
 
@@ -277,7 +277,7 @@ mod tests {
             Source::IMPORT
         );
         assert_eq!(
-            Source::names_in("semantics/src/types/checker.rs", &text),
+            Source::names_in("crates/semantics/src/types/checker.rs", &text),
             Some(0)
         );
     }
@@ -291,7 +291,7 @@ mod tests {
             Source::FORM,
         ] {
             assert_eq!(
-                Source::names_in("semantics/src/types/checker.rs", text),
+                Source::names_in("crates/semantics/src/types/checker.rs", text),
                 Some(1),
                 "{text}"
             );

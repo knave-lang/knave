@@ -176,13 +176,13 @@ mod tests {
     #[test]
     fn a_crate_root_is_the_empty_module() {
         assert!(Modules::address_of("src/lib.rs").is_empty());
-        assert!(Modules::address_of("expand/src/main.rs").is_empty());
+        assert!(Modules::address_of("crates/expand/src/main.rs").is_empty());
     }
 
     #[test]
     fn a_file_names_its_module_by_its_path() {
         assert_eq!(
-            Modules::address_of("expand/src/core/kernel.rs"),
+            Modules::address_of("crates/expand/src/core/kernel.rs"),
             ["core", "kernel"]
         );
     }

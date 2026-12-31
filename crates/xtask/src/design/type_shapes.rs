@@ -361,20 +361,20 @@ mod tests {
     fn an_impl_counts_under_the_definition_its_use_names() {
         let shapes = Sources::shapes(&[
             (
-                "expand/src/expand/shape.rs",
+                "crates/expand/src/expand/shape.rs",
                 "pub struct Shape; impl Shape { pub fn a(&self) {} }",
             ),
             (
-                "expand/src/format/shape.rs",
+                "crates/expand/src/format/shape.rs",
                 "pub struct Shape; impl Shape { fn b(&self) {} }",
             ),
             (
-                "expand/src/expand/extra.rs",
+                "crates/expand/src/expand/extra.rs",
                 "use super::shape::Shape; impl Shape { pub fn one(&self) {} pub fn two(&self) {} }",
             ),
         ]);
-        let expand = "expand/src/expand/shape.rs::Shape";
-        let format = "expand/src/format/shape.rs::Shape";
+        let expand = "crates/expand/src/expand/shape.rs::Shape";
+        let format = "crates/expand/src/format/shape.rs::Shape";
         assert_eq!(shapes.methods.get(expand), Some(&3));
         assert_eq!(shapes.inherent_impl_files.get(expand), Some(&2));
         assert_eq!(shapes.methods.get(format), Some(&1));

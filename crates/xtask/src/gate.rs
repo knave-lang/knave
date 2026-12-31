@@ -164,16 +164,11 @@ mod tests {
     }
 
     impl CoveredBranch {
-        const LIMITS_FILE: &str = "xtask/src/gate.rs";
+        const LIMITS_FILE: &str = "crates/xtask/src/gate.rs";
         const BASE_LIMITS: &str = "const MINIMUM_LINE_COVERAGE: f64 = 99.0;\n";
 
         fn forked(name: &str) -> Self {
-            let repository = TemporaryRepository::initialized(name);
-            repository.write(
-                "Cargo.toml",
-                "[package]\nname = \"shapes\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-            );
-            repository.write("src/lib.rs", "");
+            let repository = TemporaryRepository::with_package(name);
             repository.write(QualityGate::README, &CoveredEvidence::readme());
             repository.write(Self::LIMITS_FILE, Self::BASE_LIMITS);
             repository.commit_all();

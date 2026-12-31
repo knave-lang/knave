@@ -103,7 +103,7 @@ impl ExplanationExamples {
         assert!(
             explained.is_some() || !lint,
             "every diagnostic points to its explanation, so a new code needs one in the same pull \
-             request. {code} has none: write expand/src/diagnostic/explanations/{code}.md, or, for \
+             request. {code} has none: write crates/expand/src/diagnostic/explanations/{code}.md, or, for \
              a lint that a prelude rule reports, the docstring of the rule's definition"
         );
         explained

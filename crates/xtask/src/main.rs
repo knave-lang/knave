@@ -137,7 +137,10 @@ enum Task {
 impl Task {
     fn run(self) -> ExitCode {
         let manifest_directory = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let workspace_root = manifest_directory.parent().unwrap_or(manifest_directory);
+        let workspace_root = manifest_directory
+            .ancestors()
+            .nth(2)
+            .unwrap_or(manifest_directory);
         match self {
             Task::Agree(agree) => agree.run(workspace_root),
             Task::Coverage(coverage) => coverage.run(workspace_root),

@@ -17,7 +17,7 @@ impl<'a> MeasurementMethod<'a> {
     const VERSION_FLAG: &'static str = "--version";
     const TOOLCHAIN_LOCK: &'static str = "flake.lock";
     const DEV_SHELL: &'static str = "flake.nix";
-    const BENCHMARK_CODE: &'static str = "xtask/src/bench";
+    const BENCHMARK_CODE: &'static str = "crates/xtask/src/bench";
     const KEY_SEPARATOR: &'static str = "-";
 
     pub fn new(git: Git<'a>) -> Self {

@@ -38,7 +38,7 @@ pub struct AgreeTask {
     #[arg(
         long,
         value_name = "FILE",
-        help = "Pass when the findings are exactly this file's lines for the seeds that ran [default: xtask/agree/pull-request-findings.txt]"
+        help = "Pass when the findings are exactly this file's lines for the seeds that ran [default: crates/agree/pull-request-findings.txt]"
     )]
     expected: Option<PathBuf>,
     #[arg(
@@ -61,7 +61,7 @@ impl AgreeTask {
     const STEP_LIMIT: Duration = Duration::from_secs(60);
     const DEFAULT_COMPILER: &str = "target/debug/knave";
     const FINDINGS_DIRECTORY: &str = "target/agree";
-    const RECORDED_FINDINGS: &str = "xtask/agree/pull-request-findings.txt";
+    const RECORDED_FINDINGS: &str = "crates/agree/pull-request-findings.txt";
 
     pub fn run(self, workspace_root: &Path) -> ExitCode {
         let outcome = match self.print {

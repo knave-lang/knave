@@ -76,7 +76,7 @@ mod tests {
     struct PathsCase;
 
     impl PathsCase {
-        const LIST: &str = "check prelude\ncheck tests/fixtures\nskip tests/fixtures/read\n";
+        const LIST: &str = "check prelude\ncheck crates/knave/tests/fixtures\nskip crates/knave/tests/fixtures/read\n";
 
         fn checks(file: &str) -> bool {
             SourceFormatPaths::parse(Self::LIST).checks(file)
@@ -118,17 +118,21 @@ mod tests {
     #[test]
     fn a_file_under_a_checked_directory_is_checked() {
         assert!(PathsCase::checks("prelude/core.knv"));
-        assert!(PathsCase::checks("tests/fixtures/run/loop.knv"));
+        assert!(PathsCase::checks(
+            "crates/knave/tests/fixtures/run/loop.knv"
+        ));
     }
 
     #[test]
     fn a_file_under_a_skipped_directory_is_not_checked() {
-        assert!(!PathsCase::checks("tests/fixtures/read/bad.knv"));
+        assert!(!PathsCase::checks(
+            "crates/knave/tests/fixtures/read/bad.knv"
+        ));
     }
 
     #[test]
     fn a_file_outside_every_checked_directory_is_not_checked() {
-        assert!(!PathsCase::checks("src/core.knv"));
+        assert!(!PathsCase::checks("crates/knave/src/core.knv"));
         assert!(!PathsCase::checks("preludes/core.knv"));
     }
 
@@ -143,7 +147,7 @@ mod tests {
         assert!(
             !files
                 .iter()
-                .any(|file| file.starts_with("tests/fixtures/read/"))
+                .any(|file| file.starts_with("crates/knave/tests/fixtures/read/"))
         );
     }
 
@@ -151,6 +155,6 @@ mod tests {
     fn the_listed_paths_are_the_ones_the_flake_check_reads() {
         let paths = SourceFormatPaths::default();
         assert!(paths.checks("prelude/vec.knv"));
-        assert!(!paths.checks("tests/fixtures/expand/unreadable/a.knv"));
+        assert!(!paths.checks("crates/knave/tests/fixtures/expand/unreadable/a.knv"));
     }
 }

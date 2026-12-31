@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use syn::visit::{self, Visit};
@@ -9,6 +9,7 @@ use crate::functions::SourceTree;
 use crate::loosened_limit::LoosenedLimit;
 use crate::parsed_source::ParsedSource;
 use crate::repeated_limit::RepeatedLimit;
+use crate::workspace::CargoWorkspace;
 
 #[derive(Default)]
 pub struct LimitConstants {
@@ -16,13 +17,12 @@ pub struct LimitConstants {
 }
 
 impl LimitConstants {
-    pub const DIRECTORY: &str = "xtask/src";
-
     pub fn read(root: &Path) -> Result<Self, TaskFailure> {
-        let directories = BTreeSet::from([root.join(Self::DIRECTORY)]);
+        let directories = CargoWorkspace::read(root)?
+            .directories_with_tooling()
+            .tooling;
         let files = SourceTree::new(root, directories).files()?;
-        let crate_directories = [Self::DIRECTORY.to_string()];
-        Self::of(&ParsedSource::all_production(files, &crate_directories))
+        Self::of(&ParsedSource::all_production(files, &[]))
     }
 
     fn of(sources: &[ParsedSource]) -> Result<Self, TaskFailure> {
@@ -237,7 +237,7 @@ mod tests {
     struct LimitCase;
 
     impl LimitCase {
-        const FILE: &str = "xtask/src/gate.rs";
+        const FILE: &str = "crates/xtask/src/gate.rs";
 
         fn limits(text: &str) -> LimitConstants {
             LimitConstants::of(&[ParsedSourceFixture::sample(Self::FILE, text)])
@@ -355,7 +355,7 @@ mod tests {
             .expect("the limit is no number");
         assert_eq!(
             failure.to_string(),
-            "`xtask/src/gate.rs` does not write the limit `MAXIMUM_CRAP` as a literal number"
+            "`crates/xtask/src/gate.rs` does not write the limit `MAXIMUM_CRAP` as a literal number"
         );
     }
 

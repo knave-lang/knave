@@ -92,14 +92,14 @@ mod tests {
     fn loads_production_files_with_their_crate_directory() {
         let sources = vec![
             Fixture::source(
-                "expand/src/lib.rs",
+                "crates/expand/src/lib.rs",
                 "#[cfg(test)]\nmod fixture;\nfn kept() {}",
             ),
-            Fixture::source("expand/src/fixture.rs", "fn helper() {}"),
+            Fixture::source("crates/expand/src/fixture.rs", "fn helper() {}"),
             Fixture::source("src/only_tests.rs", "#![cfg(test)]\nfn helper() {}"),
             Fixture::source("src/a.rs", ""),
         ];
-        let directories = ["src".to_string(), "expand/src".to_string()];
+        let directories = ["src".to_string(), "crates/expand/src".to_string()];
         let parsed = ParsedSource::all_production(sources, &directories);
         let files: Vec<(&str, &str)> = parsed
             .iter()
@@ -107,7 +107,10 @@ mod tests {
             .collect();
         assert_eq!(
             files,
-            [("expand/src", "expand/src/lib.rs"), ("src", "src/a.rs")]
+            [
+                ("crates/expand/src", "crates/expand/src/lib.rs"),
+                ("src", "src/a.rs")
+            ]
         );
     }
 

@@ -120,7 +120,7 @@ mod tests {
     struct LonePreludeFixture;
 
     impl LonePreludeFixture {
-        const BROKEN: &str = "../tests/fixtures/expand/broken_project_file";
+        const BROKEN: &str = "../knave/tests/fixtures/expand/broken_project_file";
         const FORM_GAP: &str = "\n\n";
 
         fn lint() -> LonePreludeModule {

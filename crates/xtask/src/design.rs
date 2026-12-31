@@ -39,15 +39,15 @@ impl DesignRules {
     const MAXIMUM_SESSION_NAMES_PER_FILE: usize = 0;
     const MAXIMUM_RUST_FILES_PER_FOLDER: usize = 15;
     const STAGE_ORDER: [Stage; 9] = [
-        Stage::new("expand/src", "reader"),
-        Stage::new("expand/src", "expand"),
-        Stage::new("semantics/src", "types"),
-        Stage::new("semantics/src", "ownership"),
-        Stage::new("semantics/src", "run"),
-        Stage::new("src", "lint"),
-        Stage::new("src", "emit"),
-        Stage::new("src", "build"),
-        Stage::new("src", "cli"),
+        Stage::new("crates/expand/src", "reader"),
+        Stage::new("crates/expand/src", "expand"),
+        Stage::new("crates/semantics/src", "types"),
+        Stage::new("crates/semantics/src", "ownership"),
+        Stage::new("crates/semantics/src", "run"),
+        Stage::new("crates/knave/src", "lint"),
+        Stage::new("crates/knave/src", "emit"),
+        Stage::new("crates/knave/src", "build"),
+        Stage::new("crates/knave/src", "cli"),
     ];
     const EXTRACT_AN_OBJECT: &str = "Extract an object.";
 

@@ -72,8 +72,11 @@ mod tests {
         }
 
         fn failure_without_coverage_directory(name: &str, arguments: &[&str]) -> String {
-            let repository = TemporaryRepository::initialized(name);
-            repository.write("xtask/src/gate.rs", "const MAXIMUM_CRAP: f64 = 8.0;\n");
+            let repository = TemporaryRepository::with_package(name);
+            repository.write(
+                "crates/xtask/src/gate.rs",
+                "const MAXIMUM_CRAP: f64 = 8.0;\n",
+            );
             repository.write(
                 "target/coverage",
                 "a file where the coverage directory belongs",

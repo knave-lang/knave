@@ -43,20 +43,12 @@ mod tests {
 
     impl ChangedBranch {
         const SOURCE: &str = "src/lib.rs";
-        const TOOLING_SOURCE: &str = "xtask/src/main.rs";
+        const TOOLING_SOURCE: &str = "crates/xtask/src/main.rs";
         const PATHS_AT_LIMIT: usize = QualityGate::MAXIMUM_CRAP as usize;
         const PATHS_OVER_LIMIT: usize = Self::PATHS_AT_LIMIT + 1;
 
         fn forked_with(name: &str, source: &str) -> Self {
             let repository = TemporaryRepository::with_package(name);
-            repository.write(
-                "Cargo.toml",
-                "[workspace]\nmembers = [\"xtask\"]\n\n[package]\nname = \"shapes\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-            );
-            repository.write(
-                "xtask/Cargo.toml",
-                "[package]\nname = \"xtask\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-            );
             repository.write(Self::SOURCE, source);
             repository.commit_all();
             Self { repository }

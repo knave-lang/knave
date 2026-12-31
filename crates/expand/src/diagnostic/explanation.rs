@@ -352,7 +352,7 @@ mod tests {
         assert!(
             unexplained.is_empty(),
             "every diagnostic points to `{} {} <code>`, so a new code needs its explanation \
-             in the same pull request. Write expand/src/diagnostic/explanations/<code>.md, as \
+             in the same pull request. Write crates/expand/src/diagnostic/explanations/<code>.md, as \
              docs/language/docstrings.md states, and list it in `written_explanations!`, for: {}",
             Language::NAME,
             Explanation::LOOKUP_COMMAND,

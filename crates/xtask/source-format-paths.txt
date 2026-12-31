@@ -1,5 +1,5 @@
 check prelude
-check tests/fixtures
-skip tests/fixtures/read
-skip tests/fixtures/format
-skip tests/fixtures/expand/unreadable
+check crates/knave/tests/fixtures
+skip crates/knave/tests/fixtures/read
+skip crates/knave/tests/fixtures/format
+skip crates/knave/tests/fixtures/expand/unreadable

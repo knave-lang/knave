@@ -287,7 +287,7 @@ mod tests {
 
         fn new() -> Self {
             Self {
-                root: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."),
+                root: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
             }
         }
 

@@ -338,7 +338,7 @@ mod tests {
         fn new() -> Self {
             Self {
                 directory: PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("../tests/fixtures/libraries/tested-app"),
+                    .join("../knave/tests/fixtures/libraries/tested-app"),
             }
         }
 

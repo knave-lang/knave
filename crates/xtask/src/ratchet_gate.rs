@@ -140,7 +140,7 @@ mod tests {
 
     impl CountsFile {
         const PATH: &str = "counts.txt";
-        const LIMITS: &str = "xtask/src/limits.rs";
+        const LIMITS: &str = "crates/xtask/src/limits.rs";
     }
 
     impl Census for CountsFile {
@@ -168,7 +168,7 @@ mod tests {
         const FIRST_PARENT: &str = "HEAD^1";
 
         fn forked_with(name: &str, counts: &str) -> Self {
-            let repository = TemporaryRepository::initialized(name);
+            let repository = TemporaryRepository::with_package(name);
             repository.write(CountsFile::PATH, counts);
             repository.write(CountsFile::LIMITS, "const MAXIMUM_LINES: usize = 300;\n");
             repository.commit_all();

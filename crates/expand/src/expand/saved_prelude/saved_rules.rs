@@ -83,7 +83,7 @@ mod tests {
     struct SavedRulesFixture;
 
     impl SavedRulesFixture {
-        const BROKEN: &str = "../tests/fixtures/expand/broken_lint_rules";
+        const BROKEN: &str = "../knave/tests/fixtures/expand/broken_lint_rules";
 
         fn load() -> SavedRules {
             SavedPrelude::rules(SavedPrelude::build(&FixtureRuntime).leak())

@@ -57,7 +57,6 @@ use crate::workspace::CargoWorkspace;
 use callgrind::Callgrind;
 use compared_results::ComparedResults;
 use compiler::{BuiltCompiler, CompilerBuild};
-use corpus::Corpus;
 use counter_run::CounterRun;
 use entry_point_check::EntryPointCheck;
 use growth_policy::GrowthPolicy;
@@ -68,6 +67,7 @@ use report_length::ReportLength;
 use result_paths::ResultPaths;
 use results::ResultSet;
 
+pub use corpus::Corpus;
 pub use counted_run::CountedRun;
 pub use counters::CounterReport;
 pub use gated_counters::GatedCounters;
@@ -128,7 +128,7 @@ pub struct MeasureOptions {
     workspace: Option<PathBuf>,
     #[arg(
         long,
-        help = "The directory of programs to measure [default: the measured checkout's tests/fixtures/corpus]"
+        help = "The directory of programs to measure [default: tests/fixtures/corpus in the package folder of the measured checkout's compiler]"
     )]
     corpus: Option<PathBuf>,
     #[arg(long, help = "Write the results to this file for `compare`")]
@@ -281,9 +281,16 @@ impl<'a> FrontEndBenchmark<'a> {
     fn corpus(&self, extension: &str) -> Result<Corpus, TaskFailure> {
         let directory = match &self.options.corpus {
             Some(corpus) => Self::absolute(corpus)?,
-            None => self.workspace()?.join(Corpus::DIRECTORY),
+            None => self.corpus_of_checkout()?,
         };
         Ok(Corpus::new(directory, extension.to_string()))
+    }
+
+    fn corpus_of_checkout(&self) -> Result<PathBuf, TaskFailure> {
+        let workspace = self.workspace()?;
+        let directory = Corpus::directory_in(&(self.read_workspace)(&workspace)?)
+            .ok_or_else(|| TaskFailure::compiler_missing(&workspace))?;
+        Ok(workspace.join(directory))
     }
 
     fn absolute(path: &Path) -> Result<PathBuf, TaskFailure> {
@@ -335,12 +342,15 @@ mod tests {
     #[test]
     fn a_measured_checkout_runs_its_own_corpus() {
         let repository = WorkspaceFixture::repository_root();
-        let measured = repository.join("xtask");
+        let measured = WorkspaceFixture::root();
         let benchmark = MeasuredCheckoutFixture::benchmark(repository, measured.clone());
         let corpus = benchmark.corpus("knv").unwrap();
         assert_eq!(
             corpus.directory(),
-            measured.canonicalize().unwrap().join(Corpus::DIRECTORY)
+            measured
+                .canonicalize()
+                .unwrap()
+                .join("tests/fixtures/corpus")
         );
     }
 }

@@ -10,7 +10,7 @@ pub struct FootprintFiles<'a> {
 }
 
 impl<'a> FootprintFiles<'a> {
-    const PROGRAMS: &'static str = "xtask/fixtures/footprint/programs";
+    const PROGRAMS: &'static str = "crates/xtask/fixtures/footprint/programs";
 
     pub fn new(repository: &'a Path, scratch: PathBuf) -> Self {
         Self {

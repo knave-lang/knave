@@ -21,6 +21,7 @@ pub struct LanguageRules {
 impl LanguageRules {
     pub const INDEX: &str = "docs/language.md";
     const FOLDER: &str = "docs/language";
+    const REPOSITORY_ROOT: &str = "../..";
     const ROW_START: &str = "| [";
 
     pub fn written() -> Self {
@@ -113,7 +114,8 @@ impl LanguageRules {
 
     fn resolves_on_disk(link: &PageLink, path: &Path) -> bool {
         let is_whole_file = link.anchor().is_none();
-        path.is_file() && (is_whole_file || GuidePage::read(path).has_anchor_of(link))
+        let file = Path::new(Self::REPOSITORY_ROOT).join(path);
+        file.is_file() && (is_whole_file || GuidePage::read(&file).has_anchor_of(link))
     }
 
     fn rule_pages(&self) -> impl Iterator<Item = &GuidePage> {

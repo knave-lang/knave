@@ -79,14 +79,14 @@ mod tests {
         let counts = FolderFiles::count(WorkspaceFixture::repository_root())
             .expect("the repository lists its files");
         for folder in [
-            ".",
-            "src",
-            "expand/src",
-            "semantics/src/types",
-            "xtask/src",
-            "xtask/agree/src",
-            "tests",
-            "tests/support",
+            "crates/knave",
+            "crates/knave/src",
+            "crates/expand/src",
+            "crates/semantics/src/types",
+            "crates/xtask/src",
+            "crates/agree/src",
+            "crates/knave/tests",
+            "crates/knave/tests/support",
             "prelude/runtime",
         ] {
             assert!(counts.contains_key(folder), "`{folder}` is not counted");

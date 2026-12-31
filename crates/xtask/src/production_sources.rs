@@ -55,7 +55,12 @@ mod tests {
     struct Repository;
 
     impl Repository {
-        const CRATE_DIRECTORIES: [&str; 4] = ["src", "expand/src", "semantics/src", "xtask/src"];
+        const CRATE_DIRECTORIES: [&str; 4] = [
+            "crates/knave/src",
+            "crates/expand/src",
+            "crates/semantics/src",
+            "crates/xtask/src",
+        ];
 
         fn sources() -> ProductionSources {
             ProductionSources::new(WorkspaceFixture::repository_root())

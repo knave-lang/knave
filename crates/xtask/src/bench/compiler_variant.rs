@@ -1,10 +1,10 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use crate::workspace::CargoWorkspace;
 
 pub enum CompilerVariant {
     Plain,
-    CountingPackage { manifest: PathBuf },
+    CountingPackage,
     CountersFeature,
 }
 
@@ -18,35 +18,33 @@ impl CompilerVariant {
         Self::COUNTERS_FEATURE,
     ];
     const COUNTERS_FEATURE_SELECTION: [&'static str; 2] = ["--features", Self::COUNTERS_FEATURE];
-    const ROOT_MANIFEST: &'static str = "Cargo.toml";
 
     pub fn with_counters(checkout: &CargoWorkspace) -> Self {
         checkout
-            .manifest_of(Self::COUNTING_PACKAGE)
-            .map_or(Self::CountersFeature, |manifest| Self::CountingPackage {
-                manifest,
-            })
+            .manifests()
+            .named(Self::COUNTING_PACKAGE)
+            .map_or(Self::CountersFeature, |_| Self::CountingPackage)
     }
 
     pub fn cargo_arguments(&self) -> &'static [&'static str] {
         match self {
             Self::Plain => &[],
-            Self::CountingPackage { .. } => &Self::COUNTING_PACKAGE_SELECTION,
+            Self::CountingPackage => &Self::COUNTING_PACKAGE_SELECTION,
             Self::CountersFeature => &Self::COUNTERS_FEATURE_SELECTION,
         }
     }
 
-    pub fn manifest(&self) -> &Path {
+    pub fn manifest(&self, checkout: &CargoWorkspace) -> Option<PathBuf> {
         match self {
-            Self::CountingPackage { manifest } => manifest,
-            Self::Plain | Self::CountersFeature => Path::new(Self::ROOT_MANIFEST),
+            Self::CountingPackage => checkout.manifests().named(Self::COUNTING_PACKAGE),
+            Self::Plain | Self::CountersFeature => checkout.manifests().of_default_member(),
         }
     }
 
     pub fn cleans_first(&self) -> bool {
         match self {
             Self::Plain => true,
-            Self::CountingPackage { .. } | Self::CountersFeature => false,
+            Self::CountingPackage | Self::CountersFeature => false,
         }
     }
 }
@@ -58,16 +56,19 @@ mod tests {
 
     #[test]
     fn this_repository_counts_with_its_counting_package() {
-        let variant = CompilerVariant::with_counters(&WorkspaceFixture::this_repository());
+        let checkout = WorkspaceFixture::this_repository();
         assert_eq!(
-            variant.manifest(),
-            Path::new("xtask/counting-compiler/Cargo.toml")
+            CompilerVariant::with_counters(&checkout).manifest(&checkout),
+            Some(PathBuf::from("crates/counting-compiler/Cargo.toml"))
         );
     }
 
     #[test]
-    fn a_checkout_without_the_counting_package_counts_with_the_root_package() {
-        let variant = CompilerVariant::with_counters(&WorkspaceFixture::workspace());
-        assert_eq!(variant.manifest(), Path::new("Cargo.toml"));
+    fn a_checkout_without_the_counting_package_counts_with_the_default_package() {
+        let checkout = WorkspaceFixture::workspace();
+        assert_eq!(
+            CompilerVariant::with_counters(&checkout).manifest(&checkout),
+            Some(PathBuf::from("Cargo.toml"))
+        );
     }
 }

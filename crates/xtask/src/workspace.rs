@@ -9,6 +9,7 @@ use crate::failure::TaskFailure;
 pub struct PackageDirectories {
     pub sources: BTreeSet<PathBuf>,
     pub tests: BTreeSet<PathBuf>,
+    pub tooling: BTreeSet<PathBuf>,
 }
 
 pub struct CargoWorkspace {
@@ -22,7 +23,7 @@ impl CargoWorkspace {
     const MANIFEST_PATH_FLAG: &'static str = "--manifest-path";
     const MANIFEST: &'static str = "Cargo.toml";
     const TESTS_DIRECTORY: &'static str = "tests";
-    const TOOLING_PACKAGE: &'static str = env!("CARGO_PKG_NAME");
+    pub const TOOLING_PACKAGE: &'static str = env!("CARGO_PKG_NAME");
 
     pub fn read(root: &Path) -> Result<Self, TaskFailure> {
         let mut metadata = Cargo::command();
@@ -48,11 +49,11 @@ impl CargoWorkspace {
     }
 
     pub fn directories_with_tooling(&self) -> PackageDirectories {
-        let mut sources = self.source_directories();
-        sources.extend(self.directories_of(&self.tooling));
+        let tooling = self.directories_of(&self.tooling);
         PackageDirectories {
-            sources,
+            sources: &self.source_directories() | &tooling,
             tests: self.test_directories(),
+            tooling,
         }
     }
 
@@ -65,11 +66,10 @@ impl CargoWorkspace {
             .collect()
     }
 
-    pub fn manifest_of(&self, package_name: &str) -> Option<PathBuf> {
-        self.packages
-            .iter()
-            .find(|package| package.name == package_name)
-            .map(|package| package.manifest.clone())
+    pub fn manifests(&self) -> WorkspaceManifests<'_> {
+        WorkspaceManifests {
+            packages: &self.packages,
+        }
     }
 
     fn directories_of(&self, packages: &[MemberPackage]) -> BTreeSet<PathBuf> {
@@ -98,10 +98,10 @@ impl CargoWorkspace {
     }
 
     fn parse(root: &Path, metadata: &str) -> Result<Self, TaskFailure> {
-        let all_packages: Vec<MemberPackage> = serde_json::from_str(metadata)
-            .ok()
-            .and_then(|metadata| Self::member_packages(&metadata))
-            .ok_or_else(TaskFailure::metadata_malformed)?;
+        let metadata: Value =
+            serde_json::from_str(metadata).map_err(|_| TaskFailure::metadata_malformed())?;
+        let all_packages =
+            Self::member_packages(&metadata).ok_or_else(TaskFailure::metadata_malformed)?;
         if let Some(package) = all_packages
             .iter()
             .find(|package| package.keeps_sources_at_root())
@@ -120,11 +120,33 @@ impl CargoWorkspace {
 
     fn member_packages(metadata: &Value) -> Option<Vec<MemberPackage>> {
         let workspace_root = WorkspaceRoot::new(metadata["workspace_root"].as_str()?);
+        let default_members = metadata["workspace_default_members"].as_array()?;
         metadata["packages"]
             .as_array()?
             .iter()
-            .map(|package| MemberPackage::read(package, &workspace_root))
+            .map(|package| MemberPackage::read(package, &workspace_root, default_members))
             .collect()
+    }
+}
+
+pub struct WorkspaceManifests<'a> {
+    packages: &'a [MemberPackage],
+}
+
+impl WorkspaceManifests<'_> {
+    pub fn named(&self, package_name: &str) -> Option<PathBuf> {
+        self.find(|package| package.name == package_name)
+    }
+
+    pub fn of_default_member(&self) -> Option<PathBuf> {
+        self.find(|package| package.is_default)
+    }
+
+    fn find(&self, is_wanted: impl Fn(&MemberPackage) -> bool) -> Option<PathBuf> {
+        self.packages
+            .iter()
+            .find(|package| is_wanted(package))
+            .map(|package| package.manifest.clone())
     }
 }
 
@@ -161,6 +183,7 @@ impl<'a> WorkspaceRoot<'a> {
 }
 
 struct MemberPackage {
+    is_default: bool,
     name: String,
     manifest: PathBuf,
     targets: Vec<CrateTarget>,
@@ -168,7 +191,11 @@ struct MemberPackage {
 }
 
 impl MemberPackage {
-    fn read(package: &Value, workspace_root: &WorkspaceRoot) -> Option<Self> {
+    fn read(
+        package: &Value,
+        workspace_root: &WorkspaceRoot,
+        default_members: &[Value],
+    ) -> Option<Self> {
         let all_targets = package["targets"].as_array()?;
         let targets = all_targets
             .iter()
@@ -181,6 +208,7 @@ impl MemberPackage {
             .map(|target| Some(target["name"].as_str()?.to_string()))
             .collect::<Option<Vec<_>>>()?;
         Some(Self {
+            is_default: default_members.contains(&package["id"]),
             name: package["name"].as_str()?.to_string(),
             manifest: workspace_root.within(package["manifest_path"].as_str()?),
             targets,
@@ -243,7 +271,7 @@ impl WorkspaceFixture {
     const METADATA_WITH_COUNTING_COMPILER: &'static str =
         include_str!("../fixtures/workspace/counting-metadata.json");
     const METADATA_WITHOUT_CRATES: &'static str =
-        r#"{ "packages": [], "workspace_root": "/ledger" }"#;
+        r#"{ "packages": [], "workspace_default_members": [], "workspace_root": "/ledger" }"#;
     const DIRECTORY: &'static str = "fixtures/workspace";
 
     pub fn workspace() -> CargoWorkspace {
@@ -294,7 +322,7 @@ impl WorkspaceFixture {
 
     pub fn repository_root() -> &'static Path {
         let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-        manifest.parent().unwrap_or(manifest)
+        manifest.ancestors().nth(2).unwrap_or(manifest)
     }
 }
 
@@ -354,10 +382,32 @@ mod tests {
     fn finds_the_manifest_of_a_package_by_its_name() {
         let workspace = WorkspaceFixture::workspace();
         assert_eq!(
-            workspace.manifest_of("ledger-syntax"),
+            workspace.manifests().named("ledger-syntax"),
             Some(PathBuf::from("syntax/Cargo.toml"))
         );
-        assert_eq!(workspace.manifest_of("ledger-reports"), None);
+        assert_eq!(workspace.manifests().named("ledger-reports"), None);
+    }
+
+    #[test]
+    fn finds_the_manifest_of_the_default_member() {
+        assert_eq!(
+            WorkspaceFixture::workspace()
+                .manifests()
+                .of_default_member(),
+            Some(PathBuf::from("Cargo.toml"))
+        );
+        assert_eq!(
+            WorkspaceFixture::this_repository()
+                .manifests()
+                .of_default_member(),
+            Some(PathBuf::from("crates/knave/Cargo.toml"))
+        );
+        assert_eq!(
+            WorkspaceFixture::without_crates()
+                .manifests()
+                .of_default_member(),
+            None
+        );
     }
 
     #[test]
@@ -400,6 +450,7 @@ mod tests {
         for (owner, field) in [
             (WORKSPACE, "workspace_root"),
             (WORKSPACE, "packages"),
+            (WORKSPACE, "workspace_default_members"),
             (MEMBER, "name"),
             (MEMBER, "manifest_path"),
             (MEMBER, "targets"),

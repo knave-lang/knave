@@ -17,7 +17,7 @@ pub struct LintedProgram {
 }
 
 impl<'a> EmittedLints<'a> {
-    const SNAPSHOTS: &'static str = "tests/snapshots";
+    const SNAPSHOTS: &'static str = "crates/knave/tests/snapshots";
     const EMIT_PREFIX: &'static str = "stages__emit_fixtures@";
     const CLI_PREFIX: &'static str = "cli__";
     const MODULE_SEPARATOR: &'static str = "__";
@@ -191,18 +191,20 @@ mod tests {
         fn write_snapshot(checkout: &TemporaryRepository, fixture: &str, program: &str) {
             checkout.write(
                 &format!(
-                    "tests/snapshots/stages__emit_fixtures@{fixture}.{}.snap",
+                    "crates/knave/tests/snapshots/stages__emit_fixtures@{fixture}.{}.snap",
                     Self::EXTENSION
                 ),
-                &format!("---\nsource: tests/stages.rs\n---\n{program}\n"),
+                &format!("---\nsource: crates/knave/tests/stages.rs\n---\n{program}\n"),
             );
         }
     }
 
     #[test]
     fn only_emit_snapshots_name_a_fixture() {
-        let emitted = Path::new("tests/snapshots/stages__emit_fixtures@person.ldg.snap");
-        let checked = Path::new("tests/snapshots/stages__check_fixtures@person.ldg.snap");
+        let emitted =
+            Path::new("crates/knave/tests/snapshots/stages__emit_fixtures@person.ldg.snap");
+        let checked =
+            Path::new("crates/knave/tests/snapshots/stages__check_fixtures@person.ldg.snap");
         assert_eq!(
             EmittedLintsFixture::ledger().emit_fixture(emitted),
             Some("person".to_string())
@@ -212,10 +214,13 @@ mod tests {
 
     #[test]
     fn an_emitted_cli_snapshot_names_a_fixture() {
-        let emitted = Path::new("tests/snapshots/cli__task__runner__emitted_task_runner.snap");
-        let printed =
-            Path::new("tests/snapshots/cli__task__emitted_runner__task_prints_its_name.snap");
-        let ending_in_the_prefix = Path::new("tests/snapshots/task_cli__emitted_.snap");
+        let emitted =
+            Path::new("crates/knave/tests/snapshots/cli__task__runner__emitted_task_runner.snap");
+        let printed = Path::new(
+            "crates/knave/tests/snapshots/cli__task__emitted_runner__task_prints_its_name.snap",
+        );
+        let ending_in_the_prefix =
+            Path::new("crates/knave/tests/snapshots/task_cli__emitted_.snap");
         assert_eq!(
             EmittedLintsFixture::ledger().emit_fixture(emitted),
             Some("cli__task__runner__emitted_task_runner".to_string())
@@ -229,7 +234,8 @@ mod tests {
 
     #[test]
     fn the_snapshot_suffix_follows_the_language_extension() {
-        let other_language = Path::new("tests/snapshots/stages__emit_fixtures@person.other.snap");
+        let other_language =
+            Path::new("crates/knave/tests/snapshots/stages__emit_fixtures@person.other.snap");
         assert_eq!(
             EmittedLintsFixture::ledger().emit_fixture(other_language),
             None
@@ -238,13 +244,14 @@ mod tests {
 
     #[test]
     fn the_program_follows_the_snapshot_header() {
-        let snapshot = "---\nsource: tests/stages.rs\n---\nfn main() {}\n";
+        let snapshot = "---\nsource: crates/knave/tests/stages.rs\n---\nfn main() {}\n";
         assert_eq!(EmittedLints::program(snapshot), Some("fn main() {}\n"));
     }
 
     #[test]
     fn a_diagnostic_snapshot_holds_no_program() {
-        let snapshot = "---\nsource: tests/stages.rs\n---\nerror[L0401]: mismatched types\n";
+        let snapshot =
+            "---\nsource: crates/knave/tests/stages.rs\n---\nerror[L0401]: mismatched types\n";
         assert_eq!(EmittedLints::program(snapshot), None);
     }
 

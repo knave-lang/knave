@@ -109,7 +109,7 @@ mod tests {
             "test lines",
             "files of language rules",
             "methods",
-            "limits of xtask/src/",
+            "limits of xtask",
             "changed functions",
         ] {
             assert!(

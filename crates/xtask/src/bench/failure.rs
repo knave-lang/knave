@@ -21,7 +21,7 @@ impl TaskFailure {
 
     pub fn compiler_missing(workspace: &Path) -> Self {
         Self::new(format!(
-            "the benchmark build of `{}` produced no binary of its root package",
+            "the workspace `{}` has no default package with a binary",
             workspace.display()
         ))
     }

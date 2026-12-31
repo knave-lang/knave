@@ -50,7 +50,7 @@ impl<'a> CompilerBuild<'a> {
         self.prepare_target(&workspace.package_names())?;
         let messages = self.build_compiler()?;
         let executable = self
-            .read_executable(&messages)
+            .read_executable(&messages, &workspace)
             .ok_or_else(|| TaskFailure::compiler_missing(self.workspace))?;
         Ok(BuiltCompiler {
             executable,
@@ -114,8 +114,8 @@ impl<'a> CompilerBuild<'a> {
         command
     }
 
-    fn read_executable(&self, messages: &str) -> Option<PathBuf> {
-        let manifest = self.workspace.join(self.variant.manifest());
+    fn read_executable(&self, messages: &str, checkout: &CargoWorkspace) -> Option<PathBuf> {
+        let manifest = self.workspace.join(self.variant.manifest(checkout)?);
         messages
             .lines()
             .filter_map(|line| serde_json::from_str(line).ok())
@@ -202,7 +202,7 @@ mod tests {
     #[test]
     fn takes_the_binary_of_the_checkout_package() {
         let executable = CompilerBuild::new(Path::new("/checkout"), Path::new("/checkout/target"))
-            .read_executable(MESSAGES);
+            .read_executable(MESSAGES, &WorkspaceFixture::workspace());
         assert_eq!(
             executable,
             Some(PathBuf::from("/checkout/target/benchmark/ledger-lang"))
@@ -281,7 +281,10 @@ mod tests {
     fn takes_the_binary_of_the_counting_package() {
         let executable = CompilerBuild::new(Path::new("/checkout"), Path::new("/checkout/target"))
             .with_counters_over_plain_build(&WorkspaceFixture::with_counting_compiler())
-            .read_executable(COUNTING_MESSAGES);
+            .read_executable(
+                COUNTING_MESSAGES,
+                &WorkspaceFixture::with_counting_compiler(),
+            );
         assert_eq!(
             executable,
             Some(PathBuf::from(
@@ -312,7 +315,7 @@ mod tests {
     fn finds_no_compiler_outside_the_checkout() {
         let executable =
             CompilerBuild::new(Path::new("/elsewhere"), Path::new("/elsewhere/target"))
-                .read_executable(MESSAGES);
+                .read_executable(MESSAGES, &WorkspaceFixture::workspace());
         assert_eq!(executable, None);
     }
 }

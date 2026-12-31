@@ -146,11 +146,14 @@ mod tests {
     #[test]
     fn a_stage_belongs_to_its_crate() {
         let later = Modules::graph(&[
-            ("expand/src/reader/parse.rs", "use crate::emit::Plan;"),
-            ("expand/src/emit/mod.rs", ""),
+            (
+                "crates/expand/src/reader/parse.rs",
+                "use crate::emit::Plan;",
+            ),
+            ("crates/expand/src/emit/mod.rs", ""),
         ])
         .later_stage_dependencies(&Modules::STAGES);
-        assert_eq!(later.get("expand/src/reader/parse.rs"), None);
+        assert_eq!(later.get("crates/expand/src/reader/parse.rs"), None);
     }
 
     #[test]
@@ -469,8 +472,8 @@ mod tests {
     fn crates_keep_their_modules_apart() {
         let partners = Modules::graph(&[
             ("src/a.rs", "use crate::b::X;"),
-            ("expand/src/b.rs", "use crate::a::X;"),
-            ("expand/src/a.rs", ""),
+            ("crates/expand/src/b.rs", "use crate::a::X;"),
+            ("crates/expand/src/a.rs", ""),
         ])
         .cycle_links();
         assert_eq!(partners.get("src/a.rs"), Some(&0));

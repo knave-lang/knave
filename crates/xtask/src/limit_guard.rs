@@ -10,6 +10,7 @@ use crate::loosened_limit::LoosenedLimit;
 use crate::ratchet::Unit;
 use crate::repeated_limit::RepeatedLimit;
 use crate::revision_tree::RevisionTree;
+use crate::workspace::CargoWorkspace;
 
 pub struct LimitGuard {
     compared: usize,
@@ -50,9 +51,9 @@ impl Check for LimitGuard {
 
     fn summary(&self) -> String {
         format!(
-            "{} of {}/ compared with the base: {} loosened without a `{}:` trailer, {} defined more than once",
+            "{} of {} compared with the base: {} loosened without a `{}:` trailer, {} defined more than once",
             Self::UNIT.count(self.compared),
-            LimitConstants::DIRECTORY,
+            CargoWorkspace::TOOLING_PACKAGE,
             self.loosened.len(),
             LimitApprovals::TRAILER,
             self.repeated.len()
@@ -83,9 +84,9 @@ mod tests {
 
     impl LimitBranch {
         const BASE: &str = "base";
-        const FILE: &str = "xtask/src/limits.rs";
-        const OTHER_FILE: &str = "xtask/src/census.rs";
-        const NEW_FILE: &str = "xtask/src/design/thresholds.rs";
+        const FILE: &str = "crates/xtask/src/limits.rs";
+        const OTHER_FILE: &str = "crates/xtask/src/census.rs";
+        const NEW_FILE: &str = "crates/xtask/src/design/thresholds.rs";
         const BASE_LIMITS: &str =
             "const MAXIMUM_CRAP: f64 = 8.0;\nconst MINIMUM_COVERAGE: f64 = 99.0;\n";
         const LOOSENED_LIMITS: &str =
@@ -96,7 +97,7 @@ mod tests {
         }
 
         fn forked_with_limits(name: &str, limits: &str) -> Self {
-            let repository = TemporaryRepository::initialized(name);
+            let repository = TemporaryRepository::with_package(name);
             repository.write(Self::FILE, limits);
             repository.write(Self::OTHER_FILE, "struct Census;\n");
             repository.commit_all();
@@ -112,6 +113,13 @@ mod tests {
         fn commit_moved_to(&self, file: &str, limits: &str) {
             self.repository.write(file, limits);
             self.commit("struct Limits;\n", "move the limits");
+        }
+
+        fn move_tooling_crate(&self) {
+            self.repository
+                .git(&["mv", TemporaryRepository::TOOLING_CRATE, "xtask"]);
+            self.repository
+                .write("Cargo.toml", "[workspace]\nmembers = [\"xtask\"]\n");
         }
 
         fn guard(&self) -> LimitGuard {
@@ -148,7 +156,7 @@ mod tests {
         branch.commit(LimitBranch::LOOSENED_LIMITS, "loosen");
         assert_eq!(
             branch.guard().summary(),
-            "2 limits of xtask/src/ compared with the base: 2 loosened without a `Limit-Raised:` trailer, 0 defined more than once"
+            "2 limits of xtask compared with the base: 2 loosened without a `Limit-Raised:` trailer, 0 defined more than once"
         );
     }
 
@@ -160,8 +168,16 @@ mod tests {
             branch
                 .guard()
                 .summary()
-                .starts_with("1 limit of xtask/src/ compared")
+                .starts_with("1 limit of xtask compared")
         );
+    }
+
+    #[test]
+    fn a_loosened_limit_is_refused_when_the_tooling_crate_moves() {
+        let branch = LimitBranch::forked("limits-moved-crate");
+        branch.commit(LimitBranch::LOOSENED_LIMITS, "loosen");
+        branch.move_tooling_crate();
+        branch.assert_both_limits_are_refused();
     }
 
     #[test]

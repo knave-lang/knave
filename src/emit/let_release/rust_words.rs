@@ -4,6 +4,7 @@ use rustc_hash::FxHashSet;
 use super::whole_text::WholeText;
 use crate::core::{RustTemplate, TextOrigin};
 use crate::emit::template::Identifier;
+use crate::types::{TypedBinder, TypedProgram};
 
 #[derive(Default)]
 pub struct RustWords<'t> {
@@ -36,7 +37,11 @@ impl<'t> RustWords<'t> {
         is_number.then_some(name)
     }
 
-    pub fn naming(local: &str) -> String {
+    pub fn naming(local: &TypedBinder, program: &TypedProgram) -> String {
+        Self::spelling(program.bindings.get(local.binding).name())
+    }
+
+    fn spelling(local: &str) -> String {
         let rust_name = NameMangler::local(local);
         let word = rust_name.strip_prefix(Identifier::RAW_MARK);
         word.unwrap_or(&rust_name).to_string()
@@ -61,7 +66,7 @@ mod tests {
         fn may_name(rust: &str, local: &str) -> bool {
             let mut words = RustWords::default();
             words.read(rust);
-            words.include(&RustWords::naming(local))
+            words.include(&RustWords::spelling(local))
         }
     }
 

@@ -1,18 +1,18 @@
 use std::cell::OnceCell;
 
+use super::lending_ways::LendingWays;
+use super::lent_temporary::LentTemporary;
+use super::local_names::LocalNames;
 use super::mentions::Mentions;
-use crate::emit::plan::{CalleeDefinition, CalleeDefinitions, EmitPlan};
-use crate::emit::temporary_search::TemporarySearch;
-use crate::types::owners::{PlainDrop, PossibleBorrows};
-use crate::types::{
-    Borrow, TypedArgument, TypedBinder, TypedControl, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram, TypedStructExpr,
-};
+use crate::emit::plan::EmitPlan;
+use crate::types::owners::PlainDrop;
+use crate::types::{Type, TypedBinder, TypedExpr, TypedProgram};
 
 pub struct EarlyRelease<'p> {
     definition: &'p TypedExpr,
     program: &'p TypedProgram,
     plan: &'p EmitPlan<'p>,
+    ways: LendingWays<'p>,
     mentions: OnceCell<Mentions<'p>>,
 }
 
@@ -22,18 +22,29 @@ impl<'p> EarlyRelease<'p> {
         program: &'p TypedProgram,
         plan: &'p EmitPlan<'p>,
     ) -> Self {
+        let locals = LocalNames::of(definition, program);
         Self {
             definition,
             program,
             plan,
+            ways: LendingWays::new(program, plan, locals),
             mentions: OnceCell::new(),
         }
     }
 
-    pub fn admits(&self, binder: &TypedBinder, value: &TypedExpr) -> bool {
-        self.lets_go_of_an_effect(binder, value)
+    pub fn admits(&self, name: &TypedBinder, value: &TypedExpr) -> bool {
+        if !self.drops_without_an_effect(&name.ty) {
+            return false;
+        }
+        let temporaries = LentTemporary::all_in(value, self.program, self.plan);
+        (temporaries.iter()).any(|lent| !self.drops_without_an_effect(&lent.temporary().ty))
+            && (temporaries.iter()).all(|lent| self.ways.lend_only_to_the_name(lent))
             && !Self::binds_a_name(value)
-            && !self.mentions().include_the_name_or_an_owner(binder)
+            && !self.mentions().include_the_name_or_an_owner(name)
+    }
+
+    fn drops_without_an_effect(&self, ty: &Type) -> bool {
+        PlainDrop::new(self.program).is_plain(ty)
     }
 
     fn binds_a_name(value: &TypedExpr) -> bool {
@@ -42,90 +53,6 @@ impl<'p> EarlyRelease<'p> {
 
     fn mentions(&self) -> &Mentions<'p> {
         (self.mentions).get_or_init(|| Mentions::within(self.definition, self.program, self.plan))
-    }
-
-    fn lets_go_of_an_effect(&self, binder: &TypedBinder, value: &TypedExpr) -> bool {
-        let plain_drop = PlainDrop::new(self.program);
-        if !plain_drop.is_plain(&binder.ty) {
-            return false;
-        }
-        let value = value.let_block_value().unwrap_or(value);
-        let lifts = TemporarySearch::new(self.program, self.plan).bound_lifts(value);
-        let paths = lifts.iter().map(|lift| lift.position().path(value));
-        let lent: Vec<_> = (lifts.iter().zip(paths))
-            .map(|(lift, path)| (lift.temporary(path[path.len() - 1]), path))
-            .collect();
-        (lent.iter()).any(|(temporary, _)| !plain_drop.is_plain(&temporary.ty))
-            && (lent.iter()).all(|(temporary, path)| {
-                self.reaches_no_collection(temporary) && self.lends_only_to_the_name(path)
-            })
-    }
-
-    fn reaches_no_collection(&self, temporary: &TypedExpr) -> bool {
-        !PossibleBorrows::in_a_temporary(self.program).occur_in(&temporary.ty)
-    }
-
-    fn lends_only_to_the_name(&self, path: &[&TypedExpr]) -> bool {
-        let first_call = (path.iter())
-            .position(|node| matches!(node.kind, TypedExprKind::Call(..)))
-            .unwrap_or(path.len());
-        path.windows(2).enumerate().all(|(depth, step)| {
-            let is_below_a_call = depth > first_call;
-            self.keeps_no_borrow(step[0], step[1])
-                && (is_below_a_call || !Self::extends_a_temporary(step[0]))
-        })
-    }
-
-    fn extends_a_temporary(expr: &TypedExpr) -> bool {
-        matches!(
-            expr.kind,
-            TypedExprKind::Borrow(..) | TypedExprKind::Struct(TypedStructExpr::Field(..))
-        )
-    }
-
-    fn keeps_no_borrow(&self, parent: &TypedExpr, lent: &TypedExpr) -> bool {
-        match &parent.kind {
-            TypedExprKind::Call(callee, arguments) => {
-                self.reaches_no_local(callee)
-                    && (arguments.iter())
-                        .filter(|argument| !std::ptr::eq(&argument.value, lent))
-                        .all(|argument| self.stores_nothing(argument))
-            }
-            TypedExprKind::Variant(_, values, _) => self.hold_no_borrow(values.iter(), lent),
-            TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
-                self.hold_no_borrow(fields.iter().map(|(_, value)| value), lent)
-            }
-            TypedExprKind::Borrow(..)
-            | TypedExprKind::Struct(TypedStructExpr::Field(..))
-            | TypedExprKind::Try { .. }
-            | TypedExprKind::Control(TypedControl::If(..)) => true,
-            _ => false,
-        }
-    }
-
-    fn reaches_no_local(&self, callee: &TypedExpr) -> bool {
-        match CalleeDefinitions::new(self.plan).of(callee) {
-            CalleeDefinition::Template { template, .. } => {
-                !self.mentions().bind_a_name_in(template)
-            }
-            _ => matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(..))),
-        }
-    }
-
-    fn stores_nothing(&self, argument: &TypedArgument) -> bool {
-        argument.borrow != Borrow::Mutable
-            && !PossibleBorrows::beside_a_temporary(self.program).occur_in(&argument.value.ty)
-    }
-
-    fn hold_no_borrow<'e>(
-        &self,
-        parts: impl IntoIterator<Item = &'e TypedExpr>,
-        lent: &TypedExpr,
-    ) -> bool {
-        let borrows = PossibleBorrows::beside_a_temporary(self.program);
-        (parts.into_iter())
-            .filter(|part| !std::ptr::eq(*part, lent))
-            .all(|part| !borrows.occur_in(&part.ty))
     }
 }
 

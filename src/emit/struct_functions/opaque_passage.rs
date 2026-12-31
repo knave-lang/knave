@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::assemblies::Assemblies;
-use crate::emit::written_values::HolderTemplate;
+use crate::core::{ParsedTemplate, TupleTemplate};
 use crate::ownership::TailLoop;
 use crate::types::{
     PassedCall, TypedBlock, TypedControl, TypedDefinition, TypedExpr, TypedExprKind,
@@ -83,18 +83,17 @@ impl<'a> OpaquePassage<'a> {
             (control.tails().into_iter()).for_each(|tail| self.pass_to_tuples(tail));
         } else if let Some((body, _)) = Self::inlined_body(value) {
             (body.tail().into_iter()).for_each(|tail| self.pass_to_tuples(tail));
-        } else if self.is_tuple(value) {
-            (value.children().into_iter()).for_each(|part| self.pass_to(part));
+        } else if let Some(call) = PassedCall::of(value) {
+            for position in self.sides_in_place(value) {
+                self.pass_to(&call.arguments[position].value);
+            }
         }
     }
 
-    fn is_tuple(&self, value: &TypedExpr) -> bool {
-        (self.assemblies.called_template(value)).is_some_and(|template| {
-            template.keeps_temporaries()
-                && matches!(
-                    HolderTemplate::of(&template.template),
-                    Some(HolderTemplate::Tuple(_))
-                )
-        })
+    fn sides_in_place(&self, call: &TypedExpr) -> Vec<usize> {
+        (self.assemblies.called_template(call))
+            .and_then(|template| ParsedTemplate::parse(&template.template).ok())
+            .map(|template| TupleTemplate::arguments_written_in_place(&template))
+            .unwrap_or_default()
     }
 }

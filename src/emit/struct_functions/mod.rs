@@ -72,6 +72,11 @@ mod tests {
             (defn one-field ()
               (local held (->couple :first (some (pair seven eight)) :last none))
               held)
+            (def in-an-inner-tuple
+              (rust \"(({0}, 1_i64), {1})\"
+                (where (a) (fn (a int) (pair (pair a int) int)))))
+            (defn returned-in-an-inner-tuple ()
+              (in-an-inner-tuple (fn () (->duo seven eight)) 1))
             (defn main ())";
 
         fn new() -> Self {
@@ -108,6 +113,12 @@ mod tests {
     #[test]
     fn a_function_that_returns_a_function_needs_no_cast() {
         let casts = StructFunctionsFixture::new().casts_in("functions-that-return-functions");
+        assert_eq!(casts, 0);
+    }
+
+    #[test]
+    fn a_closure_returned_in_an_inner_tuple_needs_no_cast() {
+        let casts = StructFunctionsFixture::new().casts_in("returned-in-an-inner-tuple");
         assert_eq!(casts, 0);
     }
 

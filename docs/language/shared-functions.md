@@ -118,6 +118,7 @@ The emitted Rust holds no cast in each of these cases:
 - Rust knows the type of `(->duo seven eight)` from its place: a `let` or a `def` with a written type, a parameter, a field with a declared type, or the result of a closure that goes to such a place.
 - The result of the enclosing function names the `fn` type, because a parameter is a borrow: `(defn give ((s (ref str))) (->duo seven eight))` emits `fn give(s: &str) -> Duo<fn() -> i64>`. The cast stays where the result names `impl Fn`, as in `(defn give () (->duo seven eight))`, and where the result is an iterator of such structs.
 - The enclosing function returns the closure that builds the struct: `(defn give () (fn () (->duo seven eight)))` emits `fn give() -> impl Fn() -> Duo<fn() -> i64>`. The closure can also be a side of a `pair` or the end of a `loop`. In every other holder and in a branch of an `if`, it keeps the cast, as in `(some (fn () (->duo seven eight)))`.
+- That closure can also be an element of a tuple that a `rust` template of your own writes, whatever the other elements are, as in `({0}, {1} + 1_i64)`. The tuple writes its arguments once and in order: `({1}, {0})` keeps the cast.
 - An earlier branch of an `if` or a `match` gives a function's result its type, or an earlier end of a `loop` does: `(if flag held (->duo seven eight))`, where the parameter `held` has the type `(duo (fn () int))`. If the earlier branch holds the cast, the later one needs none.
 - A later branch of a field of another struct holds no cast either: `(->nest :in (if flag (->duo seven eight) (->duo eight seven)) :size 1)` holds one cast. A later branch can still repeat the cast in another place, such as `(some (if flag (->duo seven eight) (->duo eight seven)))`.
 - An earlier use can tell Rust the type of a local that starts empty: after `(let (held (vec)) (for-each held call) ...)`, `(push! held (->duo seven eight))` holds no cast. Only a use such as `(len held)` leaves the type open.
@@ -125,7 +126,7 @@ The emitted Rust holds no cast in each of these cases:
 - Rust reads a closure that is itself an argument of a call after the other arguments, so `(->crew (fn () 1) (vec seven eight))` holds no cast either.
 - The function that Rust reads first is a stored function, or a branch of an `if` or a `match`: `(->duo chosen seven)`, `(->crew chosen (vec seven eight))` and `(->duo (if flag eight seven) seven)`. Such a function has the `fn` type already.
 
-A `rust` template of your own counts as a `vec` here only if it is a `vec![...]` of its arguments. `Vec::from([{0}, {1}])` keeps a cast that rustc does not need.
+A `rust` template of your own that receives two functions or a returned closure can hold a cast that rustc does not need. This does not happen in a `vec![...]` of its arguments or in such a tuple. `Vec::from([{0}, {1}])` is an example.
 
 ### A function read from a field
 

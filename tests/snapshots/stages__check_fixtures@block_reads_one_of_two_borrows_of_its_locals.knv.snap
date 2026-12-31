@@ -1,0 +1,120 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/block_reads_one_of_two_borrows_of_its_locals.knv
+---
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/block_reads_one_of_two_borrows_of_its_locals.knv:13:36
+   |
+12 |                (let (x (vec 1))
+   |                      - this local is dropped at the end of its block
+13 |                  (first (pair (ref x) (ref x)))))
+   |                                    ^ this borrows `x`
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/block_reads_one_of_two_borrows_of_its_locals.knv:20:36
+   |
+19 |                (let (x (vec 1))
+   |                      - this local is dropped at the end of its block
+20 |                  (first (pair (ref x) (ref l)))))
+   |                                    ^ this borrows `x`
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/block_reads_one_of_two_borrows_of_its_locals.knv:27:36
+   |
+25 |                (let (x (vec 1)
+   |                      - this local is dropped at the end of its block
+26 |                      y (vec 1))
+27 |                  (first (pair (ref x) (ref y)))))
+   |                                    ^ this borrows `x`
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `y` is dropped while a borrow of it is still in use
+  --> check/block_reads_one_of_two_borrows_of_its_locals.knv:35:45
+   |
+34 |                  (local y (vec 1))
+   |                         - this local is dropped at the end of its block
+35 |                  (second (pair (ref x) (ref y)))))
+   |                                             ^ this borrows `y`
+   |
+   = help: bind `y` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/block_reads_one_of_two_borrows_of_its_locals.knv:41:45
+   |
+40 |                (let (x (vec 1))
+   |                      - this local is dropped at the end of its block
+41 |                  (:left (->sides :left (ref x) :right (ref x)))))
+   |                                             ^ this borrows `x`
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x1` is dropped while a borrow of it is still in use
+  --> check/block_reads_one_of_two_borrows_of_its_locals.knv:49:36
+   |
+47 |                  (local x1 (vec 1))
+   |                         -- this local is dropped at the end of its block
+48 |                  (local x2 (vec 1))
+49 |                  (first (pair (ref x1) (ref x1)))))
+   |                                    ^^ this borrows `x1`
+   |
+   = help: bind `x1` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x1` is dropped while a borrow of it is still in use
+  --> check/block_reads_one_of_two_borrows_of_its_locals.knv:55:43
+   |
+53 |   (second (pair (let (x1 (vec 1)
+   |                       -- this local is dropped at the end of its block
+54 |                       x2 (vec 1))
+55 |                   (:one (->trio :one (ref x1) :two (ref name) :three name)))
+   |                                           ^^ this borrows `x1`
+   |
+   = help: bind `x1` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x1` is dropped while a borrow of it is still in use
+  --> check/block_reads_one_of_two_borrows_of_its_locals.knv:62:46
+   |
+60 |                   :right (let (x1 (vec 1)
+   |                                -- this local is dropped at the end of its block
+61 |                                x2 (vec 1))
+62 |                            (match (pair (ref x1) (ref x1))
+   |                                              ^^ this borrows `x1`
+   |
+   = help: bind `x1` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/block_reads_one_of_two_borrows_of_its_locals.knv:72:45
+   |
+69 |                       (local x (vec 1))
+   |                              - this local is dropped at the end of its block
+...
+72 |                         (->sides :left (ref x) :right (ref y)))
+   |                                             ^ this borrows `x`
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/block_reads_one_of_two_borrows_of_its_locals.knv:80:36
+   |
+78 |                (let (x (vec 1)
+   |                      - this local is dropped at the end of its block
+79 |                      y (vec 1))
+80 |                  (first (pair (ref x) (pair (ref y) (ref x))))))))
+   |                                    ^ this borrows `x`
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

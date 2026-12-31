@@ -16,10 +16,10 @@ use super::loan_findings::LoanFindings;
 use super::loan_problems::LoanProblem;
 use super::loan_rules::LoanRules;
 use super::outlived::outlived_borrow_report::OutlivedBorrowReport;
-use super::outlived::side_by_side_borrows::SideBySideBorrows;
 use super::outlived::undivided_ties::UndividedTies;
 use super::walks::checked_body::CheckedBody;
 use crate::core::BindingId;
+use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::loans::type_variables::FilledVariables;
 use crate::types::owners::{NameHome, PlainDrop};
 use crate::types::{DefinitionTable, ProgramDefinitions, TypedProgram};
@@ -122,7 +122,7 @@ impl<'p> LoanConflicts<'p> {
             LoanRules::new(
                 DividedValues::new(Rc::clone(self.loans.ties())),
                 UndividedTies::new(Rc::clone(self.loans.ties()), Rc::clone(&self.variables)),
-                KeptReads::new(self.program, SideBySideBorrows::new(self.program)),
+                KeptReads::new(self.program, EveryBorrowKept),
             )
         });
         let walk = BodyWalk::new(rules).keeping(kept.clone());

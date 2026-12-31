@@ -1,9 +1,7 @@
 use std::rc::Rc;
 
 use super::iterated_items::IteratedItems;
-use super::side_by_side_borrows::SideBySideBorrows;
 use crate::ownership::call_ties::CallTies;
-use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loans::call_rules::exit_templates::ExitTemplates;
 use crate::ownership::loans::call_rules::template_places::TemplatePlaces;
@@ -13,7 +11,6 @@ use crate::types::{DefinitionTable, PassedCall, Pipelines, TemplateTies, Type, T
 
 pub struct UndividedTies<'p> {
     ties: Rc<ResultTies<'p>>,
-    borrows: SideBySideBorrows<'p>,
     items: IteratedItems<'p>,
     variables: Rc<FilledVariables<'p>>,
     definitions: DefinitionTable<'p>,
@@ -23,7 +20,6 @@ impl<'p> UndividedTies<'p> {
     pub fn new(ties: Rc<ResultTies<'p>>, variables: Rc<FilledVariables<'p>>) -> Self {
         let program = ties.program();
         Self {
-            borrows: SideBySideBorrows::new(program),
             definitions: DefinitionTable::of(program),
             items: IteratedItems::new(Pipelines::new(program.declarations.types().rust_types())),
             ties,
@@ -32,8 +28,7 @@ impl<'p> UndividedTies<'p> {
     }
 
     fn keep_every_borrow(&self, argument: &Type, result: &Type) -> bool {
-        self.borrows.part_keeps_every_borrow(result, argument)
-            && (self.items.exist_in(result) || self.items.borrow_from_the_source(argument))
+        self.items.exist_in(result) || self.items.borrow_from_the_source(argument)
     }
 }
 

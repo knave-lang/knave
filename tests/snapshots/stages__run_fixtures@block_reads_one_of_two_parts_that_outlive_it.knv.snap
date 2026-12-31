@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/block_reads_one_of_two_parts_that_outlive_it.knv
+---
+aa
+1
+2
+2

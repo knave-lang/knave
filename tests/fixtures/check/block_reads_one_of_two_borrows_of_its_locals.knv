@@ -1,0 +1,93 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defstruct (trio one two three)
+  :one one
+  :two two
+  :three three)
+
+(defn first-of-one-name ((name (ref string)))
+  (match (pair name
+               (let (x (vec 1))
+                 (first (pair (ref x) (ref x)))))
+    ((pair a b) a)))
+
+(defn first-beside-a-local-of-the-function ((name (ref string)))
+  (local l (vec 4))
+  (match (pair name
+               (let (x (vec 1))
+                 (first (pair (ref x) (ref l)))))
+    ((pair a b) a)))
+
+(defn first-of-two-locals ((name (ref string)))
+  (match (pair name
+               (let (x (vec 1)
+                     y (vec 1))
+                 (first (pair (ref x) (ref y)))))
+    ((pair a b) a)))
+
+(defn second-of-two-locals ((name (ref string)))
+  (match (pair name
+               (do
+                 (local x (vec 1))
+                 (local y (vec 1))
+                 (second (pair (ref x) (ref y)))))
+    ((pair a b) a)))
+
+(defn field-of-one-name ((name (ref string)))
+  (match (pair name
+               (let (x (vec 1))
+                 (:left (->sides :left (ref x) :right (ref x)))))
+    ((pair a b) a)))
+
+(defn first-in-a-do ((name (ref string)))
+  (match (pair (ref name)
+               (do
+                 (local x1 (vec 1))
+                 (local x2 (vec 1))
+                 (first (pair (ref x1) (ref x1)))))
+    ((pair a b) a)))
+
+(defn one-of-three ((name (ref string)))
+  (second (pair (let (x1 (vec 1)
+                      x2 (vec 1))
+                  (:one (->trio :one (ref x1) :two (ref name) :three name)))
+                (ref name))))
+
+(defn match-over-the-pair ((name (ref string)))
+  (:left (->sides :left name
+                  :right (let (x1 (vec 1)
+                               x2 (vec 1))
+                           (match (pair (ref x1) (ref x1))
+                             ((pair p q) p))))))
+
+(defn field-under-a-local ((name (ref string)))
+  (local e
+    (->sides :left name
+             :right (do
+                      (local x (vec 1))
+                      (local y (vec 1))
+                      (local s
+                        (->sides :left (ref x) :right (ref y)))
+                      (:left s))))
+  (:left e))
+
+(defn nested-pair ((name (ref string)))
+  (first (pair name
+               (let (x (vec 1)
+                     y (vec 1))
+                 (first (pair (ref x) (pair (ref y) (ref x))))))))
+
+(defn main ()
+  (local t (str "aa"))
+  (println (first-of-one-name (ref t)))
+  (println (first-beside-a-local-of-the-function (ref t)))
+  (println (first-of-two-locals (ref t)))
+  (println (second-of-two-locals (ref t)))
+  (println (field-of-one-name (ref t)))
+  (println (first-in-a-do (ref t)))
+  (println (one-of-three (ref t)))
+  (println (match-over-the-pair (ref t)))
+  (println (field-under-a-local (ref t)))
+  (println (nested-pair (ref t))))

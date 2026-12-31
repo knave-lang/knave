@@ -25,8 +25,12 @@ impl<'s> SchemeBindings<'s> {
     }
 
     pub fn by_generic(&self, instantiated: &Type) -> FxHashMap<GenericId, Type> {
+        Self::generics_bound_by(&self.scheme.body, instantiated)
+    }
+
+    pub fn generics_bound_by(declared: &Type, instantiated: &Type) -> FxHashMap<GenericId, Type> {
         let mut bindings = FxHashMap::default();
-        Self::collect(&self.scheme.body, instantiated, &mut bindings);
+        Self::collect(declared, instantiated, &mut bindings);
         bindings
     }
 

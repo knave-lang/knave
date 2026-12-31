@@ -1,0 +1,24 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (crew a)
+  :lead a
+  :others (vec a))
+
+(defstruct (couple a b)
+  :first a
+  :last b)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (match (->duo seven eight)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->crew seven (vec eight))
+    ((crew :lead lead :others others)
+     (println (lead) (len others))))
+  (match (->couple seven eight)
+    ((couple :first first :last last) (println (first) (last)))))

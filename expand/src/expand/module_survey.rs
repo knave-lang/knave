@@ -17,9 +17,9 @@ impl Expander<'_> {
         sources: &[SourceId],
         inputs: &[Span],
     ) -> ModuleSurvey {
-        self.recorded_inputs = RecordedInputs::new(inputs.to_vec());
+        self.records.inputs = RecordedInputs::new(inputs.to_vec());
         let entry = self.load_source_module(path, sources);
-        let recorded = std::mem::take(&mut self.recorded_inputs);
+        let recorded = std::mem::take(&mut self.records.inputs);
         ModuleSurvey {
             names: inputs
                 .iter()

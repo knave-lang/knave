@@ -230,7 +230,7 @@ impl Expander<'_> {
             ));
         }
         let result = self.lowered_global(binding, span).and_then(|expr| {
-            let steps = self.form_budgets.current().steps();
+            let steps = self.limits.budgets.current().steps();
             let runtime = self.macro_code.runtime();
             runtime.evaluate(&expr, MacroRun::new(self, span, steps))
         });

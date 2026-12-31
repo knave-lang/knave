@@ -39,7 +39,7 @@ struct DefinitionsBeforeTrial {
 
 impl StateBeforeTrial {
     pub(super) fn keeping_lowered_definitions(expander: &Expander<'_>) -> Self {
-        let allowance = AllowanceMark::of(expander.form_budgets.current());
+        let allowance = AllowanceMark::of(expander.limits.budgets.current());
         Self::with(LoweringBeforeTrial::KeptDefinitions(allowance), expander)
     }
 
@@ -50,7 +50,7 @@ impl StateBeforeTrial {
             modules: ModulesBeforeTrial::of(expander),
             origins: OriginsBeforeTrial::of(&expander.tables.macro_origins),
             uses: RecordingMark::of(&expander.tables.table),
-            budgets: expander.form_budgets.mark(),
+            budgets: expander.limits.budgets.mark(),
         };
         let lowering = LoweringBeforeTrial::UndoneDefinitions(Box::new(definitions));
         Self::with(lowering, expander)
@@ -79,7 +79,7 @@ impl LoweringBeforeTrial {
     fn restore(self, expander: &mut Expander<'_>) {
         match self {
             Self::KeptDefinitions(allowance) => {
-                allowance.restore(expander.form_budgets.current_mut());
+                allowance.restore(expander.limits.budgets.current_mut());
             }
             Self::UndoneDefinitions(definitions) => definitions.restore(expander),
         }
@@ -93,7 +93,7 @@ impl DefinitionsBeforeTrial {
         self.modules.restore(expander);
         self.origins.restore(&mut expander.tables.macro_origins);
         self.uses.restore(&mut expander.tables.table);
-        expander.form_budgets.roll_back(self.budgets);
+        expander.limits.budgets.roll_back(self.budgets);
     }
 }
 

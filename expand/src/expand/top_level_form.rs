@@ -7,7 +7,7 @@ impl Expander<'_> {
         &mut self,
         expand: impl FnOnce(&mut Self) -> Result<T, Diagnostic>,
     ) -> Result<T, Diagnostic> {
-        let budget = self.form_budgets.open();
+        let budget = self.limits.budgets.open();
         self.within_source_form(budget, expand)
     }
 
@@ -40,10 +40,10 @@ impl Expander<'_> {
         budget: BudgetId,
         expand: impl FnOnce(&mut Self) -> T,
     ) -> T {
-        let outer = self.form_budgets.spending();
-        self.form_budgets.spend_from(budget);
+        let outer = self.limits.budgets.spending();
+        self.limits.budgets.spend_from(budget);
         let expanded = expand(self);
-        self.form_budgets.spend_from(outer);
+        self.limits.budgets.spend_from(outer);
         expanded
     }
 }

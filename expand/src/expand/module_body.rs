@@ -121,7 +121,7 @@ impl Expander<'_> {
         let mut pending = SourcedItems::new();
         let mut budgets = Vec::with_capacity(forms.len());
         for form in forms {
-            let budget = self.form_budgets.open();
+            let budget = self.limits.budgets.open();
             let mut items = Vec::new();
             let registered = self.within_source_form(budget, |expander| {
                 expander.register_source_form(module, form, &mut context, &mut items)
@@ -523,7 +523,7 @@ impl Expander<'_> {
         }
         let binding =
             self.define_global(name, Namespace::Value, BindingKind::Global(module), context)?;
-        let budget = self.form_budgets.spending();
+        let budget = self.limits.budgets.spending();
         self.tables
             .globals
             .add_pending(binding, value.clone(), budget);

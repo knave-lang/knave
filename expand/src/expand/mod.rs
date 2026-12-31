@@ -150,7 +150,6 @@ use crate::reader::Form;
 use crate::scope::{BindingTable, ScopeSupply, Scopes};
 use crate::source::{SourceId, SourceMap, Span};
 use bindings::Bindings;
-use budget_arena::BudgetArena;
 pub use classified_form::ClassifiedForm;
 use docstring_notes::DocstringNotes;
 use documented_terms::DocumentedTerms;
@@ -187,7 +186,7 @@ pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
 pub use shadowed_names::ShadowedNames;
-use state::{ExpansionContext, FailedDefinitions, Reports};
+use state::{ExpansionContext, ExpansionLimits, FailedDefinitions, Reports};
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
@@ -266,11 +265,10 @@ pub struct Expander<'s> {
     reports: Reports,
     reported_hidden_modules: Vec<std::path::PathBuf>,
     text_modules: LoadedTextModules,
-    form_budgets: BudgetArena,
+    limits: ExpansionLimits,
     uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
     macro_code: MacroCode<'s>,
-    expansion: ExpansionWork,
     evaluated_forms: EvaluatedForms,
     recorded_inputs: RecordedInputs,
     known_templates: rust_form::KnownTemplates,
@@ -337,11 +335,10 @@ impl<'s> Expander<'s> {
             reports: Reports::default(),
             reported_hidden_modules: Vec::new(),
             text_modules: LoadedTextModules::default(),
-            form_budgets: BudgetArena::default(),
+            limits: ExpansionLimits::default(),
             uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
             macro_code: MacroCode::new(runtime),
-            expansion: ExpansionWork::default(),
             evaluated_forms: EvaluatedForms::default(),
             recorded_inputs: RecordedInputs::default(),
             known_templates: Default::default(),
@@ -414,7 +411,7 @@ impl<'s> Expander<'s> {
             shadowed_names,
             macro_calls: std::mem::take(&mut self.tables.macro_origins).into_calls(),
             warnings: DefinitionErrors::keep_first_calls(self.reports.problems.take_warnings()),
-            expansion: self.expansion,
+            expansion: self.limits.work,
         };
         program.entry.function = program.written_entry_function();
         diagnostics.into_result(program)
@@ -492,7 +489,7 @@ impl<'s> Expander<'s> {
 
     fn noted_term(&mut self, accessor: &Value, note: Form) -> Option<NotedTerm> {
         let span = note.span();
-        let steps = self.form_budgets.current().steps();
+        let steps = self.limits.budgets.current().steps();
         let runtime = self.macro_code.runtime();
         let run = MacroRun::new(self, span, steps);
         let term = runtime.call(accessor, vec![Value::Form(note)], run).ok()?;

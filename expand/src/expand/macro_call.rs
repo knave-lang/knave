@@ -188,7 +188,7 @@ impl Expander<'_> {
         if self.context.macro_depth.reaches(Self::MAX_EXPANSION_DEPTH) {
             return Err(ExpandProblems::expansion_too_deep(call_site));
         }
-        if self.form_budgets.current().is_exhausted() {
+        if self.limits.budgets.current().is_exhausted() {
             return Err(self.expansion_too_large(binding, call_site));
         }
         let closure = self.macro_closure(binding, call_site)?;
@@ -209,7 +209,7 @@ impl Expander<'_> {
         let arguments = ReturnedArguments::of_call(&input);
         self.context.macro_depth.enter();
         self.context.running_calls.enter(introduction);
-        let steps = self.form_budgets.current().steps();
+        let steps = self.limits.budgets.current().steps();
         let reported = self.reports.problems.mark();
         let runtime = self.macro_code.runtime();
         let run = MacroRun::new(self, call_site, steps);
@@ -247,7 +247,7 @@ impl Expander<'_> {
         if !output.is_code() {
             return Err(ExpandProblems::macro_result(output.describe(), call_site));
         }
-        match self.form_budgets.current().admitted_form(output) {
+        match self.limits.budgets.current().admitted_form(output) {
             Ok(form) => Ok(form),
             Err(PassedLimit::FormCount) => Err(self.exhaust_budget(binding, call_site)),
             Err(PassedLimit::Nesting) => Err(self.output_nests_too_deep(binding, call_site)),
@@ -262,18 +262,15 @@ impl Expander<'_> {
         counted_forms: usize,
         call_site: Span,
     ) -> Result<(), Diagnostic> {
-        if self
-            .form_budgets
-            .current_mut()
-            .introduce(form, introduction, counted_forms)
-        {
+        let budget = self.limits.budgets.current_mut();
+        if budget.introduce(form, introduction, counted_forms) {
             return Ok(());
         }
         Err(self.exhaust_budget(binding, call_site))
     }
 
     fn exhaust_budget(&mut self, binding: BindingId, call_site: Span) -> Diagnostic {
-        self.form_budgets.current_mut().exhaust();
+        self.limits.budgets.current_mut().exhaust();
         self.expansion_too_large(binding, call_site)
     }
 

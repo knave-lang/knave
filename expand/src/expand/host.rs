@@ -210,7 +210,8 @@ impl ExpansionCallbacks for Expander<'_> {
         match MacroTrial::new(self, binding).discarded_expansion(call) {
             Ok(expansion) => Ok(Some(expansion.handed_to(&mut self.context.running_calls))),
             Err(failure) if ExpansionLimit::stopped(&failure) => {
-                self.form_budgets.current_mut().exhaust_if_passed(&failure);
+                let budget = self.limits.budgets.current_mut();
+                budget.exhaust_if_passed(&failure);
                 Err(failure)
             }
             Err(_) => Ok(None),
@@ -218,7 +219,7 @@ impl ExpansionCallbacks for Expander<'_> {
     }
 
     fn set_macro_step_limit(&mut self, limit: u64) {
-        self.form_budgets.current().steps().set_limit(limit);
+        self.limits.budgets.current().steps().set_limit(limit);
     }
 
     fn declare_definition(&mut self, name: Form, declaration: Declaration) {

@@ -1,10 +1,13 @@
+use super::access::Move;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::lending::Lending;
+use super::lent_extent::LentExtent;
 use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use super::place_access::PlaceAccess;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::PlaceWalk;
 use crate::core::ReferenceKind;
@@ -19,7 +22,9 @@ pub trait Passing {
 
 pub struct PassedArgument<'a> {
     argument: &'a TypedArgument,
+    extent: LentExtent,
     held: PlaceHoldings,
+    temporary: Holdings,
 }
 
 pub struct Lends {
@@ -139,11 +144,21 @@ impl dyn Passing {
 }
 
 impl<'a> PassedArgument<'a> {
-    pub fn new(argument: &'a TypedArgument, layers_taken_off: usize, held: PlaceHoldings) -> Self {
+    pub fn new(
+        (argument, extent): (&'a TypedArgument, LentExtent),
+        layers_taken_off: usize,
+        held: PlaceHoldings,
+    ) -> Self {
         Self {
             argument,
+            extent,
             held: Self::behind(&argument.value.ty, layers_taken_off, held),
+            temporary: Holdings::default(),
         }
+    }
+
+    pub fn lending(self, temporary: Holdings) -> Self {
+        Self { temporary, ..self }
     }
 
     fn lent(
@@ -153,10 +168,10 @@ impl<'a> PassedArgument<'a> {
     ) -> (PlaceHoldings, Holdings) {
         let lent = self
             .place()
-            .map(|place| Lending::new(place, kind, self.span()).over(self.argument.borrow.into()))
+            .map(|place| Lending::new(place, kind, self.span()).over(self.extent))
             .map(|lending| lender.lend(lending))
             .unwrap_or_default();
-        (self.held, lent)
+        (self.held, lent.merged(self.temporary))
     }
 
     fn place(&self) -> Option<LoanPlace> {
@@ -213,7 +228,7 @@ impl Passing for Moves {
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
         if let Some(place) = argument.place() {
-            lender.move_out(place, argument.span());
+            lender.access(PlaceAccess::new(place, &Move, argument.span()));
         }
         PassedHoldings::new(argument.held.read(), Holdings::default())
     }
@@ -249,6 +264,7 @@ mod tests {
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lender::Lender;
+    use crate::ownership::loans::lent_extent::LentExtent;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_names::LoanNames;
     use crate::ownership::loans::loan_rules::LoanRules;
@@ -305,11 +321,15 @@ mod tests {
             };
             let rules = self.rules();
             let passing = <dyn Passing>::of(&argument, None, &rules);
+            let extent = LentExtent::of_argument(&argument, rules.values().fields());
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
             let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
-            let passed = passing.pass(PassedArgument::new(&argument, 0, held.into()), &mut lender);
+            let passed = passing.pass(
+                PassedArgument::new((&argument, extent), 0, held.into()),
+                &mut lender,
+            );
             passed.received().known().values().next().is_some()
         }
 
@@ -317,12 +337,16 @@ mod tests {
             let argument = self.argument(local, borrow);
             let rules = self.rules();
             let passing = <dyn Passing>::of(&argument, parameter, &rules);
+            let extent = LentExtent::of_argument(&argument, rules.values().fields());
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let passed = {
                 let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
                 let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
-                passing.pass(PassedArgument::new(&argument, 0, held.into()), &mut lender)
+                passing.pass(
+                    PassedArgument::new((&argument, extent), 0, held.into()),
+                    &mut lender,
+                )
             };
             let names = LoanNames::new(&self.source.program().bindings, &self.sources);
             let accesses = graph

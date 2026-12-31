@@ -1,18 +1,21 @@
 use super::argument_passing::{PassedArgument, Passing};
 use super::body_builder::BodyBuilder;
+use super::holdings::Holdings;
 use super::lender::Lender;
+use super::lent_extent::LentExtent;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::passing::WrittenBorrow;
 use super::place_holdings::PlaceHoldings;
 use super::point_id::PointId;
 use super::taken_parameter::TakenParameter;
-use crate::ownership::loan_slots::SlotLinks;
-use crate::types::{TypedArgument, TypedExpr};
+use crate::ownership::loan_slots::{SlotLinks, SlotMove};
+use crate::types::{Borrow, Type, TypedArgument, TypedExpr};
 
 pub struct FittedPassing<'w> {
     argument: &'w TypedArgument,
     passing: &'static dyn Passing,
+    extent: LentExtent,
     lent_at_the_call: Option<WrittenBorrow<'w>>,
     layers_taken_off: usize,
     onto_the_parameter: SlotLinks,
@@ -28,14 +31,46 @@ impl<'w> FittedPassing<'w> {
         let layers_taken_off = rules.values().layers_taken_off(argument, parameter.ty());
         let references = argument.value.ty.depth_of_references_and_muts();
         let hidden = parameter.references_hidden(references.saturating_sub(layers_taken_off));
+        let coerced = Self::outer_references_coerced_away(argument, parameter.ty()).min(hidden);
+        let onto_the_shown_type = rules.values().onto_the_shown_type(hidden - coerced);
         Self {
             argument,
             passing,
-            lent_at_the_call: WrittenBorrow::as_mut(&argument.value)
+            extent: LentExtent::of_argument(argument, rules.values().fields()),
+            lent_at_the_call: WrittenBorrow::of_a_place(&argument.value, rules.values().fields())
                 .filter(|_| parameter.lends_a_written_mut_at_the_call()),
-            layers_taken_off,
-            onto_the_parameter: rules.values().onto_the_shown_type(hidden),
+            layers_taken_off: if parameter.takes_a_coerced_argument() {
+                0
+            } else {
+                layers_taken_off
+            },
+            onto_the_parameter: Self::beneath_references(coerced, onto_the_shown_type),
         }
+    }
+
+    fn outer_references_coerced_away(argument: &TypedArgument, parameter: Option<&Type>) -> usize {
+        let coerces = argument.borrow == Borrow::Passthrough
+            && parameter.is_some_and(|parameter| !parameter.is_reference())
+            && Self::ends_in_a_shared_borrow(&argument.value.ty);
+        if coerces {
+            argument.value.ty.depth_of_references_and_muts() - 1
+        } else {
+            0
+        }
+    }
+
+    fn ends_in_a_shared_borrow(ty: &Type) -> bool {
+        match ty {
+            Type::Ref(_, inner) | Type::Mut(_, inner) if inner.is_reference() => {
+                Self::ends_in_a_shared_borrow(inner)
+            }
+            _ => matches!(ty, Type::Ref(..)),
+        }
+    }
+
+    fn beneath_references(count: usize, links: SlotLinks) -> SlotLinks {
+        let to_the_referent = SlotLinks::from(SlotMove::TO_THE_REFERENT);
+        (0..count).fold(links, |links, _| to_the_referent.then(&links))
     }
 
     pub fn argument(&self) -> &'w TypedArgument {
@@ -64,12 +99,18 @@ impl<'w> FittedPassing<'w> {
         claimed
     }
 
-    pub fn pass(&self, held: PlaceHoldings, lender: &mut Lender<'_>) -> PassedHoldings {
+    pub fn pass(
+        &self,
+        (held, temporary): (PlaceHoldings, Holdings),
+        lender: &mut Lender<'_>,
+    ) -> PassedHoldings {
         let held = match &self.lent_at_the_call {
             Some(written) => written.lent(held, lender).into(),
             None => held,
         };
-        let argument = PassedArgument::new(self.argument, self.layers_taken_off, held);
+        let argument =
+            PassedArgument::new((self.argument, self.extent), self.layers_taken_off, held)
+                .lending(temporary);
         (self.passing.pass(argument, lender)).moved(&self.onto_the_parameter)
     }
 }

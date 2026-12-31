@@ -1,13 +1,19 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{ChildVisit, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct Subtree;
 
 impl Subtree {
     pub fn of(root: &TypedExpr) -> Vec<&TypedExpr> {
-        Self::reached(root, TypedExpr::children)
+        let mut expressions = vec![root];
+        let mut next = 0;
+        while let Some(expr) = expressions.get(next).copied() {
+            ChildVisit::of(expr).each(&mut |child| expressions.push(child));
+            next += 1;
+        }
+        expressions
     }
 
     pub fn reached<'e>(

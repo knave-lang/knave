@@ -15,6 +15,14 @@ pub trait CallTies {
     fn emitted_order(&self, call: PassedCall<'_>) -> Vec<usize>;
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult;
+
+    fn gives_a_lent_place(&self, _value: &TypedExpr) -> bool {
+        false
+    }
+
+    fn may_return_from(&self, _call: PassedCall<'_>) -> bool {
+        true
+    }
 }
 
 impl<T: CallTies> CallTies for Rc<T> {

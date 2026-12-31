@@ -27,7 +27,7 @@ impl<'b> ValueOrigins<'b> {
         self.regions
             .of_holdings(self.returned)
             .into_iter()
-            .map(|loan| self.place(loan))
+            .filter_map(|loan| self.place(loan))
             .collect()
     }
 
@@ -47,11 +47,11 @@ impl<'b> ValueOrigins<'b> {
     fn lent(&self, held: &Holdings) -> Vec<BorrowOrigin> {
         self.regions
             .slotted(held)
-            .map(|(slot, loan)| BorrowOrigin::Lent(self.place(loan).root(), slot))
+            .filter_map(|(slot, loan)| Some(BorrowOrigin::Lent(self.place(loan)?.root(), slot)))
             .collect()
     }
 
-    fn place(&self, loan: LoanId) -> LentPlace<'b> {
-        self.loans.loan(loan).lending().lent()
+    fn place(&self, loan: LoanId) -> Option<LentPlace<'b>> {
+        Some(self.loans.place(loan)?.lending().lent())
     }
 }

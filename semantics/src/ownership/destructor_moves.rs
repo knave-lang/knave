@@ -5,7 +5,6 @@ use rustc_hash::FxHashSet;
 
 use super::bound_part::BoundPart;
 use super::destructor_move::DestructorMove;
-use super::destructor_move_problems::DestructorMoveProblems;
 use super::destructor_rules::DestructorRules;
 use super::found_move::FoundMove;
 use super::method_definitions::MethodDefinitions;
@@ -21,6 +20,9 @@ use crate::types::{
     GenericId, MutBorrows, NameDisplay, Type, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
     TypedProgram,
 };
+use destructor_move_problems::DestructorMoveProblems;
+
+mod destructor_move_problems;
 
 pub struct DestructorMoves<'p> {
     rules: DestructorRules<'p>,

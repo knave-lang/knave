@@ -1,0 +1,28 @@
+(defstruct tag
+  :label (ref str))
+
+(defn field ()
+  (local kept
+    (->tag :label (do
+                    (local names (vec (str "Zoe")))
+                    (at names 0))))
+  (println (:label kept)))
+
+(defn nested-block-of-a-written-local ()
+  (local (w (ref str))
+    (do
+      (println "x")
+      (do (local z (vec (str "b"))) (at z 0))))
+  (println w))
+
+(defn payload-without-a-written-type ()
+  (local kept
+    (some (do
+            (println "x")
+            (do (local v (vec "g")) (at v 0)))))
+  (println (some? kept)))
+
+(defn main ()
+  (field)
+  (nested-block-of-a-written-local)
+  (payload-without-a-written-type))

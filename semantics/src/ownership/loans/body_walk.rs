@@ -1,8 +1,10 @@
-use super::access::Borrowing;
+use rustc_hash::FxHashMap;
+
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
-use super::bound_local::BoundLocal;
 use super::built_value_walk::BuiltValueWalk;
+use super::call_rules::borrowed_views::BorrowedViews;
+use super::call_rules::coerced_results::CoercedResults;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::closure::Closure;
@@ -12,28 +14,28 @@ use super::finished_body::FinishedBody;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
-use super::lending::Lending;
-use super::loan_kind::LoanKind;
-use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::lost_borrows::LostBorrows;
-use super::match_walk::MatchWalk;
 use super::outlived_borrows::OutlivedBorrows;
 use super::passing::WrittenBorrow;
-use super::place_access::PlaceAccess;
-use super::place_holdings::PlaceHoldings;
-use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
+use super::scopes::drop_scopes::DropScopes;
+use super::scopes::owner_placement::OwnerPlacement;
 use super::value_use::ValueUse;
 use super::walked::Walked;
 use super::walks::AssignmentWalk;
-use crate::core::ReferenceKind;
+use super::walks::block_walk::BlockWalk;
+use super::walks::borrow_walk::BorrowWalk;
+use super::walks::control_walk::ControlWalk;
+use super::walks::lambda_walk::LambdaWalk;
+use super::walks::next_turn::NextTurn;
+use crate::core::BindingId;
 use crate::ownership::loan_slots::{ElidedLifetimes, Signature, SignatureLinks, SlotLinks};
-use crate::source::Span;
+use crate::types::owners::NameHome;
 use crate::types::{
-    PassedCall, Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedStructExpr,
+    PassedCall, Type, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
@@ -41,6 +43,8 @@ pub struct BodyWalk<'w> {
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
     held_by_a_lost_borrow: Holdings,
+    next_turn: Option<NextTurn<'w>>,
+    coerced: CoercedResults<'w>,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -50,6 +54,15 @@ impl<'w> BodyWalk<'w> {
             builder: BodyBuilder::default(),
             closures: Vec::new(),
             held_by_a_lost_borrow: Holdings::default(),
+            next_turn: None,
+            coerced: CoercedResults::new(rules.values().fields()),
+        }
+    }
+
+    pub fn keeping(self, kept: FxHashMap<BindingId, NameHome>) -> Self {
+        Self {
+            builder: BodyBuilder::from(DropScopes::from(kept)),
+            ..self
         }
     }
 
@@ -58,15 +71,22 @@ impl<'w> BodyWalk<'w> {
     }
 
     pub fn finished(mut self, lambda: &'w TypedLambda) -> FinishedBody<'w> {
-        for parameter in &lambda.params {
-            self.builder.locals().owned().bind(parameter.binding);
-        }
-        let tail = self.block(&lambda.body, PointId::ENTRY);
-        for parameter in &lambda.params {
-            if self.builder.locals().owned().is_replaced(parameter.binding) {
-                (self.builder).define(PointId::ENTRY, parameter.into(), &Holdings::default());
-            }
-        }
+        let tail = LambdaWalk::new(&mut self, lambda).closure();
+        self.returning(tail.held)
+    }
+
+    pub fn finished_function(
+        mut self,
+        definition: &TypedDefinition,
+        lambda: &'w TypedLambda,
+    ) -> FinishedBody<'w> {
+        self.next_turn = Some(NextTurn::of(definition, lambda));
+        let tail = LambdaWalk::new(&mut self, lambda).function(definition.binding);
+        self.returning(tail.held)
+    }
+
+    pub fn finished_value(mut self, value: &'w TypedExpr) -> FinishedBody<'w> {
+        let tail = self.expr(value, PointId::ENTRY);
         self.returning(tail.held)
     }
 
@@ -104,12 +124,13 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn end_of(&mut self, expr: &'w TypedExpr, at: PointId) -> PointId {
-        if let TypedExprKind::Assign(assignment) = &expr.kind {
-            return AssignmentWalk::new(self, assignment).walk(at);
+        let call = PassedCall::of(expr);
+        if let (TypedExprKind::Assign(assignment), Some(call)) = (&expr.kind, call) {
+            let coerced = self.coerce(call);
+            return AssignmentWalk::new(self, assignment, coerced).walk(at);
         }
-        let site = PassedCall::of(expr).map(CallSite::new);
-        match site.filter(|site| site.repeated_lambda().is_none()) {
-            Some(site) => CallWalk::new(self, site).passed(at).0.end,
+        match call.filter(|call| CallSite::new(*call).repeated_lambda().is_none()) {
+            Some(call) => self.calling(call).end(at),
             None => self.expr_holding(expr, at).end,
         }
     }
@@ -118,10 +139,14 @@ impl<'w> BodyWalk<'w> {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => self.value(expr, at),
             TypedExprKind::Borrow(kind, inner) => {
-                self.borrowed(WrittenBorrow::new((*kind, &expr.ty), inner), at)
+                let fields = self.rules.values().fields();
+                let borrow = WrittenBorrow::new((*kind, &expr.ty), inner, fields);
+                BorrowWalk::new(self).borrowed(&borrow, at)
             }
-            TypedExprKind::Deref(reference) => self.dereferenced(reference, at),
-            TypedExprKind::Struct(TypedStructExpr::Field(..)) => self.field_read(expr, at),
+            TypedExprKind::Deref(reference) => BorrowWalk::new(self).dereferenced(reference, at),
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
+                BorrowWalk::new(self).field_read(expr, at)
+            }
             _ => {
                 let computed = self.computed(expr, at);
                 let held = OutlivedBorrows::new(self.rules).kept_in(expr, computed.held);
@@ -132,9 +157,9 @@ impl<'w> BodyWalk<'w> {
 
     fn computed(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
-            _ if let Some(call) = PassedCall::of(expr) => self.call(CallSite::new(call), at),
+            _ if let Some(call) = PassedCall::of(expr) => self.call(call, at),
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
-            TypedExprKind::Control(control) => self.control(control, at),
+            TypedExprKind::Control(control) => ControlWalk::new(self).walk(control, at),
             _ => BuiltValueWalk::new(self).walk(expr, at),
         }
     }
@@ -156,80 +181,29 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    fn call(&mut self, site: CallSite<'w>, at: PointId) -> Walked {
-        match site.repeated_lambda() {
-            Some(lambda) => LoopWalk::new(self).repeated(lambda, site.arguments(), at),
-            None => CallWalk::new(self, site).walk(at),
+    fn call(&mut self, call: PassedCall<'w>, at: PointId) -> Walked {
+        match CallSite::new(call).repeated_lambda() {
+            Some(lambda) => LoopWalk::new(self).repeated(lambda, call.arguments, at),
+            None => self.calling(call).walk(at),
         }
     }
 
-    fn borrowed(&mut self, borrow: WrittenBorrow<'w>, at: PointId) -> Walked {
-        let read = PlaceWalk::new(self).walk(borrow.place(), at);
-        let held = Walked::holding(read.end, borrow.holdings(read.held));
-        match borrow.lending() {
-            Some(lending) => self.lend_after(held, lending),
-            None => held,
+    fn calling(&mut self, call: PassedCall<'w>) -> CallWalk<'_, 'w> {
+        let stores = self.rules.drops().stores_of(call);
+        let next_turn = (self.next_turn.as_ref()).and_then(|next| next.values_from(call.arguments));
+        let coerced = self.coerce(call);
+        CallWalk::new(self, CallSite::new(call))
+            .coercing(coerced)
+            .storing(stores)
+            .starting(next_turn)
+    }
+
+    fn coerce(&mut self, call: PassedCall<'_>) -> Vec<usize> {
+        let coerced = self.rules.drops().calls().coerced_in(call);
+        for argument in &coerced {
+            self.coerced.add(argument);
         }
-    }
-
-    fn dereferenced(&mut self, reference: &'w TypedExpr, at: PointId) -> Walked {
-        let referent = PlaceWalk::new(self).referent(reference, at);
-        Walked::holding(referent.end, referent.held.read())
-    }
-
-    fn field_read(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let walked = PlaceWalk::new(self).walk(expr, at);
-        let fields = self.rules.values().fields();
-        let held = if self.reborrows(expr, &walked.held) {
-            walked.held.reference()
-        } else {
-            walked.held.read()
-        };
-        let read = Walked::holding(walked.end, held);
-        match LoanPlace::of(expr).filter(|_| expr.ty.is_reference()) {
-            Some(place) if fields.reads_through_a_stored_reference(expr) => {
-                self.read_after(read, place, expr.span)
-            }
-            Some(place) => {
-                let shared = <dyn LoanKind>::of(ReferenceKind::Shared);
-                self.lend_after(read, Lending::new(place, shared, expr.span))
-            }
-            None => read,
-        }
-    }
-
-    fn reborrows(&self, read: &TypedExpr, held: &PlaceHoldings) -> bool {
-        read.ty.is_reference()
-            && !held.root().is_empty()
-            && !self.rules.values().fields().copies_a_reference(read)
-    }
-
-    fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
-        let read = read.stepped(&mut self.builder);
-        let borrowing = PlaceAccess::new(place, &Borrowing, span);
-        self.builder.lender(read.end).access(borrowing);
-        read
-    }
-
-    fn control(&mut self, control: &'w TypedControl, at: PointId) -> Walked {
-        match control {
-            TypedControl::Block(block) => self.block(block, at),
-            TypedControl::If(condition, then, otherwise) => {
-                let decided = self.expr(condition, at);
-                let branches = [
-                    self.expr(then, decided.end),
-                    self.expr(otherwise, decided.end),
-                ];
-                Walked::joined(branches, &mut self.builder)
-            }
-            TypedControl::Match(matched) => MatchWalk::new(self).walk(matched, at),
-        }
-    }
-
-    fn lend_after(&mut self, read: Walked, lending: Lending) -> Walked {
-        let read = read.stepped(&mut self.builder);
-        let lent = self.builder.lender(read.end).lend(lending);
-        Walked::holding(read.end, read.held.merged(lent))
+        (coerced.iter()).map(|argument| argument.position).collect()
     }
 }
 
@@ -252,9 +226,20 @@ impl<'w> LambdaBodies<'w> for BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+        match &expr.kind {
+            TypedExprKind::Call(..) | TypedExprKind::Control(_) => {
+                OwnerPlacement::new(self).walk(expr, at)
+            }
+            _ => self.unscoped(expr, at),
+        }
+    }
+
+    fn unscoped(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         if self.rules.borrow_holding_types().include(&expr.ty) {
+            self.coerced.add_results_of(expr);
             let coerced_away = self.rules.kept_reads().layers_coerced_away(expr);
             let layers = self.rules.values().layers_followed(coerced_away);
+            let layers = layers + self.coerced.layers_dropped_from(expr);
             self.expr_holding(expr, at).beneath(layers)
         } else {
             Walked::at(self.end_of(expr, at))
@@ -262,20 +247,11 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     }
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
-        self.builder.arms().discard_leading_values(block);
-        block
-            .items
-            .iter()
-            .fold(Walked::at(at), |walked, item| match item {
-                TypedBodyItem::Let(binder, value) => {
-                    let read = self.expr(value, walked.end);
-                    let bound = self.moved_after(read, value);
-                    let held = BoundLocal::new(binder, value).holding(bound.held, self.rules);
-                    self.builder.define(bound.end, binder.into(), &held);
-                    Walked::at(bound.end)
-                }
-                TypedBodyItem::Expr(value) => self.expr(value, walked.end),
-            })
+        BlockWalk::new(self).walk(block, at)
+    }
+
+    fn views(&mut self) -> &mut BorrowedViews<'w> {
+        self.coerced.views()
     }
 
     fn builder(&mut self) -> &mut BodyBuilder<'w> {

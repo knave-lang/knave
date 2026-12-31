@@ -25,7 +25,8 @@ impl Loan {
     }
 
     pub fn source_order(&self) -> (usize, usize) {
-        self.lending.lent().source_order()
+        let span = self.lending.lent().span();
+        (span.source().index(), span.range().start)
     }
 
     pub fn written(&self, names: &LoanNames<'_>) -> String {

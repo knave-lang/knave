@@ -2,7 +2,8 @@ use crate::emit::lift_plan::LiftPlan;
 use crate::emit::lifted_value::LiftedValue;
 use crate::emit::plan::EmitPlan;
 use crate::emit::temporary_search::TemporarySearch;
-use crate::types::{TypedExpr, TypedExprKind, TypedMatch, TypedProgram};
+use crate::ownership::MatchedOwners;
+use crate::types::{TypedExpr, TypedMatch, TypedProgram};
 
 pub struct MatchedTemporaries<'p, 'n> {
     program: &'p TypedProgram,
@@ -25,17 +26,11 @@ impl<'p, 'n> MatchedTemporaries<'p, 'n> {
 
     pub fn lift<'v>(self, matched: &'v TypedMatch) -> LiftedValue<'v, TypedExpr> {
         let value = matched.value.as_ref();
-        if matches!(value.kind, TypedExprKind::Leaf(_)) || !self.binds_a_borrow(matched) {
+        if !MatchedOwners::may_be_lent_by(self.program, matched) {
             return LiftedValue::unlifted(value);
         }
         let search = TemporarySearch::of_plain_temporaries(self.program, self.plan);
         LiftPlan::new(Vec::new(), search.bound_lifts(value)).lift(value, self.names)
-    }
-
-    fn binds_a_borrow(&self, matched: &TypedMatch) -> bool {
-        (matched.arms.iter())
-            .flat_map(|arm| arm.pattern.binders())
-            .any(|binder| self.program.type_holds_borrow(&binder.ty))
     }
 }
 

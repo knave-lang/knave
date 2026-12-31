@@ -80,6 +80,10 @@ impl HeldRefusal {
         self.is_certain
     }
 
+    pub(super) fn error(&self) -> &Diagnostic {
+        &self.error
+    }
+
     pub(super) fn into_error(self) -> Diagnostic {
         self.error
     }

@@ -211,7 +211,7 @@ mod tests {
 
     #[test]
     fn a_name_inside_a_pattern_is_kept_beside_a_temporary() {
-        let value = "(match (pair (ref (->noisy :name (str \"b\"))) (vec \"a\")) ((pair _ w) (cut (at w 0))))";
+        let value = "(match (pair (ref (->noisy :name (str \"b\"))) (vec (str \"a\"))) ((pair _ w) (cut (as-str (at w 0)))))";
         assert!(LentToAName::keeps(value));
     }
 }

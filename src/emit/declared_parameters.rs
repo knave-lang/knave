@@ -38,7 +38,7 @@ impl<'a> DeclaredParameters<'a> {
     }
 
     pub(super) fn of_definition(&self, function: BindingId) -> &'a [Type] {
-        (self.plan.definition(function))
+        (self.plan.definitions().definition(function))
             .and_then(|definition| definition.scheme.body.parameters())
             .unwrap_or_default()
     }

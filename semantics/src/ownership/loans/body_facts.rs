@@ -9,7 +9,7 @@ use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
-use super::outlived_binder::OutlivedBinder;
+use super::outlived::outlived_values::OutlivedValues;
 use super::pending::PendingOperands;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
@@ -59,8 +59,8 @@ impl<'w> BodyFacts<'w> {
         )
     }
 
-    pub fn outlived_arm_binders(&self) -> &[OutlivedBinder<'w>] {
-        &self.record.outlived
+    pub fn outlived(&self) -> OutlivedValues<'_, 'w> {
+        OutlivedValues::new(&self.graph, &self.record)
     }
 
     pub fn origins(&self) -> ValueOrigins<'_> {
@@ -88,9 +88,13 @@ impl<'w> BodyFacts<'w> {
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
         let returned = self.record.regions.of_holdings(&self.record.returned);
-        let holders = HoldersByLoan::of(self.record.regions.held());
+        let held = || {
+            (self.record.regions.held())
+                .filter(|(_, loan)| self.record.loans.place(*loan).is_some())
+        };
+        let holders = HoldersByLoan::of(held());
         let ranges = LiveRanges::of(&self.graph);
-        let ended = (self.record.definitions).ended_by_a_definition(self.record.regions.held());
+        let ended = self.record.definitions.ended_by_a_definition(held());
         LiveLoanFinder {
             loans: &self.record.loans,
             scope: LoanScope::of(&ranges, &self.record, &ended),
@@ -131,11 +135,8 @@ impl<'w> BodyFacts<'w> {
             .iter()
             .copied()
             .filter(|loan| {
-                self.record
-                    .loans
-                    .loan(*loan)
-                    .lending()
-                    .overlaps(access.place())
+                (self.record.loans.place(*loan))
+                    .is_some_and(|lent| lent.lending().overlaps(access.place()))
             });
         finder.listed(lent_from_the_place, facts, access)
     }
@@ -146,7 +147,11 @@ impl<'w> BodyFacts<'w> {
         access: &PlaceAccess,
         finder: &LiveLoanFinder<'s>,
     ) -> Vec<LiveLoan<'s>> {
-        finder.listed(self.record.loans.ids(), facts, access)
+        finder.listed(
+            self.record.loans.places().map(|(loan, _)| loan),
+            facts,
+            access,
+        )
     }
 }
 
@@ -164,7 +169,7 @@ impl<'b> LiveLoanFinder<'b> {
                 } else {
                     self.holder(loan, facts)
                 };
-                Some(LiveLoan::new(self.loans.loan(loan), holder?))
+                Some(LiveLoan::new(self.loans.place(loan)?, holder?))
             })
             .collect();
         live.sort_by_key(LiveLoan::source_order);
@@ -202,7 +207,7 @@ impl<'b> LiveLoanFinder<'b> {
         let point = facts.point();
         let is_pending = || {
             self.pending.loans().keep_in_a_replacement(loan, point)
-                && self.loans.loan(loan).may_be_pending_at(point)
+                && (self.loans.place(loan)).is_some_and(|lent| lent.may_be_pending_at(point))
         };
         facts.received().contains(&loan) || is_pending()
     }

@@ -1,16 +1,18 @@
 mod local_borrow;
+mod owned_fields;
 
 pub(super) use local_borrow::{BorrowHolder, DroppedBorrow, LocalBorrow};
+pub(super) use owned_fields::OwnedFields;
 
 use super::dropped_value::DroppedValue;
-use super::owned_values::OwnedValues;
+use super::owned_values::{BindingScope, OwnedValues};
 use super::parameter_owner::ParameterOwner;
 use super::promoted_constants::PromotedConstants;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::{
-    Borrow, FieldOrder, Lifetime, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    Borrow, FieldOrder, Lifetime, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -20,26 +22,37 @@ enum BorrowRoots<'e> {
 }
 
 pub(super) struct LocalBorrows<'e> {
-    lambda: &'e TypedLambda,
+    scope: BindingScope<'e>,
     roots: BorrowRoots<'e>,
+    lending_fields: Option<OwnedFields<'e>>,
 }
 
 impl<'e> LocalBorrows<'e> {
     pub(super) fn dropped_in(
-        lambda: &'e TypedLambda,
+        scope: impl Into<BindingScope<'e>>,
         owner: ParameterOwner,
         constants: PromotedConstants<'e>,
     ) -> Self {
+        let scope = scope.into();
         Self {
-            lambda,
-            roots: BorrowRoots::Dropped(OwnedValues::new(lambda, owner), constants),
+            scope,
+            roots: BorrowRoots::Dropped(OwnedValues::new(scope, owner), constants),
+            lending_fields: None,
+        }
+    }
+
+    pub(super) fn and_through(self, fields: OwnedFields<'e>) -> Self {
+        Self {
+            lending_fields: Some(fields),
+            ..self
         }
     }
 
     pub(super) fn lent_by(lambda: &'e TypedLambda, parameter: BindingId) -> Self {
         Self {
-            lambda,
+            scope: lambda.into(),
             roots: BorrowRoots::Lent(parameter),
+            lending_fields: None,
         }
     }
 
@@ -58,14 +71,35 @@ impl<'e> LocalBorrows<'e> {
             TypedExprKind::Call(callee, arguments) if expr.ty.holds_reference() => {
                 self.borrowing_call(expr.span, callee, arguments)
             }
-            TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
-                self.borrowing_field(*owner, fields)
-            }
+            TypedExprKind::Struct(structure) => self.borrowing_struct(expr, structure),
             TypedExprKind::Variant(variant, payloads, order) => {
                 self.borrowing_payload(*variant, payloads, order)
             }
             TypedExprKind::Control(control) => self.returned_from(control),
             _ => None,
+        }
+    }
+
+    fn borrowing_struct(
+        &self,
+        expr: &'e TypedExpr,
+        structure: &'e TypedStructExpr,
+    ) -> Option<LocalBorrow<'e>> {
+        match structure {
+            TypedStructExpr::Field(..) if expr.ty.is_reference() => {
+                (self.lent_by_the_owner_of(expr)).map(|lent| LocalBorrow::new(expr.span, lent))
+            }
+            TypedStructExpr::New(owner, fields) => self.borrowing_field(*owner, fields),
+            _ => None,
+        }
+    }
+
+    fn lent_by_the_owner_of(&self, field: &'e TypedExpr) -> Option<DroppedBorrow<'e>> {
+        let owner = self.lending_fields?.owner_of(field)?;
+        if owner.ty.is_reference() {
+            self.returned(owner).map(|found| found.borrow)
+        } else {
+            self.dropped_root(owner)
         }
     }
 
@@ -162,7 +196,8 @@ impl<'e> LocalBorrows<'e> {
         };
         let dropped = match borrowed.place_root() {
             Some(root) => owned.of(root),
-            None => Self::temporary(borrowed, constants),
+            None if self.lending_fields.is_some() => constants.dropped_temporary(borrowed),
+            None => constants.dropped_beside_a_struct(borrowed),
         }?;
         Some(DroppedBorrow { dropped, borrowed })
     }
@@ -170,6 +205,7 @@ impl<'e> LocalBorrows<'e> {
     fn yields_borrowed_parameter(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self
+                .scope
                 .parameter(*binding)
                 .is_some_and(|parameter| parameter.ty.is_reference()),
             TypedExprKind::Control(control) => self.branches_yield_borrowed_parameter(control),
@@ -194,24 +230,14 @@ impl<'e> LocalBorrows<'e> {
         Self::tail_of(block).is_some_and(|tail| self.yields_borrowed_parameter(tail))
     }
 
-    fn temporary(borrowed: &TypedExpr, constants: PromotedConstants) -> Option<DroppedValue> {
-        constants.dropped_temporary(borrowed)
-    }
-
     fn lent_reference(&self, binding: BindingId) -> Option<DroppedValue> {
         match self.roots {
             BorrowRoots::Lent(parameter) if parameter == binding => self
+                .scope
                 .parameter(binding)
                 .map(|lent| DroppedValue::ClosureParameter(lent.span)),
             _ => None,
         }
-    }
-
-    fn parameter(&self, binding: BindingId) -> Option<&'e TypedBinder> {
-        self.lambda
-            .params
-            .iter()
-            .find(|parameter| parameter.binding == binding)
     }
 
     pub(super) fn tail_of(block: &TypedBlock) -> Option<&TypedExpr> {

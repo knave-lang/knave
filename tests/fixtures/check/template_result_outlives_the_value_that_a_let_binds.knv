@@ -1,0 +1,52 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (ref 't str)))))
+
+(defn shown ((name (ref str))) name)
+
+(defn parts-as-a-first-value-of-a-loop ()
+  (loop (i 0
+         q (split (shown (as-str (str "Zoe,Di")))
+                  ","))
+    (if (< i 0)
+      (recur (+ i 1) q)
+      (println (count q)))))
+
+(defn parts-in-an-argument-of-a-called-literal ()
+  ((fn (q) (println (count q)))
+   (split (shown (as-str (str "Zoe,Di")))
+          ",")))
+
+(defn template-as-a-first-value-of-a-loop ()
+  (loop (i 0
+         q (longer (shown (as-str (str "Zoe")))
+                   "z"))
+    (if (< i 0)
+      (recur (+ i 1) q)
+      (println (len q)))))
+
+(defn template-in-an-argument-of-a-called-literal ()
+  ((fn (q) (println (len q)))
+   (longer (shown (as-str (str "Zoe")))
+           "z")))
+
+(defn function-as-a-first-value-of-a-loop ()
+  (loop (i 0
+         q (shown (longer (as-str (str "Zoe")) "z")))
+    (if (< i 0)
+      (recur (+ i 1) q)
+      (println (len q)))))
+
+(defn function-in-an-argument-of-a-called-literal ()
+  ((fn (q) (println (len q)))
+   (shown (longer (as-str (str "Zoe")) "z"))))
+
+(defn main ()
+  (parts-as-a-first-value-of-a-loop)
+  (parts-in-an-argument-of-a-called-literal)
+  (template-as-a-first-value-of-a-loop)
+  (template-in-an-argument-of-a-called-literal)
+  (function-as-a-first-value-of-a-loop)
+  (function-in-an-argument-of-a-called-literal))

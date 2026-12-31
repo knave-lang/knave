@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/call_that_is_all_of_an_arm_reads_a_lent_name.knv
+---
+title in a call
+title in nested calls

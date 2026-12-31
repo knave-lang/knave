@@ -8,6 +8,7 @@ use crate::emit::pattern_emission::Prologue;
 use crate::emit::template::StatementStart;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
+use crate::types::owners::RepeatedTail;
 use crate::types::{
     Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLeaf, TypedMatch,
@@ -60,7 +61,7 @@ impl ExpressionEmitter<'_> {
         {
             return None;
         }
-        if KeptBinders::new(self.program, self.plan).any_in(&matched.value) {
+        if KeptBinders::new(self.program).any_in(&matched.value) {
             return None;
         }
         let arm = &matched.arms[repeating];
@@ -77,13 +78,8 @@ impl ExpressionEmitter<'_> {
     }
 
     fn repeating_arm(&self, matched: &TypedMatch) -> Option<usize> {
-        match matched
-            .arms
-            .iter()
-            .map(|arm| self.repeats(arm))
-            .collect::<Vec<_>>()
-            .as_slice()
-        {
+        let repeats: Vec<bool> = matched.arms.iter().map(|arm| self.repeats(arm)).collect();
+        match repeats.as_slice() {
             [true, false] => Some(0),
             [false, true] => Some(1),
             _ => None,
@@ -145,7 +141,7 @@ impl ExpressionEmitter<'_> {
             return fragments;
         };
         let mut fragments = self.leading_statements(leading);
-        let kept = KeptBinders::new(self.program, self.plan).of(tail, self.locals.declared());
+        let kept = KeptBinders::new(self.program).of(tail, self.locals.declared());
         fragments.extend(KeptDeclarations::new(kept).leading_lines(self));
         fragments.extend(self.loop_tail(tail));
         fragments
@@ -159,19 +155,19 @@ impl ExpressionEmitter<'_> {
         {
             return self.next_iteration(arguments);
         }
-        match &tail.kind {
-            TypedExprKind::Control(TypedControl::If(test, then, otherwise)) => {
+        match RepeatedTail::of(tail) {
+            RepeatedTail::Branches(test, then, otherwise) => {
                 let mut fragments = vec![Fragment::Newline];
                 fragments.extend(self.loop_conditional(test, then, otherwise));
                 fragments
             }
-            TypedExprKind::Control(TypedControl::Block(_)) => self.loop_branch(tail),
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
+            RepeatedTail::Block(_) => self.loop_branch(tail),
+            RepeatedTail::Arms(matched) => {
                 let mut fragments = vec![Fragment::Newline];
                 fragments.extend(self.loop_match(matched));
                 fragments
             }
-            _ => self.loop_return(tail),
+            RepeatedTail::Value => self.loop_return(tail),
         }
     }
 

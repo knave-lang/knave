@@ -1,0 +1,44 @@
+(defstruct plain
+  :text (ref str))
+
+(defstruct outer
+  :inner plain
+  :count int)
+
+(defstruct owned
+  :text string)
+
+(type shown (fn ((ref plain)) int))
+
+(defn shown (held) (len (:text held)))
+
+(type call-with
+  (fn ((fn (int) int)) int))
+
+(defn call-with (f) (f 1))
+
+(type of-a-number (fn ((ref str)) int))
+
+(defn of-a-number (text)
+  (call-with (do
+               (local held (->outer :inner (->plain :text text) :count 1))
+               (println "number")
+               (fn (n) (+ n (:count held))))))
+
+(type of-an-owned-text
+  (fn ((ref str)) int))
+
+(defn of-an-owned-text (text)
+  (call-with (do
+               (local held (->owned :text (str text)))
+               (println "owned")
+               (fn (n) (+ n (len (:text held)))))))
+
+(type of-a-whole-value
+  (fn ((ref str)) int))
+
+(defn of-a-whole-value (text)
+  (call-with (do
+               (local held (->plain :text text))
+               (println "whole")
+               (fn (n) (+ n (shown held))))))

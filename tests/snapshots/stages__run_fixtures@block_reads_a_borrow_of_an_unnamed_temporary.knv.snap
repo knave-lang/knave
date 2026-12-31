@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/block_reads_a_borrow_of_an_unnamed_temporary.knv
+---
+1
+3
+3

@@ -2,9 +2,9 @@ use std::cell::OnceCell;
 
 use super::binding_source::BindingSource;
 use super::body_entry::BodyEntry;
-use super::held_borrows::HeldBorrows;
 use crate::core::BindingId;
 use crate::ownership::dropped_value::DroppedValue;
+use crate::ownership::loans::type_variables::HeldBorrows;
 use crate::ownership::loans::{BodyFacts, BodyWalk, BorrowOrigin, HeldValue, LoanRules};
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
@@ -72,6 +72,7 @@ impl<'w> EnclosingBodies<'w> {
     pub fn dropped(&self, binding: BindingId) -> Option<DroppedValue> {
         self.bodies
             .iter()
+            .rev()
             .find_map(|body| body.dropped(&self.declared, binding))
     }
 

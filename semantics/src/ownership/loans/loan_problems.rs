@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
 
 pub struct LoanProblem {
     diagnostic: Diagnostic,
@@ -24,6 +24,10 @@ impl LoanProblem {
             escaping: Some(local),
         }
     }
+
+    fn is_an_outlived_borrow(&self) -> bool {
+        self.diagnostic.code() == Some(&DiagnosticCode::OUTLIVED_VALUE)
+    }
 }
 
 impl LoanProblems {
@@ -41,10 +45,14 @@ impl LoanProblems {
         (self.0.iter()).filter_map(|problem| Some((problem.escaping?, &problem.diagnostic)))
     }
 
-    pub fn into_diagnostics(self) -> Diagnostics {
-        self.0
-            .into_iter()
-            .map(|problem| problem.diagnostic)
-            .collect()
+    pub fn sorted_into(self, conflicts: &mut Diagnostics, outlived: &mut Diagnostics) {
+        for problem in self.0 {
+            let found = if problem.is_an_outlived_borrow() {
+                &mut *outlived
+            } else {
+                &mut *conflicts
+            };
+            found.extend(std::iter::once(problem.diagnostic).collect());
+        }
     }
 }

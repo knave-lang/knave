@@ -4,6 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{BindingId, ModuleId};
 use crate::modules::{ModuleOrigin, ModuleSources};
+use crate::types::ChildVisit;
 use crate::types::{
     DefinitionEntry, DefinitionTable, GenericParam, ProgramReach, Type, TypedExpr, TypedExprKind,
     TypedLeaf, TypedModule, TypedProgram,
@@ -203,9 +204,7 @@ impl<'p, 'd> ReachSearch<'p, 'd> {
         for binder in expr.binders() {
             self.visit_type(&binder.ty, module);
         }
-        for child in expr.children() {
-            self.visit_expr(child, module);
-        }
+        ChildVisit::of(expr).each(&mut |child| self.visit_expr(child, module));
     }
 
     fn visit_type(&mut self, visited: &Type, module: ModuleId) {

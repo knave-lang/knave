@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/half_of_a_borrowed_pair_passed_to_a_function_keeps_its_loan.knv
+---
+error[L0518]: `own` changes while `kept` still borrows it
+  --> check/half_of_a_borrowed_pair_passed_to_a_function_keeps_its_loan.knv:9:9
+   |
+ 7 |     (same (match (ref own)
+   |                       --- `kept` borrows `own` here
+ 8 |             ((pair left right) left))))
+ 9 |   (set! own (pair (str "Di") (str "Ed")))
+   |         ^^^ `own` changes here
+10 |   (println (len kept)))
+   |                 ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0518` for an explanation

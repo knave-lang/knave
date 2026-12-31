@@ -4,9 +4,9 @@ use super::closure::Closure;
 use super::holdings::Holdings;
 use super::loan_table::LoanTable;
 use super::locals::RecordedDefinitions;
-use super::outlived_binder::OutlivedBinder;
 use super::pending::PendingOperands;
 use super::scope::RestoredLoans;
+use super::scopes::recorded_scopes::RecordedScopes;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
@@ -21,7 +21,7 @@ pub struct BodyRecord<'w> {
     pub unseen_holders: FxHashSet<BindingId>,
     pub pending: PendingOperands,
     pub closures: Vec<Closure<'w>>,
-    pub outlived: Vec<OutlivedBinder<'w>>,
+    pub scopes: RecordedScopes<'w>,
 }
 
 impl BodyRecord<'_> {

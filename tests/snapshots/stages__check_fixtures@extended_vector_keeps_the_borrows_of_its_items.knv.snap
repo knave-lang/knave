@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/extended_vector_keeps_the_borrows_of_its_items.knv
+---
+error[L0525]: `own` is dropped while a borrow of it is still in use
+ --> check/extended_vector_keeps_the_borrows_of_its_items.knv:5:32
+  |
+4 |     (local own (str "Zoe"))
+  |            --- this local is dropped at the end of its block
+5 |     (local others (vec (as-str own)))
+  |                                ^^^ this borrows `own`
+6 |     (extend! seen others))
+7 |   (println (len seen)))
+  |                 ---- `seen` still holds the borrow here
+  |
+  = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+  = note: run `knave doc L0525` for an explanation

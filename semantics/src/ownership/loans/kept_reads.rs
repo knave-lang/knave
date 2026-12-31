@@ -5,9 +5,7 @@ use rustc_hash::FxHashMap;
 use crate::core::BindingId;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::subtree::Subtree;
-use crate::types::{
-    PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-};
+use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct KeptReads<'p> {
     program: &'p TypedProgram,
@@ -48,24 +46,10 @@ impl<'p> KeptReads<'p> {
             TypedExprKind::Deref(reference) => {
                 reference.ty.referent().depth_of_references_and_muts()
             }
-            TypedExprKind::Control(control) => Self::depth_of_a_branch(control),
             _ => (PassedCall::of(read))
                 .and_then(|call| self.kept.result_before_coercion(call.callee))
                 .map_or(0, Type::depth_of_references_and_muts),
         }
-    }
-
-    fn depth_of_a_branch(control: &TypedControl) -> usize {
-        let given: Vec<&TypedExpr> = match control {
-            TypedControl::Block(block) => block.tail().into_iter().collect(),
-            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
-            TypedControl::Match(_) => Vec::new(),
-        };
-        (given
-            .iter()
-            .map(|branch| branch.ty.depth_of_references_and_muts()))
-        .max()
-        .unwrap_or_default()
     }
 
     fn depths_of_coerced_locals(&self) -> &FxHashMap<BindingId, usize> {

@@ -2,4 +2,5 @@
 pub enum LoanId {
     Lent(usize),
     Captured(usize),
+    Temporary(usize),
 }

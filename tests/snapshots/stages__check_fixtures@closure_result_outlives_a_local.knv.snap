@@ -1,0 +1,90 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_result_outlives_a_local.knv
+---
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/closure_result_outlives_a_local.knv:10:32
+   |
+ 9 |     (local own (str "Zoe"))
+   |            --- this local is dropped at the end of its block
+10 |     (push! seen (shown (as-str own))))
+   |                        --------^^^-
+   |                        |       |
+   |                        |       this borrows `own`
+   |                        the result of `shown` borrows from its parameter `name`
+11 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `shown`
+  --> check/closure_result_outlives_a_local.knv:20:41
+   |
+15 |     (fn ((name (ref str))) name))
+   |          ---------------- `shown` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+18 |              (local own (str turn))
+   |                     --- this local is dropped at the end of its block
+19 |              (if (< turn 2)
+20 |                (recur (+ turn 1) (shown (as-str own)))
+   |                                         ^^^^^^^^^^^^ this borrows a local value
+   |
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `shown`
+  --> check/closure_result_outlives_a_local.knv:32:30
+   |
+25 |     (fn ((name (ref str))) name))
+   |          ---------------- `shown` ties this parameter to its result, so it needs a borrow that outlives the function
+26 |   (println (loop (turn 0
+27 |                   own (str "Ana")
+   |                   --- this local is dropped at the end of its block
+...
+32 |                       (shown (as-str own)))
+   |                              ^^^^^^^^^^^^ this borrows a local value
+   |
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `shown`
+  --> check/closure_result_outlives_a_local.knv:39:26
+   |
+37 |     (fn ((name (ref str))) name))
+   |          ---------------- `shown` ties this parameter to its result, so it needs a borrow that outlives the function
+38 |   (println (match (->guest :name (str "Zoe"))
+39 |              (own (shown (as-str (:name own))))))
+   |               ---        ^^^^^^^^^^^^^^^^^^^^ this borrows a local value
+   |               |
+   |               this local is dropped at the end of its block
+   |
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `shown`
+  --> check/closure_result_outlives_a_local.knv:43:21
+   |
+37 |     (fn ((name (ref str))) name))
+   |          ---------------- `shown` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+41 |              (local guests
+   |                     ------ this local is dropped at the end of its block
+42 |                (vec (->guest :name (str "Bo"))))
+43 |              (shown (as-str (:name (at guests 0)))))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this borrows a local value
+   |
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `shown`
+  --> check/closure_result_outlives_a_local.knv:49:21
+   |
+47 |     (fn ((name (ref str))) name))
+   |          ---------------- `shown` ties this parameter to its result, so it needs a borrow that outlives the function
+48 |   (println (do
+49 |              (shown (as-str (:name (->guest :name (str "Cy"))))))))
+   |                     ^^^^^^^^^^^^^^^--------------------------^^
+   |                     |              |
+   |                     |              this temporary value is dropped at the end of the statement
+   |                     this borrows a temporary value
+   |
+   = help: define `shown` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

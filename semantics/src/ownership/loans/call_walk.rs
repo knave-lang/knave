@@ -1,5 +1,6 @@
 use super::argument_values::{ArgumentValues, EvaluatedArguments};
 use super::call_result::CallResult;
+use super::call_rules::argument_stores::ArgumentStore;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
@@ -11,6 +12,7 @@ use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use super::pending::PointRange;
 use super::point_id::PointId;
+use super::scopes::drop_scopes::EndedScopes;
 use super::stored_borrows::StoredBorrows;
 use super::taken_parameter::TakenParameter;
 use super::walked::Walked;
@@ -18,15 +20,84 @@ use super::walked::Walked;
 pub struct CallWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
     site: CallSite<'w>,
+    coerced: Vec<usize>,
+    stores: Vec<ArgumentStore>,
+    next_turn: Option<Vec<usize>>,
 }
 
 impl<'c, 'w> CallWalk<'c, 'w> {
     pub fn new(walk: &'c mut dyn ExpressionWalk<'w>, site: CallSite<'w>) -> Self {
-        Self { walk, site }
+        Self {
+            walk,
+            site,
+            coerced: Vec::new(),
+            stores: Vec::new(),
+            next_turn: None,
+        }
+    }
+
+    pub fn coercing(self, coerced: Vec<usize>) -> Self {
+        Self { coerced, ..self }
+    }
+
+    pub fn storing(self, stores: Vec<ArgumentStore>) -> Self {
+        Self { stores, ..self }
+    }
+
+    pub fn starting(self, next_turn: Option<Vec<usize>>) -> Self {
+        Self { next_turn, ..self }
+    }
+
+    pub fn end(mut self, at: PointId) -> PointId {
+        let (called, _) = self.called(at);
+        if self.may_return() {
+            called.end
+        } else {
+            self.unreached()
+        }
     }
 
     pub fn walk(mut self, at: PointId) -> Walked {
+        let (called, passed) = self.called(at);
+        if self.may_return() {
+            self.returned(called, passed)
+        } else {
+            Walked::at(self.unreached())
+        }
+    }
+
+    fn called(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
         let (called, passed) = self.passed(at);
+        self.store(&passed, called.end);
+        self.start_next_turn(&passed, called.end);
+        (called, passed)
+    }
+
+    fn may_return(&self) -> bool {
+        self.walk.rules().ties().may_return_from(self.site.call())
+    }
+
+    fn unreached(&mut self) -> PointId {
+        self.walk.builder().join(&[])
+    }
+
+    fn store(&mut self, passed: &[PassedHoldings], at: PointId) {
+        for store in &self.stores {
+            let write = store.write_of(&passed[store.value]);
+            self.walk.builder().lender(at).write(write);
+        }
+    }
+
+    fn start_next_turn(&mut self, passed: &[PassedHoldings], at: PointId) {
+        if let Some(values) = &self.next_turn {
+            let carried = (values.iter())
+                .map(|value| passed[*value].received().into_owned())
+                .fold(Holdings::default(), Holdings::merged);
+            (self.walk.builder().scopes()).end_open(EndedScopes::Every, (at, &carried));
+        }
+    }
+
+    fn returned(mut self, called: Walked, passed: Vec<PassedHoldings>) -> Walked {
         let result = CallResult::of(self.site.call(), self.walk.rules());
         let flows = (result.tied_call()).and_then(|call| PassedFlows::of(call, &*self.walk));
         let unfollowed = result.unfollowed(&called.held, &passed, flows.as_ref());
@@ -45,11 +116,12 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let called = self.walk.expr(self.site.callee(), at);
         let passings = (self.site.arguments().iter().enumerate())
             .map(|(position, argument)| {
-                let parameter = TakenParameter::of_call(&self.site, position, rules);
+                let parameter = TakenParameter::of_call(&self.site, position, rules)
+                    .taking_coerced(&self.coerced);
                 FittedPassing::new(argument, &parameter, rules)
             })
             .collect();
-        let values = ArgumentValues::new(passings);
+        let values = ArgumentValues::new(passings).passed_to(self.site.callee());
         let evaluated = self.evaluated(&values, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let passed = values.pass(evaluated.operands, (self.walk.builder(), point));

@@ -1,0 +1,55 @@
+(type peek
+  (where (t) (fn ((ref t)) (ref t))))
+
+(defn peek (value) value)
+
+(defstruct held
+  :id int
+  :name (option string))
+
+(type leaves
+  (fn ((ref (slice int)))
+    (ref (slice int))))
+
+(defn leaves (sizes) sizes)
+
+(defn beside-an-empty-option ()
+  (let-match ((pair a _) (pair (peek (->held :id (the int 5) :name none))
+                               1))
+    (println (:id a))))
+
+(defn in-a-match-of-one-arm ((n int))
+  (let-match ((pair a _) (pair (peek (->held :id (match n (_ 7)) :name none))
+                               1))
+    (println (:id a))))
+
+(defn in-a-variant ()
+  (let-match ((pair a _) (pair (peek (some (->held :id (the int 5) :name none)))
+                               1))
+    (println (some? a))))
+
+(defn lent-as-a-slice ()
+  (let-match ((pair a _) (pair (leaves (vec 1 2)) 1))
+    (println (count a))))
+
+(defn written-borrow-lent-as-a-slice ()
+  (let-match ((pair a _) (pair (leaves (ref (vec 1 2))) 1))
+    (println (count a))))
+
+(defn read-back-in-a-let ((n int))
+  (let (kept (pair (ref (deref (ref (+ n 1)))) 1))
+    (println n)
+    (println (first kept))))
+
+(defn read-back-in-a-match ((n int))
+  (match (pair (ref (deref (ref (+ n 1)))) 1)
+    ((pair a _) (println a))))
+
+(defn main ()
+  (beside-an-empty-option)
+  (in-a-match-of-one-arm 2)
+  (in-a-variant)
+  (lent-as-a-slice)
+  (written-borrow-lent-as-a-slice)
+  (read-back-in-a-let 3)
+  (read-back-in-a-match 3))

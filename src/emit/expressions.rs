@@ -68,6 +68,7 @@ use crate::ownership::{
 };
 use crate::source::Span;
 use crate::types::closures::CalledClosure;
+use crate::types::owners::{OpenedTail, WrittenArm, WrittenBody};
 use crate::types::{
     AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, CopiedOut, FieldOrder, LentPlaces,
     OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
@@ -350,16 +351,13 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn inlined_contents(&mut self, expr: &TypedExpr) -> Option<Vec<Fragment>> {
-        match &expr.kind {
-            TypedExprKind::Control(TypedControl::Block(block)) => Some(self.block_contents(block)),
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
-                let arm = matched.sole_sure_arm(self.program)?;
-                Some(self.sure_arm_contents(matched, arm))
+        Some(match OpenedTail::of(expr, self.program)? {
+            OpenedTail::Block(block) => self.block_contents(block),
+            OpenedTail::SureMatch(matched, arm) => self.sure_arm_contents(matched, arm),
+            OpenedTail::InlineCall(lambda, arguments) => {
+                self.inline_call_contents(lambda, arguments)
             }
-            TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable_literal(callee)
-                .map(|lambda| self.inline_call_contents(lambda, arguments)),
-            _ => None,
-        }
+        })
     }
 
     pub fn expr(&mut self, expr: &TypedExpr) -> Code {
@@ -660,13 +658,9 @@ impl<'a> ExpressionEmitter<'a> {
         body: &TypedBlock,
         prologue: &[Prologue],
     ) -> Option<Vec<Fragment>> {
-        let [TypedBodyItem::Expr(only)] = body.items.as_slice() else {
+        let WrittenArm::OpenedMatch(matched, arm) = WrittenArm::of(body, self.program) else {
             return None;
         };
-        let TypedExprKind::Control(TypedControl::Match(matched)) = &only.kind else {
-            return None;
-        };
-        let arm = matched.sole_sure_arm(self.program)?;
         let contents = self.sure_arm_contents(matched, arm);
         Some(Fragment::braced(Prologue::ahead_of(contents, prologue)))
     }
@@ -686,15 +680,15 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn body_fragments(&mut self, body: &TypedBlock) -> Vec<Fragment> {
-        match body.items.as_slice() {
-            [] => vec![Fragment::Text("{}".to_string())],
-            [TypedBodyItem::Expr(only)] if Self::is_empty_block(only) => {
+        match WrittenBody::of(body) {
+            WrittenBody::Value(only) if Self::is_empty_block(only) => {
                 vec![Fragment::Text("{}".to_string())]
             }
-            [only @ TypedBodyItem::Expr(_)] => {
-                self.statement(only, ExpressionStatement::arm).fragments
+            WrittenBody::Value(_) => {
+                (self.statement(&body.items[0], ExpressionStatement::arm)).fragments
             }
-            _ => self.block(body).fragments,
+            WrittenBody::Block if body.items.is_empty() => vec![Fragment::Text("{}".to_string())],
+            WrittenBody::Block => self.block(body).fragments,
         }
     }
 
@@ -1496,6 +1490,7 @@ impl<'a> ExpressionEmitter<'a> {
         instantiated: &Type,
     ) -> Vec<(String, Type)> {
         self.plan
+            .definitions()
             .definition(binding)
             .map_or_else(Vec::new, |definition| {
                 SchemeBindings::new(&definition.scheme).of(instantiated)

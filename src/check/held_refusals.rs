@@ -7,7 +7,8 @@ mod value_types;
 use held_refusal::HeldRefusal;
 use later_run::LaterRun;
 
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
+use crate::ownership::LabeledSpans;
 use crate::types::TypedProgram;
 
 #[derive(Default)]
@@ -44,6 +45,15 @@ impl HeldRefusals {
 
     pub(super) fn include(&self, error: &Diagnostic) -> bool {
         (self.refusals.iter()).any(|refusal| refusal.reports(error))
+    }
+
+    pub(super) fn without_reported_borrows(&self, mut found: Diagnostics) -> Diagnostics {
+        let reported = LabeledSpans::of_reports(self.refusals.iter().map(HeldRefusal::error));
+        found.retain(|error| {
+            error.code() != Some(&DiagnosticCode::OUTLIVED_VALUE)
+                || !reported.cover_any(&[error.primary().span()])
+        });
+        found
     }
 
     pub(super) fn into_certain_errors(self) -> Diagnostics {
@@ -356,6 +366,25 @@ mod tests {
         let known = HeldFixture::of(HeldFixture::KNOWN);
         let other = known.error(DiagnosticCode::LOCAL_BORROW);
         assert_eq!(known.left_after(&known, other), 2);
+    }
+
+    #[test]
+    fn a_later_outlived_borrow_that_a_held_error_labels_is_reported_once() {
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        let [inner, outer] = [1, 3].map(|length| known.place(length));
+        let outlived = |place| known.caused(DiagnosticCode::OUTLIVED_VALUE, place, place);
+        let moved = known.caused(DiagnosticCode::USE_AFTER_MOVE, inner, inner);
+        let held = |error| HeldRefusals::default().judged_again(error, &known.program);
+        let left = |place, found| {
+            let held = held(known.borrowed(place, place));
+            held.without_reported_borrows(found).len()
+        };
+        let counts = [
+            left(outer, outlived(inner)),
+            left(inner, outlived(outer)),
+            left(outer, moved),
+        ];
+        assert_eq!(counts, [0, 1, 1]);
     }
 
     #[test]

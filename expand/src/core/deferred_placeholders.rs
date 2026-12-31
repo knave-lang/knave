@@ -28,6 +28,17 @@ impl DeferredPlaceholders {
     const REPEATED_HEAD_LOOP: &'static str = "while";
     const ONCE_HEAD_LOOPS: [&'static str; 2] = ["loop", "for"];
 
+    pub fn may_be_in(text: &str) -> bool {
+        text.contains(Self::CLOSURE_BAR)
+            || text
+                .split(|letter: char| !letter.is_alphanumeric())
+                .any(Self::is_loop)
+    }
+
+    fn is_loop(word: &str) -> bool {
+        word == Self::REPEATED_HEAD_LOOP || Self::ONCE_HEAD_LOOPS.contains(&word)
+    }
+
     pub fn of(pieces: &[Piece]) -> Vec<usize> {
         let mut search = Self {
             regions: Vec::new(),

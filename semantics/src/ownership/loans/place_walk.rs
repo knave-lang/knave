@@ -53,15 +53,15 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
     pub fn referent(&mut self, reference: &'w TypedExpr, at: PointId) -> WalkedPlace {
         let walked = self.walk(reference, at);
         let place = walked.held.part(&SlotMove::STAY.into());
-        let stored = self
-            .walk
-            .rules()
-            .values()
-            .fields()
-            .stored_references(reference);
+        let values = self.walk.rules().values();
+        let stored = values.fields().stored_references(reference);
+        let referent = (stored.into_iter().take(1)).fold(place, PlaceHoldings::referent);
         WalkedPlace {
             end: walked.end,
-            held: (stored.into_iter().take(1)).fold(place, PlaceHoldings::referent),
+            held: match values.added_reference(reference) {
+                AddedReference::ToACopy => referent.part(&SlotMove::BENEATH_THE_TOP.into()),
+                _ => referent,
+            },
         }
     }
 

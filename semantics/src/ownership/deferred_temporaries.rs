@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use super::kept_temporary_problems::{DeferredTemporary, KeptTemporaryProblems};
 use crate::core::{DeferredArguments, RustTemplate};
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::types::ChildVisit;
 use crate::types::owners::LendingExpression;
 use crate::types::{
     DefinitionTable, PassedCall, ProgramDefinitions, TemplateTies, TypedArgument, TypedExpr,
@@ -39,9 +40,7 @@ impl<'p> DeferredTemporaries<'p> {
         if let Some(call) = PassedCall::of(expr) {
             self.check_call(expr, &call);
         }
-        for child in expr.children() {
-            self.walk(child);
-        }
+        ChildVisit::of(expr).each(&mut |child| self.walk(child));
     }
 
     fn check_call(&mut self, expr: &TypedExpr, call: &PassedCall<'p>) {

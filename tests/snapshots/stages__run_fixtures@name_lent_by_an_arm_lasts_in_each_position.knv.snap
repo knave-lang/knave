@@ -1,0 +1,41 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/name_lent_by_an_arm_lasts_in_each_position.knv
+---
+loop
+4
+one turn
+local loop
+literal
+closure
+else
+else
+then
+then
+before
+do
+do local
+arm
+matched
+two arms
+call
+field
+template
+bound
+in
+5
+used
+end
+0
+1
+last turn
+only form
+before a result
+result
+matched turn
+matched last
+repeated arm
+last
+repeated closure
+7

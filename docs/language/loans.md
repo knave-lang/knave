@@ -134,7 +134,7 @@ So does a value that sits more than 12 steps deep in a type, where each type arg
 
 ## rustc
 
-Any lifetime or aliasing error that slips past these checks, such as one through a trait method's result, a closure's capture or a borrow that outlives its local, comes from rustc, mapped back to the source and the user's names.
+Any lifetime or aliasing error that slips past these checks, such as one through a trait method's result or a closure's capture, comes from rustc, mapped back to the source and the user's names.
 
 ## Borrows of temporaries
 

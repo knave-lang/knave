@@ -40,6 +40,7 @@ impl<'p> CalleeDefinitions<'p> {
     pub fn of_definition(&self, binding: BindingId) -> CalleeDefinition<'p> {
         match self
             .plan
+            .definitions()
             .definition(binding)
             .map(|definition| &definition.value.kind)
         {

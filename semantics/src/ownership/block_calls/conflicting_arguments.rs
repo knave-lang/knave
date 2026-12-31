@@ -19,7 +19,7 @@ impl<'a> ConflictingArguments<'a> {
         }
     }
 
-    pub(super) fn last(&self, is_mutable: impl Fn(BindingId) -> bool) -> Option<usize> {
+    pub fn last(&self, is_mutable: impl Fn(BindingId) -> bool) -> Option<usize> {
         self.last_mentioning_a_mutable_callee(is_mutable)
             .max(self.last_mentioning_a_lent_place())
             .max(self.last_changing_a_passed_on_place())
@@ -52,6 +52,9 @@ impl<'a> ConflictingArguments<'a> {
             .iter()
             .filter_map(ChangedRoot::of_new_loan)
             .collect();
+        if lent.is_empty() {
+            return None;
+        }
         (0..self.arguments.len()).rposition(|position| {
             !self.takes_mutably(position)
                 && lent

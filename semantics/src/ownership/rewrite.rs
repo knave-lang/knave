@@ -8,6 +8,7 @@ use super::reference_param_at_value::ReferenceParamAtValue;
 use super::uncoerced_parameters::UncoercedMethodParameters;
 use super::view_passing::ViewPassing;
 use crate::core::{BindingId, ReferenceKind};
+use crate::types::ChildVisit;
 use crate::types::{
     Borrow, CopyRules, ExtraLayers, Lifetime, Type, TypedArgument, TypedBodyItem, TypedControl,
     TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
@@ -94,9 +95,7 @@ impl<'a> ModeRewrite<'a> {
                 }
             }
         }
-        for child in expr.children() {
-            Self::collect_copy_binders(child, copy, binders);
-        }
+        ChildVisit::of(expr).each(&mut |child| Self::collect_copy_binders(child, copy, binders));
     }
 
     pub fn function_params(&self) -> &FxHashMap<BindingId, Vec<Type>> {

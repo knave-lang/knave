@@ -39,6 +39,10 @@ impl Walked {
         Self { end, held }
     }
 
+    pub fn exit(&self) -> (PointId, &Holdings) {
+        (self.end, &self.held)
+    }
+
     pub fn beneath(self, layers: usize) -> Self {
         Self {
             held: (0..layers).fold(self.held, |held, _| {

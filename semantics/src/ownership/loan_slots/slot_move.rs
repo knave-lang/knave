@@ -50,6 +50,10 @@ impl SlotMove {
         Self { from, to, landing }
     }
 
+    pub fn keeps_slots_exact(self) -> bool {
+        self.landing != Landing::AnywhereBeneath
+    }
+
     pub fn carry(self, slot: Slot) -> Option<Slot> {
         let rest = slot.within(self.from)?;
         Some(match self.landing {

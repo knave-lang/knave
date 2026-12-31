@@ -1,0 +1,30 @@
+(defstruct held
+  :id int
+  :size int)
+
+(defn id-of ((h (ref held)))
+  (ref (:id h)))
+
+(defn from-a-function ()
+  (println (do
+             (local kept (id-of (->held :id 1 :size 2)))
+             kept)))
+
+(defn from-a-closure ()
+  (local id-in
+    (fn ((h (ref held))) (ref (:id h))))
+  (println (do
+             (local kept (id-in (->held :id 1 :size 2)))
+             kept)))
+
+(defn from-a-closure-lent-a-computed-struct ((n int))
+  (local id-in
+    (fn ((h (ref held))) (ref (:id h))))
+  (println (do
+             (local kept (id-in (->held :id n :size 2)))
+             kept)))
+
+(defn main ()
+  (from-a-function)
+  (from-a-closure)
+  (from-a-closure-lent-a-computed-struct 3))

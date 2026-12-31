@@ -28,7 +28,7 @@ impl<'p> ReturnedTemporaries<'p> {
         Err(problems)
     }
 
-    fn of(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
+    pub fn of(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
         Self {
             program,
             calls: ReturnedCalls::new(program, definitions),
@@ -41,13 +41,20 @@ impl<'p> ReturnedTemporaries<'p> {
         let mut reported = FxHashSet::default();
         ProgramDefinitions::new(self.program)
             .judged_of_user()
-            .filter(|definition| self.is_emitted(definition))
-            .flat_map(|definition| self.functions_in(definition))
-            .flat_map(|function| self.temporaries_of(function))
+            .flat_map(|definition| self.given_out_by(definition))
             .map(|temporary| temporary.span)
             .filter(|temporary| reported.insert(*temporary))
             .map(DroppedValue::Temporary)
             .map(|dropped| OwnershipProblems::local_borrow(dropped.span(), &dropped))
+            .collect()
+    }
+
+    pub fn given_out_by(&self, definition: &'p TypedDefinition) -> Vec<&'p TypedExpr> {
+        if !self.is_emitted(definition) {
+            return Vec::new();
+        }
+        (self.functions_in(definition).into_iter())
+            .flat_map(|function| self.temporaries_of(function))
             .collect()
     }
 

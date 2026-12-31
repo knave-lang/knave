@@ -1,0 +1,66 @@
+(defstruct held
+  :id int
+  :size int)
+
+(defstruct tag
+  :name (ref str)
+  :size int)
+
+(defstruct label
+  :tag tag
+  :id int)
+
+(defn same ((h (ref held))) h)
+
+(defn same-id ((id (ref int))) id)
+
+(defn on () (> (len "ab") 1))
+
+(defn field-of-a-call ()
+  (local id
+    (ref (:id (same (ref (->held :id 1 :size (len "ab")))))))
+  (println id))
+
+(defn field-of-a-call-given-by-a-block ()
+  (local id
+    (do
+      (local kept
+        (ref (:id (same (ref (->held :id 2 :size (len "ab")))))))
+      kept))
+  (println id))
+
+(defn field-of-a-branch ()
+  (local id
+    (same-id (ref (:id (if (on)
+                         (ref (->held :id 3 :size (len "ab")))
+                         (ref (->held :id 4 :size (len "ab"))))))))
+  (println id))
+
+(defn field-that-holds-a-borrow ()
+  (local own (str "Zoe"))
+  (local tag
+    (ref (:tag (->label :tag (->tag :name (as-str own) :size (len "ab"))
+                        :id 5))))
+  (set! own (str "Bo"))
+  (println (:name tag)))
+
+(defn field-of-a-value-built-from-literals ()
+  (println (do
+             (local id
+               (same-id (ref (:id (ref (->held :id 6 :size 2))))))
+             id))
+  (println (do
+             (local held
+               (same (ref (->held :id 7 :size 2))))
+             (:id held)))
+  (println (:id (do
+                  (local held
+                    (same (ref (->held :id 8 :size 2))))
+                  held))))
+
+(defn main ()
+  (field-of-a-call)
+  (field-of-a-call-given-by-a-block)
+  (field-of-a-branch)
+  (field-that-holds-a-borrow)
+  (field-of-a-value-built-from-literals))

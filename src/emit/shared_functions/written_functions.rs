@@ -60,7 +60,8 @@ impl<'a> WrittenFunctions<'a> {
     }
 
     fn takes_no_borrow(&self, function: BindingId) -> bool {
-        let lambda = (self.plan.definition(function)).and_then(|found| found.value.lambda_value());
+        let lambda = (self.plan.definitions().definition(function))
+            .and_then(|found| found.value.lambda_value());
         lambda.is_some_and(|lambda| {
             !(lambda.params.iter()).any(|parameter| parameter.ty.holds_reference())
         })

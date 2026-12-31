@@ -1,13 +1,11 @@
 use super::loan_place::LoanPlace;
 use crate::core::ReferenceKind;
-use crate::source::Span;
-use crate::types::{ChangedRoot, PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::{ChangedRoot, PassedCall, TypedExpr, TypedExprKind, TypedLambda};
 
 pub struct CaptureUse<'e> {
-    pub ty: &'e Type,
+    pub read: &'e TypedExpr,
     pub place: LoanPlace,
     pub kind: ReferenceKind,
-    pub span: Span,
 }
 
 #[derive(Default)]
@@ -64,10 +62,9 @@ impl<'e> CaptureUses<'e> {
 
     fn record(&mut self, place: LoanPlace, kind: ReferenceKind, used: &'e TypedExpr) {
         self.uses.push(CaptureUse {
-            ty: &used.ty,
+            read: used,
             place,
             kind,
-            span: used.span,
         });
     }
 }

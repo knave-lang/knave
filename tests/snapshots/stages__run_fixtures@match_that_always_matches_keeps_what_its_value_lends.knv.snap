@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/match_that_always_matches_keeps_what_its_value_lends.knv
+---
+Zoe
+2
+3
+3
+x
+3
+3

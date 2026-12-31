@@ -1,0 +1,104 @@
+(defn shown ((name (ref str))) name)
+
+(def drop-item!
+  (rust "{0}.retain(|item| *item != {1})"
+    (where ((a partial-eq))
+      (fn ((mut (vec a)) a) unit))))
+
+(def drop-items!
+  (rust "{0}.retain(|item| !{1}.contains(item))"
+    (where ((a partial-eq))
+      (fn ((mut (vec a)) (vec a)) unit))))
+
+(def has-item
+  (rust "{0}.contains(&{1})"
+    (where ((a partial-eq))
+      (fn ((mut (vec a)) a) bool))))
+
+(def joined-by
+  (rust "{0}.join({1})"
+    (fn ((mut (vec (ref str))) (ref str))
+      string)))
+
+(def words-by-length
+  (rust "{1}.split(' ').take({0}.len())"
+    (where ('a 'b)
+      (fn ((ref 'a str) (ref 'b str))
+        (iterator (ref 'b str))))))
+
+(defn removes-an-item-of-a-local ()
+  (local names (vec "Zoe" "Bo"))
+  (do
+    (local own (str "Bo"))
+    (drop-item! names (shown (as-str own))))
+  (println (len names)))
+
+(defn removes-an-item-of-a-temporary ()
+  (local names (vec "Zoe" "Bo"))
+  (drop-item! names
+              (shown (as-str (str "Bo"))))
+  (println (len names)))
+
+(defn removes-each-item-of-a-vector ()
+  (local names (vec "Zoe" "Bo"))
+  (do
+    (local own (str "Bo"))
+    (drop-items! names
+                 (vec (shown (as-str own)))))
+  (println (len names)))
+
+(defn searches-for-an-item ()
+  (local names (vec "Zoe" "Bo"))
+  (println (do
+             (local own (str "Bo"))
+             (has-item names (shown (as-str own)))))
+  (println (len names)))
+
+(defn joins-with-a-borrow ()
+  (local names (vec "Zoe" "Bo"))
+  (println (do
+             (local own (str "-"))
+             (joined-by names (shown (as-str own)))))
+  (println (len names)))
+
+(defn copies-the-borrows-of-a-dropped-vector ()
+  (local own (str "Zoe"))
+  (local names (vec "Bo"))
+  (do
+    (local others (vec (as-str own)))
+    (extend! names others))
+  (println (len names) (at names 1)))
+
+(defn splits-by-a-dropped-pattern ()
+  (local names (vec "Bo"))
+  (do
+    (local comma (str ","))
+    (extend! names (split "Zoe,Di" (as-str comma))))
+  (println (len names) (at names 2)))
+
+(defn splits-a-lasting-text-by-a-dropped-pattern ()
+  (local own (str "Zoe,Di"))
+  (local names (vec "Bo"))
+  (do
+    (local comma (str ","))
+    (extend! names
+             (split (as-str own) (as-str comma))))
+  (println (len names) (at names 2)))
+
+(defn takes-words-by-a-dropped-text ()
+  (local names (vec "Bo"))
+  (do
+    (local own (str "ab"))
+    (extend! names (words-by-length (as-str own) "Zoe Di Al")))
+  (println (len names) (at names 2)))
+
+(defn main ()
+  (removes-an-item-of-a-local)
+  (removes-an-item-of-a-temporary)
+  (removes-each-item-of-a-vector)
+  (searches-for-an-item)
+  (joins-with-a-borrow)
+  (copies-the-borrows-of-a-dropped-vector)
+  (splits-by-a-dropped-pattern)
+  (splits-a-lasting-text-by-a-dropped-pattern)
+  (takes-words-by-a-dropped-text))

@@ -421,7 +421,7 @@ pub use literal_primitives::LiteralPrimitives;
 pub use main_result::MainResult;
 pub use map_type::MapType;
 pub use mode_demands::ModeDemands;
-pub use mode_walk::ModeWalk;
+pub use mode_walk::{ChildVisit, ModeWalk};
 pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction};
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;

@@ -7,7 +7,6 @@ use super::point_facts::PointFacts;
 use super::point_id::PointId;
 use super::value_use::ValueUse;
 use crate::core::BindingId;
-use crate::source::Span;
 
 pub struct PointGraph {
     facts: IndexedPoints,
@@ -25,7 +24,12 @@ impl PointGraph {
         })
     }
 
-    pub fn first_use_after(&self, start: PointId, binding: BindingId) -> Option<Span> {
+    pub fn first_after<T>(
+        &self,
+        start: PointId,
+        found: impl Fn(&PointFacts<'_>) -> Option<T>,
+        ends: impl Fn(&PointFacts<'_>) -> bool,
+    ) -> Option<T> {
         let mut reached = FxHashSet::default();
         let mut pending: VecDeque<PointId> = self.facts(start).successors().collect();
         while let Some(point) = pending.pop_front() {
@@ -33,10 +37,12 @@ impl PointGraph {
                 continue;
             }
             let facts = self.facts(point);
-            if let Some(span) = facts.use_of(binding) {
-                return Some(span);
+            if let Some(found) = found(&facts) {
+                return Some(found);
             }
-            pending.extend(facts.successors());
+            if !ends(&facts) {
+                pending.extend(facts.successors());
+            }
         }
         None
     }

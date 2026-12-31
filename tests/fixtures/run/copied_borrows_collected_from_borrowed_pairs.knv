@@ -1,0 +1,12 @@
+(defn copied-borrows-collected ()
+  (local word (str "collected"))
+  (local names (vec))
+  (let (counts (vec 1 2))
+    (local pairs
+      (vec (pair (ref word) (ref counts))))
+    (push! names
+           (collect (map (iter pairs)
+                      (fn (both) (first both))))))
+  (println (at (at names 0) 0)))
+
+(defn main () (copied-borrows-collected))

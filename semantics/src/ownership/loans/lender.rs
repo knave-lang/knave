@@ -1,12 +1,11 @@
-use super::access::Move;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
-use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::value_use::ValueUse;
+use super::value_write::ValueWrite;
 use crate::ownership::loan_slots::Slot;
 use crate::source::Span;
 
@@ -36,8 +35,8 @@ impl<'l> Lender<'l> {
         Holdings::from((slot, self.loans.record_captured(lending, self.point)))
     }
 
-    pub fn move_out(&mut self, place: LoanPlace, span: Span) {
-        self.access(PlaceAccess::new(place, &Move, span));
+    pub fn write(&mut self, write: ValueWrite) {
+        self.graph.write(self.point, write);
     }
 
     pub fn access(&mut self, access: PlaceAccess) {

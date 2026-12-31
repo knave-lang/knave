@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/block_result_outlives_an_unnamed_temporary.knv
+---
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/block_result_outlives_an_unnamed_temporary.knv:10:33
+   |
+10 |              (local kept (id-of (->held :id 1 :size 2)))
+   |                                 ^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `id-of` borrows from its parameter `h`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/block_result_outlives_an_unnamed_temporary.knv:17:33
+   |
+17 |              (local kept (id-in (->held :id 1 :size 2)))
+   |                                 ^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `id-in` borrows from its parameter `h`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `id-in`
+  --> check/block_result_outlives_an_unnamed_temporary.knv:24:33
+   |
+22 |     (fn ((h (ref held))) (ref (:id h))))
+   |          -------------- `id-in` ties this parameter to its result, so it needs a borrow that outlives the function
+23 |   (println (do
+24 |              (local kept (id-in (->held :id n :size 2)))
+   |                                 ^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped at the end of the statement
+   |
+   = help: define `id-in` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

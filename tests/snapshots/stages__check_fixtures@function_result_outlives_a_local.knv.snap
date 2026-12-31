@@ -1,0 +1,246 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_result_outlives_a_local.knv
+---
+error[L0525]: `names` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:19:27
+   |
+18 |     (local names (vec (str "Zoe")))
+   |            ----- this local is dropped at the end of its block
+19 |     (push! seen (first-of names)))
+   |                           ^^^^^ this borrows `names`, and the result of `first-of` borrows from its parameter `names`
+20 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `names` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:25:29
+   |
+24 |              (local own (str "Zoe"))
+   |                     --- this local is dropped at the end of its block
+25 |              (shown (as-str own)))))
+   |                     --------^^^-
+   |                     |       |
+   |                     |       this borrows `own`
+   |                     the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:31:39
+   |
+31 |            ((some own) (shown (as-str own)))
+   |                   ---         --------^^^-
+   |                   |           |       |
+   |                   |           |       this borrows `own`
+   |                   |           the result of `shown` borrows from its parameter `name`
+   |                   this local is dropped at the end of its block
+32 |            (none "nobody")))
+33 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:37:34
+   |
+37 |              (own (shown (as-str (:name own)))))))
+   |               ---        --------^^^^^^^^^^^-
+   |               |          |       |
+   |               |          |       this borrows `own`
+   |               |          the result of `shown` borrows from its parameter `name`
+   |               this local is dropped at the end of its block
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:44:39
+   |
+42 |     (local own (str "Zoe"))
+   |            --- this local is dropped at the end of its block
+43 |     (set! kept
+44 |           (some (longer "Ana" (as-str own)))))
+   |                               --------^^^-
+   |                               |       |
+   |                               |       this borrows `own`
+   |                               the result of `longer` borrows from its parameter `b`
+45 |   (println (some? kept)))
+   |                   ---- `kept` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:53:40
+   |
+50 |     (local own (str turn))
+   |            --- this local is dropped at the end of its block
+51 |     (println last)
+   |              ---- `last` still holds the borrow here
+52 |     (when (< turn 2)
+53 |       (recur (+ turn 1) (shown (as-str own))))))
+   |                                --------^^^-
+   |                                |       |
+   |                                |       this borrows `own`
+   |                                the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:59:31
+   |
+56 |   (local own (str turn))
+   |          --- this local is dropped at the end of its block
+...
+59 |     (next-call (shown (as-str own))
+   |                       --------^^^-
+   |                       |       |
+   |                       |       this borrows `own`
+   |                       the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:73:31
+   |
+72 |     (local own (str "Zoe"))
+   |            --- this local is dropped at the end of its block
+73 |     (add! seen (shown (as-str own))))
+   |                       --------^^^-
+   |                       |       |
+   |                       |       this borrows `own`
+   |                       the result of `shown` borrows from its parameter `name`
+74 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `name` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:80:28
+   |
+79 |              (local name (as-str own))
+   |                     ---- this local is dropped at the end of its block
+80 |              (beneath (ref name)))))
+   |                       -----^^^^-
+   |                       |    |
+   |                       |    this borrows `name`
+   |                       the result of `beneath` borrows from its parameter `name`
+   |
+   = help: bind `name` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `other` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:86:42
+   |
+85 |                      (local other (str "Bo"))
+   |                             ----- this local is dropped at the end of its block
+86 |                      (same (pair (as-str other) (as-str own)))))))
+   |                            --------------^^^^^---------------
+   |                            |             |
+   |                            |             this borrows `other`
+   |                            the result of `same` borrows from its parameter `value`
+   |
+   = help: bind `other` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `names` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:91:34
+   |
+90 |   (println (count (let (names (vec (as-str own)))
+   |                         ----- this local is dropped at the end of its block
+91 |                     (vec (copied names))))))
+   |                                  ^^^^^ this borrows `names`
+   |
+   = help: bind `names` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+   --> check/function_result_outlives_a_local.knv:100:36
+    |
+100 |                (own (shown (as-str own)))))))
+    |                 ---        --------^^^-
+    |                 |          |       |
+    |                 |          |       this borrows `own`
+    |                 |          the result of `shown` borrows from its parameter `name`
+    |                 this local is dropped at the end of its block
+101 |   (println (len seen)))
+    |                 ---- `seen` still holds the borrow here
+    |
+    = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+   --> check/function_result_outlives_a_local.knv:110:45
+    |
+106 |              (println last)
+    |                       ---- `last` still holds the borrow here
+...
+110 |                         (own (shown (as-str own)))))
+    |                          ---        --------^^^-
+    |                          |          |       |
+    |                          |          |       this borrows `own`
+    |                          |          the result of `shown` borrows from its parameter `name`
+    |                          this local is dropped at the end of its block
+    |
+    = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+   --> check/function_result_outlives_a_local.knv:118:12
+    |
+115 |          last name)
+    |          ---- this local is dropped at the end of its block
+...
+118 |       (ref last))))
+    |            ^^^^ this borrows a local value
+    |
+    = help: return an owned value with `(clone ...)`, or borrow from a parameter
+    = note: run `knave doc L0510` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+   --> check/function_result_outlives_a_local.knv:130:29
+    |
+129 |     (local own (str "Zoe"))
+    |            --- this local is dropped at the end of its block
+130 |     (add-name! seen (as-str own)))
+    |                             ^^^ this borrows `own`
+131 |   (println (len seen)))
+    |                 ---- `seen` still holds the borrow here
+    |
+    = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+   --> check/function_result_outlives_a_local.knv:137:19
+    |
+136 |       (local own (str "Zoe"))
+    |              --- this local is dropped at the end of its block
+137 |       (fn () (len own))))
+    |                   ^^^ this borrows `own`
+    |
+    = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `other` is dropped while a borrow of it is still in use
+   --> check/function_result_outlives_a_local.knv:146:27
+    |
+144 |     (local other (str "Bo"))
+    |            ----- this local is dropped at the end of its block
+145 |     (local nested
+146 |       (pair (pair (as-str other) (as-str own))
+    |                           ^^^^^ this borrows `other`
+...
+149 |   (println (len seen)))
+    |                 ---- `seen` still holds the borrow here
+    |
+    = help: bind `other` outside the block that drops it, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation

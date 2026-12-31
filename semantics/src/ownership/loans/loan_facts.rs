@@ -1,5 +1,6 @@
 use super::body_loans::BodyLoans;
 use super::loan_names::LoanNames;
+use super::walks::body_form::BodyForm;
 use crate::source::SourceMap;
 use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 
@@ -43,7 +44,7 @@ impl<'p> LoanFacts<'p> {
         lambda: &'s TypedLambda,
         names: &LoanNames<'_>,
     ) -> String {
-        let facts = self.loans.facts(lambda);
+        let facts = self.loans.facts(BodyForm::Closure(lambda));
         let accesses: String = facts
             .accesses_with_every_live_loan()
             .iter()

@@ -1,5 +1,6 @@
 use rustc_hash::FxHashMap;
 
+use super::loan::Loan;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 
@@ -7,18 +8,17 @@ pub struct LoanPartners {
     partners: FxHashMap<LoanId, LoanId>,
 }
 
-type LoansBySource = FxHashMap<(usize, usize), Vec<LoanId>>;
+type LoansBySource<'t> = FxHashMap<(usize, usize), Vec<(LoanId, &'t Loan)>>;
 
 impl LoanPartners {
     pub fn between(from: &LoanTable, to: &LoanTable) -> Self {
         let mut unpaired = Self::by_source(to);
-        let partners = (from.ids())
-            .filter_map(|loan| {
-                let lending = from.loan(loan).lending();
-                let candidates = unpaired.get_mut(&lending.lent().source_order())?;
+        let partners = (from.places())
+            .filter_map(|(loan, lent)| {
+                let candidates = unpaired.get_mut(&lent.source_order())?;
                 let partner = (candidates.iter())
-                    .position(|candidate| to.loan(*candidate).lending() == lending)?;
-                Some((loan, candidates.remove(partner)))
+                    .position(|(_, candidate)| candidate.lending() == lent.lending())?;
+                Some((loan, candidates.remove(partner).0))
             })
             .collect();
         Self { partners }
@@ -28,11 +28,11 @@ impl LoanPartners {
         *(self.partners.get(&loan)).expect("both walks of a body lend the same places")
     }
 
-    fn by_source(table: &LoanTable) -> LoansBySource {
+    fn by_source(table: &LoanTable) -> LoansBySource<'_> {
         let mut loans = LoansBySource::default();
-        for loan in table.ids() {
-            let source = table.loan(loan).source_order();
-            loans.entry(source).or_default().push(loan);
+        for (loan, lent) in table.places() {
+            let source = lent.source_order();
+            loans.entry(source).or_default().push((loan, lent));
         }
         loans
     }

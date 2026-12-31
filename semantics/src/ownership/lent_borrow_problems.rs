@@ -1,3 +1,7 @@
+mod closure_home;
+
+pub use closure_home::ClosureHome;
+
 use super::dropped_value::DroppedValue;
 use super::dropped_value_problems::DroppedValueProblems;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
@@ -27,6 +31,7 @@ struct LentSource {
 pub struct LentCall<'n> {
     pub called: &'n str,
     pub aliases: Vec<AliasLabel<'n>>,
+    pub home: ClosureHome,
 }
 
 pub struct AliasLabel<'n> {
@@ -78,7 +83,10 @@ impl LentBorrowProblems {
         )
         .with_label(Label::new(
             span,
-            format!("`{closure}` ties this parameter to its result, so it needs a borrow that outlives the function"),
+            format!(
+                "`{closure}` ties this parameter to its result, so it needs a borrow that {}",
+                call.home.needed_length()
+            ),
         ));
         (source.label.into_iter())
             .chain(call.aliases.iter().map(Self::alias_label))

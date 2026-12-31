@@ -1,0 +1,27 @@
+(defn shown ((name (ref str))) name)
+
+(def length-of-a-local
+  (do
+    (local own (str "Zoe"))
+    (len (shown (as-str own)))))
+
+(def length-of-a-temporary
+  (len (shown (as-str (str "Zoe")))))
+
+(def stored-in-a-younger-vector
+  (do
+    (local own (str "Zoe"))
+    (local seen (vec "Bo"))
+    (push! seen (shown (as-str own)))
+    (len seen)))
+
+(def result-of-a-closure
+  (do
+    (local echo
+      (fn ((name (ref str))) name))
+    (local own (str "Zoe"))
+    (len (echo (as-str own)))))
+
+(defn main ()
+  (println length-of-a-local length-of-a-temporary)
+  (println stored-in-a-younger-vector result-of-a-closure))

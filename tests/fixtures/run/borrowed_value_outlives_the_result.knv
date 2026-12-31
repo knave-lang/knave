@@ -1,0 +1,411 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (ref 't str)))))
+
+(defstruct page
+  :title string)
+
+(defstruct duo
+  :left string
+  :right string)
+
+(defstruct tag
+  :label (ref str))
+
+(defstruct visit
+  :of (ref duo)
+  :guest (ref str))
+
+(defn cut (text) (subs text 0 1))
+
+(defn shown ((name (ref str))) name)
+
+(defn first-of ((names (ref (vec string))))
+  (at names 0))
+
+(defn while-the-local-lives ()
+  (local shown-too
+    (fn ((name (ref str))) name))
+  (local seen (vec "Ana"))
+  (local own (str "Zoe"))
+  (push! seen (shown (as-str own)))
+  (push! seen (shown-too (as-str own)))
+  (println (len seen)))
+
+(defn holder-ends-with-the-block ()
+  (local seen (vec "Ana"))
+  (println (len seen))
+  (do
+    (local own (str "Zoe"))
+    (push! seen (shown (as-str own)))
+    (println (len seen))))
+
+(defn holder-gets-a-new-value ()
+  (local kept (some "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (set! kept (some (shown (as-str own))))
+    (println (unwrap-or kept "none")))
+  (set! kept (some "Bo"))
+  (println (unwrap-or kept "none")))
+
+(defn discarded-block-value ()
+  (do
+    (local own (str "Zoe"))
+    (shown (as-str own)))
+  (println "discarded"))
+
+(defn kept-by-a-local ()
+  (local from-a-block
+    (do
+      (local own (str "Zoe"))
+      (shown (as-str own))))
+  (local from-a-branch
+    (if (> (len "mm") 1)
+      (shown (as-str (str "Bo")))
+      "none"))
+  (local from-an-arm
+    (match (some 1)
+      ((some _) (shown (as-str (str "Cy"))))
+      (none "none")))
+  (local from-a-field
+    (shown (as-str (:title (->page :title (str "Di"))))))
+  (local in-a-struct
+    (->tag :label (shown (as-str (str "Ed")))))
+  (println from-a-block from-a-branch from-an-arm
+           from-a-field
+           (:label in-a-struct)))
+
+(defn within-one-statement ()
+  (println (first-of (vec (str "Zoe"))))
+  (println (if (> (len "mm") 1)
+             (len (shown (as-str (str "Zoe"))))
+             0))
+  (println (str (shown (as-str (str "a")))
+                (shown (as-str (str "b"))))))
+
+(defn kept-by-a-template ()
+  (println (longer (if (> (len "mm") 1)
+                     (shown (as-str (str "Zoe")))
+                     "none")
+                   "b")))
+
+(defn each-turn-builds-its-own ()
+  (println (loop (turn 0
+                  total 0)
+             (local own (str turn))
+             (if (< turn 3)
+               (recur (+ turn 1)
+                      (+ total (len (shown (as-str own)))))
+               total))))
+
+(defn each-call-builds-its-own ((last (ref str)) (turn int))
+  (local own (str turn))
+  (println (shown (as-str own)) last)
+  (when (> turn 0)
+    (each-call-builds-its-own last (- turn 1))))
+
+(defn part-beside-a-dropped-borrow ()
+  (local own (str "Zoe"))
+  (local seen (vec "Ana"))
+  (do
+    (local other (str "Bo"))
+    (local both
+      (pair (as-str other) (as-str own)))
+    (push! seen (second both)))
+  (println (len seen))
+  (println (let (both (pair (as-str (str "Bo")) (as-str own)))
+             (second both))))
+
+(defn value-read-out-of-a-borrow ()
+  (local own (str "Zoe"))
+  (println (let (kept (some (as-str own)))
+             (match (ref kept)
+               ((some name) (deref name))
+               (none "none"))))
+  (println (let (names (vec (as-str own))
+                 first-name (ref (at names 0)))
+             (deref first-name)))
+  (println (let (names (vec "pear" "kiwi"))
+             (unwrap (max-by-key (copied names)
+                       (fn (name) (len (deref name))))))))
+
+(defn new-value-read-through-a-local ()
+  (local own (str "Zoe"))
+  (println (let (kept (some (as-str (str "Bo"))))
+             (set! kept (some (as-str own)))
+             (let (name (unwrap kept)) name))))
+
+(defn loop-keeps-its-first-values ()
+  (println (loop (kept (some (ref (str "Zoe")))
+                  name (if (> (len "mm") 1)
+                         (ref (str "Ana"))
+                         (ref (str "Bo")))
+                  turn 0)
+             (println (some? kept) name)
+             (if (> turn 1)
+               turn
+               (recur kept name (+ turn 1))))))
+
+(defn make-duo ()
+  (->duo :left (str "Ana") :right (str "Bo")))
+
+(defn loop-keeps-a-part-of-a-first-value ()
+  (println (loop (left (:left (make-duo))
+                  title (:title (ref (->page :title (str "Zoe"))))
+                  name (at (vec (str "Cy")) 0)
+                  both (pair (ref (str "Di")) 1)
+                  turn 0)
+             (if (> turn 1)
+               (+ (len left)
+                  (len title)
+                  (len name)
+                  (match both ((pair key _) (len key))))
+               (recur left title name both (+ turn 1))))))
+
+(defn loop-passes-on-an-unread-value ()
+  (println (loop (unread (some (as-str (str "Zoe")))
+                  turn 0)
+             (if (> turn 1)
+               turn
+               (recur unread (+ turn 1))))))
+
+(defn recur-stores-an-unread-borrow ()
+  (println (loop (turn 0
+                  unread "none")
+             (local own (str turn))
+             (if (< turn 2)
+               (recur (+ turn 1) (shown (as-str own)))
+               turn))))
+
+(defn sure-match-keeps-its-value ()
+  (match (ref (make-duo))
+    ((duo left right) (println left right)))
+  (match (:left (make-duo))
+    (left (println left)))
+  (match (:title (ref (->page :title (str "Zoe"))))
+    (title (println title)))
+  (println (match (at (vec (str "Ana") (str "Bo")) 0)
+             (name (len name))))
+  (match (at (at (vec (vec (str "Cy"))) 0) 0)
+    (name (println name)))
+  (match (pair (ref (str "Di")) 1)
+    ((pair name turn) (println name turn)))
+  (match (->tag :label (ref (str "Ed")))
+    ((tag label) (println label))))
+
+(defn arm-keeps-its-value-for-the-statement ()
+  (println (match (some (str "Zoe"))
+             ((some own) (shown (as-str own)))
+             (none "none")))
+  (local kept
+    (match (make-duo)
+      (both (shown (as-str (:left both))))))
+  (println kept))
+
+(defn borrow-beneath-a-dropped-owner ()
+  (local seen (vec "Ana"))
+  (do
+    (local names (vec "Zoe" "Bo"))
+    (push! seen (cut (at names 0)))
+    (push! seen
+           (cut (unwrap (first names)))))
+  (println (at seen 1) (at seen 2)))
+
+(defn borrow-through-a-stored-reference ()
+  (local both (make-duo))
+  (local seen (vec "Ana"))
+  (local shown-too
+    (fn ((name (ref str))) name))
+  (do
+    (local visit (->visit :of (ref both) :guest "Zoe"))
+    (push! seen
+           (as-str (:left (:of visit))))
+    (push! seen
+           (shown (:right (:of visit)))))
+  (println (at seen 1) (at seen 2))
+  (println (do
+             (local visit (->visit :of (ref both) :guest "Zoe"))
+             (shown-too (:guest visit)))
+           (do
+             (local visit (->visit :of (ref both) :guest "Zoe"))
+             (shown-too (as-str (:left (:of visit)))))))
+
+(type trade!
+  (fn ((mut (vec (ref str)))
+       (mut (vec (ref str))))
+    unit))
+
+(defn trade! (left right)
+  (push! left (unwrap (pop! right)))
+  (push! right (unwrap (pop! left))))
+
+(defn names-move-between-vectors ()
+  (local own (str "Zoe"))
+  (println (do
+             (local left (vec (as-str own)))
+             (local right (vec "Ana"))
+             (trade! left right)
+             (unwrap (pop! left)))))
+
+(defn closure-reads-through-a-dropped-borrow ()
+  (local turns (vec 3 4))
+  (local counted
+    (do
+      (local lent (ref turns))
+      (fn () (len lent))))
+  (println (counted)))
+
+(defn loop-takes-over-a-local ()
+  (local own (str "Zoe"))
+  (local seen (vec "Ana"))
+  (loop (turn 0
+         own own)
+    (push! seen (shown (as-str own)))
+    (when (< turn 0) (recur (+ turn 1) own)))
+  (println (len seen)))
+
+(def left-of
+  (rust "{0}.left"
+    (fn ((ref duo)) string)))
+
+(defn template-names-a-place ()
+  (local both (make-duo))
+  (println (if (> (len "mm") 1)
+             (ref (left-of both))
+             (ref (:right both)))))
+
+(def numbered
+  (rust "({0}, {1})"
+    (fn ((ref string) int)
+      (pair (ref string) int))))
+
+(defn match-keeps-the-value-a-template-borrows ()
+  (match (numbered (str "Zoe") 1)
+    (both (println (first both)))))
+
+(defn last-step-replaces-the-borrow ()
+  (local kept (some "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (set! kept (some (shown (as-str own))))
+    (println (some? kept))
+    (set! kept (some "Bo")))
+  (println (some? kept)))
+
+(type add-unless-empty!
+  (fn ((mut (vec (ref str)))
+       (ref str)
+       (ref str))
+    unit))
+
+(defn add-unless-empty! (names name other)
+  (when (> (len other) 0)
+    (push! names name)))
+
+(defn function-only-reads-a-dropped-local ()
+  (local seen (vec "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (add-unless-empty! seen "Bo" (as-str own)))
+  (println (at seen 1)))
+
+(defstruct nicknamed
+  :name string
+  :nick (ref str))
+
+(defn tidy (s) (trim s))
+
+(defn text-read-from-a-dropped-vector (s (n int))
+  (println (tidy (if (> n 1) (at (vec s) 0) "none")))
+  (println (tidy (match n (1 "one") (_ (at (vec s s) 1)))))
+  (println (tidy (if (> n 1)
+                   (do (println "nested") (at (vec s) 0))
+                   "none")))
+  (println (shown (do (local names (vec s)) (at names 0))))
+  (println (tidy (do
+                   (println "first")
+                   (unwrap (first (vec s)))))))
+
+(defn text-of-a-dropped-struct (s (n int))
+  (println (tidy (do
+                   (local own (->nicknamed :name (str n) :nick s))
+                   (ref (:nick own))))))
+
+(defstruct held
+  :id int
+  :size int)
+
+(defn id-of ((h (ref held)))
+  (ref (:id h)))
+
+(defn struct-that-rust-promotes ((n int))
+  (local two 2)
+  (println (if (> n 1)
+             (id-of (->held :id (rust "{{ 1 }}" i64) :size 1))
+             (ref two)))
+  (println (if (> n 1)
+             (id-of (->held :id ((fn () 8)) :size 1))
+             (ref two))))
+
+(defn parameter-takes-text-of-a-dropped-vector ((show (fn ((ref str))
+                                                        (ref str)))
+                                                s)
+  (println (show (do (println "last") (at (vec s) 0)))))
+
+(defn text-read-through-a-borrowed-vector (s)
+  (println (tidy (do
+                   (local names (vec s))
+                   (local lent (ref names))
+                   (at lent 0)))))
+
+(defn closure-reads-a-struct-within-the-statement ((n int))
+  (local id-in
+    (fn ((h (ref held))) (ref (:id h))))
+  (println (id-in (->held :id n :size 1))))
+
+(defn closure-reads-a-struct-that-rust-promotes ((n int))
+  (local two 2)
+  (local id-in
+    (fn ((h (ref held))) (ref (:id h))))
+  (println (if (> n 1)
+             (id-in (->held :id 5 :size 1))
+             (ref two))))
+
+(defn main ()
+  (while-the-local-lives)
+  (holder-ends-with-the-block)
+  (holder-gets-a-new-value)
+  (discarded-block-value)
+  (kept-by-a-local)
+  (within-one-statement)
+  (kept-by-a-template)
+  (each-turn-builds-its-own)
+  (each-call-builds-its-own "end" 2)
+  (part-beside-a-dropped-borrow)
+  (value-read-out-of-a-borrow)
+  (new-value-read-through-a-local)
+  (loop-keeps-its-first-values)
+  (loop-keeps-a-part-of-a-first-value)
+  (loop-passes-on-an-unread-value)
+  (recur-stores-an-unread-borrow)
+  (sure-match-keeps-its-value)
+  (arm-keeps-its-value-for-the-statement)
+  (borrow-beneath-a-dropped-owner)
+  (borrow-through-a-stored-reference)
+  (names-move-between-vectors)
+  (closure-reads-through-a-dropped-borrow)
+  (loop-takes-over-a-local)
+  (template-names-a-place)
+  (match-keeps-the-value-a-template-borrows)
+  (last-step-replaces-the-borrow)
+  (function-only-reads-a-dropped-local)
+  (text-read-from-a-dropped-vector " Zoe " 2)
+  (struct-that-rust-promotes 2)
+  (text-of-a-dropped-struct " Bo " 2)
+  (parameter-takes-text-of-a-dropped-vector shown " Cy ")
+  (text-read-through-a-borrowed-vector " Di ")
+  (closure-reads-a-struct-within-the-statement 7)
+  (closure-reads-a-struct-that-rust-promotes 2))

@@ -1,0 +1,154 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_result_outlives_its_argument.knv
+---
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:28:38
+   |
+27 |     (local own (str "q"))
+   |            --- this local is dropped at the end of its block
+28 |     (push! seen (same (shown (as-str own)))))
+   |                              --------^^^-
+   |                              |       |
+   |                              |       this borrows `own`
+   |                              the result of `shown` borrows from its parameter `name`
+29 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:36:46
+   |
+34 |     (local own (str "q"))
+   |            --- this local is dropped at the end of its block
+35 |     (push! seen
+36 |            (same-at-two-types (shown (as-str own)))))
+   |                                      --------^^^-
+   |                                      |       |
+   |                                      |       this borrows `own`
+   |                                      the result of `shown` borrows from its parameter `name`
+37 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:43:34
+   |
+42 |     (local own (str "q"))
+   |            --- this local is dropped at the end of its block
+43 |     (push! seen (last-of (as-str own) "Di")))
+   |                          --------^^^-
+   |                          |       |
+   |                          |       this borrows `own`
+   |                          the result of `last-of` borrows from its parameter `x`
+44 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:50:36
+   |
+49 |     (local own (str "q"))
+   |            --- this local is dropped at the end of its block
+50 |     (set! kept (some (same (as-str own)))))
+   |                            --------^^^-
+   |                            |       |
+   |                            |       this borrows `own`
+   |                            the result of `same` borrows from its parameter `value`
+51 |   (println (some? kept)))
+   |                   ---- `kept` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:55:35
+   |
+55 |              (same (shown (as-str (str "a"))))
+   |                           --------^^^^^^^^^-
+   |                           |       |
+   |                           |       this temporary value is dropped before its borrow ends
+   |                           the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:60:48
+   |
+60 |              (same-at-two-types (shown (as-str (str "a"))))
+   |                                        --------^^^^^^^^^-
+   |                                        |       |
+   |                                        |       this temporary value is dropped before its borrow ends
+   |                                        the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:65:35
+   |
+65 |              (shown (same (as-str (str "a"))))
+   |                           --------^^^^^^^^^-
+   |                           |       |
+   |                           |       this temporary value is dropped before its borrow ends
+   |                           the result of `same` borrows from its parameter `value`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:70:45
+   |
+70 |              ((some _) (same (shown (as-str (str "a")))))
+   |                                     --------^^^^^^^^^-
+   |                                     |       |
+   |                                     |       this temporary value is dropped before its borrow ends
+   |                                     the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:76:30
+   |
+76 |              (same (title-of (->page :title (str "Di")))))))
+   |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `title-of` borrows from its parameter `p`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:81:31
+   |
+81 |          (same (shown (as-str (str "q")))))
+   |                       --------^^^^^^^^^-
+   |                       |       |
+   |                       |       this temporary value is dropped before its borrow ends
+   |                       the result of `shown` borrows from its parameter `name`
+82 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/generic_result_outlives_its_argument.knv:89:44
+   |
+89 |                       (same (shown (as-str (str "a")))))
+   |                                    --------^^^^^^^^^-
+   |                                    |       |
+   |                                    |       this temporary value is dropped before its borrow ends
+   |                                    the result of `shown` borrows from its parameter `name`
+90 |                q))))
+   |                - `q` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

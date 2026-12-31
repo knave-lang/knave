@@ -1,0 +1,66 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn first-of-a-pair ((name (ref string)))
+  (first (pair name (let (x (vec 1)) (ref x)))))
+
+(defn second-of-a-pair (name)
+  (second (pair (do (local x (vec 1)) (ref x))
+                (ref name))))
+
+(type match-of-a-pair
+  (fn ((ref string)) (ref string)))
+
+(defn match-of-a-pair (name)
+  (match (pair name (let (x (vec 1)) (ref x)))
+    ((pair a b) a)))
+
+(defn field-of-a-struct ((name (ref string)))
+  (:left (->sides :left name
+                  :right (do (local x (vec 1)) (ref x)))))
+
+(defn first-under-a-local ((name (ref string)))
+  (local e
+    (pair name (let (x (vec 1)) (ref x))))
+  (first e))
+
+(type second-under-a-local
+  (fn ((ref string)) (ref string)))
+
+(defn second-under-a-local (name)
+  (local e
+    (pair (do (local x (vec 1)) (ref x))
+          name))
+  (second e))
+
+(defn match-under-a-local (name)
+  (local e
+    (pair (ref name)
+          (do (local x (vec 1)) (ref x))))
+  (match e ((pair a b) a)))
+
+(defn field-under-a-local ((name (ref string)))
+  (local e
+    (->sides :left (let (x (vec 1)) (ref x))
+             :right name))
+  (:right e))
+
+(type field-of-a-signed-function
+  (fn ((ref string)) (ref string)))
+
+(defn field-of-a-signed-function (name)
+  (:right (->sides :left (let (x (vec 1)) (ref x))
+                   :right name)))
+
+(defn main ()
+  (local t (str "aa"))
+  (println (first-of-a-pair (ref t)))
+  (println (second-of-a-pair (ref t)))
+  (println (match-of-a-pair (ref t)))
+  (println (field-of-a-struct (ref t)))
+  (println (first-under-a-local (ref t)))
+  (println (second-under-a-local (ref t)))
+  (println (match-under-a-local (ref t)))
+  (println (field-under-a-local (ref t)))
+  (println (field-of-a-signed-function (ref t))))

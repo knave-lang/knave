@@ -14,6 +14,7 @@ impl DeferredArguments {
     pub fn of(template: &RustTemplate) -> Self {
         let parsed: Vec<ParsedTemplate> = template
             .texts()
+            .filter(|text| DeferredPlaceholders::may_be_in(text))
             .filter_map(|text| ParsedTemplate::parse(text).ok())
             .collect();
         Self::of_pieces(parsed.iter().map(ParsedTemplate::pieces))
@@ -74,6 +75,18 @@ mod tests {
     fn an_argument_that_a_clause_runs_in_a_closure_is_deferred() {
         let template = DeferralFixture::template("{0} + {1}", &["{0}.map(|x| {1})"]);
         assert!(DeferredArguments::of(&template).defers(1));
+    }
+
+    #[test]
+    fn an_argument_that_a_text_repeats_in_a_loop_is_deferred() {
+        for text in [
+            "while {0} {{ {1}; }}",
+            "for item in {0} {{ {1}; }}",
+            "loop {{ {0}; {1}; }}",
+        ] {
+            let template = DeferralFixture::template(text, &[]);
+            assert!(DeferredArguments::of(&template).defers(1), "{text}");
+        }
     }
 
     #[test]

@@ -63,20 +63,26 @@ impl LastingLoans {
 impl<'b> ReplacedLoans<'b> {
     fn lent_out_of_sight(&self) -> impl Iterator<Item = LoanId> + '_ {
         let out_of_sight = LendersOutOfSight::of(self.record);
-        (self.loans.iter().copied())
-            .filter(move |loan| out_of_sight.include(self.record.loans.lender_of(*loan)))
+        (self.loans.iter().copied()).filter(move |loan| {
+            (self.record.loans.lender_of(*loan)).is_some_and(|lender| out_of_sight.include(lender))
+        })
     }
 
     fn beside_operands(&self) -> LoanRanges {
         let mut by_lender: FxHashMap<BindingId, Vec<LoanId>> = FxHashMap::default();
         for loan in self.loans {
-            let lender = self.record.loans.lender_of(*loan);
-            by_lender.entry(lender).or_default().push(*loan);
+            if let Some(lender) = self.record.loans.lender_of(*loan) {
+                by_lender.entry(lender).or_default().push(*loan);
+            }
         }
         let mut beside = LoanRanges::default();
         for (operand, pending) in self.operands_lent_before_their_call() {
             let lender = self.record.loans.lender_of(*operand);
-            for loan in by_lender.get(&lender).into_iter().flatten() {
+            for loan in lender
+                .and_then(|lender| by_lender.get(&lender))
+                .into_iter()
+                .flatten()
+            {
                 beside.add(*loan, *pending);
             }
         }
@@ -86,7 +92,8 @@ impl<'b> ReplacedLoans<'b> {
     fn operands_lent_before_their_call(&self) -> impl Iterator<Item = &'b (LoanId, PointRange)> {
         let record = self.record;
         (record.pending.loans().outside_replacements().iter()).filter(|(operand, pending)| {
-            (record.loans.loan(*operand)).may_be_pending_at(pending.last())
+            (record.loans.place(*operand))
+                .is_some_and(|lent| lent.may_be_pending_at(pending.last()))
         })
     }
 }

@@ -51,7 +51,7 @@ impl<'a> FieldSources<'a> {
     }
 
     fn is_emitted_as_closure(&self, template: BindingId) -> bool {
-        let value = (self.plan.definition(template)).map(|found| &found.value.kind);
+        let value = (self.plan.definitions().definition(template)).map(|found| &found.value.kind);
         matches!(value, Some(TypedExprKind::Leaf(TypedLeaf::Rust(template)))
             if !Template::new(&template.template).is_path())
     }

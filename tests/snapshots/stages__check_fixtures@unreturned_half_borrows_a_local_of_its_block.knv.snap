@@ -1,0 +1,103 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/unreturned_half_borrows_a_local_of_its_block.knv
+---
+error[L0525]: `x` is dropped while a borrow of it is still in use
+ --> check/unreturned_half_borrows_a_local_of_its_block.knv:6:43
+  |
+6 |   (first (pair name (let (x (vec 1)) (ref x)))))
+  |                           -               ^ this borrows `x`
+  |                           |
+  |                           this local is dropped at the end of its block
+  |
+  = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+  = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+ --> check/unreturned_half_borrows_a_local_of_its_block.knv:9:44
+  |
+9 |   (second (pair (do (local x (vec 1)) (ref x))
+  |                            -               ^ this borrows `x`
+  |                            |
+  |                            this local is dropped at the end of its block
+  |
+  = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+  = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/unreturned_half_borrows_a_local_of_its_block.knv:16:43
+   |
+16 |   (match (pair name (let (x (vec 1)) (ref x)))
+   |                           -               ^ this borrows `x`
+   |                           |
+   |                           this local is dropped at the end of its block
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/unreturned_half_borrows_a_local_of_its_block.knv:21:53
+   |
+21 |                   :right (do (local x (vec 1)) (ref x)))))
+   |                                     -               ^ this borrows `x`
+   |                                     |
+   |                                     this local is dropped at the end of its block
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/unreturned_half_borrows_a_local_of_its_block.knv:25:38
+   |
+25 |     (pair name (let (x (vec 1)) (ref x))))
+   |                      -               ^ this borrows `x`
+   |                      |
+   |                      this local is dropped at the end of its block
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/unreturned_half_borrows_a_local_of_its_block.knv:33:38
+   |
+33 |     (pair (do (local x (vec 1)) (ref x))
+   |                      -               ^ this borrows `x`
+   |                      |
+   |                      this local is dropped at the end of its block
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/unreturned_half_borrows_a_local_of_its_block.knv:40:38
+   |
+40 |           (do (local x (vec 1)) (ref x))))
+   |                      -               ^ this borrows `x`
+   |                      |
+   |                      this local is dropped at the end of its block
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/unreturned_half_borrows_a_local_of_its_block.knv:45:42
+   |
+45 |     (->sides :left (let (x (vec 1)) (ref x))
+   |                          -               ^ this borrows `x`
+   |                          |
+   |                          this local is dropped at the end of its block
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `x` is dropped while a borrow of it is still in use
+  --> check/unreturned_half_borrows_a_local_of_its_block.knv:53:48
+   |
+53 |   (:right (->sides :left (let (x (vec 1)) (ref x))
+   |                                -               ^ this borrows `x`
+   |                                |
+   |                                this local is dropped at the end of its block
+   |
+   = help: bind `x` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

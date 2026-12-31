@@ -10,4 +10,5 @@ pub struct ClosureForms {
     pub refusing_definitions: FxHashSet<BindingId>,
     pub elided_parameters: FxHashSet<BindingId>,
     pub lent_positions: FxHashMap<BindingId, Vec<usize>>,
+    pub one_lifetime_positions: FxHashMap<BindingId, Vec<usize>>,
 }

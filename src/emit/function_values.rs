@@ -36,7 +36,7 @@ impl<'a> FunctionValues<'a> {
         let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = &callee.kind else {
             return true;
         };
-        (self.plan.definition(*function)).is_none_or(|definition| {
+        (self.plan.definitions().definition(*function)).is_none_or(|definition| {
             !matches!(&definition.scheme.body, Type::Function(_, _, result) if !result.holds_function())
         })
     }

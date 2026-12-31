@@ -33,7 +33,7 @@ impl<'b> ResultFlows<'b> {
 
     pub fn lendings(&self) -> impl Iterator<Item = (Slot, &'b Lending)> + '_ {
         (self.regions.slotted(self.returned))
-            .map(|(slot, loan)| (slot, self.loans.loan(loan).lending()))
+            .filter_map(|(slot, loan)| Some((slot, self.loans.place(loan)?.lending())))
     }
 
     pub fn values(&self) -> Option<Vec<HeldValue>> {

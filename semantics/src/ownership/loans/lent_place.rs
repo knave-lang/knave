@@ -35,12 +35,12 @@ impl<'l> LentPlace<'l> {
         self.span
     }
 
-    pub fn source_order(&self) -> (usize, usize) {
-        (self.span.source().index(), self.span.range().start)
+    pub fn needs(&self, local: &TypedBinder) -> bool {
+        self.extent != LentExtent::Referent && self.place.is_part_of(local)
     }
 
-    pub fn needs(&self, local: &TypedBinder) -> bool {
-        self.extent == LentExtent::Place && self.place.is_part_of(local)
+    pub fn ends_with(&self, local: &TypedBinder) -> bool {
+        self.extent != LentExtent::CaptureThroughAReference && self.needs(local)
     }
 
     pub fn is_exclusive(&self) -> bool {

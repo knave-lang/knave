@@ -1,0 +1,25 @@
+(def last-of
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a) (fn (a a) a))))
+
+(def fixed-name
+  (rust "{{ let _ = {0}; \"Bo\" }}"
+    (fn ((ref str)) (ref str))))
+
+(defn one-type-parameter ()
+  (local seen (vec "Bo"))
+  (do
+    (local own (str "Zoe"))
+    (push! seen (last-of (as-str own) "Di")))
+  (println (len seen)))
+
+(defn one-borrow ()
+  (local seen (vec "Bo"))
+  (do
+    (local own (str "Zoe"))
+    (push! seen (fixed-name (as-str own))))
+  (println (len seen)))
+
+(defn main ()
+  (one-type-parameter)
+  (one-borrow))

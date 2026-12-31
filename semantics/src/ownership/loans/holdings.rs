@@ -26,12 +26,19 @@ impl Holdings {
     }
 
     pub fn merged(mut self, other: Self) -> Self {
-        if self.is_empty() && self.known.captures().is_empty() {
+        if other.holds_nothing() {
+            return self;
+        }
+        if self.holds_nothing() {
             return other;
         }
         self.known.extend(&other.known);
         self.lost.extend(&other.lost);
         self
+    }
+
+    fn holds_nothing(&self) -> bool {
+        self.is_empty() && self.known.captures().is_empty()
     }
 
     pub fn is_empty(&self) -> bool {

@@ -5,7 +5,6 @@ use super::body_record::BodyRecord;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
-use super::lending::Lending;
 use super::lent_place::LentPlace;
 use super::loan_partners::LoanPartners;
 use super::losses::Losses;
@@ -92,8 +91,8 @@ impl<'w> FinishedBody<'w> {
     fn roots_stored_into(&self) -> impl Iterator<Item = BindingId> + '_ {
         (self.losses.stored_into.iter())
             .flat_map(|target| self.record.regions.of_holdings(target))
-            .map(|loan| self.record.loans.loan(loan).lending())
-            .map(Lending::lent)
+            .filter_map(|loan| self.record.loans.place(loan))
+            .map(|loan| loan.lending().lent())
             .filter(LentPlace::is_exclusive)
             .map(|lent| lent.root())
     }
@@ -136,8 +135,8 @@ mod tests {
             for reader in lent {
                 loans.record(self.lending(reader), PointId::ENTRY);
             }
-            let held = (loans.ids())
-                .map(Holdings::from)
+            let held = (loans.places())
+                .map(|(loan, _)| Holdings::from(loan))
                 .fold(Holdings::default(), Holdings::merged);
             let losses = Losses {
                 unfollowed: vec![held.clone()],

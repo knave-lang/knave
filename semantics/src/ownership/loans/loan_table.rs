@@ -27,23 +27,22 @@ impl LoanTable {
         self.lent.is_empty() && self.captured.is_empty()
     }
 
-    pub fn loan(&self, loan: LoanId) -> &Loan {
+    pub fn place(&self, loan: LoanId) -> Option<&Loan> {
         match loan {
-            LoanId::Lent(index) => &self.lent[index],
-            LoanId::Captured(index) => &self.captured[index],
+            LoanId::Lent(index) => self.lent.get(index),
+            LoanId::Captured(index) => self.captured.get(index),
+            LoanId::Temporary(_) => None,
         }
     }
 
-    pub fn ids(&self) -> impl Iterator<Item = LoanId> + use<> {
-        let lent = (0..self.lent.len()).map(LoanId::Lent);
-        lent.chain((0..self.captured.len()).map(LoanId::Captured))
+    pub fn places(&self) -> impl Iterator<Item = (LoanId, &Loan)> {
+        let lent = (self.lent.iter().enumerate()).map(|(index, loan)| (LoanId::Lent(index), loan));
+        let captured =
+            (self.captured.iter().enumerate()).map(|(index, loan)| (LoanId::Captured(index), loan));
+        lent.chain(captured)
     }
 
-    pub fn lender_of(&self, loan: LoanId) -> BindingId {
-        self.loan(loan).lending().lent().root()
-    }
-
-    pub fn lent_roots(&self) -> impl Iterator<Item = (LoanId, BindingId)> + '_ {
-        self.ids().map(|loan| (loan, self.lender_of(loan)))
+    pub fn lender_of(&self, loan: LoanId) -> Option<BindingId> {
+        Some(self.place(loan)?.lending().lent().root())
     }
 }

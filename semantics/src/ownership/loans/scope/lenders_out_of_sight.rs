@@ -12,7 +12,7 @@ impl<'b> LendersOutOfSight<'b> {
     pub fn of(record: &'b BodyRecord<'_>) -> Self {
         let lent_unseen = (record.regions.held())
             .filter(|(holder, _)| record.unseen_holders.contains(holder))
-            .map(|(_, loan)| record.loans.lender_of(loan));
+            .filter_map(|(_, loan)| record.loans.lender_of(loan));
         Self {
             of_unseen_holders: lent_unseen.collect(),
             of_lost_borrows: record.restored.lenders(),

@@ -2,6 +2,7 @@ use super::body_builder::BodyBuilder;
 use super::capture_uses::{CaptureUse, CaptureUses};
 use super::holdings::{CaptureLoans, Holdings};
 use super::lending::Lending;
+use super::lent_extent::LentExtent;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
@@ -9,6 +10,7 @@ use super::point_id::PointId;
 use super::walked::Walked;
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::definitions::LocalDefinitions;
+use crate::ownership::loan_slots::FieldReads;
 use crate::types::TypedLambda;
 
 pub struct ClosureCaptures<'w> {
@@ -28,9 +30,10 @@ impl<'w> ClosureCaptures<'w> {
         let point = builder.join(&[at]);
         let (kept, others) = self.uses_split_by_result_captures();
         let stores = Self::may_store_a_borrow(kept.iter().chain(&others), rules);
+        let fields = rules.values().fields();
         let loans = CaptureLoans {
-            result_captures: Self::lend_all(builder, point, Self::lendings(&kept)),
-            others: Self::lend_all(builder, point, Self::lendings(&others)),
+            result_captures: Self::lend_all(builder, point, Self::lendings(&kept, fields)),
+            others: Self::lend_all(builder, point, Self::lendings(&others, fields)),
         };
         let held = Holdings::from(loans);
         if stores {
@@ -46,7 +49,7 @@ impl<'w> ClosureCaptures<'w> {
     ) -> bool {
         captured
             .filter(|captured| captured.kind == ReferenceKind::Mutable)
-            .any(|changed| rules.borrow_holding_types().include(changed.ty))
+            .any(|changed| rules.borrow_holding_types().include(&changed.read.ty))
     }
 
     fn lend_all(builder: &mut BodyBuilder<'_>, point: PointId, lendings: Vec<Lending>) -> Holdings {
@@ -74,14 +77,15 @@ impl<'w> ClosureCaptures<'w> {
         }
     }
 
-    fn lendings(uses: &[CaptureUse<'_>]) -> Vec<Lending> {
+    fn lendings(uses: &[CaptureUse<'_>], fields: &FieldReads<'_>) -> Vec<Lending> {
         let mut lent: Vec<&LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
         for captured in uses {
             if !lent.contains(&&captured.place) {
                 lent.push(&captured.place);
                 let kind = Self::strongest_kind(uses, &captured.place);
-                lendings.push(Lending::new(captured.place.clone(), kind, captured.span));
+                let lending = Lending::new(captured.place.clone(), kind, captured.read.span);
+                lendings.push(lending.over(LentExtent::of_capture(captured.read, fields)));
             }
         }
         lendings

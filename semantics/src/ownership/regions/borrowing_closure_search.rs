@@ -1,5 +1,6 @@
 use super::borrowing_closure::BorrowingClosure;
 use super::covered_definition::CoveredDefinition;
+use crate::types::ChildVisit;
 use crate::types::{
     BorrowingTypes, RecordedClosures, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
 };
@@ -25,9 +26,7 @@ impl<'p> BorrowingClosureSearch<'p> {
     }
 
     fn collect<'e>(&self, expr: &'e TypedExpr, closures: &mut Vec<BorrowingClosure<'e>>) {
-        for child in expr.children() {
-            self.collect(child, closures);
-        }
+        ChildVisit::of(expr).each(&mut |child| self.collect(child, closures));
         if let TypedExprKind::Fn(lambda) = &expr.kind
             && !lambda.params.is_empty()
             && self.may_return_borrow(&expr.ty)

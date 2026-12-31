@@ -40,7 +40,7 @@ impl<'p> CalledTemplates<'p> {
         let CalleeDefinition::Template { template, binding } = callee else {
             return None;
         };
-        let definition = binding.and_then(|binding| self.plan.definition(binding));
+        let definition = binding.and_then(|binding| self.plan.definitions().definition(binding));
         Some(definition.map_or_else(
             || Rc::clone(template),
             |definition| {

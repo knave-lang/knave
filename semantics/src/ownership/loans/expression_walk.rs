@@ -1,8 +1,11 @@
+use super::access::Move;
 use super::body_builder::BodyBuilder;
+use super::call_rules::borrowed_views::BorrowedViews;
 use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::loan_place::LoanPlace;
 use super::pending::PendingPoints;
+use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::types::{TypedBlock, TypedExpr};
@@ -10,7 +13,11 @@ use crate::types::{TypedBlock, TypedExpr};
 pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
 
+    fn unscoped(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
+
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked;
+
+    fn views(&mut self) -> &mut BorrowedViews<'w>;
 
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
 
@@ -27,7 +34,8 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
         let owned = self.rules().owned_types();
         let read = read.stepped(self.builder());
         if let Some(place) = LoanPlace::of(value).filter(|_| owned.move_when_read(&value.ty)) {
-            self.builder().lender(read.end).move_out(place, value.span);
+            let moved = PlaceAccess::new(place, &Move, value.span);
+            self.builder().lender(read.end).access(moved);
         }
         read
     }

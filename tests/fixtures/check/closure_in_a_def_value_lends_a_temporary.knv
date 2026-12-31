@@ -1,0 +1,28 @@
+(def pushed
+  (do
+    (local echo
+      (fn ((name (ref str))) name))
+    (local seen (vec "Bo"))
+    (push! seen (echo (as-str (str "Zoe"))))
+    3))
+
+(def chosen
+  (do
+    (local echo
+      (fn ((name (ref str))) name))
+    (len (if (> (len "mm") 1)
+           (echo (as-str (str "Zoe")))
+           "none"))))
+
+(def met
+  (do
+    (local own (str "Zoe"))
+    (local first-name
+      (fn ((name (ref str))) name))
+    (local last-name
+      (fn ((name (ref str))) name))
+    (local either
+      (if (> (len "mm") 1) first-name last-name))
+    (len (either (as-str own)))))
+
+(defn main () (println pushed chosen met))

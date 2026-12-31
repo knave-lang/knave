@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrow_of_an_owned_element_keeps_its_container.knv
+---
+error[L0525]: `names` is dropped while a borrow of it is still in use
+ --> check/borrow_of_an_owned_element_keeps_its_container.knv:8:25
+  |
+7 |                     (local names (vec (str "Zoe")))
+  |                            ----- this local is dropped at the end of its block
+8 |                     (at names 0))))
+  |                         ^^^^^ this borrows `names`
+  |
+  = help: bind `names` outside the block that drops it, or keep an owned copy instead of the borrow
+  = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `z` is dropped while a borrow of it is still in use
+  --> check/borrow_of_an_owned_element_keeps_its_container.knv:15:41
+   |
+15 |       (do (local z (vec (str "b"))) (at z 0))))
+   |                  -                      ^ this borrows `z`
+   |                  |
+   |                  this local is dropped at the end of its block
+   |
+   = help: bind `z` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `v` is dropped while a borrow of it is still in use
+  --> check/borrow_of_an_owned_element_keeps_its_container.knv:22:41
+   |
+22 |             (do (local v (vec "g")) (at v 0)))))
+   |                        -                ^ this borrows `v`
+   |                        |
+   |                        this local is dropped at the end of its block
+   |
+   = help: bind `v` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

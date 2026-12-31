@@ -1,0 +1,207 @@
+(defstruct page
+  :title string)
+
+(defstruct tag
+  :label (ref str))
+
+(type shown (fn ((ref str)) (ref str)))
+
+(defn shown (name) name)
+
+(type title-of
+  (fn ((ref page)) (ref str)))
+
+(defn title-of (page) (:title page))
+
+(type is-long (fn ((ref str)) bool))
+
+(defn is-long (text) (> (len text) 1))
+
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (ref 't str)))))
+
+(defn in-a-first-value-of-a-loop ()
+  (println (loop (i 0
+                  q (match (str "loop") (y (as-str y))))
+             (if (< i 1) (recur (+ i 1) q) q)))
+  (println (len (loop (i 0
+                       q (match (->page :title (str "page"))
+                           (p (title-of p))))
+                  (if (< i 1) (recur (+ i 1) q) q))))
+  (println (loop (q (match (str "one turn")
+                      (y (shown (as-str y)))))
+             (if (is-long "yes") q (recur q)))))
+
+(defn in-a-local-from-a-loop ()
+  (local r
+    (loop (i 0
+           q (match (str "local loop")
+               (y (shown (as-str y)))))
+      (if (< i 1) (recur (+ i 1) q) q)))
+  (println r))
+
+(defn in-an-argument-of-a-called-literal ()
+  (println ((fn (q) q)
+            (match (str "literal") (y (as-str y))))))
+
+(defn in-a-closure ()
+  (local show
+    (fn ()
+      (println ((fn (q) q)
+                (match (some (str "closure"))
+                  ((some y) (as-str y))
+                  (none "none"))))))
+  (show))
+
+(defn in-a-branch (text)
+  (println (if (is-long text)
+             (match (str "then")
+               (y (shown (as-str y))))
+             "else"))
+  (println (if (is-long text)
+             "then"
+             (match (str "else")
+               (y (shown (as-str y)))))))
+
+(defn in-a-block ()
+  (println (do
+             (println "before")
+             (match (str "do")
+               (y (shown (as-str y))))))
+  (println (do
+             (local w
+               (match (str "do local")
+                 (y (shown (as-str y)))))
+             w)))
+
+(defn in-a-match ()
+  (println (match (some 1)
+             ((some _) (match (str "arm") (y (shown (as-str y)))))
+             (none "none")))
+  (println (match (match (str "matched")
+                    (y (shown (as-str y))))
+             (r (shown r))))
+  (println (match (match (str "two arms")
+                    (y (shown (as-str y))))
+             ("a" "b")
+             (r r))))
+
+(defn in-an-argument ()
+  (println (shown (match (str "call")
+                    (y (shown (as-str y))))))
+  (println (:label (->tag :label (match (str "field")
+                                   (y (shown (as-str y)))))))
+  (println (longer (match (str "template")
+                     (y (shown (as-str y))))
+                   "z")))
+
+(defn before-a-statement ()
+  (local r
+    (match (str "bound")
+      (y (local z (as-str y)) (shown z))))
+  (println r)
+  (local size
+    (len (match (str "sized")
+           (y (println "in") (shown (as-str y))))))
+  (println size)
+  (match (match (str "used")
+           (y (shown (as-str y))))
+    (q (println q)))
+  (println "end"))
+
+(defn in-a-turn ()
+  (loop (j 0)
+    (when (< j 2)
+      (println (match (str j) (y (shown (as-str y)))))
+      (recur (+ j 1)))))
+
+(defn in-the-last-turn ()
+  (loop (j 0)
+    (if (< j 1)
+      (recur (+ j 1))
+      (println (match (str "last turn")
+                 (y (shown (as-str y))))))))
+
+(defn as-the-only-form-of-a-closure ()
+  (local show
+    (fn ()
+      (match (match (str "only form")
+               (y (shown (as-str y))))
+        (q (println q)))))
+  (show))
+
+(defn before-a-result ()
+  (match (match (str "before a result")
+           (y (shown (as-str y))))
+    (q (println q)))
+  "result")
+
+(defn matched-in-a-turn ()
+  (loop (j 0)
+    (when (< j 1)
+      (match (match (str "matched turn")
+               (y (shown (as-str y))))
+        (q (println q)))
+      (recur (+ j 1)))))
+
+(defn matched-in-the-last-turn ()
+  (loop (j 0)
+    (if (< j 1)
+      (recur (+ j 1))
+      (do
+        (match (match (str "matched last")
+                 (y (shown (as-str y))))
+          (q (println q)))))))
+
+(defn in-an-arm-of-a-function-that-repeats (n)
+  (match (> n 0)
+    (true (in-an-arm-of-a-function-that-repeats (- n 1)))
+    (false (do
+             (local kept
+               (match (str "repeated arm")
+                 (y (shown (as-str y)))))
+             (println kept)))))
+
+(defn in-a-closure-that-repeats ()
+  (local count-down
+    (fn (n)
+      (if (> n 0)
+        (recur (- n 1))
+        (do
+          (println "last")
+          (match (match (str "repeated closure")
+                   (y (shown (as-str y))))
+            (q (println q)))))))
+  (count-down 2))
+
+(defn counter ((s (ref str)))
+  (fn (n) (+ n (len s))))
+
+(defn in-the-called-value ()
+  (println ((counter (match (str "called")
+                       (y (shown (as-str y)))))
+            1)))
+
+(defn main ()
+  (in-a-first-value-of-a-loop)
+  (in-a-local-from-a-loop)
+  (in-an-argument-of-a-called-literal)
+  (in-a-closure)
+  (in-a-branch "a")
+  (in-a-branch "ab")
+  (in-a-block)
+  (in-a-match)
+  (in-an-argument)
+  (before-a-statement)
+  (in-a-turn)
+  (in-the-last-turn)
+  (as-the-only-form-of-a-closure)
+  (println (before-a-result))
+  (matched-in-a-turn)
+  (matched-in-the-last-turn)
+  (in-an-arm-of-a-function-that-repeats 2)
+  (in-a-closure-that-repeats)
+  (in-the-called-value))

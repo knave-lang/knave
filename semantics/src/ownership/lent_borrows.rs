@@ -3,9 +3,11 @@ use rustc_hash::FxHashMap;
 use super::aliases::{LetAlias, LetAliases};
 use super::bound_closures::BoundClosures;
 use super::lent_borrow_problems::{
-    AliasLabel, LentBorrowProblems, LentCall, LentLocal, LentParameter, PassedParameter,
+    AliasLabel, ClosureHome, LentBorrowProblems, LentCall, LentLocal, LentParameter,
+    PassedParameter,
 };
-use super::local_borrows::LocalBorrows;
+use super::local_borrows::{LocalBorrows, OwnedFields};
+use super::owned_values::BindingScope;
 use super::parameter_owner::ParameterOwner;
 use super::promoted_constants::PromotedConstants;
 use crate::core::BindingId;
@@ -23,6 +25,16 @@ pub struct LentBorrows<'p> {
 struct LendingClosure<'d> {
     links: Vec<LetAlias<'d>>,
     parameters: Vec<Option<LendingParameter<'d>>>,
+}
+
+impl<'d> LendingClosure<'d> {
+    fn parameters_beside<'a>(
+        &self,
+        arguments: &'a [TypedArgument],
+    ) -> impl Iterator<Item = (&'a TypedArgument, LendingParameter<'d>)> {
+        (arguments.iter().zip(&self.parameters))
+            .filter_map(|(argument, parameter)| Some((argument, (*parameter)?)))
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -52,19 +64,31 @@ impl<'p> LentBorrows<'p> {
     }
 
     pub fn check_definition(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
-        let TypedExprKind::Fn(function) = &definition.value.kind else {
-            return Vec::new();
-        };
         let closures = self.lending_closures(&definition.value);
         let constants = PromotedConstants::new(self.program);
-        let borrows = LocalBorrows::dropped_in(function, ParameterOwner::Function, constants);
+        let scope = Self::scope_of(definition);
+        let borrows = LocalBorrows::dropped_in(scope, ParameterOwner::Function, constants)
+            .and_through(OwnedFields::new(self.program));
+        let home = ClosureHome::of(definition);
         Self::local_calls(&definition.value)
             .into_iter()
             .filter_map(|(called, arguments)| Some((called, closures.get(&called)?, arguments)))
             .flat_map(|(called, closure, arguments)| {
-                self.lent_locals(&borrows, called, closure, arguments)
+                let call = LentCall {
+                    called: self.name(called),
+                    aliases: self.alias_labels(closure),
+                    home,
+                };
+                self.lent_locals(&borrows, &call, closure.parameters_beside(arguments))
             })
             .collect()
+    }
+
+    fn scope_of(definition: &TypedDefinition) -> BindingScope<'_> {
+        match &definition.value.kind {
+            TypedExprKind::Fn(function) => BindingScope::from(function.as_ref()),
+            _ => BindingScope::from(&definition.value),
+        }
     }
 
     fn lending_closures<'d>(
@@ -154,44 +178,31 @@ impl<'p> LentBorrows<'p> {
         Some((closure, arguments))
     }
 
-    fn lent_locals(
+    fn lent_locals<'a>(
         &self,
-        borrows: &LocalBorrows,
-        called: BindingId,
-        closure: &LendingClosure,
-        arguments: &[TypedArgument],
+        borrows: &LocalBorrows<'a>,
+        call: &LentCall,
+        lent: impl Iterator<Item = (&'a TypedArgument, LendingParameter<'a>)>,
     ) -> Vec<Diagnostic> {
-        let call = LentCall {
-            called: self.name(called),
-            aliases: closure
-                .links
-                .iter()
-                .map(|link| self.alias_label(link))
-                .collect(),
-        };
-        arguments
-            .iter()
-            .zip(&closure.parameters)
-            .filter_map(|(argument, parameter)| {
-                let parameter = (*parameter)?;
-                let lent = LentParameter {
-                    span: parameter.binder.span,
-                    closure: self.name(parameter.closure),
-                };
-                if let Some(passed) = self.elided_parameter(argument, parameter) {
-                    return Some(LentBorrowProblems::parameter(passed, lent, &call));
-                }
-                let dropped = borrows.borrowed_by(argument)?.dropped;
-                Some(LentBorrowProblems::local(
-                    LentLocal {
-                        borrowed: argument.value.span,
-                        dropped: &dropped,
-                    },
-                    lent,
-                    &call,
-                ))
-            })
-            .collect()
+        lent.filter_map(|(argument, parameter)| {
+            let lent = LentParameter {
+                span: parameter.binder.span,
+                closure: self.name(parameter.closure),
+            };
+            if let Some(passed) = self.elided_parameter(argument, parameter) {
+                return Some(LentBorrowProblems::parameter(passed, lent, call));
+            }
+            let dropped = borrows.borrowed_by(argument)?.dropped;
+            Some(LentBorrowProblems::local(
+                LentLocal {
+                    borrowed: argument.value.span,
+                    dropped: &dropped,
+                },
+                lent,
+                call,
+            ))
+        })
+        .collect()
     }
 
     fn elided_parameter(
@@ -215,6 +226,12 @@ impl<'p> LentBorrows<'p> {
             borrowed: argument.value.span,
             parameter,
         })
+    }
+
+    fn alias_labels(&self, closure: &LendingClosure) -> Vec<AliasLabel<'p>> {
+        (closure.links.iter())
+            .map(|link| self.alias_label(link))
+            .collect()
     }
 
     fn alias_label(&self, link: &LetAlias) -> AliasLabel<'p> {

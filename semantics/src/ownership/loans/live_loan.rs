@@ -6,6 +6,9 @@ use super::place_access::PlaceAccess;
 use super::point_graph::PointGraph;
 use super::point_id::PointId;
 
+use crate::core::BindingId;
+use crate::source::Span;
+
 #[derive(Clone)]
 pub struct LiveLoan<'b> {
     loan: &'b Loan,
@@ -24,11 +27,20 @@ impl<'b> LiveLoan<'b> {
         graph: &PointGraph,
     ) -> Option<LoanConflict<'b>> {
         let conflict = LoanConflict::found(access, self.loan.lending(), self.holder)?;
-        let later_use = self
-            .holder
-            .value()
-            .and_then(|value| graph.first_use_after(at, value));
+        let later_use = (self.holder.value()).and_then(|value| Self::use_after(graph, at, value));
         Some(conflict.used_later_at(later_use))
+    }
+
+    fn use_after(graph: &PointGraph, at: PointId, value: BindingId) -> Option<Span> {
+        graph.first_after(
+            at,
+            |facts| {
+                (facts.used().iter())
+                    .find(|used| used.value.binding() == value)
+                    .map(|used| used.span)
+            },
+            |_| false,
+        )
     }
 
     pub fn source_order(&self) -> (usize, usize) {

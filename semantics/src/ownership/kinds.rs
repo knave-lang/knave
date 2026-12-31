@@ -27,6 +27,7 @@ use super::use_counts::UseCounts;
 use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::ChildVisit;
 use crate::types::{
     Borrow, ClosureKind, DeclaredHolders, FieldPlace, PassedCall, Pipelines, ReadUsage,
     TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem,
@@ -1077,25 +1078,10 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn check_expression(&self, expr: &TypedExpr, mismatches: &mut KindMismatches) {
-        match &expr.kind {
-            _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.check_call(callee, arguments, mismatches);
-                self.check_expression(callee, mismatches);
-                for argument in arguments {
-                    self.check_expression(&argument.value, mismatches);
-                }
-            }
-            TypedExprKind::Fn(lambda) => {
-                for child in lambda.body.expressions() {
-                    self.check_expression(child, mismatches);
-                }
-            }
-            _ => {
-                for child in expr.children() {
-                    self.check_expression(child, mismatches);
-                }
-            }
+        if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) {
+            self.check_call(callee, arguments, mismatches);
         }
+        ChildVisit::of(expr).each(&mut |child| self.check_expression(child, mismatches));
     }
 
     fn check_call(
@@ -1253,25 +1239,12 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn collect_called(&self, expr: &TypedExpr, bindings: &mut FxHashSet<BindingId>) {
-        if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            if self.values().kinds(callee).named() == ClosureKind::FnMut {
-                bindings.extend(callee.place_root());
-            }
-            self.collect_called(callee, bindings);
-            for argument in arguments {
-                self.collect_called(&argument.value, bindings);
-            }
-            return;
+        if let TypedExprKind::Call(callee, _) = &expr.kind
+            && self.values().kinds(callee).named() == ClosureKind::FnMut
+        {
+            bindings.extend(callee.place_root());
         }
-        if let TypedExprKind::Fn(lambda) = &expr.kind {
-            for child in lambda.body.expressions() {
-                self.collect_called(child, bindings);
-            }
-            return;
-        }
-        for child in expr.children() {
-            self.collect_called(child, bindings);
-        }
+        ChildVisit::of(expr).each(&mut |child| self.collect_called(child, bindings));
     }
 
     fn patch_types(&self, modules: &mut [TypedModule]) {

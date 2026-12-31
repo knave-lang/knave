@@ -66,6 +66,7 @@ mod tests {
     use crate::ownership::loans::point_id::PointId;
     use crate::ownership::loans::scope::LiveRanges;
     use crate::ownership::loans::value_use::ValueUse;
+    use crate::ownership::loans::value_write::ValueWrite;
     use crate::source::{SourceId, Span};
 
     const VALUE: BindingId = BindingId::from_index(7);
@@ -79,7 +80,8 @@ mod tests {
     impl LiveFixture {
         fn defined_after(&mut self, before: PointId) -> PointId {
             let defined = self.joined(&[before]);
-            self.graph.define(defined, VALUE);
+            self.graph
+                .write(defined, ValueWrite::bound(VALUE, Holdings::default()));
             defined
         }
 

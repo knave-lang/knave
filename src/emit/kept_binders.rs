@@ -1,25 +1,21 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::FxHashMap;
 
-use super::bound_value::BoundValue;
 use super::declared_locals::DeclaredLocals;
 use super::kept_binder::KeptBinder;
-use super::plan::EmitPlan;
-use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use crate::core::BindingId;
+use crate::types::owners::{EmittedBlock, NameHome};
 use crate::types::{
-    Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
-    TypedProgram,
+    TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedProgram,
 };
 
 pub struct KeptBinders<'p> {
     program: &'p TypedProgram,
-    plan: &'p EmitPlan<'p>,
 }
 
 impl<'p> KeptBinders<'p> {
-    pub fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
-        Self { program, plan }
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self { program }
     }
 
     pub fn any_in(&self, value: &TypedExpr) -> bool {
@@ -32,10 +28,8 @@ impl<'p> KeptBinders<'p> {
             return Vec::new();
         }
         let mut search = BinderSearch {
-            program: self.program,
-            bound_values: BoundValue::new(self.program, self.plan),
-            template_call_layouts: TemplateCallLayouts::new(self.plan),
-            kept_arm_binders,
+            homes: kept_arm_binders,
+            blocks: 0,
             declared,
             path: Vec::new(),
             found: Vec::new(),
@@ -46,10 +40,8 @@ impl<'p> KeptBinders<'p> {
 }
 
 struct BinderSearch<'p, 'e> {
-    program: &'p TypedProgram,
-    bound_values: BoundValue<'p>,
-    template_call_layouts: TemplateCallLayouts<'p>,
-    kept_arm_binders: &'p FxHashSet<BindingId>,
+    homes: &'p FxHashMap<BindingId, NameHome>,
+    blocks: usize,
     declared: &'p DeclaredLocals,
     path: Vec<&'e TypedExpr>,
     found: Vec<KeptBinder>,
@@ -60,54 +52,47 @@ impl<'e> BinderSearch<'_, 'e> {
         self.path.push(expr);
         match &expr.kind {
             TypedExprKind::Fn(_) => {}
-            TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched, &expr.ty),
-            TypedExprKind::Control(TypedControl::Block(block))
-                if self.bound_values.emitted_alone(expr).is_none() =>
-            {
-                self.block(block, &expr.ty);
+            TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
+            TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
+            _ => {
+                for child in expr.children() {
+                    self.visit(child);
+                }
             }
-            _ => self.children(expr),
         }
         self.path.pop();
     }
 
-    fn matched(&mut self, matched: &'e TypedMatch, ty: &Type) {
+    fn matched(&mut self, matched: &'e TypedMatch) {
         self.visit(&matched.value);
         self.path.push(&matched.value);
         let bound_after = TreePosition::along(&self.path);
         for binder in matched.arms.iter().flat_map(|arm| arm.pattern.binders()) {
-            if self.is_undeclared(binder.binding) {
+            if self.is_declared_here(binder.binding) {
                 self.found
                     .push(KeptBinder::new(binder.clone(), bound_after.clone()));
             }
         }
         self.path.pop();
         for arm in &matched.arms {
-            self.block(&arm.body, ty);
+            self.block(&arm.body);
         }
     }
 
-    fn is_undeclared(&self, binding: BindingId) -> bool {
-        self.kept_arm_binders.contains(&binding) && !self.declared.include(binding)
+    fn is_declared_here(&self, binding: BindingId) -> bool {
+        (self.homes.get(&binding)).is_some_and(|home| home.blocks_out == self.blocks)
+            && !self.declared.include(binding)
     }
 
-    fn block(&mut self, block: &'e TypedBlock, ty: &Type) {
-        if !self.program.type_holds_borrow(ty) {
-            return;
-        }
-        let lets = (block.items.iter()).filter_map(TypedBodyItem::as_let);
-        for value in lets.map(|(_, value)| value).chain(block.tail()) {
-            self.visit(value);
-        }
-    }
-
-    fn children(&mut self, expr: &'e TypedExpr) {
-        let layout = self.template_call_layouts.layout_of(expr);
-        for (position, child) in expr.children().into_iter().enumerate() {
-            if !layout.defers_child(position) {
-                self.visit(child);
+    fn block(&mut self, block: &'e TypedBlock) {
+        let blocks = EmittedBlock::of(block).depth();
+        self.blocks += blocks;
+        for item in &block.items {
+            match item {
+                TypedBodyItem::Let(_, value) | TypedBodyItem::Expr(value) => self.visit(value),
             }
         }
+        self.blocks -= blocks;
     }
 }
 
@@ -135,9 +120,8 @@ mod tests {
         }
 
         fn kept_in(&self, declared: &DeclaredLocals) -> Vec<String> {
-            let plan = self.program.plan();
             let program = self.program.program();
-            KeptBinders::new(program, &plan)
+            KeptBinders::new(program)
                 .of(self.program.last_let_value("main"), declared)
                 .into_iter()
                 .filter_map(|binder| binder.declared().local())
@@ -220,12 +204,13 @@ mod tests {
     fn keeps_no_binder_that_is_already_declared() {
         let fixture = KeptFixture::new("(match (str \"a\") (y (as-str y)))");
         let mut declared = DeclaredLocals::default();
-        for binding in &fixture
+        for binding in fixture
             .program
             .program()
             .ownership
             .lasting_lenders
             .arm_binders
+            .keys()
         {
             declared.declare(*binding);
         }

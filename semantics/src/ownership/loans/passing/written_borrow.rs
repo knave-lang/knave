@@ -1,9 +1,12 @@
 use crate::core::ReferenceKind;
+use crate::ownership::loan_slots::FieldReads;
 use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::lender::Lender;
 use crate::ownership::loans::lending::Lending;
+use crate::ownership::loans::lent_extent::LentExtent;
 use crate::ownership::loans::loan_kind::LoanKind;
 use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::loan_rules::LoanRules;
 use crate::ownership::loans::place_holdings::PlaceHoldings;
 use crate::types::{ChangedRoot, Type, TypedExpr};
 
@@ -11,16 +14,27 @@ pub struct WrittenBorrow<'w> {
     kind: ReferenceKind,
     ty: &'w Type,
     place: &'w TypedExpr,
+    extent: LentExtent,
 }
 
 impl<'w> WrittenBorrow<'w> {
-    pub fn new((kind, ty): (ReferenceKind, &'w Type), place: &'w TypedExpr) -> Self {
-        Self { kind, ty, place }
+    pub fn new(
+        (kind, ty): (ReferenceKind, &'w Type),
+        place: &'w TypedExpr,
+        fields: &FieldReads<'_>,
+    ) -> Self {
+        Self {
+            kind,
+            ty,
+            place,
+            extent: LentExtent::of(place, fields),
+        }
     }
 
-    pub fn as_mut(value: &'w TypedExpr) -> Option<Self> {
+    pub fn of_a_place(value: &'w TypedExpr, fields: &FieldReads<'_>) -> Option<Self> {
         ChangedRoot::written_loan(value)
-            .map(|place| Self::new((ReferenceKind::Mutable, &value.ty), place))
+            .filter(|place| LoanPlace::of(place).is_some())
+            .map(|place| Self::new((ReferenceKind::Mutable, &value.ty), place, fields))
     }
 
     pub fn place(&self) -> &'w TypedExpr {
@@ -40,9 +54,14 @@ impl<'w> WrittenBorrow<'w> {
         }
     }
 
+    pub fn passes_a_lent_place_on(&self, rules: &LoanRules<'_>) -> bool {
+        self.place.ty != *self.ty && rules.ties().gives_a_lent_place(self.place)
+    }
+
     pub fn lending(&self) -> Option<Lending> {
         LoanPlace::of(self.place)
             .map(|place| Lending::new(place, <dyn LoanKind>::of(self.kind), self.place.span))
+            .map(|lending| lending.over(self.extent))
     }
 }
 
@@ -51,7 +70,7 @@ mod tests {
     use super::WrittenBorrow;
     use crate::core::ReferenceKind;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loan_slots::Slot;
+    use crate::ownership::loan_slots::{FieldReads, Slot};
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::types::Type;
@@ -67,7 +86,8 @@ mod tests {
             let source = LambdaSource::new(Self::PROGRAM);
             let place = source.bound("place");
             let ty = borrow(&place.ty);
-            let written = WrittenBorrow::new((ReferenceKind::Shared, &ty), place);
+            let fields = FieldReads::new(source.program());
+            let written = WrittenBorrow::new((ReferenceKind::Shared, &ty), place, &fields);
             let held = written.holdings(Holdings::from(Self::LOAN).into());
             held.loans().map(|(slot, _)| slot).collect()
         }

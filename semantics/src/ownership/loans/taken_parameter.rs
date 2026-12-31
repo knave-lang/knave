@@ -10,6 +10,7 @@ pub struct TakenParameter<'t> {
 struct DeclaredParameter<'t> {
     site: &'t CallSite<'t>,
     position: usize,
+    is_coerced: bool,
     rules: &'t LoanRules<'t>,
 }
 
@@ -20,9 +21,21 @@ impl<'t> TakenParameter<'t> {
             declared: Some(DeclaredParameter {
                 site,
                 position,
+                is_coerced: false,
                 rules,
             }),
         }
+    }
+
+    pub fn taking_coerced(mut self, coerced: &[usize]) -> Self {
+        if let Some(declared) = &mut self.declared {
+            declared.is_coerced = coerced.contains(&declared.position);
+        }
+        self
+    }
+
+    pub fn takes_a_coerced_argument(&self) -> bool {
+        (self.declared.as_ref()).is_some_and(|declared| declared.is_coerced)
     }
 
     pub fn ty(&self) -> Option<&'t Type> {

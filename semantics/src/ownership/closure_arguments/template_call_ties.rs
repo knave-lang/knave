@@ -1,7 +1,7 @@
 use super::called_template::CalledTemplate;
-use super::held_borrows::HeldBorrows;
 use super::let_values::LetValues;
 use super::map_lookups::MapLookups;
+use crate::ownership::loans::type_variables::HeldBorrows;
 use crate::types::{
     PassedCall, PositionTie, SyntheticTemplate, TemplateTies, Type, TypedExpr, TypedProgram,
 };

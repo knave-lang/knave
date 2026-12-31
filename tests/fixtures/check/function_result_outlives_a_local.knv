@@ -1,0 +1,168 @@
+(defstruct guest
+  :name string)
+
+(impl destructor guest
+  (drop (self) (println (:name self))))
+
+(defn first-of ((names (ref (vec string))))
+  (at names 0))
+
+(defn shown ((name (ref str))) name)
+
+(defn longer ((a (ref str)) (b (ref str)))
+  (if (> (len a) (len b)) a b))
+
+(defn stored-in-a-vector ()
+  (local seen (vec))
+  (do
+    (local names (vec (str "Zoe")))
+    (push! seen (first-of names)))
+  (println (len seen)))
+
+(defn value-of-a-block ()
+  (println (do
+             (local own (str "Zoe"))
+             (shown (as-str own)))))
+
+(defn stored-by-an-arm ()
+  (local seen (vec "Ana"))
+  (push! seen
+         (match (some (str "Zoe"))
+           ((some own) (shown (as-str own)))
+           (none "nobody")))
+  (println (len seen)))
+
+(defn value-of-an-arm-with-a-destructor ()
+  (println (match (->guest :name (str "Zoe"))
+             (own (shown (as-str (:name own)))))))
+
+(defn second-parameter ()
+  (local kept (some "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (set! kept
+          (some (longer "Ana" (as-str own)))))
+  (println (some? kept)))
+
+(defn next-turn ()
+  (loop (turn 0
+         last "none")
+    (local own (str turn))
+    (println last)
+    (when (< turn 2)
+      (recur (+ turn 1) (shown (as-str own))))))
+
+(defn next-call ((last (ref str)) (turn int))
+  (local own (str turn))
+  (if (< turn 1)
+    (println last)
+    (next-call (shown (as-str own))
+               (- turn 1))))
+
+(defn same (value) value)
+
+(defn beneath ((name (ref (ref str))))
+  name)
+
+(defn add! (names name) (push! names name))
+
+(defn stored-by-a-function ()
+  (local seen (vec "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (add! seen (shown (as-str own))))
+  (println (len seen)))
+
+(defn borrow-of-a-borrow ()
+  (local own (str "Zoe"))
+  (println (do
+             (local name (as-str own))
+             (beneath (ref name)))))
+
+(defn borrows-side-by-side ()
+  (local own (str "Zoe"))
+  (println (second (do
+                     (local other (str "Bo"))
+                     (same (pair (as-str other) (as-str own)))))))
+
+(defn items-of-a-dropped-vector ()
+  (local own (str "Zoe"))
+  (println (count (let (names (vec (as-str own)))
+                    (vec (copied names))))))
+
+(defn stored-by-the-end-of-a-block ()
+  (local seen (vec "Ana"))
+  (local nothing
+    (do
+      (println "storing")
+      (push! seen
+             (match (str "Zoe")
+               (own (shown (as-str own)))))))
+  (println (len seen)))
+
+(defn next-turn-of-an-arm ()
+  (println (loop (turn 0
+                  last "none")
+             (println last)
+             (if (< turn 2)
+               (recur (+ turn 1)
+                      (match (str turn)
+                        (own (shown (as-str own)))))
+               "done"))))
+
+(defn borrow-of-a-loop-value ((name (ref str)))
+  (loop (turn 0
+         last name)
+    (if (< turn 2)
+      (recur (+ turn 1) last)
+      (ref last))))
+
+(type add-name!
+  (fn ((mut (vec (ref str))) (ref str))
+    unit))
+
+(defn add-name! (names name) (push! names name))
+
+(defn stored-by-a-function-with-a-written-type ()
+  (local seen (vec "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (add-name! seen (as-str own)))
+  (println (len seen)))
+
+(defn captured-by-a-closure ()
+  (local counted
+    (do
+      (local own (str "Zoe"))
+      (fn () (len own))))
+  (println (counted)))
+
+(defn part-that-holds-every-borrow ()
+  (local own (str "Zoe"))
+  (local seen (vec))
+  (do
+    (local other (str "Bo"))
+    (local nested
+      (pair (pair (as-str other) (as-str own))
+            1))
+    (push! seen (first nested)))
+  (println (len seen)))
+
+(defn main ()
+  (stored-in-a-vector)
+  (value-of-a-block)
+  (stored-by-an-arm)
+  (value-of-an-arm-with-a-destructor)
+  (second-parameter)
+  (next-turn)
+  (next-call "none" 2)
+  (stored-by-a-function)
+  (borrow-of-a-borrow)
+  (borrows-side-by-side)
+  (items-of-a-dropped-vector)
+  (stored-by-the-end-of-a-block)
+  (next-turn-of-an-arm)
+  (println (borrow-of-a-loop-value "Zoe"))
+  (stored-by-a-function-with-a-written-type)
+  (captured-by-a-closure)
+  (part-that-holds-every-borrow))

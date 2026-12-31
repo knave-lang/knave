@@ -3,13 +3,13 @@ use super::emitted_value::EmittedValue;
 use super::kept_binder::KeptBinder;
 use super::kept_binders::KeptBinders;
 use super::kept_block::KeptBlock;
-use super::lent_locals::LentLocals;
 use super::lift_plan::LiftPlan;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::plan::EmitPlan;
 use super::temporary_search::TemporarySearch;
 use super::written_type_call::WrittenTypeCall;
+use crate::types::owners::LentLocals;
 use crate::types::{TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct LentTemporaries<'p, 'n> {
@@ -57,7 +57,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
     }
 
     fn kept_binders(&self, value: &TypedExpr) -> Vec<KeptBinder> {
-        KeptBinders::new(self.program, self.plan).of(value, &self.declared)
+        KeptBinders::new(self.program).of(value, &self.declared)
     }
 
     fn kept_block<T: EmittedValue>(

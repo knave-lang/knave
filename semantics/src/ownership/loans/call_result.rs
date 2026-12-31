@@ -35,6 +35,10 @@ impl<'c> CallResult<'c> {
         self.ties.as_ref().map(|_| self.call)
     }
 
+    pub fn lends(&self, position: usize) -> bool {
+        self.tie_at(position).is_some()
+    }
+
     pub fn holdings(
         &self,
         (called, passed): (Holdings, Vec<PassedHoldings>),

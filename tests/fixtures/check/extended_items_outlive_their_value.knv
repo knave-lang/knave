@@ -1,0 +1,88 @@
+(defn shown ((name (ref str))) name)
+
+(def add-present!
+  (rust "{0}.extend({1})"
+    (where (a)
+      (fn ((mut (vec a)) (option a)) unit))))
+
+(defn vector-of-a-local ()
+  (local seen (vec "Bo"))
+  (do
+    (local own (str "Zoe"))
+    (extend! seen
+             (vec (shown (as-str own)))))
+  (println (len seen)))
+
+(defn vector-of-a-temporary ()
+  (local seen (vec "Bo"))
+  (extend! seen
+           (vec (shown (as-str (str "Zoe")))))
+  (println (len seen)))
+
+(defn result-of-a-closure ()
+  (local echo
+    (fn ((name (ref str))) name))
+  (local seen (vec "Bo"))
+  (do
+    (local own (str "Zoe"))
+    (extend! seen (vec (echo (as-str own)))))
+  (println (len seen)))
+
+(defn parts-of-a-text ()
+  (local seen (vec "Bo"))
+  (do
+    (local own (str "Zoe,Di"))
+    (extend! seen (split (as-str own) ",")))
+  (println (len seen)))
+
+(defn kept-parts-of-a-text ()
+  (local seen (vec "Bo"))
+  (do
+    (local own (str "Zoe,Di"))
+    (extend! seen
+             (filter (split (as-str own) ",")
+               (fn (part) (not= (deref part) "Di")))))
+  (println (len seen)))
+
+(defn parts-that-differ-from-a-local ()
+  (local seen (vec "Bo"))
+  (local other (str "Di"))
+  (do
+    (local own (str "Zoe,Di"))
+    (extend! seen
+             (filter (split (as-str own) ",")
+               (fn (part)
+                 (not= (deref part) (as-str other))))))
+  (println (len seen)))
+
+(defn borrows-of-the-items ()
+  (local kept (vec (str "Bo")))
+  (local seen (vec (at kept 0)))
+  (do
+    (local own (vec (str "Zoe")))
+    (extend! seen (iter own)))
+  (println (len seen)))
+
+(defn option-of-a-local ()
+  (local seen (vec "Bo"))
+  (do
+    (local own (str "Zoe"))
+    (add-present! seen (some (as-str own))))
+  (println (len seen)))
+
+(defn option-of-a-temporary ()
+  (local seen (vec "Bo"))
+  (add-present! seen
+                (some (as-str (str "Zoe"))))
+  (println (len seen)))
+
+(defn main ()
+  (vector-of-a-local)
+  (vector-of-a-temporary)
+  (result-of-a-closure)
+  (parts-of-a-text)
+  (kept-parts-of-a-text)
+  (parts-that-differ-from-a-local)
+  (borrows-of-the-items)
+  (option-of-a-local)
+  (option-of-a-temporary))

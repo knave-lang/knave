@@ -52,13 +52,14 @@ impl<'b> LostLoans<'b> {
     }
 
     fn among(&self, held: &Holdings) -> Vec<LoanId> {
-        (self
-            .record
-            .regions_without_replacements()
-            .of_holdings(held)
-            .into_iter())
-        .filter(|loan| self.lenders.include(self.record.loans.lender_of(*loan)))
-        .map(|loan| self.partners.of(loan))
-        .collect()
+        (self.record.regions_without_replacements().of_holdings(held))
+            .into_iter()
+            .filter(|loan| self.is_lost(*loan))
+            .map(|loan| self.partners.of(loan))
+            .collect()
+    }
+
+    fn is_lost(&self, loan: LoanId) -> bool {
+        (self.record.loans.lender_of(loan)).is_some_and(|lender| self.lenders.include(lender))
     }
 }

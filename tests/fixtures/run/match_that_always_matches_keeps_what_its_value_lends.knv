@@ -1,0 +1,44 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (ref 't str)))))
+
+(defn shown ((name (ref str))) name)
+
+(def size-in-a-def
+  (match (longer (shown (as-str (str "Zoe")))
+                 "z")
+    (name (len name))))
+
+(defn function ()
+  (match (shown (as-str (str "Zoe")))
+    (name (println name))))
+
+(defn parts ()
+  (match (split (shown (as-str (str "Zoe,Di")))
+                ",")
+    (names (println (count names)))))
+
+(defn template ()
+  (match (longer (shown (as-str (str "Zoe")))
+                 "z")
+    (name (println (len name)))))
+
+(defn template-in-a-function ()
+  (match (shown (longer (as-str (str "Zoe")) "z"))
+    (name (println (len name)))))
+
+(defn after-another-form ()
+  (println "x")
+  (println (match (longer (shown (as-str (str "Zoe")))
+                          "z")
+             (name (len name)))))
+
+(defn main ()
+  (function)
+  (parts)
+  (template)
+  (template-in-a-function)
+  (after-another-form)
+  (println size-in-a-def))

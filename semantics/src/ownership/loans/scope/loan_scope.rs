@@ -147,9 +147,10 @@ impl ScopedLoans {
     fn entering_where_made(&self, entering: &ForwardFacts, loans: &LoanTable) -> FxHashSet<LoanId> {
         (self.facts.iter())
             .filter(|(loan, fact)| {
-                let made = loans.loan(**loan);
-                made.lending().lent().is_exclusive()
-                    && entering.hold_entering(made.made_at(), **fact)
+                (loans.place(**loan)).is_some_and(|made| {
+                    made.lending().lent().is_exclusive()
+                        && entering.hold_entering(made.made_at(), **fact)
+                })
             })
             .map(|(loan, _)| *loan)
             .collect()
@@ -162,9 +163,11 @@ impl ScopedLoans {
     ) -> FxHashMap<PointId, FactRow> {
         let mut lent: FxHashMap<BindingId, FactRow> = FxHashMap::default();
         for (loan, fact) in &self.facts {
-            (lent.entry(loans.lender_of(*loan)))
-                .or_insert_with(|| self.empty_row())
-                .set(*fact);
+            if let Some(lender) = loans.lender_of(*loan) {
+                (lent.entry(lender))
+                    .or_insert_with(|| self.empty_row())
+                    .set(*fact);
+            }
         }
         let mut freed: FxHashMap<PointId, FactRow> = FxHashMap::default();
         for (point, _) in graph.points() {
@@ -219,6 +222,7 @@ mod tests {
     use crate::ownership::loans::scope::LiveRanges;
     use crate::ownership::loans::value_regions::ValueRegions;
     use crate::ownership::loans::value_use::ValueUse;
+    use crate::ownership::loans::value_write::ValueWrite;
     use crate::source::{SourceId, Span};
     use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -254,13 +258,15 @@ mod tests {
 
         fn replaced_lender_after(&mut self, point: PointId) -> PointId {
             let replaced = self.after(point);
-            self.graph.define(replaced, LENDER);
+            self.graph
+                .write(replaced, ValueWrite::bound(LENDER, Holdings::default()));
             replaced
         }
 
         fn defined_after(&mut self, point: PointId, held: &Holdings) -> PointId {
             let defined = self.after(point);
-            self.graph.define(defined, VALUE);
+            self.graph
+                .write(defined, ValueWrite::bound(VALUE, Holdings::default()));
             self.regions.flow_into(VALUE, held);
             let local = DefinedLocal {
                 binding: VALUE,

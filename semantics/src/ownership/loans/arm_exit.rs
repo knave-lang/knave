@@ -23,7 +23,7 @@ impl<'w> ArmExit<'w> {
     ) -> Vec<OutlivedBinder<'w>> {
         let leaving = regions.of_holdings(&self.held);
         let lent: Vec<LentPlace<'_>> = (leaving.into_iter())
-            .map(|loan| loans.loan(loan).lending().lent())
+            .filter_map(|loan| Some(loans.place(loan)?.lending().lent()))
             .collect();
         (self.stored_binders().into_iter())
             .filter(|binder| lent.iter().any(|place| place.needs(binder)))

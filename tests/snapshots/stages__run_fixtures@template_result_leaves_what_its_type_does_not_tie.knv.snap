@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_result_leaves_what_its_type_does_not_tie.knv
+---
+Di
+Ed
+Flo

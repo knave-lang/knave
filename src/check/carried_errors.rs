@@ -26,10 +26,11 @@ impl CarriedErrors {
         let kept_values = ((self.kept_values)
             .retaining_local_borrows(|borrow| refusals.include(borrow)))
         .followed_by(later.kept_values);
+        let postponed = refusals.without_reported_borrows(later.postponed);
         Self {
             refusals,
             kept_values,
-            postponed: self.postponed.confirmed_by(later.postponed),
+            postponed: self.postponed.confirmed_by(postponed),
             of_the_latest_run: later.of_the_latest_run,
         }
     }

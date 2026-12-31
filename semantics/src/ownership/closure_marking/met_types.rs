@@ -35,7 +35,7 @@ impl<'l> MetTypes<'l> {
     fn changed_captures(&self) -> impl Iterator<Item = &'l Type> {
         (CaptureUses::in_body_of(self.closure).into_iter())
             .filter(|captured| captured.kind == ReferenceKind::Mutable)
-            .map(|captured| captured.ty)
+            .map(|captured| &captured.read.ty)
     }
 
     fn changed_through_parameters(&self, reached: &ReachedTypes) -> Vec<Type> {

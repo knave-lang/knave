@@ -1,0 +1,24 @@
+(defn first-of-two-numbers ((name (ref string)))
+  (match (pair name
+               (let (x (vec 1)) (first (pair 1 1))))
+    ((pair a b) a)))
+
+(defn first-of-two-borrows-under-a-local ()
+  (local r
+    (let (x (vec 1))
+      (first (pair (ref x) (ref x)))))
+  (println (len r)))
+
+(defn half-that-outlives-the-block ()
+  (local l (vec 1 2))
+  (println (len (let (x (vec 1))
+                  (first (pair (ref l) (ref x))))))
+  (println (len (let (x (vec 1))
+                  (match (pair (ref x) (ref l))
+                    ((pair p q) q))))))
+
+(defn main ()
+  (local t (str "aa"))
+  (println (first-of-two-numbers (ref t)))
+  (first-of-two-borrows-under-a-local)
+  (half-that-outlives-the-block))

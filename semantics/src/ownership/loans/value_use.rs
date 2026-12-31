@@ -1,7 +1,9 @@
 use super::held_value::HeldValue;
 use super::locals::UseKind;
+use crate::core::BindingId;
 use crate::source::Span;
 
+#[derive(Clone, Copy)]
 pub struct ValueUse {
     pub value: HeldValue,
     pub span: Span,
@@ -23,5 +25,9 @@ impl ValueUse {
             span,
             kind: UseKind::Received,
         }
+    }
+
+    pub fn names(&self, binding: BindingId) -> bool {
+        self.value.binding() == binding && self.kind == UseKind::Read
     }
 }

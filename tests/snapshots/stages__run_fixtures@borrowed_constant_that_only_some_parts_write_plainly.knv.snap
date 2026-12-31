@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/borrowed_constant_that_only_some_parts_write_plainly.knv
+---
+5
+7
+true
+2
+2
+3
+4
+4

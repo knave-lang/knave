@@ -6,6 +6,7 @@ use super::shape_walk::ShapeWalk;
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::ownership::closure_results::ClosureResults;
 use crate::ownership::loans::LabeledSpans;
+use crate::types::ChildVisit;
 use crate::types::{
     DefinitionTable, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
 };
@@ -55,8 +56,11 @@ impl<'p> ArmClosures<'p> {
     }
 
     fn holds_a_choice_of_a_function(expr: &TypedExpr) -> bool {
-        Self::chooses_a_function(expr)
-            || (expr.children().into_iter()).any(Self::holds_a_choice_of_a_function)
+        let mut holds = Self::chooses_a_function(expr);
+        ChildVisit::of(expr).each(&mut |child| {
+            holds = holds || Self::holds_a_choice_of_a_function(child);
+        });
+        holds
     }
 
     fn chooses_a_function(expr: &TypedExpr) -> bool {

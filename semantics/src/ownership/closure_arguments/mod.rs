@@ -7,9 +7,7 @@ mod closure_results;
 mod closure_tie;
 mod elided_ties;
 mod enclosing_bodies;
-mod held_borrows;
 mod held_path;
-mod iterated_items;
 mod lasting_parameters;
 mod let_values;
 mod map_lookups;
@@ -20,6 +18,5 @@ mod short_borrow;
 mod surely_kept_borrows;
 mod template_call_ties;
 mod tying_functions;
-mod variable_ties;
 
 pub use checker::ClosureArguments;

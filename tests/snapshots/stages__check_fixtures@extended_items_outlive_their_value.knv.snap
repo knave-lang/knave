@@ -1,0 +1,131 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/extended_items_outlive_their_value.knv
+---
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/extended_items_outlive_their_value.knv:13:34
+   |
+11 |     (local own (str "Zoe"))
+   |            --- this local is dropped at the end of its block
+12 |     (extend! seen
+13 |              (vec (shown (as-str own)))))
+   |                          --------^^^-
+   |                          |       |
+   |                          |       this borrows `own`
+   |                          the result of `shown` borrows from its parameter `name`
+14 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/extended_items_outlive_their_value.knv:19:32
+   |
+19 |            (vec (shown (as-str (str "Zoe")))))
+   |                        --------^^^^^^^^^^^-
+   |                        |       |
+   |                        |       this temporary value is dropped before its borrow ends
+   |                        the result of `shown` borrows from its parameter `name`
+20 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/extended_items_outlive_their_value.knv:28:38
+   |
+27 |     (local own (str "Zoe"))
+   |            --- this local is dropped at the end of its block
+28 |     (extend! seen (vec (echo (as-str own)))))
+   |                              --------^^^-
+   |                              |       |
+   |                              |       this borrows `own`
+   |                              the result of `echo` borrows from its parameter `name`
+29 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/extended_items_outlive_their_value.knv:35:34
+   |
+34 |     (local own (str "Zoe,Di"))
+   |            --- this local is dropped at the end of its block
+35 |     (extend! seen (split (as-str own) ",")))
+   |                                  ^^^ this borrows `own`
+36 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/extended_items_outlive_their_value.knv:43:37
+   |
+41 |     (local own (str "Zoe,Di"))
+   |            --- this local is dropped at the end of its block
+42 |     (extend! seen
+43 |              (filter (split (as-str own) ",")
+   |                                     ^^^ this borrows `own`
+44 |                (fn (part) (not= (deref part) "Di")))))
+45 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/extended_items_outlive_their_value.knv:53:37
+   |
+51 |     (local own (str "Zoe,Di"))
+   |            --- this local is dropped at the end of its block
+52 |     (extend! seen
+53 |              (filter (split (as-str own) ",")
+   |                                     ^^^ this borrows `own`
+...
+56 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/extended_items_outlive_their_value.knv:63:25
+   |
+62 |     (local own (vec (str "Zoe")))
+   |            --- this local is dropped at the end of its block
+63 |     (extend! seen (iter own)))
+   |                         ^^^ this borrows `own`
+64 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/extended_items_outlive_their_value.knv:70:38
+   |
+69 |     (local own (str "Zoe"))
+   |            --- this local is dropped at the end of its block
+70 |     (add-present! seen (some (as-str own))))
+   |                                      ^^^ this borrows `own`
+71 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/extended_items_outlive_their_value.knv:76:31
+   |
+76 |                 (some (as-str (str "Zoe"))))
+   |                               ^^^^^^^^^^^ this temporary value is dropped before its borrow ends
+77 |   (println (len seen)))
+   |                 ---- `seen` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

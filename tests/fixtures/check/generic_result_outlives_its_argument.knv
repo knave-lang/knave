@@ -1,0 +1,104 @@
+(defstruct page
+  :title string)
+
+(defn shown ((name (ref str))) name)
+
+(defn title-of ((p (ref page)))
+  (:title p))
+
+(defn on () (> (len "mm") 1))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(defn same-at-two-types (value) value)
+
+(type last-of (where (a) (fn (a a) a)))
+
+(defn last-of (x y) y)
+
+(defn calls-at-another-type ()
+  (println (same-at-two-types 1)))
+
+(defn push-local-with-a-written-type ()
+  (local seen (vec "a"))
+  (do
+    (local own (str "q"))
+    (push! seen (same (shown (as-str own)))))
+  (println (len seen)))
+
+(defn push-local-at-two-types ()
+  (local seen (vec "a"))
+  (do
+    (local own (str "q"))
+    (push! seen
+           (same-at-two-types (shown (as-str own)))))
+  (println (len seen)))
+
+(defn push-the-dropped-argument ()
+  (local seen (vec "a"))
+  (do
+    (local own (str "q"))
+    (push! seen (last-of (as-str own) "Di")))
+  (println (len seen)))
+
+(defn set-local ()
+  (local kept (some "Ana"))
+  (do
+    (local own (str "q"))
+    (set! kept (some (same (as-str own)))))
+  (println (some? kept)))
+
+(defn branch-with-a-written-type ()
+  (println (if (on)
+             (same (shown (as-str (str "a"))))
+             "z")))
+
+(defn branch-at-two-types ()
+  (println (if (on)
+             (same-at-two-types (shown (as-str (str "a"))))
+             "z")))
+
+(defn branch-inside-another-call ()
+  (println (if (on)
+             (shown (same (as-str (str "a"))))
+             "z")))
+
+(defn arm ()
+  (println (match (some 1)
+             ((some _) (same (shown (as-str (str "a")))))
+             (none "z"))))
+
+(defn block ()
+  (println (do
+             (println "x")
+             (same (title-of (->page :title (str "Di")))))))
+
+(defn push-temporary ()
+  (local seen (vec "a"))
+  (push! seen
+         (same (shown (as-str (str "q")))))
+  (println (len seen)))
+
+(defn next-turn ()
+  (println (loop (i 0
+                  q "s")
+             (if (< i 1)
+               (recur (+ i 1)
+                      (same (shown (as-str (str "a")))))
+               q))))
+
+(defn main ()
+  (calls-at-another-type)
+  (push-local-with-a-written-type)
+  (push-local-at-two-types)
+  (push-the-dropped-argument)
+  (set-local)
+  (branch-with-a-written-type)
+  (branch-at-two-types)
+  (branch-inside-another-call)
+  (arm)
+  (block)
+  (push-temporary)
+  (next-turn))

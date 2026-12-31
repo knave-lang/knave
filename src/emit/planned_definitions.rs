@@ -17,6 +17,10 @@ impl<'p> PlannedDefinitions<'p> {
         }
     }
 
+    pub fn table(&self) -> &DefinitionTable<'p> {
+        &self.table
+    }
+
     pub fn entry(&self, binding: BindingId) -> Option<DefinitionEntry<'p>> {
         self.table.entry(binding)
     }

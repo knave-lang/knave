@@ -3,6 +3,7 @@ use std::rc::Rc;
 use super::loan_rules::LoanRules;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::loan_slots::{SlotLinks, TracedPart};
+use crate::ownership::update_bases::UpdateBases;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct StructUpdate<'w> {
@@ -56,7 +57,12 @@ impl<'w> StructUpdate<'w> {
     }
 
     fn unlisted_borrows(&self, rules: &LoanRules<'_>) -> Vec<(Rc<str>, Type)> {
-        let mut unlisted = (rules.update_bases()).unlisted_fields(&self.update.ty, self.fields);
+        let program = rules.kept_reads().program();
+        let bases = UpdateBases::new(
+            program.declarations.types().structs(),
+            rules.owned_types().copy_rules(),
+        );
+        let mut unlisted = bases.unlisted_fields(&self.update.ty, self.fields);
         unlisted.retain(|(_, field)| rules.borrow_holding_types().include(field));
         unlisted
     }

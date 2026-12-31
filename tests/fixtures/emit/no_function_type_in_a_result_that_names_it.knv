@@ -1,6 +1,4 @@
-(defenum (crate a)
-  (packed a a)
-  empty)
+(defenum (crate a) (packed a a))
 
 (defenum (row a) (two :first a :last a))
 
@@ -16,7 +14,7 @@
   (println name)
   (crate/packed (some seven) (some eight)))
 
-(defn of-two-elements ((sizes (mut (vec int))))
+(defn of-two-elements! ((sizes (mut (vec int))))
   (push! sizes 1)
   (vec (some seven) (some eight)))
 
@@ -51,7 +49,9 @@
   (row/two :last (some seven) :first (some eight)))
 
 (defn of-a-pair ((name (ref str)))
-  (pair (vec (some seven) (some eight))
+  (pair (if (= name "f")
+          (some seven)
+          (some eight))
         name))
 
 (defn of-a-recur ((name (ref str)) turns)
@@ -72,34 +72,29 @@
       (some seven)
       (some eight))))
 
-(defn of-a-closure-of-a-closure ()
-  (fn ()
-    (fn () (vec (some seven) (some eight)))))
-
-(defn of-a-closure-in-a-pair ()
-  (pair (fn () (vec (some seven) (some eight)))
-        1))
-
 (defn of-a-closure-beside-a-borrow ((name (ref str)))
   (println name)
   (fn () (vec (some seven) (some eight))))
 
-(defn main ()
+(defn show-results ()
   (local sizes (vec 1))
   (println (len (vec (of-two-payloads "a")))
            (len (vec (of-two-holders "b")))
-           (len (of-two-elements sizes))
+           (len (of-two-elements! sizes))
            (len (of-two-closures 1))
            (some? (of-an-if (vec 1 2)))
            (some? (of-a-match "c" 1))
            (some? (of-a-cond "d" 1))
            (len (vec (of-two-labels "e")))
-           (len (first (of-a-pair "f")))
-           (len (of-a-recur "g" 2)))
+           (some? (first (of-a-pair "f")))
+           (len (of-a-recur "g" 2))))
+
+(defn show-closures ()
   (println (len ((of-a-closure)))
            (len (vec ((of-a-closure-with-payloads))))
            (some? ((of-a-closure-with-branches 1) 1))
-           (len (((of-a-closure-of-a-closure))))
-           (len ((of-a-closure-beside-a-borrow "h"))))
-  (match (of-a-closure-in-a-pair)
-    ((pair make count) (println (len (make)) count))))
+           (len ((of-a-closure-beside-a-borrow "h")))))
+
+(defn main ()
+  (show-results)
+  (show-closures))

@@ -309,9 +309,13 @@ mod tests {
         "#;
 
         fn cast_count(body: &str) -> usize {
-            let source = format!("{} (defn main () {body})", Self::DECLARATIONS);
+            Self::cast_count_of("main", &format!("(defn main () {body})"))
+        }
+
+        fn cast_count_of(name: &str, definitions: &str) -> usize {
+            let source = format!("{} {definitions}", Self::DECLARATIONS);
             let program = TestProgram::checked(source.leak());
-            let definition = program.definition("main");
+            let definition = program.definition(name);
             let plan = program.plan();
             let places = ResultPlaces::new((program.program(), &plan), definition);
             let casts =
@@ -580,5 +584,20 @@ mod tests {
     fn one_function_in_a_written_template_takes_no_cast() {
         let body = "(println (total (same (pair (one seven) 1))))";
         assert_eq!(CastFixture::cast_count(body), 0);
+    }
+
+    #[test]
+    fn a_returned_closure_takes_no_cast() {
+        for result in [
+            "(fn () (fn () (vec (some seven) (some eight))))",
+            "(pair (fn () (vec (some seven) (some eight))) 1)",
+        ] {
+            let definitions = format!("(defn made () {result}) (defn main ())");
+            assert_eq!(
+                CastFixture::cast_count_of("made", &definitions),
+                0,
+                "{result}"
+            );
+        }
     }
 }

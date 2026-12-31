@@ -30,16 +30,29 @@ fn of_a_map_in_a_closure() -> impl Fn() -> std::collections::HashMap<i64, Option
     }
 }
 
-fn of_a_closure_in_a_some() -> Option<impl Fn() -> Vec<Option<fn() -> i64>>> {
-    Some(move || vec![Some(seven as fn() -> i64), Some(eight)])
+fn of_a_closure_in_a_some() -> Option<impl Fn() -> Option<fn() -> i64>> {
+    Some(move || {
+        if seven() == 7 {
+            Some(seven as fn() -> i64)
+        } else {
+            Some(eight as fn() -> i64)
+        }
+    })
 }
 
-fn of_a_closure_in_a_vec() -> Vec<impl Fn() -> Vec<Option<fn() -> i64>>> {
-    vec![move || vec![Some(seven as fn() -> i64), Some(eight)]]
+fn of_a_closure_in_a_vec() -> Vec<impl Fn() -> Option<fn() -> i64>> {
+    vec![move || {
+        if seven() == 7 {
+            Some(seven as fn() -> i64)
+        } else {
+            Some(eight as fn() -> i64)
+        }
+    }]
 }
 
 fn of_a_closure_that_a_let_holds() -> impl Fn() -> Vec<Option<fn() -> i64>> {
     let make = move || vec![Some(seven as fn() -> i64), Some(eight)];
+    println!("made");
     make
 }
 
@@ -50,7 +63,7 @@ fn main() {
         "{}{}{}{}{}",
         crate::rt::length(of_a_map_beside_a_borrow("a").len()),
         crate::rt::length(of_a_map_in_a_closure()().len()),
-        crate::rt::length(of_a_closure_in_a_some().unwrap()().len()),
+        of_a_closure_in_a_some().unwrap()().is_some(),
         crate::rt::length(of_a_closure_in_a_vec().len()),
         crate::rt::length(of_a_closure_that_a_let_holds()().len())
     )
@@ -231,4 +244,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_where_a_result_does_not_give_it.knv"]; const ENCODED: &'static str = r"'$#()#$3'$%$%#$$'&#()#&3'$%$%#&$'&#7;#)/'##(<#)&'&#78#*0'##?S$#*8'##:T$#*2'$#78#*?'##?D$#*G$'##:E$#*A'%(()#*&'$+$%#($'(#78#.2'##?S$#.:'##:T$#.4'$#78#.A'##?D$#.I$'##:E$#.C$'%(0)#.('#(()#-&'$*$%#,$'&#?S$#1>'##:T$#18'##[$`$#1K$'##V$a$#1E$'##5b$#13'##-b$#1,'##(C%#1&'$%$%#0$'&#?S$#4='##:T$#47'##[$`$#4J$'##V$a$#4D$'##5b$#42'##-b$#4+'##(C%#4&'$%$%#3$'&#E$Y$#7C$'##@Z$#7='##a$F%#7P$'##\$G%#7J$'##;H%#78'##3H%#71'$#(,#8('$&$%#6$'*#>V$#;5'##W$Z$#;N$'##>[$#;4'##,b$#;/'$#>S$#<6'##>U$#<5'##>W$#<4'##,^$#</'$#>T$#=>'##>V$#==###>_$#=5'##>a$#=4'##,H%#=/'$#>S$#>5'##>U$#>4'##,\$#>/'$#>[$#?6'##>]$#?5'##>_$#?4'$$,(#?/'#*()#;&'$.$%#:$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_where_a_result_does_not_give_it.knv"]; const ENCODED: &'static str = r"'$#()#$3'$%$%#$$'&#()#&3'$%$%#&$'&#7;#)/'##(<#)&'&#78#*0'##?S$#*8'##:T$#*2'$#78#*?'##?D$#*G$'##:E$#*A'%(()#*&'$+$%#($'(#78#.2'##?S$#.:'##:T$#.4'$#78#.A'##?D$#.I$'##:E$#.C$'%(0)#.('#(()#-&'$*$%#,$''#/4#26'##/6#25'##:;#2=###/;#22'$#5I$#36'##0J$#30'%#5I$#46'##0J$#40'%(,)#2.'#)-)#1,'#)(*#1&'$+$%#0$''#/4#85'##/6#84'##:;#8<###/;#81'$#5I$#95'##0J$#9/'%#5I$#:5'##0J$#:/'%(,)#8-'#)-)#7+'#)(*#7&'$+$%#6$'&#E$Y$#=C$'##@Z$#=='##a$F%#=P$'##\$G%#=J$'##;H%#=8'##3H%#=1'$#(8#>('$#(,#?('$'$%#<$'*#>V$#B5'##W$Z$#BN$'##>[$#B4'##,b$#B/'$#>S$#C$6'##>U$#C$5'##>W$#C$4'##,^$#C$/'$#,B#D$@'##,D$#D$?###,M$#D$7'##,O$#D$6###,Y$#D$/'$#>S$#E$5'##>U$#E$4'##,\$#E$/'$#>[$#F$6'##>]$#F$5'##>_$#F$4'$$,(#F$/'#*()#B&'$.$%#A$"; }

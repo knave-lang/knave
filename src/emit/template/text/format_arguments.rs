@@ -4,7 +4,7 @@ use super::argument_start::ArgumentStart;
 use super::format_string::{FormatString, PassedArgument};
 use super::macro_call::MacroCall;
 use super::open_delimiter::OpenDelimiter;
-use super::operator::RustText;
+use super::rust_text::RustText;
 use crate::core::Piece;
 
 pub(in crate::emit) struct FormatArguments<'p> {

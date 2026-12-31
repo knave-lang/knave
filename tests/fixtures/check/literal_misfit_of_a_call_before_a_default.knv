@@ -1,0 +1,5 @@
+(defn add-big (x) (+ x 9999999999999999999))
+
+(defn main ()
+  (println (add-big (the int 5)))
+  (println (add-big 5)))

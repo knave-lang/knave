@@ -1,0 +1,27 @@
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(impl shape square
+  (area (tile) (:side tile)))
+
+(type area-of
+  (fn ((ref (box shape))) int))
+
+(defn area-of (held) (area held))
+
+(type given-to-a-closure-that-tries
+  (fn ((ref (box shape)) (option int))
+    (option int)))
+
+(defn given-to-a-closure-that-tries (tile found)
+  ((fn ((held (ref (box shape))) count)
+     (println count)
+     (some (+ (area-of held) (try found))))
+   tile 3000000000))
+
+(defn main ()
+  (let (tile (the (box shape) (box (->square 4))))
+    (prn (given-to-a-closure-that-tries (ref tile) (some 1)))))

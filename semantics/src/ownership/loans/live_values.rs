@@ -114,6 +114,7 @@ mod tests {
             let pending = waiting(PendingPoints::until_the_call(bound, call));
             (fixture.pending).hold(&Holdings::from(HeldValue::of(VALUE)), pending);
             let live = fixture.live();
+            assert!(!live.holds_before(PointId::ENTRY, VALUE));
             [other, stopped].map(|point| live.holds_before(point, VALUE))
         }
 
@@ -179,6 +180,20 @@ mod tests {
         assert!(dropped.holds_before(end, VALUE));
         assert!(!dropped.holds_before(before, VALUE));
         assert!(read.holds_before(before, VALUE));
+    }
+
+    #[test]
+    fn a_drop_reaches_back_only_to_the_last_definition() {
+        let mut fixture = LiveFixture::default();
+        let bound = fixture.defined_after(PointId::ENTRY);
+        let between = fixture.joined(&[bound]);
+        let rebound = fixture.defined_after(between);
+        let after = fixture.joined(&[rebound]);
+        let end = fixture.joined(&[after]);
+        fixture.dropped_at(end);
+        let live = fixture.live();
+        assert!(live.holds_before(after, VALUE));
+        assert!(!live.holds_before(between, VALUE));
     }
 
     #[test]

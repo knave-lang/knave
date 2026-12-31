@@ -68,6 +68,8 @@ A `(ref name)` whose `name` holds a shared borrow follows the same rule: with `(
 
 Anywhere else in such a function, returning a borrow of a name that holds a borrow is the error at the `ref`, as in `(pair (ref name) 1)`, in a pair that a `match` takes apart, or in a part of a struct that an `if`, a `loop` or an `assoc` gives. A field read that reaches the result of a `match` over the pair is the error at the read.
 
+rustc still reports one such borrow, in a pair that a local closure returns, as in `(first (g 1))` with `g` bound to `(fn (i) (pair (ref name) 1))` (rm-bc5c).
+
 A `type` signature decides how many references the result has. When it leaves out the reference that the read or the `ref` adds, the function runs: `(first (pair (:left entry) 1))` runs with the result `(ref 'a string)`, and is the error with the result `(ref 'a (ref 'a string))`.
 
 A program function's result borrows each argument whose parameter its result borrows, so with `(defn title-of (b) (:title b))`, returning `(title-of u)` for a local `u` is the error.

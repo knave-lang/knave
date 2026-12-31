@@ -1,0 +1,76 @@
+(deftype (cloned result) (rust "impl Fn() -> {0} + Clone"))
+
+(def keep-cloned
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (cloned a)))))
+
+(def force-cloned
+  (rust "{0}.clone()()"
+    (where (a) (fn ((cloned a)) a))))
+
+(deftype (safe result)
+  (rust "impl Fn() -> {0} + std::panic::UnwindSafe"))
+
+(def keep-safe
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (safe a)))))
+
+(def force-safe
+  (rust "{0}()"
+    (where (a) (fn ((safe a)) a))))
+
+(def zero-for
+  (rust "0" (fn ((ref string)) int)))
+
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct garage
+  :parked (ref car)
+  :size int)
+
+(deftype slot (rust "&'static mut Vec<i64>"))
+
+(def slot-of-three
+  (rust "Box::leak(Box::new(vec![1i64, 2, 3]))" (fn () slot)))
+
+(def slot-size
+  (rust "{0}.len().cast_signed() as i64"
+    (fn ((ref slot)) int)))
+
+(defn bound-to-a-wildcard! ((c (mut car)) (n int))
+  (keep-cloned (fn () (let (_ n) (:year c)))))
+
+(defn matched-by-a-wildcard! ((c (mut car)) (n int))
+  (keep-cloned (fn () (match n (_ (:year c))))))
+
+(defn matched-by-a-pair-of-wildcards! ((c (mut car)) (n (pair int int)))
+  (keep-cloned (fn () (match n ((pair _ _) (:year c))))))
+
+(defn left-out-by-a-text! ((c (mut car)) (name string))
+  (keep-cloned (fn ()
+                 (+ (zero-for (ref name)) (:year c)))))
+
+(defn left-out-by-a-text-and-unwind-safe! ((c (mut car)) (name string))
+  (keep-safe (fn ()
+               (+ (zero-for (ref name)) (:year c)))))
+
+(defn over-a-slot ((s slot) (n int))
+  (keep-cloned (fn () (let (_ n) (slot-size (ref s))))))
+
+(defn through-a-borrow-in-a-borrow ((g (ref garage)) (n int))
+  (keep-safe (fn () (let (_ n) (:year (:parked g))))))
+
+(defn main ()
+  (let (c (->car :make (str "mk") :year 9))
+    (println (force-cloned (bound-to-a-wildcard! (mut c) 3)))
+    (println (force-cloned (matched-by-a-wildcard! (mut c) 3)))
+    (println (force-cloned (matched-by-a-pair-of-wildcards! (mut c)
+                                                            (pair 1 2))))
+    (println (force-cloned (left-out-by-a-text! (mut c) (str "abc"))))
+    (println (force-safe (left-out-by-a-text-and-unwind-safe! (mut c)
+                                                              (str "abc"))))
+    (let (g (->garage :parked (ref c) :size 1))
+      (println (force-safe (through-a-borrow-in-a-borrow (ref g) 3)))))
+  (println (force-cloned (over-a-slot (slot-of-three) 3))))

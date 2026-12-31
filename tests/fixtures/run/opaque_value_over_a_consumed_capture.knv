@@ -1,0 +1,73 @@
+(deftype (once-clone result)
+  (rust "impl FnOnce() -> {0} + Clone"))
+
+(def keep-once-clone
+  (rust "{0}"
+    (where (a)
+      (fn ((fn-once () a)) (once-clone a)))))
+
+(def force-clone
+  (rust "{0}.clone()()"
+    (where (a) (fn ((once-clone a)) a))))
+
+(deftype (once-safe result)
+  (rust "impl FnOnce() -> {0} + std::panic::UnwindSafe"))
+
+(def keep-once-safe
+  (rust "{0}"
+    (where (a)
+      (fn ((fn-once () a)) (once-safe a)))))
+
+(def force-safe
+  (rust "{0}()"
+    (where (a) (fn ((once-safe a)) a))))
+
+(deftype (once result) (rust "impl FnOnce() -> {0}"))
+
+(def keep-once
+  (rust "{0}"
+    (where (a)
+      (fn ((fn-once () a)) (once a)))))
+
+(def force-once
+  (rust "{0}()"
+    (where (a) (fn ((once a)) a))))
+
+(def eat
+  (rust "{0}.into_bytes().len().cast_signed() as i64"
+    (fn (string) int)))
+
+(defstruct car
+  :make string
+  :year int)
+
+(deftype counter (rust "std::cell::Cell<i64>"))
+
+(def counter-from
+  (rust "std::cell::Cell::new({0})" (fn (int) counter)))
+
+(defstruct garage
+  :parked (ref car)
+  :visits counter)
+
+(defn cloned-beside-a-mut-borrow! ((c (mut car)) (name string))
+  (keep-once-clone (fn () (+ (eat name) (:year c)))))
+
+(defn safe-beside-a-mut-borrow! ((c (mut car)) (name string))
+  (keep-once-safe (fn () (+ (eat name) (:year c)))))
+
+(defn safe-beside-a-borrow-in-a-borrow ((g (ref garage)) (name string))
+  (keep-once-safe (fn ()
+                    (+ (eat name) (:year (:parked g))))))
+
+(defn beside-a-value-only-read ((name string) (other string))
+  (keep-once (fn () (+ (eat name) (len other)))))
+
+(defn main ()
+  (let (c (->car :make (str "mk") :year 9))
+    (println (force-clone (cloned-beside-a-mut-borrow! (mut c) (str "abc"))))
+    (println (force-safe (safe-beside-a-mut-borrow! (mut c) (str "abc"))))
+    (let (g (->garage :parked (ref c) :visits (counter-from 0)))
+      (println (force-safe (safe-beside-a-borrow-in-a-borrow (ref g)
+                                                             (str "abc"))))))
+  (println (force-once (beside-a-value-only-read (str "abc") (str "de")))))

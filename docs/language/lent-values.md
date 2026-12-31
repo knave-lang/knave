@@ -16,9 +16,11 @@ It tries an edit only where both of these hold:
 - The user wrote the function and the parameter, and the parameter has no written type. The same holds for `f` in the second edit.
 - Each use that owns `x` passes it to a function value, or to a definition whose parameter is itself passed on that way. In the second case the edit is to the definition's parameter.
 
-Two suggested edits never write the type of the same parameter, and each further edit has to work together with those already suggested. An edit that does not gives way to `clone`.
+It tries no edit for an error that the edits already suggested fix. Two suggested edits never write the type of the same parameter, and each further edit has to work together with those already suggested. An edit that does not gives way to `clone`.
 
-Each edit is suggested once, at the second use of `x` if there is one, and otherwise at the first move of a caller's value into `x`. The other errors that the edit fixes are not reported.
+Each edit is suggested once, at the second use of `x` if there is one, and otherwise at the first move of a caller's value into `x`.
+
+The suggested edits together can fix other errors. Such an error is not reported if it proposed an edit too, or if it is about a parameter of a function that a suggested edit changes. So one edit of `x` is the only help for `(defn both (f x y) (f x) (f y) (f x) (f y))` where it also fixes `y`.
 
 A `(mut xs)` passed to a parameter that is owned only because the body passes it on to such an `x` is an `L0506` with the same help, and only when no `L0501` gives that help.
 

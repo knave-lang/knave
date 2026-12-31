@@ -1,0 +1,18 @@
+(defstruct bag
+  :items (vec int))
+
+(defn push-one! (items) (push! items 1))
+
+(defn twice (f x)
+  (f x)
+  (f x))
+
+(defn pass-on (y) (twice push-one! y))
+
+(defn main ()
+  (local given (->bag (vec 1)))
+  (twice push-one! (:items given))
+  (local passed (->bag (vec 1)))
+  (pass-on (:items passed))
+  (println (len (:items given))
+           (len (:items passed))))

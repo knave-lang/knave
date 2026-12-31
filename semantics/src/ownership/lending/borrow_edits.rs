@@ -28,13 +28,8 @@ impl<'p> BorrowEdits<'p> {
     }
 
     fn found_for(&self, lender: &Lender, place: ParameterPlace) -> Option<Vec<ProposedEdit>> {
-        let function = self.written.name(place.function)?;
         let (_, lambda) = self.definitions.definition(place.function)?.with_lambda()?;
         let parameter = self.unwritten(lambda.params.get(place.position)?)?;
-        let message = format!(
-            "write the type of `{}` as a borrow, because every function that `{function}` passes it to can borrow it",
-            self.name(parameter.binding)
-        );
         let read = vec![(
             parameter,
             WrittenType::borrow(ReferenceKind::Shared, parameter.span),
@@ -42,7 +37,7 @@ impl<'p> BorrowEdits<'p> {
         let edits = std::iter::once(read).chain(self.changed(lender, lambda, parameter));
         Some(
             edits
-                .filter_map(|edit| self.proposed(&message, edit))
+                .filter_map(|written| self.proposed(place.function, written))
                 .collect(),
         )
     }
@@ -85,7 +80,17 @@ impl<'p> BorrowEdits<'p> {
         Some(WrittenType::function(*kind, parameters, taker.span))
     }
 
-    fn proposed(&self, message: &str, written: Vec<WrittenParameter<'_>>) -> Option<ProposedEdit> {
+    fn proposed(
+        &self,
+        function: BindingId,
+        written: Vec<WrittenParameter<'_>>,
+    ) -> Option<ProposedEdit> {
+        let (lent, _) = written.first()?;
+        let message = format!(
+            "write the type of `{}` as a borrow, because every function that `{}` passes it to can borrow it",
+            self.name(lent.binding),
+            self.written.name(function)?
+        );
         let suggestion = (written.iter())
             .map(|(parameter, ty)| {
                 let name = self.name(parameter.binding);
@@ -93,7 +98,8 @@ impl<'p> BorrowEdits<'p> {
             })
             .reduce(Suggestion::and)?;
         Some(ProposedEdit {
-            help: Help::new(message.to_owned()).with_suggestion(suggestion),
+            help: Help::new(message).with_suggestion(suggestion),
+            function,
             types: (written.into_iter())
                 .map(|(parameter, ty)| (parameter.binding, ty.expr))
                 .collect(),

@@ -1,0 +1,49 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_by_edits_that_clash.knv
+---
+error[L0501]: use of moved value `y`
+  --> check/value_lent_by_edits_that_clash.knv:10:6
+   |
+ 9 |   (g y)
+   |      - value moved here
+10 |   (g y))
+   |      ^ value used here after it moved
+   |
+help: write the type of `y` as a borrow, because every function that `twice` passes it to can borrow it
+   |
+ 8 - (defn twice (g y)
+ 8 + (defn twice (g (y (ref _)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `h`
+  --> check/value_lent_by_edits_that_clash.knv:14:10
+   |
+13 |   (once h z)
+   |         - value moved here
+14 |   (twice h z))
+   |          ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `changed`
+  --> check/value_lent_by_edits_that_clash.knv:21:17
+   |
+ 6 | (defn once (f x) (f x))
+   |                     - `once` owns `x` because of this use
+...
+19 |   (once push-one! changed)
+   |                   ------- value moved here
+20 |   (both show shown)
+21 |   (println (len changed))
+   |                 ^^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+19 -   (once push-one! changed)
+19 +   (once push-one! (clone changed))
+   |
+   = note: run `knave doc L0501` for an explanation

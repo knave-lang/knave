@@ -1,6 +1,7 @@
 use super::function_modes::FunctionModes;
 use super::lending_edits::LendingEdits;
 use super::mode_mismatch::ModeMismatch;
+use super::ownership_need::OwnershipNeed;
 use crate::diagnostic::{Diagnostic, Diagnostics, EditProposal, ProposedEdits};
 use crate::ownership::move_reconciliation::{FoundMove, MovedParameter};
 use crate::types::{DefinitionTable, TypedProgram};
@@ -24,27 +25,40 @@ impl<'p> LendingAdvice<'p> {
         }
     }
 
-    pub fn applied_to(self, moves: Vec<FoundMove>, mismatches: Vec<ModeMismatch>) -> Diagnostics {
-        if moves.is_empty() && mismatches.is_empty() {
+    pub fn applied_to(
+        self,
+        moves: Vec<FoundMove>,
+        mismatches: Vec<ModeMismatch>,
+        needs: Vec<OwnershipNeed>,
+    ) -> Diagnostics {
+        if moves.is_empty() && mismatches.is_empty() && needs.is_empty() {
             return Diagnostics::default();
         }
         let edits = LendingEdits::new(self.program, self.modes, self.definitions);
         let moved = (moves.into_iter()).map(|found| Self::of_move(found, &edits));
         let mismatched = (mismatches.into_iter()).map(|found| Self::of_mismatch(found, &edits));
-        moved.chain(mismatched).collect()
+        let needed = (needs.into_iter()).map(|found| Self::of_need(found, &edits));
+        moved.chain(mismatched).chain(needed).collect()
     }
 
     fn of_move(found: FoundMove, edits: &LendingEdits<'_>) -> Diagnostic {
-        let proposed = match found.moved_parameter {
-            Some(MovedParameter::Used(parameter)) => {
-                ProposedEdits::at_their_parameter(edits.to_lend(parameter))
-            }
-            Some(MovedParameter::TakenBy(parameter)) => {
-                ProposedEdits::elsewhere(edits.to_lend(parameter))
-            }
-            None => ProposedEdits::default(),
+        let Some(moved) = found.moved_parameter else {
+            return found.diagnostic;
         };
-        EditProposal::added_to(found.diagnostic, proposed)
+        let parameter = moved.binding();
+        let lent = edits.to_lend(parameter);
+        let proposed = match moved {
+            MovedParameter::Used(_) => ProposedEdits::at_their_parameter(lent),
+            MovedParameter::TakenBy(_) => ProposedEdits::elsewhere(lent),
+        };
+        let given_to = edits.functions_given(parameter);
+        EditProposal::added_to(found.diagnostic, proposed.for_a_value_given_to(given_to))
+    }
+
+    fn of_need(need: OwnershipNeed, edits: &LendingEdits<'_>) -> Diagnostic {
+        let given_to = (need.parameter).map(|parameter| edits.functions_given(parameter));
+        let proposed = ProposedEdits::default().for_a_value_given_to(given_to.unwrap_or_default());
+        EditProposal::added_to(need.diagnostic, proposed)
     }
 
     fn of_mismatch(mismatch: ModeMismatch, edits: &LendingEdits<'_>) -> Diagnostic {

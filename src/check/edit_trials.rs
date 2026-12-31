@@ -1,88 +1,81 @@
+mod edited_program;
+mod given_edits;
 mod trial_run;
 
+pub(super) use edited_program::{AnnotatedCopies, EditedProgram};
+use given_edits::GivenEdits;
 use trial_run::TrialRun;
 
-use crate::diagnostic::{Diagnostic, Diagnostics, EditProposal, HelpReplacement, ProposedEdit};
+use crate::diagnostic::{Diagnostic, Diagnostics, EditProposal, ProposedEdit};
 
-pub(super) struct EditTrials<'d, Check> {
+pub(super) struct EditTrials<'d, Edited> {
     found: &'d Diagnostics,
-    check: Check,
+    program: Edited,
     alone: Vec<(&'d ProposedEdit, TrialRun)>,
     given: GivenEdits<'d>,
 }
 
-struct GivenEdits<'d> {
-    edits: Vec<&'d ProposedEdit>,
-    fixed: Vec<&'d Diagnostic>,
-    run: TrialRun,
-}
-
-impl<'d, Check: Fn(&[&ProposedEdit]) -> Diagnostics> EditTrials<'d, Check> {
-    pub(super) fn new(found: &'d Diagnostics, check: Check) -> Self {
+impl<'d, Edited: EditedProgram> EditTrials<'d, Edited> {
+    pub(super) fn new(found: &'d Diagnostics, program: Edited) -> Self {
         Self {
             found,
-            check,
+            program,
             alone: Vec::new(),
-            given: GivenEdits {
-                edits: Vec::new(),
-                fixed: Vec::new(),
-                run: TrialRun::of(Diagnostics::default(), found),
-            },
+            given: GivenEdits::none(found),
         }
     }
 
     pub(super) fn advised(mut self) -> Diagnostics {
         let (at_their_parameter, elsewhere): (Vec<_>, Vec<_>) = (self.found.into_iter())
             .partition(|error| EditProposal::of(error).are_at_their_parameter());
-        (at_their_parameter.into_iter().chain(elsewhere))
-            .filter_map(|error| self.advised_error(error))
+        for error in at_their_parameter.into_iter().chain(elsewhere) {
+            self.try_edits_of(error);
+        }
+        (self.found.into_iter())
+            .filter_map(|error| self.given.advised(error))
             .collect()
     }
 
-    fn advised_error(&mut self, error: &'d Diagnostic) -> Option<Diagnostic> {
-        if self.is_fixed_by_a_given_edit(error) {
-            self.given.fixed.push(error);
+    fn try_edits_of(&mut self, error: &'d Diagnostic) {
+        if self.given.fix(error) {
+            return;
+        }
+        let further =
+            (EditProposal::of(error).iter()).find_map(|edit| self.with_further(edit, error));
+        if let Some(given) = further {
+            self.given = given;
+        }
+    }
+
+    fn with_further(
+        &mut self,
+        edit: &'d ProposedEdit,
+        error: &'d Diagnostic,
+    ) -> Option<GivenEdits<'d>> {
+        let is_open = !self.given.write_a_parameter_of(edit);
+        if !is_open || !self.alone(edit).fixes(error) {
             return None;
         }
-        let fixing = (EditProposal::of(error).iter()).find(|edit| self.gives(edit, error));
-        Some(match fixing {
-            Some(edit) => HelpReplacement::of_each_different(std::iter::once(&edit.help))
-                .applied_to(error.clone()),
-            None => error.clone(),
-        })
-    }
-
-    fn is_fixed_by_a_given_edit(&mut self, error: &'d Diagnostic) -> bool {
-        (EditProposal::of(error).iter())
-            .any(|edit| self.given.include(edit) && self.alone(edit).fixes(error))
-            && self.given.run.fixes(error)
-    }
-
-    fn gives(&mut self, edit: &'d ProposedEdit, error: &'d Diagnostic) -> bool {
-        if self.given.write_a_parameter_of(edit) || !self.alone(edit).fixes(error) {
-            return false;
-        }
-        let edits: Vec<_> = (self.given.edits.iter().copied()).chain([edit]).collect();
-        let fixed: Vec<_> = (self.given.fixed.iter().copied()).chain([error]).collect();
+        let edits: Vec<_> = self.given.edits().chain([edit]).collect();
         let run = self.together(&edits);
-        let is_given = fixed.iter().all(|error| run.fixes(error));
-        if is_given {
-            self.given = GivenEdits { edits, fixed, run };
-        }
-        is_given
+        let keeps_each_fix = (self.found.into_iter())
+            .filter(|known| self.given.settle(known))
+            .chain([error])
+            .all(|fixed| run.fixes(fixed));
+        keeps_each_fix.then(|| self.given.followed_by((edit, error), run))
     }
 
     fn together(&mut self, edits: &[&'d ProposedEdit]) -> TrialRun {
         match edits {
             [edit] => self.alone(edit).clone(),
-            _ => TrialRun::of((self.check)(edits), self.found),
+            _ => TrialRun::of(self.program.errors_with(edits), self.found),
         }
     }
 
     fn alone(&mut self, edit: &'d ProposedEdit) -> &TrialRun {
         let known = (self.alone.iter()).position(|(tried, _)| tried.is_the_edit_of(edit));
         let position = known.unwrap_or_else(|| {
-            let run = TrialRun::of((self.check)(&[edit]), self.found);
+            let run = TrialRun::of(self.program.errors_with(&[edit]), self.found);
             self.alone.push((edit, run));
             self.alone.len() - 1
         });
@@ -90,21 +83,11 @@ impl<'d, Check: Fn(&[&ProposedEdit]) -> Diagnostics> EditTrials<'d, Check> {
     }
 }
 
-impl GivenEdits<'_> {
-    fn include(&self, edit: &ProposedEdit) -> bool {
-        (self.edits.iter()).any(|given| given.is_the_edit_of(edit))
-    }
-
-    fn write_a_parameter_of(&self, edit: &ProposedEdit) -> bool {
-        (self.edits.iter()).any(|given| given.shares_a_parameter_with(edit))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
 
-    use super::EditTrials;
+    use super::{EditTrials, EditedProgram};
     use crate::core::{BindingId, TypeExpr, TypeExprKind};
     use crate::diagnostic::{
         Diagnostic, DiagnosticCode, Diagnostics, EditProposal, Help, Label, ProposedEdit,
@@ -118,12 +101,20 @@ mod tests {
         checked: RefCell<Vec<Vec<String>>>,
     }
 
+    impl EditedProgram for &TrialsFixture {
+        fn errors_with(&self, edits: &[&ProposedEdit]) -> Diagnostics {
+            self.check(edits)
+        }
+    }
+
     impl TrialsFixture {
         const READ: &str = "borrow what `once` reads";
         const CHANGED: &str = "borrow what `once` changes";
         const OTHER: &str = "borrow what `twice` reads";
         const LAST: &str = "borrow what `thrice` reads";
         const OWN: &str = "clone the value";
+        const LENDER: BindingId = BindingId::from_index(7);
+        const OTHER_FUNCTION: BindingId = BindingId::from_index(8);
         const ONCE: u32 = 1;
         const TWICE: u32 = 2;
         const THRICE: u32 = 3;
@@ -173,11 +164,17 @@ mod tests {
             EditProposal::added_to(Self::error(place), edits)
         }
 
+        fn given_to(function: BindingId, place: usize) -> Diagnostic {
+            let edits = ProposedEdits::default().for_a_value_given_to(vec![function]);
+            EditProposal::added_to(Self::error(place), edits)
+        }
+
         fn edits<const EDITS: usize>(edits: [(&str, u32); EDITS]) -> Vec<ProposedEdit> {
             let span = Span::new(SourceId::new(0), 0..1);
             (edits.into_iter())
                 .map(|(help, parameter)| ProposedEdit {
                     help: Help::new(help.to_owned()),
+                    function: Self::LENDER,
                     types: vec![(
                         BindingId::from_index(parameter),
                         TypeExpr::new(TypeExprKind::Hole, span),
@@ -196,7 +193,7 @@ mod tests {
         }
 
         fn advice(&self) -> Vec<(usize, String)> {
-            let advised = EditTrials::new(&self.found, |edits| self.check(edits)).advised();
+            let advised = EditTrials::new(&self.found, self).advised();
             (advised.in_source_order().into_iter())
                 .map(|error| {
                     let help = error.helps()[0].message().to_owned();
@@ -365,7 +362,7 @@ mod tests {
     }
 
     #[test]
-    fn an_error_that_two_given_edits_leave_together_stays_reported() {
+    fn a_further_edit_that_brings_back_an_error_not_yet_tried_is_not_given() {
         let read = [(Fixture::READ, Fixture::ONCE)];
         let trials = Fixture::of([
             Fixture::at_the_parameter(Fixture::FIRST, read),
@@ -379,8 +376,7 @@ mod tests {
             trials.advice(),
             Fixture::helps([
                 (Fixture::FIRST, Fixture::READ),
-                (Fixture::SECOND, Fixture::OTHER),
-                (Fixture::THIRD, Fixture::OWN)
+                (Fixture::SECOND, Fixture::OWN)
             ])
         );
     }
@@ -404,7 +400,7 @@ mod tests {
     }
 
     #[test]
-    fn an_error_that_its_given_edit_fixes_only_beside_another_stays_reported() {
+    fn an_error_that_only_two_given_edits_together_fix_is_left_out() {
         let read = [(Fixture::READ, Fixture::ONCE)];
         let trials = Fixture::of([
             Fixture::at_the_parameter(Fixture::FIRST, read),
@@ -418,8 +414,7 @@ mod tests {
             trials.advice(),
             Fixture::helps([
                 (Fixture::FIRST, Fixture::READ),
-                (Fixture::SECOND, Fixture::OTHER),
-                (Fixture::THIRD, Fixture::OWN)
+                (Fixture::SECOND, Fixture::OTHER)
             ])
         );
     }
@@ -431,6 +426,83 @@ mod tests {
             Fixture::at_the_parameter(Fixture::SECOND, [(Fixture::CHANGED, Fixture::ONCE)]),
         ])
         .leaving([Fixture::READ], [Fixture::SECOND]);
+        assert_eq!(
+            trials.advice(),
+            Fixture::helps([
+                (Fixture::FIRST, Fixture::READ),
+                (Fixture::SECOND, Fixture::OWN)
+            ])
+        );
+    }
+
+    #[test]
+    fn an_error_that_a_given_edit_fixes_is_left_out_whatever_it_proposed() {
+        let trials = Fixture::of([
+            Fixture::at_the_parameter(Fixture::FIRST, [(Fixture::READ, Fixture::ONCE)]),
+            Fixture::at_the_parameter(Fixture::SECOND, [(Fixture::OTHER, Fixture::TWICE)]),
+        ])
+        .leaving([Fixture::READ], []);
+        assert_eq!(
+            trials.advice(),
+            Fixture::helps([(Fixture::FIRST, Fixture::READ)])
+        );
+        assert_eq!(trials.checked.borrow().len(), 1);
+    }
+
+    #[test]
+    fn an_error_tried_before_the_edit_that_fixes_it_is_left_out() {
+        let trials = Fixture::of([
+            Fixture::at_the_parameter(Fixture::FIRST, [(Fixture::READ, Fixture::ONCE)]),
+            Fixture::at_the_parameter(Fixture::SECOND, [(Fixture::OTHER, Fixture::TWICE)]),
+        ])
+        .leaving([Fixture::READ], [Fixture::FIRST])
+        .leaving([Fixture::OTHER], []);
+        assert_eq!(
+            trials.advice(),
+            Fixture::helps([(Fixture::SECOND, Fixture::OTHER)])
+        );
+    }
+
+    #[test]
+    fn a_value_given_to_the_function_of_an_edit_that_fixes_it_is_left_out() {
+        let trials = Fixture::of([
+            Fixture::at_the_parameter(Fixture::FIRST, [(Fixture::READ, Fixture::ONCE)]),
+            Fixture::given_to(Fixture::LENDER, Fixture::SECOND),
+            Fixture::given_to(Fixture::OTHER_FUNCTION, Fixture::THIRD),
+        ])
+        .leaving([Fixture::READ], []);
+        assert_eq!(
+            trials.advice(),
+            Fixture::helps([
+                (Fixture::FIRST, Fixture::READ),
+                (Fixture::THIRD, Fixture::OWN)
+            ])
+        );
+    }
+
+    #[test]
+    fn a_value_given_to_a_function_whose_edit_leaves_its_error_stays_reported() {
+        let trials = Fixture::of([
+            Fixture::at_the_parameter(Fixture::FIRST, [(Fixture::READ, Fixture::ONCE)]),
+            Fixture::given_to(Fixture::LENDER, Fixture::SECOND),
+        ])
+        .leaving([Fixture::READ], [Fixture::SECOND]);
+        assert_eq!(
+            trials.advice(),
+            Fixture::helps([
+                (Fixture::FIRST, Fixture::READ),
+                (Fixture::SECOND, Fixture::OWN)
+            ])
+        );
+    }
+
+    #[test]
+    fn an_error_of_another_cause_that_goes_with_an_edit_stays_reported() {
+        let trials = Fixture::of([
+            Fixture::at_the_parameter(Fixture::FIRST, [(Fixture::READ, Fixture::ONCE)]),
+            Fixture::error(Fixture::SECOND),
+        ])
+        .leaving([Fixture::READ], []);
         assert_eq!(
             trials.advice(),
             Fixture::helps([

@@ -1,0 +1,14 @@
+(defn push-one! (v) (push! v 1))
+
+(defn a! (f x y)
+  (f x)
+  (f y)
+  (f x)
+  (f y))
+
+(defn main ()
+  (local p (vec 1))
+  (local q (vec 1))
+  (a! push-one! p q)
+  (println (len p))
+  (println (len q)))

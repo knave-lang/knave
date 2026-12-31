@@ -4,6 +4,7 @@ use crate::diagnostic::Help;
 #[derive(Clone, Debug)]
 pub struct ProposedEdit {
     pub help: Help,
+    pub function: BindingId,
     pub types: Vec<(BindingId, TypeExpr)>,
 }
 

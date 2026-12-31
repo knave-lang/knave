@@ -36,6 +36,13 @@ impl<'p> LendingEdits<'p> {
         self.of_each(lenders)
     }
 
+    pub fn functions_given(&self, parameter: BindingId) -> Vec<BindingId> {
+        let lenders = self.lenders_of(parameter);
+        (std::iter::once(parameter).chain(lenders.iter().map(|lender| lender.parameter)))
+            .filter_map(|given| Some(self.parameters.place(given)?.function))
+            .collect()
+    }
+
     fn lenders_of(&self, parameter: BindingId) -> Vec<Lender> {
         LentParameterSearch::new(&self.parameters).lenders_of(parameter)
     }

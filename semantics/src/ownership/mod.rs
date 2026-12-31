@@ -388,20 +388,20 @@ impl OwnershipChecker {
             owners: &owners,
         };
         let mut local_borrows = LocalBorrowsInRun::default();
+        let mut ownership_needs = Vec::new();
         for definition in ProgramDefinitions::new(program).judged() {
             let returned = returned_borrows.check_definition(definition);
             diagnostics.extend(returned.diagnostics());
             local_borrows.extend(returned.into_local_borrows());
             moves.extend(reconciliation.of(definition, definition_moves.check(definition)));
-            let needs = OwnershipNeeds::new(program, &callees, pipelines)
-                .check(definition.binding, &definition.value);
-            diagnostics.extend(needs.into_iter().collect());
+            let needs = OwnershipNeeds::new(program, &callees, pipelines).check(definition);
+            ownership_needs.extend(needs);
         }
         let copy = CopyRules::new(&program.declarations, &program.generics);
         let inference = ModeInference::new(&functions, copy, &copied);
         let modes = FunctionModes::new(&functions, &inferred, inference);
         let lending = LendingAdvice::new(program, modes, &definitions);
-        diagnostics.extend(lending.applied_to(moves.decided, mode_mismatches));
+        diagnostics.extend(lending.applied_to(moves.decided, mode_mismatches, ownership_needs));
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
         local_borrows.extend_with_escapes(&loans.problems);
         diagnostics.extend(loans.problems.into_diagnostics());

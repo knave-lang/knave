@@ -41,7 +41,7 @@ impl<'p> MatchedOwners<'p> {
     }
 
     pub fn are_computed_for(&self, borrowed: &TypedExpr) -> bool {
-        self.values().include_borrowed(borrowed)
+        self.values().include_temporary(borrowed)
     }
 
     fn values(&self) -> &RuntimeValues<'p> {

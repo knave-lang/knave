@@ -6,8 +6,7 @@ use crate::types::{TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct LastingTemporaries<'p, 'e> {
     program: &'p TypedProgram,
-    owners: AdmittedOwners<'p>,
-    is_held_by_a_let: bool,
+    owners: &'p AdmittedOwners<'p>,
     found: Vec<LastingTemporary<'e>>,
 }
 
@@ -15,8 +14,7 @@ impl<'p, 'e> LastingTemporaries<'p, 'e> {
     pub fn lent_by(program: &'p TypedProgram, value: &'e TypedExpr) -> Vec<LastingTemporary<'e>> {
         let mut search = Self {
             program,
-            owners: AdmittedOwners::Every,
-            is_held_by_a_let: true,
+            owners: &AdmittedOwners::Every,
             found: Vec::new(),
         };
         search.operand(value, TemporaryScope::Binding);
@@ -25,13 +23,12 @@ impl<'p, 'e> LastingTemporaries<'p, 'e> {
 
     pub fn kept_by_a_match(
         program: &'p TypedProgram,
-        owners: AdmittedOwners<'p>,
+        owners: &'p AdmittedOwners<'p>,
         value: &'e TypedExpr,
     ) -> Vec<LastingTemporary<'e>> {
         let mut search = Self {
             program,
             owners,
-            is_held_by_a_let: false,
             found: Vec::new(),
         };
         search.loans_of(value, TemporaryScope::Binding);
@@ -39,41 +36,14 @@ impl<'p, 'e> LastingTemporaries<'p, 'e> {
     }
 
     fn operand(&mut self, operand: &'e TypedExpr, scope: TemporaryScope) {
-        if self.is_held_by_a_let {
-            self.keep(operand, TemporaryStorage::Unnamed);
-        }
-        let lending = LendingExpression::new(operand);
-        match lending.borrowed_temporary() {
-            Some(borrow) if lending.borrows_a_borrow() && !self.owners.include(borrow) => {
-                self.operand(borrow, scope);
-            }
+        self.keep(operand, TemporaryStorage::Unnamed);
+        match LendingExpression::new(operand).borrowed_temporary() {
             Some(temporary) if scope == TemporaryScope::Statement => self.owned(temporary),
             Some(temporary) => self.operand(temporary, scope),
-            None => self.lent_by_its_parts(operand, scope),
-        }
-    }
-
-    fn lent_by_its_parts(&mut self, operand: &'e TypedExpr, scope: TemporaryScope) {
-        if scope == TemporaryScope::Binding
-            && let Some(borrow) = Self::borrow_read_back(operand)
-        {
-            return self.operand(borrow, scope);
-        }
-        self.behind_a_field(operand);
-        self.loans_of(operand, scope);
-    }
-
-    fn borrow_read_back(operand: &TypedExpr) -> Option<&TypedExpr> {
-        let TypedExprKind::Borrow(_, read) = &operand.kind else {
-            return None;
-        };
-        match &read.kind {
-            TypedExprKind::Deref(reference)
-                if matches!(reference.kind, TypedExprKind::Borrow(..)) =>
-            {
-                Some(reference)
+            None => {
+                self.behind_a_field(operand);
+                self.loans_of(operand, scope);
             }
-            _ => None,
         }
     }
 
@@ -87,14 +57,12 @@ impl<'p, 'e> LastingTemporaries<'p, 'e> {
         if !self.owners.include(temporary) {
             return self.loans_of(temporary, TemporaryScope::Statement);
         }
-        let around = std::mem::replace(&mut self.is_held_by_a_let, true);
         self.keep(temporary, TemporaryStorage::Owner);
         self.found.push(LastingTemporary {
             value: temporary,
             storage: TemporaryStorage::Owner,
         });
         self.operand(temporary, TemporaryScope::Binding);
-        self.is_held_by_a_let = around;
     }
 
     fn keep(&mut self, lent: &'e TypedExpr, storage: TemporaryStorage) {
@@ -106,24 +74,15 @@ impl<'p, 'e> LastingTemporaries<'p, 'e> {
 
     fn loans_of(&mut self, value: &'e TypedExpr, scope: TemporaryScope) {
         if self.program.type_holds_borrow(&value.ty) {
-            LendingExpression::new(value).for_each_loan(scope, |loan| self.take(loan, value));
+            LendingExpression::new(value).for_each_loan(scope, |loan| self.take(loan));
         }
     }
 
-    fn take(&mut self, loan: Loan<'e>, lender: &'e TypedExpr) {
-        let (Loan::Temporary(lent)
-        | Loan::Operand(lent, _)
-        | Loan::Place(lent, _)
-        | Loan::Through(lent)) = loan;
-        if self.owners.are_absent_from(lent, lender) {
-            return;
-        }
+    fn take(&mut self, loan: Loan<'e>) {
         match loan {
             Loan::Temporary(value) => self.owned(value),
             Loan::Operand(value, scope) | Loan::Place(value, scope) => self.operand(value, scope),
-            Loan::Through(borrow) => {
-                self.take(LendingExpression::new(borrow).loan_through(), borrow);
-            }
+            Loan::Through(borrow) => self.take(LendingExpression::new(borrow).loan_through()),
         }
     }
 }

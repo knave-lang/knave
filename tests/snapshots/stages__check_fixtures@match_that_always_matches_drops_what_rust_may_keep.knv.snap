@@ -145,3 +145,14 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    |
    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:94:16
+   |
+94 |   (match (peek (if (> n 1) (+ 2 3) n))
+   |                ^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `peek` borrows from its parameter `value`
+95 |     (a (println a))))
+   |                 - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

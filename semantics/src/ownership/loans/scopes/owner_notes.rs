@@ -30,13 +30,9 @@ impl<'r> OwnerNotes<'r> {
     pub fn of_a_match<'e>(&self, matched: &'e TypedMatch) -> Option<ScopeNote<'e>> {
         MatchedOwners::may_be_lent_by(self.program, matched).then(|| {
             let owners = MatchedOwners::new(self.program, self.calls.definitions());
-            let admitted = AdmittedOwners::OfAMatch {
-                owners: &owners,
-                calls: &self.calls,
-            };
             ScopeNote::Extended(LastingTemporaries::kept_by_a_match(
                 self.program,
-                admitted,
+                &AdmittedOwners::OfAMatch(owners),
                 &matched.value,
             ))
         })

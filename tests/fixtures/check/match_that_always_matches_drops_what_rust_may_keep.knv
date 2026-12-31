@@ -90,6 +90,10 @@
   (match (peek (if (> n 1) (+ n 1) (if (> n 0) 8 9)))
     (a (println a))))
 
+(defn constant-sum-of-an-if ((n int))
+  (match (peek (if (> n 1) (+ 2 3) n))
+    (a (println a))))
+
 (defn main ()
   (value-with-a-destructor 1)
   (number-of-an-if 1)
@@ -103,4 +107,5 @@
   (number-of-an-if-in-a-variant 1)
   (empty-vector-that-a-template-gives-back)
   (computed-number-of-an-if 1)
-  (number-of-an-if-in-an-if 1))
+  (number-of-an-if-in-an-if 1)
+  (constant-sum-of-an-if 1))

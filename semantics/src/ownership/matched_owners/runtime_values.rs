@@ -20,13 +20,6 @@ impl<'p> RuntimeValues<'p> {
         }
     }
 
-    pub fn include_borrowed(&self, value: &TypedExpr) -> bool {
-        match &value.kind {
-            TypedExprKind::Borrow(..) => self.is_no_constant(value),
-            _ => self.include_temporary(value),
-        }
-    }
-
     pub fn include_temporary(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             _ if let Some(operand) = CancelledNegation::operand_left_by(value, &self.clauses) => {

@@ -1,7 +1,6 @@
 use std::rc::Rc;
 
-use super::clause_check::ClauseCheck;
-use super::template_clauses::ClauseTarget;
+use super::templates::{ClauseCheck, ClauseTarget};
 use super::ty::Scheme;
 use crate::core::{BindingId, RustTemplate};
 use crate::diagnostic::Diagnostic;

@@ -2,10 +2,10 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::traits::TraitTable;
-use super::ty::{Bound, Type};
 use crate::core::BindingId;
 use crate::types::GenericAnswer;
+use crate::types::traits::TraitTable;
+use crate::types::ty::{Bound, Type};
 
 #[derive(PartialEq)]
 pub enum ClauseTarget {

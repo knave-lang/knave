@@ -1,18 +1,18 @@
-use super::forms::UnknownResolution;
 use super::rust_leaf::RustLeaf;
-use super::ty::Type;
-use super::typed::TypedExpr;
 use crate::core::ClosureKind;
 use crate::source::Span;
+use crate::types::forms::UnknownResolution;
+use crate::types::ty::Type;
+use crate::types::typed::TypedExpr;
 
-pub(super) struct SyntheticSignature<'a> {
-    pub(super) template: &'a str,
-    pub(super) parameters: Vec<Type>,
-    pub(super) result: Type,
+pub(in crate::types) struct SyntheticSignature<'a> {
+    pub(in crate::types) template: &'a str,
+    pub(in crate::types) parameters: Vec<Type>,
+    pub(in crate::types) result: Type,
 }
 
 impl SyntheticSignature<'_> {
-    pub(super) fn resolve<C: UnknownResolution>(self, context: &C) -> Self {
+    pub(in crate::types) fn resolve<C: UnknownResolution>(self, context: &C) -> Self {
         Self {
             template: self.template,
             parameters: self
@@ -24,7 +24,7 @@ impl SyntheticSignature<'_> {
         }
     }
 
-    pub(super) fn build_callee(self, span: Span) -> TypedExpr {
+    pub(in crate::types) fn build_callee(self, span: Span) -> TypedExpr {
         let ty = Type::Function(ClosureKind::Fn, self.parameters, Box::new(self.result));
         RustLeaf::new(self.template).typed(ty, span)
     }

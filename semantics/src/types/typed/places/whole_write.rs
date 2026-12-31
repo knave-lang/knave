@@ -41,11 +41,11 @@ mod tests {
     use crate::source::{SourceId, Span};
     use crate::types::ClosureKind;
     use crate::types::fields::{AccessPath, AccessStep};
-    use crate::types::rust_leaf::RustLeaf;
-    use crate::types::synthetic_template::SyntheticTemplate;
+    use crate::types::templates::{RustLeaf, SyntheticTemplate};
     use crate::types::ty::Type;
-    use crate::types::typed::{Borrow, TypedArgument, TypedAssignment};
-    use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+    use crate::types::typed::{
+        Borrow, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLeaf,
+    };
 
     struct WholeFixture;
 

@@ -1,21 +1,21 @@
-use super::problems::IndexProblems;
+use super::index_problems::IndexProblems;
 use super::returned_let::ReturnedLet;
-use super::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{Conversion, Literal};
 use crate::diagnostic::Diagnostics;
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
+use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
-pub(super) struct NegativeIndexLiterals<'c> {
+pub(in crate::types) struct NegativeIndexLiterals<'c> {
     conversions: &'c [(usize, Conversion)],
 }
 
 impl<'c> NegativeIndexLiterals<'c> {
-    pub(super) fn new(conversions: &'c [(usize, Conversion)]) -> Self {
+    pub(in crate::types) fn new(conversions: &'c [(usize, Conversion)]) -> Self {
         Self { conversions }
     }
 
-    pub(super) fn problems(&self, arguments: &[TypedArgument]) -> Diagnostics {
+    pub(in crate::types) fn problems(&self, arguments: &[TypedArgument]) -> Diagnostics {
         let checked = self
             .conversions
             .iter()
@@ -24,7 +24,9 @@ impl<'c> NegativeIndexLiterals<'c> {
         Self::in_values(checked.map(|argument| &argument.value))
     }
 
-    pub(super) fn in_values<'v>(values: impl IntoIterator<Item = &'v TypedExpr>) -> Diagnostics {
+    pub(in crate::types) fn in_values<'v>(
+        values: impl IntoIterator<Item = &'v TypedExpr>,
+    ) -> Diagnostics {
         let mut problems = Diagnostics::default();
         for value in values {
             Self::report_tails(value, &mut problems);

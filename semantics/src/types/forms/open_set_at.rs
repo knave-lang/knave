@@ -4,8 +4,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collections::OpenWrite;
 use crate::types::fields::{AccessPath, AccessStep};
-use crate::types::synthetic_signature::SyntheticSignature;
-use crate::types::synthetic_template::SyntheticTemplate;
+use crate::types::templates::{SyntheticSignature, SyntheticTemplate};
 use crate::types::ty::Type;
 use crate::types::typed::{TypedAssignment, TypedExpr};
 

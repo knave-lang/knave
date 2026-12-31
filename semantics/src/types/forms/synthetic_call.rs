@@ -4,7 +4,7 @@ use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collections::ArgumentSite;
-use crate::types::synthetic_signature::SyntheticSignature;
+use crate::types::templates::SyntheticSignature;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
 

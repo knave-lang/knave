@@ -6,8 +6,7 @@ use crate::diagnostic::Diagnostic;
 use crate::types::access::FormContext;
 use crate::types::collections::{ArgumentSite, CollectionItem};
 use crate::types::expectation::Expectation;
-use crate::types::synthetic_signature::SyntheticSignature;
-use crate::types::synthetic_template::SyntheticTemplate;
+use crate::types::templates::{SyntheticSignature, SyntheticTemplate};
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 

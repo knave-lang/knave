@@ -1,15 +1,15 @@
-use super::typed::{TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::typed::{TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
 
-pub(super) struct ReturnedLet<'e> {
+pub(in crate::types) struct ReturnedLet<'e> {
     block: &'e TypedExpr,
 }
 
 impl<'e> ReturnedLet<'e> {
-    pub(super) fn new(block: &'e TypedExpr) -> Self {
+    pub(in crate::types) fn new(block: &'e TypedExpr) -> Self {
         Self { block }
     }
 
-    pub(super) fn value(&self) -> Option<&'e TypedExpr> {
+    pub(in crate::types) fn value(&self) -> Option<&'e TypedExpr> {
         let TypedExprKind::Control(TypedControl::Block(block)) = &self.block.kind else {
             return None;
         };

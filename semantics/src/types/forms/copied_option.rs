@@ -2,8 +2,7 @@ use super::{CopiedOptionTyping, CopiedOptions, SyntheticCall};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::types::access::FormContext;
-use crate::types::synthetic_signature::SyntheticSignature;
-use crate::types::synthetic_template::SyntheticTemplate;
+use crate::types::templates::{SyntheticSignature, SyntheticTemplate};
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 

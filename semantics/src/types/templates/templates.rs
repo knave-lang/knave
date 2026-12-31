@@ -3,16 +3,14 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::closure_carriage::ClosureCarriage;
-use super::declarations::Declarations;
-use super::inline_templates::InlineTemplates;
 use super::registered_template::RegisteredTemplate;
-use super::rust_types::{Pipelines, RustTypeTable};
 use super::template_author::TemplateAuthor;
-use super::template_clauses::TemplateClauses;
-use super::template_ties::TemplateTies;
-use super::ty::{LifetimeTies, Scheme};
-use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
+use crate::types::declarations::Declarations;
+use crate::types::rust_types::{Pipelines, RustTypeTable};
+use crate::types::templates::{InlineTemplates, TemplateClauses, TemplateTies};
+use crate::types::ty::{LifetimeTies, Scheme};
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
 

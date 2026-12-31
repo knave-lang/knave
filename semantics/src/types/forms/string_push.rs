@@ -3,8 +3,7 @@ use crate::core::PrimitiveType;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::problems::TypeProblems;
-use crate::types::synthetic_signature::SyntheticSignature;
-use crate::types::synthetic_template::SyntheticTemplate;
+use crate::types::templates::{SyntheticSignature, SyntheticTemplate};
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
 
@@ -86,8 +85,7 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{SyntheticCallSteps, TypeDisplays, UnknownResolution};
     use crate::types::problems::TypeProblems;
-    use crate::types::synthetic_signature::SyntheticSignature;
-    use crate::types::synthetic_template::SyntheticTemplate;
+    use crate::types::templates::{SyntheticSignature, SyntheticTemplate};
     use crate::types::ty::Type;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
 

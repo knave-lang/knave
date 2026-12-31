@@ -1,5 +1,5 @@
 use crate::core::{OperatorShape, RunningArguments};
-use crate::types::clause_choice::ClauseChoice;
+use crate::types::templates::ClauseChoice;
 use crate::types::typed::{TypedExpr, TypedProgram};
 
 pub struct CalledOperation {

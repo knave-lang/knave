@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::declarations::{CollectionReports, DeclarationLowerings};
 use super::rust_definition::RustDefinition;
 use super::rust_scheme_context::RustSchemeContext;
-use super::template_clauses::ClauseTarget;
+use super::templates::ClauseTarget;
 use super::ty::{Bound, Scheme};
 use crate::core::{BindingId, RustClause, RustTemplate, TypeExpr, TypeExprKind};
 use crate::diagnostic::Diagnostic;

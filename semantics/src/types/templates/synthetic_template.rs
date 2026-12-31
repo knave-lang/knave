@@ -5,9 +5,9 @@ pub use template_read::TemplateRead;
 
 use path_template::PathTemplate;
 
-use super::fields::AccessPath;
-use super::template_ties::TemplateTies;
 use crate::core::{RustTemplate, TextOrigin};
+use crate::types::fields::AccessPath;
+use crate::types::templates::TemplateTies;
 
 pub struct SyntheticTemplate {
     text: &'static str,

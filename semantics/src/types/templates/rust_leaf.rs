@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
 pub use self::template_leaf::TemplateLeaf;
-use super::ty::Type;
-use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{ClosureKind, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
 use crate::source::Span;
+use crate::types::ty::Type;
+use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 mod template_leaf;
 

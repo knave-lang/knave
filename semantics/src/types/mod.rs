@@ -7,7 +7,6 @@ mod bound_links;
 mod bound_search;
 mod bounds;
 mod boxed_object_bounds;
-mod changed_operand;
 mod check_round;
 mod checked_program;
 mod checked_program_assembly;
@@ -15,9 +14,6 @@ mod checked_program_owners;
 mod checker;
 mod checking_facts;
 mod chooser_bounds;
-mod clause_check;
-mod clause_choice;
-mod closure_carriage;
 pub mod closures;
 mod collected_facts;
 mod collections;
@@ -47,7 +43,6 @@ mod fields;
 mod finalize;
 mod finalizer_sources;
 mod finalizer_state;
-mod first_positions;
 mod fixed_types;
 mod form_selection;
 mod forms;
@@ -59,7 +54,6 @@ mod generalized_parameters;
 mod global_types;
 mod group_recording;
 mod implementor_list;
-mod index_checks;
 mod inferred_at;
 mod inferred_read;
 mod inferred_span;
@@ -67,7 +61,6 @@ mod inferred_text;
 mod inherited_refusals;
 mod inherited_rules;
 mod inline_schemes;
-mod inline_templates;
 mod instantiation;
 mod instantiation_target;
 mod key_borrow;
@@ -79,7 +72,6 @@ mod macros;
 mod meetable_bounds;
 mod missing_annotations;
 mod missing_read;
-mod negative_index_literals;
 mod obligation_discharge;
 mod obligations;
 mod opaque_positions;
@@ -98,8 +90,6 @@ mod patterns;
 mod pinnable_variables;
 mod pinned_owners;
 mod pinning;
-mod placeholder_site;
-mod position_tie;
 mod problems;
 mod program;
 mod program_end_checks;
@@ -115,18 +105,15 @@ mod recur_target;
 mod recursive_try_warning;
 mod refusal_wording;
 mod refused_read;
-mod registered_template;
 mod reopened_position;
 mod reopened_positions;
 mod reports;
 mod result_span;
 mod returned_call;
-mod returned_let;
 mod round_errors;
 mod row_settlement;
 mod runs;
 mod rust_definition;
-mod rust_leaf;
 mod rust_scheme_assignment;
 mod rust_scheme_context;
 mod rust_types;
@@ -138,14 +125,7 @@ mod shared_definitions;
 mod shown_read_mismatch;
 mod signature_names;
 mod signatures;
-mod synthetic_signature;
-mod synthetic_template;
-mod template_author;
-mod template_clauses;
-mod template_signature;
-mod template_ties;
 mod templates;
-mod tied_positions;
 mod traits;
 mod try_conversion;
 mod try_source;
@@ -164,7 +144,6 @@ mod written_refusal;
 
 pub use crate::core::ClosureKind;
 pub use bounds::BoundOrigins;
-pub use clause_choice::ClauseChoice;
 pub use closures::{
     CaptureMode, ClosureAnnotations, ClosureFacts, ClosureForms, FunctionValueWrapper,
     NamedFunction, RecordedClosures, TiedClosure, WrappedFunction,
@@ -198,7 +177,6 @@ pub use passing::{
 };
 pub use patterns::PatternPartTypes;
 pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};
-pub use position_tie::PositionTie;
 pub use program::{
     CalledFunction, DefinitionEntry, DefinitionGraph, DefinitionLookup, DefinitionTable,
     FormResult, FormResults, MacroCodeGraph, MainResult, ParameterBounds, PreludeBindings,
@@ -206,14 +184,14 @@ pub use program::{
 };
 pub use read_kind::ReadKind;
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
-pub use rust_leaf::{RustLeaf, TemplateLeaf};
 pub use rust_types::{
     BorrowingTypes, OpaqueTypes, Pipelines, RustDefinedTypes, RustType, RustTypeTable,
 };
 pub use signatures::ReceiverKind;
-pub use synthetic_template::{SyntheticTemplate, TemplateRead};
-pub use template_ties::TemplateTies;
-pub use templates::{TemplateBorrows, TemplateName};
+pub use templates::{
+    ClauseChoice, PositionTie, RustLeaf, SyntheticTemplate, TemplateBorrows, TemplateLeaf,
+    TemplateName, TemplateRead, TemplateTies,
+};
 pub use traits::{
     AssociatedType, CandidateAnswer, CloneRules, CopyRules, GenericAnswer, ImplPosition,
     ImplSelection, InferableDerives, InferredCopies, LoweredRows, OpenAnswer, ProjectionTable,

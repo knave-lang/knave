@@ -4,8 +4,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collections::Collection;
 use crate::types::problems::TypeProblems;
-use crate::types::synthetic_signature::SyntheticSignature;
-use crate::types::synthetic_template::SyntheticTemplate;
+use crate::types::templates::{SyntheticSignature, SyntheticTemplate};
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 
@@ -83,7 +82,7 @@ mod tests {
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::iteration_fixture::{IterationCall, IterationFixture};
-    use crate::types::synthetic_template::SyntheticTemplate;
+    use crate::types::templates::SyntheticTemplate;
     use crate::types::ty::Type;
 
     #[test]

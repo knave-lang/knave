@@ -2,9 +2,8 @@ use rustc_hash::FxHashMap;
 
 use crate::core::RustClause;
 use crate::diagnostic::Diagnostic;
-use crate::types::changed_operand::{ChangedOperand, OperandChange};
 use crate::types::declarations::Declarations;
-use crate::types::problems::ClauseProblems;
+use crate::types::templates::clauses::{ChangedOperand, ClauseProblems, OperandChange};
 use crate::types::traits::CopyRules;
 use crate::types::ty::{GenericId, GenericParam, Type, TypeDisplay};
 

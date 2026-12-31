@@ -6,25 +6,25 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::chooser_bounds::ChooserBounds;
-use super::declarations::Declarations;
-use super::problems::ClauseProblems;
+use super::clause_problems::ClauseProblems;
 use super::template_clauses::ClauseTarget;
-use super::ty::{GenericId, GenericParam, Scheme, Type, TypeDisplay};
 use crate::core::{RustClause, RustTemplate};
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::types::chooser_bounds::ChooserBounds;
+use crate::types::declarations::Declarations;
+use crate::types::ty::{GenericId, GenericParam, Scheme, Type, TypeDisplay};
 use clause_operands::ClauseOperands;
 use form_scheme::FormScheme;
-pub(super) use lent_check::LentCheck;
+pub(in crate::types) use lent_check::LentCheck;
 
-pub(super) struct ClauseCheck<'c> {
+pub(in crate::types) struct ClauseCheck<'c> {
     declarations: &'c Declarations,
     chooser_bounds: ChooserBounds<'c>,
     display: TypeDisplay<'c>,
 }
 
 impl<'c> ClauseCheck<'c> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         declarations: &'c Declarations,
         chooser_bounds: ChooserBounds<'c>,
         display: TypeDisplay<'c>,
@@ -36,7 +36,7 @@ impl<'c> ClauseCheck<'c> {
         }
     }
 
-    pub(super) fn problems(
+    pub(in crate::types) fn problems(
         &self,
         scheme: &Scheme,
         template: &RustTemplate,

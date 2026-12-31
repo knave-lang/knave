@@ -1,10 +1,10 @@
+use super::index_problems::IndexProblems;
 use super::placeholder_site::PlaceholderSite;
-use super::problems::IndexProblems;
 use crate::core::{BindingId, Conversion, RustTemplate, TypeExpr, TypeExprKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 
-pub(super) struct TemplateSignature<'t> {
+pub(in crate::types) struct TemplateSignature<'t> {
     parameters: &'t [TypeExpr],
     result: Option<&'t TypeExpr>,
     option: Option<BindingId>,
@@ -12,7 +12,11 @@ pub(super) struct TemplateSignature<'t> {
 }
 
 impl<'t> TemplateSignature<'t> {
-    pub(super) fn new(template: &'t RustTemplate, option: Option<BindingId>, span: Span) -> Self {
+    pub(in crate::types) fn new(
+        template: &'t RustTemplate,
+        option: Option<BindingId>,
+        span: Span,
+    ) -> Self {
         let (parameters, result) = Self::function_parts(&template.type_expr);
         Self {
             parameters,
@@ -22,7 +26,10 @@ impl<'t> TemplateSignature<'t> {
         }
     }
 
-    pub(super) fn index_problems(&self, conversions: &[(usize, Conversion)]) -> Diagnostics {
+    pub(in crate::types) fn index_problems(
+        &self,
+        conversions: &[(usize, Conversion)],
+    ) -> Diagnostics {
         conversions
             .iter()
             .filter_map(|(position, conversion)| self.problem(*position, *conversion))

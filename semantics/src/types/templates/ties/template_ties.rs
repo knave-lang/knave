@@ -1,11 +1,11 @@
 use std::ops::BitOr;
 
-use super::MentionedGenerics;
 use super::position_tie::PositionTie;
-use super::rust_types::Pipelines;
-use super::template_author::TemplateAuthor;
 use super::tied_positions::TiedPositions;
-use super::ty::{GenericId, Lifetime, LifetimeTies, Scheme, Type, TypeLifetimes};
+use crate::types::MentionedGenerics;
+use crate::types::rust_types::Pipelines;
+use crate::types::templates::TemplateAuthor;
+use crate::types::ty::{GenericId, Lifetime, LifetimeTies, Scheme, Type, TypeLifetimes};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TemplateTies {
@@ -237,7 +237,7 @@ mod tests {
     use crate::core::{BindingId, ClosureKind, ParameterMark, PrimitiveType};
     use crate::types::PositionTie;
     use crate::types::rust_types::{Pipelines, RustType, RustTypeTable};
-    use crate::types::template_author::TemplateAuthor;
+    use crate::types::templates::TemplateAuthor;
     use crate::types::ty::{GenericId, GenericParam, Lifetime, Scheme, Type};
 
     struct TiesFixture;

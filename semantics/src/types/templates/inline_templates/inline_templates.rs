@@ -6,9 +6,7 @@ use rustc_hash::FxHashMap;
 use super::carried_schemes::CarriedSchemes;
 use super::inline_scheme::InlineScheme;
 use crate::core::RustTemplate;
-use crate::types::registered_template::RegisteredTemplate;
-use crate::types::synthetic_template::SyntheticTemplate;
-use crate::types::template_ties::TemplateTies;
+use crate::types::templates::{RegisteredTemplate, SyntheticTemplate, TemplateTies};
 use crate::types::ty::Scheme;
 
 #[derive(Default)]
@@ -111,7 +109,7 @@ mod tests {
     use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
     use crate::source::{SourceId, Span};
     use crate::types::SyntheticTemplate;
-    use crate::types::template_ties::TemplateTies;
+    use crate::types::templates::TemplateTies;
     use crate::types::ty::{Scheme, Type};
 
     struct InlineFixture;

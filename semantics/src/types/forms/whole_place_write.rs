@@ -3,8 +3,7 @@ use crate::core::KeyedPath;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::fields::AccessPath;
-use crate::types::synthetic_signature::SyntheticSignature;
-use crate::types::synthetic_template::SyntheticTemplate;
+use crate::types::templates::{SyntheticSignature, SyntheticTemplate};
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 
@@ -47,7 +46,7 @@ mod tests {
     use crate::types::fields::AccessPath;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{PlaceWrites, SyntheticCall, Unknowns};
-    use crate::types::synthetic_template::SyntheticTemplate;
+    use crate::types::templates::SyntheticTemplate;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::TypedExpr;
 

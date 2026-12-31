@@ -1,6 +1,6 @@
+use super::changed_operand::{ChangedOperand, OperandChange};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
-use crate::types::changed_operand::{ChangedOperand, OperandChange};
 use crate::types::ty::NeededTrait;
 
 pub(in crate::types) struct ClauseProblems;

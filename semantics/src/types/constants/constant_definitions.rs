@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use super::ConstantAnswers;
 use crate::core::{BindingId, RustTemplate};
-use crate::types::clause_choice::ClauseChoice;
 use crate::types::program::DefinitionLookup;
+use crate::types::templates::ClauseChoice;
 use crate::types::typed::{
     TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };

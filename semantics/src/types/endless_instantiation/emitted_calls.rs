@@ -3,7 +3,7 @@ use super::{
     LambdaParameters, PassedType, TypeShape,
 };
 use crate::core::{AutoborrowedReceiver, ParsedTemplate};
-use crate::types::clause_choice::ClauseChoice;
+use crate::types::templates::ClauseChoice;
 use crate::types::ty::Type;
 use crate::types::typed::{
     BorrowedIndex, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,

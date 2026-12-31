@@ -15,7 +15,7 @@ use crate::types::passing::{
     SharedGroup, SharedMemberPassing, SharedVariableGroup, SharedVariables,
 };
 use crate::types::signatures::WrittenExtent;
-use crate::types::synthetic_signature::SyntheticSignature;
+use crate::types::templates::SyntheticSignature;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
 use crate::types::unification::Unifier;

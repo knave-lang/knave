@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use crate::core::{BindingArena, BindingId, CoreModule};
 use crate::expand::PendingDefinitions;
 use crate::modules::ModuleSources;
-use crate::types::template_author::TemplateAuthor;
+use crate::types::templates::TemplateAuthor;
 
 #[derive(Default)]
 pub(in crate::types) struct PreludeDefinitions {
@@ -43,7 +43,7 @@ impl PreludeDefinitions {
 mod tests {
     use super::PreludeDefinitions;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::template_author::TemplateAuthor;
+    use crate::types::templates::TemplateAuthor;
 
     struct RecordedPreludeFixture {
         source: TypedSource,

@@ -1,6 +1,6 @@
-use super::traits::TraitTable;
-use super::ty::{GenericId, Scheme, Type};
 use crate::core::ClosureKind;
+use crate::types::traits::TraitTable;
+use crate::types::ty::{GenericId, Scheme, Type};
 
 pub struct ClosureCarriage<'a> {
     traits: &'a TraitTable,

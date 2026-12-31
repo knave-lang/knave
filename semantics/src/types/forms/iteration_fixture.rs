@@ -9,7 +9,7 @@ use crate::core::{Expr, Literal};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collections::{Collection, CollectionItem};
-use crate::types::synthetic_signature::SyntheticSignature;
+use crate::types::templates::SyntheticSignature;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
 

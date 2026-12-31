@@ -1,11 +1,10 @@
 use std::cell::OnceCell;
 use std::rc::Rc;
 
-use super::inline_templates::InlineScheme;
 use super::synthetic_template::SyntheticTemplate;
-use super::template_ties::TemplateTies;
-use super::ty::Scheme;
 use crate::core::ParsedTemplate;
+use crate::types::templates::{InlineScheme, TemplateTies};
+use crate::types::ty::Scheme;
 
 pub struct RegisteredTemplate {
     text: Rc<str>,
@@ -89,7 +88,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::RegisteredTemplate;
-    use crate::types::template_ties::TemplateTies;
+    use crate::types::templates::TemplateTies;
     use crate::types::{ClosureKind, GenericId, GenericParam, Scheme, SyntheticTemplate, Type};
 
     struct RegisteredFixture;

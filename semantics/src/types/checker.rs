@@ -16,7 +16,6 @@ use super::bounds::ImplBounds;
 use super::check_round::{CheckRound, EndedRound, RoundClosing, RoundClosingSources, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
 use super::chooser_bounds::ChooserBounds;
-use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::collections::UnsettledCollections;
 use super::component::{DefinitionChecks, NoProbes};
@@ -44,6 +43,7 @@ use super::scheme_environment::SchemeEnvironment;
 use super::signatures::{
     DefinitionSignatures, WrittenTypeFacts, WrittenTypeLowering, WrittenTypeOwners,
 };
+use super::templates::ClauseCheck;
 use super::traits::{
     DerivePass, DerivePassSources, ImplAbsorption, ImplPosition, ImplementationCheck,
     ImplementationCollector, ProjectionCheck, ProjectionFacts, TraitClaimCheck,

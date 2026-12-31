@@ -1,8 +1,7 @@
 use super::admissible_types::AdmissibleTypes;
 use super::declarations::{Declarations, GenericRegistry};
-use super::index_checks::IndexChecks;
 use super::passing::ViewArgumentBorrows;
-use super::templates::TemplateBorrows;
+use super::templates::{IndexChecks, TemplateBorrows};
 use super::traits::ImplSelector;
 use super::ty::{Bound, TypeDisplay};
 use super::typed::BodyHeldTypes;

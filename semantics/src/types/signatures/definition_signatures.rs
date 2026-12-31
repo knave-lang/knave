@@ -13,13 +13,13 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::bounds::{BoundOnlyProblems, NamedUnheld};
-use crate::types::clause_check::LentCheck;
 use crate::types::declarations::TraitDeclarations;
 use crate::types::obligations::Implementor;
 use crate::types::signatures::{
     GivenHolders, HeldBinders, UnheldAt, UnheldBinder, UnsizedArguments, WrittenTypeFacts,
     WrittenTypeLowering, WrittenTypeVariables,
 };
+use crate::types::templates::LentCheck;
 use crate::types::traits::{LoweredAssociatedValue, TraitArguments};
 use crate::types::ty::Scheme;
 

@@ -1,28 +1,30 @@
-use super::declarations::TypeDeclarations;
-use super::fields::AccessStep;
 use super::negative_index_literals::NegativeIndexLiterals;
-use super::rust_types::RustTypeTable;
-use super::synthetic_template::SyntheticTemplate;
 use super::template_signature::TemplateSignature;
-use super::templates::TemplateBorrows;
-use super::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::RustTemplate;
 use crate::diagnostic::Diagnostics;
+use crate::types::declarations::TypeDeclarations;
+use crate::types::fields::AccessStep;
+use crate::types::rust_types::RustTypeTable;
+use crate::types::templates::{SyntheticTemplate, TemplateBorrows};
+use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
-pub(super) struct IndexChecks<'t> {
+pub(in crate::types) struct IndexChecks<'t> {
     templates: &'t TemplateBorrows,
     rust_types: &'t RustTypeTable,
 }
 
 impl<'t> IndexChecks<'t> {
-    pub(super) fn new(templates: &'t TemplateBorrows, types: &'t TypeDeclarations) -> Self {
+    pub(in crate::types) fn new(
+        templates: &'t TemplateBorrows,
+        types: &'t TypeDeclarations,
+    ) -> Self {
         Self {
             templates,
             rust_types: &types.rust_types,
         }
     }
 
-    pub(super) fn problems(&self, expr: &TypedExpr) -> Diagnostics {
+    pub(in crate::types) fn problems(&self, expr: &TypedExpr) -> Diagnostics {
         match &expr.kind {
             TypedExprKind::Call(callee, arguments) => self.negative_literals(callee, arguments),
             TypedExprKind::Assign(assignment) => {

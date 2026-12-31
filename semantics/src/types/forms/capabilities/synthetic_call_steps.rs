@@ -1,6 +1,6 @@
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::synthetic_signature::SyntheticSignature;
+use crate::types::templates::SyntheticSignature;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
 

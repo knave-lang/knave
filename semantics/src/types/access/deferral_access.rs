@@ -12,7 +12,7 @@ use crate::types::forms::{
 use crate::types::key_borrow::KeyBorrow;
 use crate::types::passing::{ArgumentPassing, ParameterCallRequest, PassingBorrows};
 use crate::types::reopened_positions::ReopenedPositions;
-use crate::types::template_ties::TemplateTies;
+use crate::types::templates::TemplateTies;
 use crate::types::try_conversion::TryConversion;
 use crate::types::try_source::TrySource;
 use crate::types::ty::Type;

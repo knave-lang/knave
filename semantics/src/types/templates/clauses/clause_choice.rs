@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
-use super::literals::LiteralPrimitives;
-use super::program::ProgramDefinitions;
-use super::ty::{Bound, GenericId, SchemeBindings, Type};
-use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::core::{ParsedTemplate, RustTemplate};
 use crate::types::GenericAnswer;
+use crate::types::literals::LiteralPrimitives;
+use crate::types::program::ProgramDefinitions;
+use crate::types::ty::{Bound, GenericId, SchemeBindings, Type};
+use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct ClauseChoice<'p> {
     program: &'p TypedProgram,

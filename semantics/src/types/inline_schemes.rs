@@ -1,5 +1,4 @@
-use super::inline_templates::InlineTemplates;
-use super::templates::TemplateBorrows;
+use super::templates::{InlineTemplates, TemplateBorrows};
 
 pub trait InlineSchemes {
     fn template_borrows() -> TemplateBorrows;

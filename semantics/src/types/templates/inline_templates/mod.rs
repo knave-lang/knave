@@ -4,4 +4,4 @@ mod inline_scheme;
 mod inline_templates;
 
 pub(super) use inline_scheme::InlineScheme;
-pub(super) use inline_templates::InlineTemplates;
+pub(in crate::types) use inline_templates::InlineTemplates;

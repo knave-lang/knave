@@ -5,7 +5,7 @@ use super::form_scheme::FormScheme;
 use crate::core::{BindingArena, RustClause};
 use crate::diagnostic::Diagnostic;
 use crate::types::declarations::Declarations;
-use crate::types::problems::{ClauseProblems, LentViewProblems};
+use crate::types::templates::clauses::{ClauseProblems, LentViewProblems};
 use crate::types::ty::{GenericId, GenericParam, Scheme, Type, TypeDisplay};
 use crate::types::views::ViewCoercion;
 

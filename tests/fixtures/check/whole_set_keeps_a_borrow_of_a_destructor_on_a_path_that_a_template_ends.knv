@@ -33,7 +33,8 @@
 (defn in-a-struct (n)
   (local a (vec 1))
   (local b (vec 1))
-  (local x (->two :l (->view :shown (ref b)) :r 1))
+  (local x
+    (->two :l (->view :shown (ref b)) :r 1))
   (set! x
         (->two :l (->view :shown (ref a))
                :r (if (> n 5) (do (push! a 2) (boom)) 1)))

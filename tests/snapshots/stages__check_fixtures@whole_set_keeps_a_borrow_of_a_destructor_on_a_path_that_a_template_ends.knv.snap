@@ -15,22 +15,22 @@ error[L0518]: `a` changes while the call still borrows it
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `a` changes while the call still borrows it
-  --> check/whole_set_keeps_a_borrow_of_a_destructor_on_a_path_that_a_template_ends.knv:39:42
+  --> check/whole_set_keeps_a_borrow_of_a_destructor_on_a_path_that_a_template_ends.knv:40:42
    |
-38 |         (->two :l (->view :shown (ref a))
+39 |         (->two :l (->view :shown (ref a))
    |                                       - the call borrows `a` here
-39 |                :r (if (> n 5) (do (push! a 2) (boom)) 1)))
+40 |                :r (if (> n 5) (do (push! a 2) (boom)) 1)))
    |                                          ^ `a` changes here
    |
    = help: bind a `clone` of `a` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `a` changes while the call still borrows it
-  --> check/whole_set_keeps_a_borrow_of_a_destructor_on_a_path_that_a_template_ends.knv:47:51
+  --> check/whole_set_keeps_a_borrow_of_a_destructor_on_a_path_that_a_template_ends.knv:48:51
    |
-46 |         (:r (->shown-by :l (ref (->view :shown (ref a)))
+47 |         (:r (->shown-by :l (ref (->view :shown (ref a)))
    |                                                     - the call borrows `a` here
-47 |                         :r (if (> n 5) (do (push! a 2) (boom)) 1))))
+48 |                         :r (if (> n 5) (do (push! a 2) (boom)) 1))))
    |                                                   ^ `a` changes here
    |
    = help: bind a `clone` of `a` to a local before the call, and pass the local

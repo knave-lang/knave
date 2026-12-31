@@ -68,7 +68,7 @@ use crate::ownership::{
 };
 use crate::source::Span;
 use crate::types::closures::CalledClosure;
-use crate::types::owners::OpenedTail;
+use crate::types::owners::{OpenedTail, WrittenArm, WrittenBody};
 use crate::types::{
     AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, CopiedOut, FieldOrder, LentPlaces,
     OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
@@ -629,10 +629,7 @@ impl<'a> ExpressionEmitter<'a> {
         body: &TypedBlock,
         prologue: &[Prologue],
     ) -> Option<Vec<Fragment>> {
-        let [TypedBodyItem::Expr(only)] = body.items.as_slice() else {
-            return None;
-        };
-        let OpenedTail::SureMatch(matched, arm) = OpenedTail::of(only, self.program)? else {
+        let WrittenArm::OpenedMatch(matched, arm) = WrittenArm::of(body, self.program) else {
             return None;
         };
         let contents = self.sure_arm_contents(matched, arm);
@@ -654,15 +651,15 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn body_fragments(&mut self, body: &TypedBlock) -> Vec<Fragment> {
-        match body.items.as_slice() {
-            [] => vec![Fragment::Text("{}".to_string())],
-            [TypedBodyItem::Expr(only)] if Self::is_empty_block(only) => {
+        match WrittenBody::of(body) {
+            WrittenBody::Value(only) if Self::is_empty_block(only) => {
                 vec![Fragment::Text("{}".to_string())]
             }
-            [only @ TypedBodyItem::Expr(_)] => {
-                self.statement(only, ExpressionStatement::body).fragments
+            WrittenBody::Value(_) => {
+                (self.statement(&body.items[0], ExpressionStatement::body)).fragments
             }
-            _ => self.block(body).fragments,
+            WrittenBody::Block if body.items.is_empty() => vec![Fragment::Text("{}".to_string())],
+            WrittenBody::Block => self.block(body).fragments,
         }
     }
 

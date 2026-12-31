@@ -3,7 +3,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::BindingId;
 use crate::ownership::loans::call_rules::drop_rules::DropRules;
 use crate::ownership::loans::walks::body_form::BodyForm;
-use crate::types::owners::{EmittedBlock, HomePlace, NameHome, OpenedTail};
+use crate::types::owners::{
+    EmittedBlock, HomePlace, NameHome, OpenedTail, RepeatedTail, WrittenArm, WrittenBody,
+};
 use crate::types::{
     PassedCall, TailCalls, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedMatch, TypedProgram,
@@ -94,22 +96,22 @@ impl<'n> NameHomes<'n> {
     }
 
     fn repeated(&mut self, tail: &TypedExpr, around: Option<DeclaringStatement>) {
-        match &tail.kind {
-            TypedExprKind::Control(TypedControl::If(test, then, otherwise)) => {
+        match RepeatedTail::of(tail) {
+            RepeatedTail::Branches(test, then, otherwise) => {
                 self.value(test, around);
                 self.repeated(then, around);
                 self.repeated(otherwise, around);
             }
-            TypedExprKind::Control(TypedControl::Block(block)) => {
+            RepeatedTail::Block(block) => {
                 self.inside(block, self.reaching(tail, around), Self::repeated_tail);
             }
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
+            RepeatedTail::Arms(matched) => {
                 self.matched(matched, around);
                 for arm in &matched.arms {
                     self.inside(&arm.body, self.reaching(tail, around), Self::repeated_tail);
                 }
             }
-            _ => self.value(tail, around),
+            RepeatedTail::Value => self.value(tail, around),
         }
     }
 
@@ -168,19 +170,14 @@ impl<'n> NameHomes<'n> {
     }
 
     fn arm(&mut self, arm: &TypedArm, around: Option<DeclaringStatement>) {
-        match arm.body.items.as_slice() {
-            [TypedBodyItem::Expr(only)] if !self.is_a_sure_match(only) => {
+        match WrittenArm::of(&arm.body, self.program) {
+            WrittenArm::Body(WrittenBody::Value(_)) => {
                 self.inside(&arm.body, around, Self::only_value);
             }
-            _ => self.inside(&arm.body, around, Self::tail),
+            WrittenArm::OpenedMatch(..) | WrittenArm::Body(WrittenBody::Block) => {
+                self.inside(&arm.body, around, Self::tail);
+            }
         }
-    }
-
-    fn is_a_sure_match(&self, value: &TypedExpr) -> bool {
-        matches!(
-            OpenedTail::of(value, self.program),
-            Some(OpenedTail::SureMatch(..))
-        )
     }
 
     fn only_value(&mut self, value: &TypedExpr, around: Option<DeclaringStatement>) {
@@ -188,7 +185,7 @@ impl<'n> NameHomes<'n> {
     }
 
     fn closure(&mut self, lambda: &TypedLambda) {
-        let is_one_value = matches!(lambda.body.items.as_slice(), [TypedBodyItem::Expr(_)]);
+        let is_one_value = matches!(WrittenBody::of(&lambda.body), WrittenBody::Value(_));
         if is_one_value && !TailCalls::of(None, lambda).repeat() {
             self.inside(&lambda.body, None, Self::only_value);
         } else {

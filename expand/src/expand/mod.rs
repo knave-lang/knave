@@ -419,8 +419,8 @@ impl<'s> Expander<'s> {
             TopLevelLookup::new(&self.tables.table, &self.modules, &self.tables.bindings);
         let shadowed_names = ShadowedNames::of(&modules, &top_level);
         let module_paths = modules.iter().map(|module| (module.id, &module.path));
-        let origins = self.tables.bindings.origins_mut();
-        origins.set_module_paths(ModulePaths::new(module_paths));
+        (self.tables.bindings.origins_mut()).set_module_paths(ModulePaths::new(module_paths));
+        (self.macro_code.runtime()).observe_macros(&mut self.tables.macros.ready());
         let mut program = Program {
             modules,
             entry: ProgramEntry {

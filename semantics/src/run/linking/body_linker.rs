@@ -241,6 +241,7 @@ impl<'l, 'p> BodyLinker<'l, 'p> {
                     |leaf| leaf.value(&expr.ty, self.links),
                 ))
             }
+            TypedLeaf::MacroCode(_) => unreachable!("macro code is not linked"),
         }
     }
 

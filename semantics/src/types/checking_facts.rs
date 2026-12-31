@@ -4,6 +4,7 @@ use super::selfless_methods::SelflessMethods;
 use super::trait_arguments::TraitArguments;
 use super::vector_modes::VectorModes;
 use super::written_parameters::WrittenParameters;
+use crate::scope::Phase;
 
 #[derive(Default)]
 pub(super) struct CheckingFacts {
@@ -13,4 +14,5 @@ pub(super) struct CheckingFacts {
     pub(super) trait_arguments: TraitArguments,
     pub(super) selfless_methods: SelflessMethods,
     pub(super) vector_modes: VectorModes,
+    pub(super) phase: Phase,
 }

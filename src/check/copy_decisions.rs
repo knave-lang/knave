@@ -55,6 +55,7 @@ impl CopyDecisions {
             inferred_copies,
             pins: pins.clone(),
             inherited,
+            ..RunRules::default()
         }
     }
 

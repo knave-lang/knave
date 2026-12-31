@@ -139,4 +139,21 @@ mod tests {
         let fixture = CopyTraitFixture::new();
         assert!(fixture.rules().bound_allows_only_copy_values(fixture.bound));
     }
+
+    #[test]
+    fn a_compile_time_type_is_copy_though_no_trait_lists_it() {
+        let fixture = CopyTraitFixture::new();
+        for compile_time in [
+            Type::Primitive(PrimitiveType::Form),
+            Type::Primitive(PrimitiveType::Never),
+        ] {
+            let rules = fixture.rules();
+            assert!(rules.is_copy(&compile_time));
+            let mut some_instance = [compile_time, Type::bool()]
+                .into_iter()
+                .map(|value| (rules.path_rules()).hold_for_some_instance_when(&value, |_| None));
+            assert_eq!(some_instance.next(), Some(true));
+            assert_eq!(some_instance.next(), Some(false));
+        }
+    }
 }

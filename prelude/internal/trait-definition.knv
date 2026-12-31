@@ -34,7 +34,7 @@
       (declare-definition (declared-entry-name entry))
       (if (headed-by? entry "associated")
         (declare-type-definition (declared-entry-name entry))
-        (quote skipped)))))
+        (do)))))
 
 (def declared-entry-name
   (fn (entry)
@@ -53,10 +53,10 @@
 (def declare-method-name
   (fn (entry)
     (if (headed-by? entry "type")
-      (quote skipped)
+      (do)
       (if (named-list? entry)
         (declare-definition (first entry))
-        (quote skipped)))))
+        (do)))))
 
 (def rust-trait-definition
   (fn (head clause entries)

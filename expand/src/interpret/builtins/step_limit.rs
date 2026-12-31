@@ -13,7 +13,6 @@ impl<'a> StepLimitSetting<'a> {
     }
 
     pub fn apply(&self, set_limit: impl FnOnce(u64)) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let count = self.step_count();
         if let Some(limit) = count {
             set_limit(limit);

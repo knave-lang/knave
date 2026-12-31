@@ -398,6 +398,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedLeaf::Rust(template) => {
                 self.rust_value(template, &expr.ty, TypeArguments::default(), expr.span)
             }
+            TypedLeaf::MacroCode(_) => unreachable!("macro code is not emitted"),
         }
     }
 
@@ -1330,10 +1331,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn report_inline_clauses(&mut self, span: Span) -> Code {
-        self.report_bad_template(
-            "a template with clauses needs a `def`, whose calls give the type that chooses a clause",
-            span,
-        )
+        self.problems.push(EmitProblems::inline_clauses(span));
+        Code::atom("unreachable!()")
     }
 
     fn report_bad_template(&mut self, message: &str, span: Span) -> Code {

@@ -408,7 +408,7 @@ pub use fields::{
 };
 pub use form_results::{FormResult, FormResults};
 pub use generalization::MentionedGenerics;
-pub use graph::DefinitionGraph;
+pub use graph::{DefinitionGraph, MacroCodeGraph};
 pub use held_generics::{CheckedParameters, HeldGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
 pub use impls::{ImplPosition, ImplSelection};

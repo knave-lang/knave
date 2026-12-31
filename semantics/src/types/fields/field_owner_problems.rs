@@ -7,7 +7,6 @@ use crate::source::Span;
 use crate::types::problems::{OwnerName, TypeProblems};
 use crate::types::refusal_wording::RefusalWording;
 use crate::types::shown_read_mismatch::ShownReadMismatch;
-use crate::types::unifier::LiteralKind;
 use crate::types::written_refusal::{UseRefusal, WrittenRefusal};
 
 pub(in crate::types) struct FieldOwnerProblems;
@@ -104,7 +103,7 @@ impl FieldOwnerProblems {
         ))
     }
 
-    pub(in crate::types) fn literal_owner(literal: LiteralKind, span: Span) -> Diagnostic {
-        TypeProblems::no_fields(literal.default_type().names().shown(), span)
+    pub(in crate::types) fn literal_owner(shown: &str, span: Span) -> Diagnostic {
+        TypeProblems::no_fields(shown, span)
     }
 }

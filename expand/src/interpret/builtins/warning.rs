@@ -15,8 +15,6 @@ impl<'a> WarnCall<'a> {
     const MESSAGE: usize = 0;
     const CULPRIT: usize = 1;
     const HELP: usize = 2;
-    const FEWEST_ARGUMENTS: usize = 3;
-    const MOST_ARGUMENTS: usize = 4;
 
     pub fn new(arguments: &'a Arguments<'a>) -> Self {
         Self { arguments }
@@ -31,7 +29,6 @@ impl<'a> WarnCall<'a> {
     }
 
     pub fn warning(&self, sources: &dyn SourceQueries) -> Result<Diagnostic, Diagnostic> {
-        self.expect_count_in_range()?;
         let message = self.arguments.string(Self::MESSAGE)?.to_string();
         let culprit = self.arguments.form(Self::CULPRIT)?;
         let help = self.help()?;
@@ -53,12 +50,6 @@ impl<'a> WarnCall<'a> {
             }
             _ => Ok(()),
         }
-    }
-
-    fn expect_count_in_range(&self) -> Result<(), Diagnostic> {
-        let count = self.arguments.values().len();
-        self.arguments
-            .expect_count(count.clamp(Self::FEWEST_ARGUMENTS, Self::MOST_ARGUMENTS))
     }
 
     fn description(&self) -> Result<FailureDescription, Diagnostic> {

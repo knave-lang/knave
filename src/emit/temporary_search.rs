@@ -1,7 +1,5 @@
-mod found_lifts;
-
-use found_lifts::FoundLifts;
-
+use self::found_lifts::FoundLifts;
+use self::lent_owners::LentOwners;
 use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::lift_placement::LiftPlacement;
@@ -14,6 +12,9 @@ use super::written_type_call::WrittenTypeCall;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
+mod found_lifts;
+mod lent_owners;
+
 pub struct TemporarySearch<'p, 'e> {
     program: &'p TypedProgram,
     short_form: ShortForm<'p>,
@@ -21,6 +22,7 @@ pub struct TemporarySearch<'p, 'e> {
     written_type_calls: WrittenTypeCall<'p>,
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
+    owners: LentOwners<'p>,
     lifts: FoundLifts,
 }
 
@@ -33,7 +35,15 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             written_type_calls: WrittenTypeCall::new(program, plan),
             path: Vec::new(),
             root: Some(0),
+            owners: LentOwners::Every,
             lifts: FoundLifts::default(),
+        }
+    }
+
+    pub fn of_plain_temporaries(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
+        Self {
+            owners: LentOwners::plain(program, plan),
+            ..Self::new(program, plan)
         }
     }
 
@@ -122,6 +132,9 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn borrowed_borrow(&mut self, inner: &'e TypedExpr) {
+        if !self.owners.admit_borrows() {
+            return self.operand(inner, TemporaryScope::Statement);
+        }
         if self.binds_before() {
             return self.borrowed(inner);
         }
@@ -152,6 +165,9 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
 
     fn lift(&mut self, in_place: AssignedInPlace) {
         let temporary = self.path[self.path.len() - 1];
+        if !self.owners.admit(&self.path) {
+            return self.visit(temporary, TemporaryScope::Statement);
+        }
         if self.lifts.contain(temporary) {
             return;
         }

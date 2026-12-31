@@ -1,5 +1,3 @@
-use std::borrow::Cow;
-
 use super::declared_locals::DeclaredLocals;
 use super::emitted_value::EmittedValue;
 use super::kept_binder::KeptBinder;
@@ -7,7 +5,6 @@ use super::kept_binders::KeptBinders;
 use super::kept_block::KeptBlock;
 use super::lent_locals::LentLocals;
 use super::lift_plan::LiftPlan;
-use super::lifted_temporaries::LiftedTemporaries;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::plan::EmitPlan;
@@ -52,19 +49,11 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         } else {
             search.statement_lifts(expression)
         };
-        let plan = LiftPlan::of(self.kept_binders(expression), lifts.into_placements());
-        if plan.is_none() && kept_value.is_none() {
-            return LiftedValue::unlifted(value);
+        let plan = LiftPlan::new(self.kept_binders(expression), lifts.into_placements());
+        match kept_value {
+            Some(kept) => (plan.after(declarations)).lift_from(kept, value, self.names),
+            None => plan.lift(value, self.names),
         }
-        let mut rewritten = kept_value.unwrap_or_else(|| value.expression().clone());
-        let mut temporaries = LiftedTemporaries::default();
-        for declaration in declarations {
-            temporaries.declare(declaration);
-        }
-        if let Some(plan) = plan {
-            plan.take(&mut rewritten, self.names, &mut temporaries);
-        }
-        LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
     }
 
     fn kept_binders(&self, value: &TypedExpr) -> Vec<KeptBinder> {
@@ -127,8 +116,8 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
 #[cfg(test)]
 mod tests {
     use super::LentTemporaries;
-    use crate::emit::assigned_in_place::AssignedInPlace;
     use crate::emit::expression_statement::ExpressionStatement;
+    use crate::emit::template::OwnerBlock;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -493,7 +482,7 @@ mod tests {
         }
 
         fn assigns(callee: &TypedExpr) -> bool {
-            AssignedInPlace::is_assignment(callee)
+            OwnerBlock::is_called_by(callee)
         }
 
         fn source(expr: &TypedExpr) -> &'static str {

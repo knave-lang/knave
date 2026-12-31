@@ -1,5 +1,5 @@
 use super::fragment::Code;
-use super::prologue::Prologue;
+use super::pattern_emission::Prologue;
 
 pub(super) struct PatternShape {
     pub guard: Code,

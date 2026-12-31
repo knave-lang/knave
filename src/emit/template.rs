@@ -1,4 +1,5 @@
 mod argument_role;
+mod argument_surroundings;
 mod call_layout;
 mod converted_argument;
 mod inlined_call;
@@ -21,12 +22,15 @@ pub(super) use let_statement::LetStatement;
 pub(super) use plan_templates::PlanTemplates;
 pub(super) use preceded_code::PrecededCode;
 pub(super) use template_arguments::TemplateArguments;
-pub(super) use text::{Identifier, RustOperator, RustText, Side};
+#[cfg(test)]
+pub(super) use text::OwnerBlockFixture;
+pub(super) use text::{Identifier, OwnerBlock, RustOperator, RustText, Side, StatementStart};
 pub(super) use type_names::TypeNames;
 
 use std::cell::OnceCell;
 use std::rc::Rc;
 
+use self::argument_surroundings::ArgumentSurroundings;
 use self::inlined_call::InlinedCall;
 use self::substitution::Substitution;
 use self::text::FormatArguments;
@@ -45,8 +49,6 @@ pub struct Template {
 impl Template {
     const TEMPORARY_PREFIX: &str = "template_argument_";
     const UNARY_OPERATORS: [char; 4] = ['-', '!', '*', '&'];
-    const POSTFIX_OPERATORS: [char; 4] = ['.', '[', '(', '?'];
-    const SEPARATORS_BEFORE: [char; 3] = ['(', ',', '['];
 
     pub fn new(text: &str) -> Self {
         let parsed = ParsedTemplate::parse(text).expect("the expansion stage checked the template");
@@ -235,7 +237,7 @@ impl Template {
     }
 
     fn keeps_whole(&self, argument: &Code, position: usize) -> bool {
-        argument.is_atomic() || self.is_isolated(position) || self.holds_prefix(argument, position)
+        ArgumentSurroundings::at(self.parsed.pieces(), position).keep_whole(argument)
     }
 
     fn keeps_operator(&self, argument: &Code, position: usize) -> bool {
@@ -292,29 +294,6 @@ impl Template {
         Self::literal_text(piece).is_none_or(|literal| !literal.trim().is_empty())
     }
 
-    fn holds_prefix(&self, argument: &Code, position: usize) -> bool {
-        let followed_by_postfix = self
-            .literal_at(position + 1)
-            .is_some_and(|text| text.trim_start().starts_with(Self::POSTFIX_OPERATORS));
-        argument.precedence == Precedence::Prefix && !followed_by_postfix
-    }
-
-    fn is_isolated(&self, position: usize) -> bool {
-        let before = position
-            .checked_sub(1)
-            .and_then(|previous| self.literal_at(previous))
-            .and_then(|text| text.trim_end().chars().last());
-        let after = self
-            .literal_at(position + 1)
-            .and_then(|text| text.trim_start().chars().next());
-        before.is_some_and(|character| Self::SEPARATORS_BEFORE.contains(&character))
-            && after.is_some_and(|character| RustText::ARGUMENT_ENDS.contains(&character))
-    }
-
-    fn literal_at(&self, position: usize) -> Option<&str> {
-        Self::literal_text(self.parsed.pieces().get(position)?)
-    }
-
     fn literal_text(piece: &Piece) -> Option<&str> {
         match piece {
             Piece::Literal(literal) => Some(literal),
@@ -359,7 +338,7 @@ impl Template {
         statements.extend(self.substitute(&replaced, types, &[])?.fragments);
         Ok(Code::block(vec![
             Fragment::Text("{".to_string()),
-            Fragment::Indented(statements),
+            Fragment::indented(statements),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]))
@@ -410,9 +389,9 @@ impl PieceFilling<'_> {
 
     fn argument_in_place(&self, argument: Code, position: usize) -> Code {
         let template = self.template;
-        if template.keeps_whole(&argument, position) || template.keeps_operator(&argument, position)
-        {
-            argument
+        let surroundings = ArgumentSurroundings::at(template.parsed.pieces(), position);
+        if surroundings.keep_whole(&argument) || template.keeps_operator(&argument, position) {
+            surroundings.place(argument)
         } else {
             argument.parenthesized()
         }

@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_lock_that_a_one_arm_match_borrows_is_released_at_once.knv
+---
+matchtrue1
+roundtrue
+roundtrue
+end
+replacedtrue2
+relocked1
+held to the end of the valuefalsetrue

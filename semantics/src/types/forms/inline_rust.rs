@@ -28,7 +28,7 @@ impl<C: TemplateSchemes + SchemeInstantiation> ExpressionForm<C> for InlineRust<
         context.register_inline(self.template, &scheme);
         context.record_inline_template(self.span);
         Ok(TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Rust(self.template.clone())),
+            kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::clone(self.template).into())),
             ty: context.instantiate(&scheme),
             span: self.span,
         })

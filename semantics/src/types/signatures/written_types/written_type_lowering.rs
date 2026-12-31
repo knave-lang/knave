@@ -9,17 +9,14 @@ use crate::core::{
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
-use crate::types::copy::CopyRules;
 use crate::types::declarations::{Declarations, GenericDeclarations, TypeArities};
 use crate::types::fields::WrittenFieldBounds;
 use crate::types::open_read::OpenRead;
 use crate::types::open_read_facts::OpenReadFacts;
 use crate::types::problems::TypeProblems;
-use crate::types::projection_check::ProjectionCheck;
 use crate::types::signatures::LoweredBinders;
-use crate::types::traits::TraitBoxing;
+use crate::types::traits::{CopyRules, ProjectionCheck, TraitBoxing, WrittenProjection};
 use crate::types::ty::{Bound, GenericId, GenericParam, Lifetime, NameDisplay, Type};
-use crate::types::written_projection::WrittenProjection;
 
 pub(in crate::types) struct WrittenTypeLowering<'l> {
     bindings: &'l BindingArena,

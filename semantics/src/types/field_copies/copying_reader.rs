@@ -6,9 +6,9 @@ use super::copy_pins::CopyPins;
 use super::planned_copy::PlannedCopy;
 use super::starting_type::StartingType;
 use crate::core::FieldLabel;
-use crate::types::copy::CopyRules;
 use crate::types::generalization::MentionedGenerics;
 use crate::types::open_read::OpenRead;
+use crate::types::traits::CopyRules;
 use crate::types::ty::{GenericId, GenericParam, SchemeMatch, Type, Unborrowed};
 use crate::types::typed::{
     TypedDefinition, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,

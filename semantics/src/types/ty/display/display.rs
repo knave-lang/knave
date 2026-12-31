@@ -6,7 +6,7 @@ use crate::core::{BindingArena, BindingId, PrimitiveType};
 use crate::types::bounds::BoundOrigins;
 use crate::types::declarations::Declarations;
 use crate::types::passing::ParameterNames;
-use crate::types::projection::ProjectionTable;
+use crate::types::traits::ProjectionTable;
 use crate::types::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 
 #[derive(Clone, Copy)]

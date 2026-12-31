@@ -1,6 +1,6 @@
 use crate::core::{FieldLabel, FieldSpelling};
-use crate::types::copy::CopyRules;
 use crate::types::declarations::DeclaredTypes;
+use crate::types::traits::CopyRules;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
 use crate::types::unification::{ReferencePeeling, Unifier};

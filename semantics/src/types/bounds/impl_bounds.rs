@@ -3,9 +3,8 @@ use rustc_hash::FxHashMap;
 use super::impl_bound_seeds::ImplBoundSeeds;
 use super::implied_bounds::ImpliedBounds;
 use crate::core::BindingId;
-use crate::types::declarations::Declarations;
-use crate::types::declarations::GenericDeclarations;
-use crate::types::impls::{ImplAbsorption, ImplPosition};
+use crate::types::declarations::{Declarations, GenericDeclarations};
+use crate::types::traits::{ImplAbsorption, ImplPosition};
 use crate::types::ty::{Bound, GenericId, Type};
 use crate::types::typed::TypedDefinition;
 

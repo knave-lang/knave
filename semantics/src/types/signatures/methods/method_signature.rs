@@ -1,7 +1,6 @@
 use crate::core::{BindingId, ReferenceKind, TypeExpr, TypeExprKind};
 use crate::types::ReceiverKind;
-use crate::types::impls::SelfPlace;
-use crate::types::projection::ProjectionTable;
+use crate::types::traits::{ProjectionTable, SelfPlace};
 
 pub(in crate::types) struct MethodSignature<'a> {
     signature: &'a TypeExpr,

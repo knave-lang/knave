@@ -5,12 +5,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::candidate_answer::CandidateAnswer;
 use super::lowered_rows::LoweredRows;
 use super::rust_trait::RustTrait;
-use super::trait_inclusions::TraitInclusions;
 use crate::core::BindingId;
-use crate::types::obligations::Implementor;
-use crate::types::obligations::IndexedImplementors;
-use crate::types::obligations::{FittingRow, ImplementorMatch, PatternMatch, Selection};
-use crate::types::projection::ProjectionTable;
+use crate::types::obligations::{
+    FittingRow, Implementor, ImplementorMatch, IndexedImplementors, PatternMatch, Selection,
+};
+use crate::types::traits::{ProjectionTable, TraitInclusions};
 use crate::types::ty::{Bound, GenericId, Scheme, Type};
 
 #[derive(Default)]
@@ -281,7 +280,7 @@ impl<'t> TraitRows<'t> {
 mod tests {
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
     use crate::types::obligations::Selection;
-    use crate::types::traits::trait_arguments::TraitArguments;
+    use crate::types::traits::TraitArguments;
     use crate::types::{
         Bound, GenericId, GenericParam, Implementor, LoweredRows, RustTrait, Scheme, TraitTable,
         Type, TypeVar,

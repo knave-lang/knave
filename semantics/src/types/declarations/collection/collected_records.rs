@@ -1,7 +1,7 @@
 use crate::core::{BindingId, CoreModule, TypeExpr};
 use crate::source::Span;
 use crate::types::definition_facts::DefinitionFacts;
-use crate::types::reached_traits::ReachedTraits;
+use crate::types::traits::ReachedTraits;
 
 pub(in crate::types) trait CollectedRecords {
     fn definition_facts(&mut self) -> DefinitionFacts<'_>;

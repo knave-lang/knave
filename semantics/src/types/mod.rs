@@ -3,7 +3,6 @@ mod admissible;
 mod admissible_types;
 mod argument_adoption;
 mod argument_context;
-mod associated;
 mod assumed_collections;
 mod body_scope;
 mod borrow_rules;
@@ -24,7 +23,6 @@ mod checking_facts;
 mod chooser_bounds;
 mod clause_check;
 mod clause_choice;
-mod clone_rules;
 mod closure_carriage;
 pub mod closures;
 mod collected_facts;
@@ -36,13 +34,11 @@ mod collection_item;
 mod collection_kind;
 mod component;
 pub mod constants;
-mod copy;
 mod copy_requirement;
 mod declarations;
 mod deferred_borrows;
 mod deferred_decisions;
 mod definition_facts;
-mod definition_kind;
 mod definition_order;
 mod definition_outcomes;
 mod definition_records;
@@ -53,7 +49,6 @@ mod discharge_rechecks;
 mod enclosing_definition;
 mod endless_instantiation;
 mod entry_success;
-mod enum_trait_help;
 mod error_explanation;
 mod error_reach;
 mod error_sites;
@@ -62,7 +57,6 @@ mod examined_bounds;
 mod expectation;
 mod expected_borrow;
 mod expected_call;
-mod explanation_sources;
 mod field_copies;
 mod fields;
 mod finalize;
@@ -81,11 +75,7 @@ mod global_types;
 mod group_depths;
 mod group_recording;
 mod held_view_borrow;
-mod implementation_check;
-mod implementation_collector;
-mod implementation_verdict;
 mod implementor_list;
-mod impls;
 mod index_checks;
 mod inferred_at;
 mod inferred_read;
@@ -107,7 +97,6 @@ mod literal_primitives;
 pub mod literal_ranges;
 mod literal_state;
 mod locals;
-mod lowered_associated_value;
 mod macros;
 mod map_type;
 mod meetable_bounds;
@@ -130,14 +119,12 @@ mod open_read_facts;
 mod open_read_settlement;
 mod open_reports;
 mod open_round_end;
-mod open_type;
 mod open_write;
 mod owner_uses;
 pub mod owners;
 mod parameter_borrows;
 mod parameter_call;
 mod passing;
-mod path_trait_rules;
 mod patterns;
 mod pending;
 mod pending_borrow_decision;
@@ -151,12 +138,6 @@ mod problems;
 mod program;
 mod program_end_checks;
 mod program_end_sources;
-mod program_type;
-mod projection;
-mod projection_check;
-mod projection_facts;
-mod projections_builder;
-mod reached_traits;
 mod reaching_read;
 mod reaching_read_set;
 mod reaching_reads;
@@ -197,10 +178,6 @@ mod signatures;
 mod stored_flows;
 mod string_view_calls;
 mod string_views;
-mod struct_trait_help;
-mod structural;
-mod structural_use_records;
-mod structural_uses;
 mod synthetic_signature;
 mod synthetic_template;
 mod template_author;
@@ -211,7 +188,6 @@ mod templates;
 mod text_viewing;
 mod text_views;
 mod tied_positions;
-mod trait_claim_check;
 mod traits;
 mod try_conversion;
 mod try_source;
@@ -229,20 +205,16 @@ mod vector_modes;
 mod vector_parameters;
 mod view_coercion;
 mod written_argument;
-mod written_derive;
-mod written_projection;
 mod written_refusal;
 
 pub use crate::core::ClosureKind;
 pub use bounds::BoundOrigins;
 pub use clause_choice::ClauseChoice;
-pub use clone_rules::CloneRules;
 pub use closures::{
     CaptureMode, ClosureAnnotations, ClosureFacts, ClosureForms, RecordedClosures, TiedClosure,
 };
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
-pub use copy::{CopyRules, InferredCopies};
 pub use declarations::{
     BoxedPayload, Declarations, DeclaredHolders, DeclaredParts, DeclaredTypes, EnumCases,
     EnumDefinition, EnumTable, MutBorrows, PayloadPosition, RestoredGeneric, SharingHolders,
@@ -258,7 +230,6 @@ pub use fields::{
 };
 pub use generalization::MentionedGenerics;
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
-pub use impls::{ImplPosition, ImplSelection};
 pub use inherited_rules::InheritedRules;
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use literal_primitives::LiteralPrimitives;
@@ -280,7 +251,6 @@ pub use program::{
     FormResult, FormResults, MacroCodeGraph, MainResult, ParameterBounds, PreludeBindings,
     ProgramDefinitions, ProgramReach,
 };
-pub use projection::{AssociatedType, ProjectionTable};
 pub use read_kind::ReadKind;
 pub use regions::{MethodLifetimes, Regions, TraitMethodLifetimes};
 pub use result_regions::ResultRegions;
@@ -291,14 +261,14 @@ pub use rust_types::{
 };
 pub use signatures::ReceiverKind;
 pub use stored_flows::StoredFlows;
-pub use structural_uses::{StructuralUse, StructuralUses};
 pub use synthetic_template::{SyntheticTemplate, TemplateRead};
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
 pub use text_views::{TextViewRow, TextViews};
 pub use traits::{
-    CandidateAnswer, GenericAnswer, InferableDerives, LoweredRows, OpenAnswer, RustTrait,
-    StructuralTrait, TraitMethodInfo, TraitTable,
+    AssociatedType, CandidateAnswer, CloneRules, CopyRules, GenericAnswer, ImplPosition,
+    ImplSelection, InferableDerives, InferredCopies, LoweredRows, OpenAnswer, ProjectionTable,
+    RustTrait, StructuralTrait, StructuralUse, StructuralUses, TraitMethodInfo, TraitTable,
 };
 pub use ty::{
     Bound, GenericBinding, GenericId, GenericParam, Lifetime, LifetimeTies, NameDisplay,

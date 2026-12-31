@@ -13,8 +13,7 @@ use crate::types::checker::TypeChecker;
 use crate::types::declarations::{
     CollectedEnum, CollectedRustTrait, CollectedStruct, DeclaredGenerics,
 };
-use crate::types::projection::ProjectionTable;
-use crate::types::traits::TraitFixture;
+use crate::types::traits::{ProjectionTable, TraitFixture};
 use crate::types::ty::{Bound, GenericId, Type};
 
 pub(in crate::types) struct WrittenTypeFixture {

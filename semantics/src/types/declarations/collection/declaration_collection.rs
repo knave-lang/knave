@@ -13,16 +13,14 @@ use crate::core::{
     BindingId, CoreModule, FieldLabel, Item, ItemKind, RustTraitDeclaration, TypeExpr,
 };
 use crate::diagnostic::Diagnostic;
-use crate::types::associated::AssociatedValueCheck;
 use crate::types::declarations::{CyclicValues, EnumItem};
 use crate::types::fields::DefiningModule;
-use crate::types::implementation_verdict::ImplementationVerdict;
-use crate::types::impls::ImplItem;
 use crate::types::problems::TypeProblems;
 use crate::types::program::DefinitionGraph;
-use crate::types::reached_traits::ReachedTraits;
-use crate::types::structural::StructuralTraitPass;
-use crate::types::traits::UserTrait;
+use crate::types::traits::{
+    AssociatedValueCheck, ImplItem, ImplementationVerdict, ReachedTraits, StructuralTraitPass,
+    UserTrait,
+};
 use crate::types::ty::Bound;
 use crate::types::{LoweredRows, RustTrait};
 

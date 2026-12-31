@@ -1,7 +1,7 @@
-use super::copy::CopyRules;
 use super::declarations::StructDefinition;
 use super::fields::FieldRead;
 use super::read_kind::ReadKind;
+use super::traits::CopyRules;
 use super::ty::Type;
 
 pub(super) struct OpenRead<'a> {
@@ -67,9 +67,9 @@ impl<'a> OpenRead<'a> {
 #[cfg(test)]
 mod tests {
     use super::OpenRead;
-    use crate::types::copy::CopyRules;
     use crate::types::declarations::DeclarationsFixture;
     use crate::types::read_kind::ReadKind;
+    use crate::types::traits::CopyRules;
     use crate::types::ty::Type;
 
     #[test]

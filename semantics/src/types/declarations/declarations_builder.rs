@@ -3,8 +3,7 @@ use crate::types::declarations::{
 };
 use crate::types::fields::PrivateStructs;
 use crate::types::program::WrittenBodies;
-use crate::types::projections_builder::ProjectionsBuilder;
-use crate::types::traits::DerivesBuilder;
+use crate::types::traits::{DerivesBuilder, ProjectionsBuilder};
 
 pub(in crate::types) struct DeclarationsBuilder<'a> {
     types: &'a mut TypeDeclarations,

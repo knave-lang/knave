@@ -1,0 +1,21 @@
+mod clone_rules;
+mod copy;
+mod path_trait_rules;
+mod program_type;
+mod reached_traits;
+mod supertrait_check;
+mod trait_arguments;
+mod trait_claim_check;
+mod trait_claim_problems;
+mod trait_inclusions;
+mod trait_reach;
+mod trait_rows_reach;
+
+pub use clone_rules::CloneRules;
+pub use copy::{CopyRules, InferredCopies};
+pub(in crate::types) use reached_traits::{ReachedDeclaration, ReachedTraits};
+pub(in crate::types) use trait_arguments::TraitArguments;
+pub(in crate::types) use trait_claim_check::TraitClaimCheck;
+pub(in crate::types) use trait_inclusions::TraitInclusions;
+pub(in crate::types) use trait_reach::TraitReach;
+pub(super) use trait_rows_reach::TraitRowsReach;

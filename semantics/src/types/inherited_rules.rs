@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
-use super::copy::InferredCopies;
 use super::field_copies::CopyPlan;
 use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
 use super::literal_state::LiteralState;
 use super::pinning::InstantiationReport;
+use super::traits::InferredCopies;
 use super::typed::TypedProgram;
 
 #[derive(Clone, Default)]

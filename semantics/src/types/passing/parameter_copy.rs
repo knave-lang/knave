@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::types::copy::CopyRules;
+use crate::types::traits::CopyRules;
 use crate::types::typed::TypedBinder;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

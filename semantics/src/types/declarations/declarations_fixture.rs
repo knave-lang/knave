@@ -8,12 +8,9 @@ use crate::types::declarations::{
     CollectedImpl, DeclaredTraits, DeclaredTypes, TraitDeclarations, TypeDeclarations,
     VariantPayloads,
 };
-use crate::types::explanation_sources::ExplanationSources;
-use crate::types::implementation_check::ImplementationCheck;
-use crate::types::implementation_collector::ImplementationCollector;
-use crate::types::impls::ImplItem;
 use crate::types::traits::{
-    DerivableTraits, DeriveBlockers, DeriveCatalog, DeriveRules, TraitBoxing,
+    DerivableTraits, DeriveBlockers, DeriveCatalog, DeriveRules, ExplanationSources, ImplItem,
+    ImplementationCheck, ImplementationCollector, TraitBoxing,
 };
 use crate::types::ty::{GenericId, GenericParam, NameDisplay, TypeDisplay};
 use crate::types::{Type, TypedProgram};

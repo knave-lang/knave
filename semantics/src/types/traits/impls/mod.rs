@@ -1,0 +1,23 @@
+mod impl_absorption;
+mod impl_item;
+mod impl_overlap;
+mod impl_position;
+mod impl_search;
+mod impl_selection;
+mod impl_selector;
+mod implementation_check;
+mod implementation_collector;
+mod implementation_verdict;
+mod self_place;
+
+pub(in crate::types) use impl_absorption::ImplAbsorption;
+pub(in crate::types) use impl_item::ImplItem;
+pub(in crate::types) use impl_overlap::ImplementorOverlap;
+pub use impl_position::ImplPosition;
+pub(in crate::types) use impl_search::ImplSearch;
+pub use impl_selection::ImplSelection;
+pub(in crate::types) use impl_selector::ImplSelector;
+pub(in crate::types) use implementation_check::ImplementationCheck;
+pub(in crate::types) use implementation_collector::ImplementationCollector;
+pub(in crate::types) use implementation_verdict::ImplementationVerdict;
+pub(in crate::types) use self_place::SelfPlace;

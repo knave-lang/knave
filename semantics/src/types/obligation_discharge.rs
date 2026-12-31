@@ -4,7 +4,6 @@ use super::access::{
     BindingAccess, DeclarationAccess, DeferralAccess, FactAccess, FormContext, GenericAccess,
     RecordAccess, ReportAccess, SchemeAccess, SubstitutionAccess,
 };
-use super::associated::AssociatedValueCheck;
 use super::bounds::{BoundOriginProblems, BoundOrigins};
 use super::discharge_context::DischargeContext;
 use super::discharge_rechecks::DischargeRechecks;
@@ -19,7 +18,7 @@ use super::obligations::{
 use super::problems::TypeProblems;
 use super::row_settlement::RowSettlement;
 use super::signature_names::SignatureNames;
-use super::structural::StructuralTraitPass;
+use super::traits::{AssociatedValueCheck, StructuralTraitPass};
 use super::ty::{Bound, GenericId, Type, TypeVar};
 use super::unification::DeferredEquality;
 use super::unproven_bound_sources::UnprovenBoundSources;

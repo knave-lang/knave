@@ -1,7 +1,7 @@
-use super::copy::CopyRules;
 use super::fields::FieldReader;
 use super::passing::{ArgumentUsage, PassedCall, ReadUsage};
 use super::templates::TemplateBorrows;
+use super::traits::CopyRules;
 use super::ty::Type;
 use super::typed::{
     TypedArgument, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedMatch,

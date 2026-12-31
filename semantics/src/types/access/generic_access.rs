@@ -2,7 +2,6 @@ use super::{BindingAccess, DeclarationAccess};
 use crate::core::{BindingId, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::copy::CopyRules;
 use crate::types::declarations::{GenericDeclarations, GenericRegistry};
 use crate::types::fields::FieldRead;
 use crate::types::forms::{AnnotationLowering, DeclaredFieldReads};
@@ -11,6 +10,7 @@ use crate::types::open_read::OpenRead;
 use crate::types::signatures::{
     DefinitionSignatures, UnsizedArguments, WrittenTypeFacts, WrittenTypeLowering,
 };
+use crate::types::traits::CopyRules;
 use crate::types::ty::Type;
 
 pub(in crate::types) trait GenericAccess {

@@ -1,5 +1,5 @@
 use crate::core::BindingId;
-use crate::types::impls::ImplSelection;
+use crate::types::traits::ImplSelection;
 use crate::types::ty::Type;
 
 #[derive(Clone, Copy, Debug)]
@@ -12,7 +12,7 @@ pub struct NamedFunction<'e> {
 #[cfg(test)]
 mod tests {
     use crate::typed_fixtures::TypedProgramFixture;
-    use crate::types::impls::ImplSelection;
+    use crate::types::traits::ImplSelection;
 
     #[test]
     fn a_wrapped_method_keeps_the_impl_that_the_method_selects() {

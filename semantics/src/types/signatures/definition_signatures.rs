@@ -15,13 +15,12 @@ use crate::source::Span;
 use crate::types::bounds::{BoundOnlyProblems, NamedUnheld};
 use crate::types::clause_check::LentCheck;
 use crate::types::declarations::TraitDeclarations;
-use crate::types::lowered_associated_value::LoweredAssociatedValue;
 use crate::types::obligations::Implementor;
 use crate::types::signatures::{
     GivenHolders, HeldBinders, UnheldAt, UnheldBinder, UnsizedArguments, WrittenTypeFacts,
     WrittenTypeLowering, WrittenTypeVariables,
 };
-use crate::types::traits::TraitArguments;
+use crate::types::traits::{LoweredAssociatedValue, TraitArguments};
 use crate::types::ty::Scheme;
 
 pub(in crate::types) struct DefinitionSignatures<'l> {

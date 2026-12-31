@@ -1,6 +1,6 @@
 use crate::diagnostic::Diagnostics;
 use crate::types::open_read_facts::OpenReadFacts;
-use crate::types::projection_check::ProjectionCheck;
+use crate::types::traits::ProjectionCheck;
 
 pub(in crate::types) struct WrittenTypeRecords<'l> {
     pub(in crate::types) projection_check: &'l mut ProjectionCheck,

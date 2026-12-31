@@ -15,7 +15,6 @@ mod private_field_problems;
 #[allow(clippy::module_inception)]
 mod problems;
 mod result_literal_default_problems;
-mod trait_claim_problems;
 mod trait_needed_by_body;
 
 pub(super) use assumed_collection_problems::AssumedCollectionProblems;
@@ -34,5 +33,4 @@ pub(super) use path_problems::PathProblems;
 pub(super) use private_field_problems::PrivateFieldProblems;
 pub(super) use problems::{MismatchContext, ProjectionNames, TypeProblems};
 pub(super) use result_literal_default_problems::ResultLiteralDefaultProblems;
-pub(super) use trait_claim_problems::TraitClaimProblems;
 pub(super) use trait_needed_by_body::TraitNeededByBody;

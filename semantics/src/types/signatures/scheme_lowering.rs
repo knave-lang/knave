@@ -9,10 +9,10 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::lowered_associated_value::LoweredAssociatedValue;
 use crate::types::obligations::Implementor;
 use crate::types::problems::TypeProblems;
 use crate::types::signatures::{WrittenTypeLowering, WrittenTypeVariables};
+use crate::types::traits::LoweredAssociatedValue;
 use crate::types::ty::{GenericId, Scheme, Type};
 
 pub(in crate::types) struct SchemeLowering<'l> {

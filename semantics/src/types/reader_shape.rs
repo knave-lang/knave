@@ -1,7 +1,7 @@
-use super::copy::CopyRules;
 use super::escaping_borrow::EscapingBorrow;
 use super::fields::{FieldChanges, FieldReader, FieldTraitNames, FieldTraitPlan};
 use super::owner_uses::OwnerUses;
+use super::traits::CopyRules;
 use super::ty::Type;
 use super::typed::{TypedDefinition, TypedProgram};
 use super::written_refusal::{ReadRefusal, UseRefusal, WrittenRefusal};

@@ -7,9 +7,9 @@ use super::field_implementor::FieldImplementor;
 use super::field_trait::FieldTrait;
 use super::private_structs::PrivateStructs;
 use crate::core::{BindingId, CoreModule};
-use crate::types::copy::CopyRules;
 use crate::types::declarations::{Declarations, StructDefinition, StructTable};
 use crate::types::open_read::OpenRead;
+use crate::types::traits::CopyRules;
 use crate::types::ty::{GenericId, GenericParam};
 
 type DeclaringStructs<'a> = BTreeMap<BindingId, &'a StructDefinition>;

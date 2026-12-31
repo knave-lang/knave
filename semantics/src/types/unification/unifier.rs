@@ -12,7 +12,7 @@ use crate::source::Span;
 use crate::types::link_sources::LinkSources;
 use crate::types::literal_kind::LiteralKind;
 use crate::types::obligations::{Obligation, ObligationQueue, ObligationSite};
-use crate::types::projection::ProjectionTable;
+use crate::types::traits::ProjectionTable;
 use crate::types::ty::{Bound, GenericId, Type, TypeVar};
 
 pub enum UnifyError {

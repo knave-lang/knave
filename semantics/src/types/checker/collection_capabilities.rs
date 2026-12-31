@@ -13,16 +13,13 @@ use crate::types::declarations::{
 };
 use crate::types::definition_facts::DefinitionFacts;
 use crate::types::fields::DefiningModule;
-use crate::types::implementation_check::ImplementationCheck;
-use crate::types::implementation_collector::ImplementationCollector;
 use crate::types::program::WrittenBodies;
-use crate::types::projection::ProjectionTable;
-use crate::types::projections_builder::ProjectionsBuilder;
-use crate::types::reached_traits::ReachedTraits;
 use crate::types::rust_types::PreludeMaps;
 use crate::types::signatures::{DefinitionSignatures, WrittenTypeLowering};
-use crate::types::trait_claim_check::TraitClaimCheck;
-use crate::types::traits::StructuralTrait;
+use crate::types::traits::{
+    ImplementationCheck, ImplementationCollector, ProjectionTable, ProjectionsBuilder,
+    ReachedTraits, StructuralTrait, TraitClaimCheck,
+};
 use crate::types::ty::Bound;
 
 impl CollectedRecords for TypeChecker {

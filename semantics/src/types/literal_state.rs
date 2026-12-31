@@ -1,8 +1,8 @@
 use super::assumed_collections::AssumedCollections;
 use super::collection_assumption::CollectionAssumption;
-use super::copy::InferredCopies;
 use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
+use super::traits::InferredCopies;
 use super::ty::Type;
 use super::typed::TypedExpr;
 use super::unification::Unifier;

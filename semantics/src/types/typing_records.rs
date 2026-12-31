@@ -2,9 +2,9 @@ use rustc_hash::FxHashSet;
 
 use super::macros::MacroFacts;
 use super::runs::CheckWork;
-use super::structural_uses::StructuralUses;
 use super::template_clauses::TemplateClauses;
 use super::templates::{TemplateBorrows, TemplateRecords};
+use super::traits::StructuralUses;
 use super::typed::{ClosureType, Coercions, TypeTexts};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;

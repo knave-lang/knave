@@ -32,25 +32,22 @@ use super::finalize::Finalizer;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
 use super::group_recording::GroupRecording;
-use super::implementation_check::ImplementationCheck;
-use super::implementation_collector::ImplementationCollector;
-use super::impls::{ImplAbsorption, ImplPosition};
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::ObligationPass;
 use super::open_collections::UnsettledCollections;
 use super::passing::PassingTables;
 use super::program::DefinitionGraph;
 use super::program_end_sources::ProgramEndSources;
-use super::projection_check::ProjectionCheck;
-use super::projection_facts::ProjectionFacts;
 use super::reports::Reports;
 use super::runs::RoundFacts;
 use super::scheme_environment::SchemeEnvironment;
 use super::signatures::{
     DefinitionSignatures, WrittenTypeFacts, WrittenTypeLowering, WrittenTypeOwners,
 };
-use super::trait_claim_check::TraitClaimCheck;
-use super::traits::{DerivePass, DerivePassSources};
+use super::traits::{
+    DerivePass, DerivePassSources, ImplAbsorption, ImplPosition, ImplementationCheck,
+    ImplementationCollector, ProjectionCheck, ProjectionFacts, TraitClaimCheck,
+};
 use super::ty::TypeDisplay;
 use super::typed::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
@@ -326,9 +323,9 @@ mod tests {
     use crate::types::DroppedInlineSchemes;
     use crate::types::component::{DefinitionChecks, NoProbes};
     use crate::types::forms::MacroFieldReads;
-    use crate::types::impls::ImplAbsorption;
     use crate::types::macros::{MacroCallSites, MacroOrigins};
     use crate::types::signatures::CollectedProgramFixture;
+    use crate::types::traits::ImplAbsorption;
 
     struct FieldReadFixture {
         checker: TypeChecker,

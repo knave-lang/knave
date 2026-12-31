@@ -1,5 +1,5 @@
 use crate::core::CoreModule;
-use crate::types::trait_claim_check::TraitClaimCheck;
+use crate::types::traits::TraitClaimCheck;
 
 pub(in crate::types) trait DeclarationPasses {
     fn report_written_projections(&mut self);

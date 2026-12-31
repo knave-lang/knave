@@ -1,9 +1,9 @@
 use std::rc::Rc;
 
 use super::lowered_rows::LoweredRows;
-use super::trait_rows_reach::TraitRowsReach;
 use crate::core::{OrderTrait, RustTraitDeclaration};
 use crate::types::fields::FieldRows;
+use crate::types::traits::TraitRowsReach;
 
 pub struct RustTrait {
     pub path: Rc<str>,

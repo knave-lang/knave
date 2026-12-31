@@ -2,21 +2,16 @@ use super::implementor_listing::ImplementorListing;
 use super::missing_trait::MissingTrait;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::GenericAnswer;
-use crate::types::TextSpelling;
 use crate::types::bounds::{BoundOrigin, BoundOriginProblems};
-use crate::types::declarations::DeclaredTraits;
-use crate::types::declarations::DeclaredTypes;
-use crate::types::enum_trait_help::EnumTraitHelp;
-use crate::types::explanation_sources::ExplanationSources;
+use crate::types::declarations::{DeclaredTraits, DeclaredTypes};
 use crate::types::fields::FieldReadMismatch;
 use crate::types::problems::TypeProblems;
-use crate::types::struct_trait_help::StructTraitHelp;
-use crate::types::traits::DerivableTraits;
-use crate::types::traits::TraitBoxing;
-use crate::types::traits::TraitHelp;
-use crate::types::traits::TraitHelpVisibility;
+use crate::types::traits::{
+    DerivableTraits, EnumTraitHelp, ExplanationSources, StructTraitHelp, TraitBoxing, TraitHelp,
+    TraitHelpVisibility,
+};
 use crate::types::ty::{Bound, Type};
+use crate::types::{GenericAnswer, TextSpelling};
 
 pub(in crate::types) struct MissingTraitExplanation<'a> {
     sources: ExplanationSources<'a>,

@@ -1,6 +1,6 @@
 use super::NamedFunction;
 use crate::core::BindingId;
-use crate::types::impls::ImplSelection;
+use crate::types::traits::ImplSelection;
 use crate::types::ty::Type;
 
 #[derive(Clone, Debug)]

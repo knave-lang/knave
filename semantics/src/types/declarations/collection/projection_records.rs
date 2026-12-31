@@ -1,8 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::BindingId;
-use crate::types::projection::ProjectionTable;
-use crate::types::projections_builder::ProjectionsBuilder;
+use crate::types::traits::{ProjectionTable, ProjectionsBuilder};
 
 pub(in crate::types) trait ProjectionRecords {
     fn record_projection_arity(&mut self, binding: BindingId);

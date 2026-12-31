@@ -1,8 +1,8 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::explanation_sources::ExplanationSources;
 use crate::types::implementor_list::{ImplementorGroup, ImplementorList};
+use crate::types::traits::ExplanationSources;
 use crate::types::ty::Type;
 use crate::types::{Implementor, RustTrait, TextSpelling};
 

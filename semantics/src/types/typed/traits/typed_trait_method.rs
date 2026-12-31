@@ -1,6 +1,6 @@
 use crate::core::BindingId;
-use crate::types::impls::SelfPlace;
 use crate::types::signatures::ReceiverKind;
+use crate::types::traits::SelfPlace;
 
 #[derive(Clone)]
 pub struct TypedTraitMethod {

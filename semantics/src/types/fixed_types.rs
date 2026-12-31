@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
 use super::declarations::Declarations;
-use super::impls::ImplSelector;
 use super::open_round_end::OpenRoundEnd;
+use super::traits::ImplSelector;
 use super::ty::Type;
 use super::type_slots::TypeSlots;
 use super::typed::{TypedDefinition, TypedExpr};
@@ -74,9 +74,9 @@ mod tests {
     use crate::core::{BindingId, PrimitiveType};
     use crate::types::declarations::DeclarationsFixture;
     use crate::types::generalization::GeneralizationFixture;
-    use crate::types::impls::ImplSelection;
     use crate::types::named_functions::WrappedFunction;
     use crate::types::templates::TemplateBorrows;
+    use crate::types::traits::ImplSelection;
     use crate::types::ty::{Scheme, TypeVar};
     use crate::types::typed::{
         ClosureType, TypeTextOperand, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind,

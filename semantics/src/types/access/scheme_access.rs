@@ -7,7 +7,6 @@ use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::entry_success::EntrySuccess;
-use crate::types::explanation_sources::ExplanationSources;
 use crate::types::forms::{GlobalReferences, ReportedErrors, SchemeInstantiation};
 use crate::types::generalization::{
     GeneralizableVariables, Generalization, GeneralizationContext, GeneralizationRules,
@@ -20,6 +19,7 @@ use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::scheme_environment::SchemeEnvironment;
 use crate::types::signatures::ReceiverScheme;
+use crate::types::traits::ExplanationSources;
 use crate::types::ty::{Scheme, Type, TypePaster, TypeVar};
 use crate::types::unification::{ResultReopening, TypeVariables, VariableLinking};
 

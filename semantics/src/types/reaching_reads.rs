@@ -1,10 +1,10 @@
-use super::copy::CopyRules;
 use super::fields::FieldReader;
 use super::open_read::OpenRead;
 use super::pinning::InstantiationReport;
 use super::reaching_read::ReachingRead;
 use super::reaching_read_set::ReachingReadSet;
 use super::reaching_structs::{ReachedStruct, ReachingStructs};
+use super::traits::CopyRules;
 use super::ty::Type;
 use super::typed::TypedProgram;
 use super::written_refusal::{ReadRefusal, WrittenRefusal};

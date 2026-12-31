@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::{BindingId, CoreModule, TypeExpr, TypeExprKind};
-use crate::types::reached_traits::{ReachedDeclaration, ReachedTraits};
+use crate::types::traits::{ReachedDeclaration, ReachedTraits};
 
 #[derive(Default)]
 pub(in crate::types) struct TraitArguments {

@@ -1,6 +1,6 @@
 use super::declarations::Declarations;
-use super::projection_check::ProjectionCheck;
 use super::signature_names::SignatureNames;
+use super::traits::ProjectionCheck;
 use super::ty::TypeDisplay;
 use super::unification::Unifier;
 use crate::core::BindingArena;

@@ -13,9 +13,8 @@ use crate::types::forms::{
     TypeTextRecords,
 };
 use crate::types::passing::{SharedCall, SharedGroup, SharedMemberPassing, SharedVariableGroup};
-use crate::types::structural_use_records::StructuralUseRecords;
-use crate::types::structural_uses::{ImplBoundUse, StructuralUse, StructuralUses};
 use crate::types::templates::{TemplateBorrows, TemplateName};
+use crate::types::traits::{ImplBoundUse, StructuralUse, StructuralUseRecords, StructuralUses};
 use crate::types::ty::{Scheme, Type};
 use crate::types::typed::TypedExpr;
 use crate::types::typing_records::TypingRecords;

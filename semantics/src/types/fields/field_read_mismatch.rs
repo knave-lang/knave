@@ -3,11 +3,11 @@ use super::field_read_selection::FieldReadSelection;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
-use crate::types::explanation_sources::ExplanationSources;
 use crate::types::inferred_at::InferredAt;
 use crate::types::obligations::{MissingTrait, Selection};
 use crate::types::problems::InferredBoundProblems;
 use crate::types::shown_read_mismatch::ShownReadMismatch;
+use crate::types::traits::ExplanationSources;
 use crate::types::ty::{Type, TypePaster, Unborrowed};
 
 pub(in crate::types) struct FieldReadMismatch<'s, 'a> {

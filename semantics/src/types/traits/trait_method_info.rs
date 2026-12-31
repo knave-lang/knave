@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use crate::core::BindingId;
-use crate::types::impls::SelfPlace;
 use crate::types::signatures::ReceiverKind;
+use crate::types::traits::SelfPlace;
 
 pub struct TraitMethodInfo {
     pub trait_binding: BindingId,

@@ -12,9 +12,8 @@ use super::written_bodies::WrittenBodies;
 use crate::core::{BindingArena, BindingId, Expr, ItemKind, References};
 use crate::expand::Program;
 use crate::source::Span;
-use crate::types::reached_traits::ReachedTraits;
 use crate::types::rust_types::PreludeMaps;
-use crate::types::traits::TraitReach;
+use crate::types::traits::{ReachedTraits, TraitReach};
 use check_scope::CheckScope;
 pub use macro_code_graph::MacroCodeGraph;
 

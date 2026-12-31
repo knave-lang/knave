@@ -12,6 +12,7 @@ pub struct DoubleNegation<'a> {
 
 impl<'a> DoubleNegation<'a> {
     const NEGATION: char = '!';
+    const DEREFERENCE: char = '*';
 
     pub fn new(template: &'a RustTemplate, arguments: &'a [TypedArgument]) -> Self {
         Self {
@@ -32,10 +33,18 @@ impl<'a> DoubleNegation<'a> {
             .filter(|code| code.precedence == Precedence::Prefix)?;
         let fragments = Self::without_negation(&negated.fragments)?;
         negates_a_bool.then_some(Code {
+            precedence: Self::precedence_of(&fragments),
             fragments,
-            precedence: Precedence::Atom,
             bare_struct_literal: negated.bare_struct_literal,
         })
+    }
+
+    fn precedence_of(operand: &[Fragment]) -> Precedence {
+        if Code::text_of(operand).starts_with(Self::DEREFERENCE) {
+            Precedence::Prefix
+        } else {
+            Precedence::Atom
+        }
     }
 
     pub fn operand_left_by<'e>(
@@ -102,7 +111,7 @@ impl<'a> DoubleNegation<'a> {
 #[cfg(test)]
 mod tests {
     use super::DoubleNegation;
-    use crate::emit::fragment::Fragment;
+    use crate::emit::fragment::{Fragment, Precedence};
     use crate::source::{SourceId, Span};
 
     struct NegationFixture;
@@ -141,6 +150,18 @@ mod tests {
             NegationFixture::without_negation(fragments),
             Some("x".into())
         );
+    }
+
+    #[test]
+    fn an_operand_that_is_a_dereference_is_a_prefix() {
+        for (operand, precedence) in [
+            ("*looked(r)", Precedence::Prefix),
+            ("(a > b)", Precedence::Atom),
+            ("lit", Precedence::Atom),
+        ] {
+            let fragments = [Fragment::Text(operand.into())];
+            assert_eq!(DoubleNegation::precedence_of(&fragments), precedence);
+        }
     }
 
     #[test]

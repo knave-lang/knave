@@ -10,12 +10,6 @@
                (ref years))
     ((pair left right) left)))
 
-(defn mapped-beside-a-call-of-a-closure (count name)
-  (println (deref count))
-  (local same (fn (i) (ref name)))
-  (first (unwrap (last (collect (map (iter (vec 1 2))
-                                  (fn (i) (pair (same i) i))))))))
-
 (defn mapped-by-a-named-closure (count name)
   (println (deref count))
   (local halves
@@ -28,6 +22,5 @@
 
 (defn main ()
   (println (half-of-a-mapped-pair (ref 1) (str "twig")))
-  (println (mapped-beside-a-call-of-a-closure (ref 2) (str "cone")))
   (println (mapped-by-a-named-closure (ref 3) (str "leaf")))
   (println (passed-to-a-function (ref 4) (str "stem"))))

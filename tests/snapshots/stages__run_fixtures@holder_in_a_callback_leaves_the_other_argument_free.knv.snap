@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/holder_in_a_callback_leaves_the_other_argument_free.knv
+---
+leaf
+leaf
+leaf
+leaf
+leaf
+leaf
+leaf

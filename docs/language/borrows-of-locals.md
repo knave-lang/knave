@@ -86,7 +86,15 @@ A function that returns a part of an item that the callback of a `map` builds bo
 
 So a function that returns `(first (unwrap (last (collect (map (iter items) (fn (i) (pair name other)))))))` borrows `name` and not `other`, and its caller can drop `other` before the result.
 
-The function also borrows `items` when `items` is a parameter, even though the part holds none of them.
+The function also borrows `items` when `items` is a parameter, even though the part holds none of them. That is true only of the collection that a call in the function's own body walks.
+
+The compiler ties nothing that a call inside the callback walks or returns, when that call takes a callback or calls a local closure.
+
+So take a function that returns `name` in one branch, and in the other a part that the callback `(fn (i) (pair (reduce words name (fn (start word) start)) i))` builds. It borrows `name` and not `words`, and its caller can drop `words` before the result.
+
+When the returned part borrows a parameter only through such a call, and nothing else in the function returns that parameter, rustc reports a missing lifetime. The function above is that error without its first branch. It is also that error with `word` in place of `start`, because the part is then an item of `words`.
+
+rustc reports the same for a part that the callback reads with `get` or `iter` out of a vector or a map of pairs, and for a name that takes the part from a `recur`.
 
 A callback can be the name of a function of the program, of the prelude or of a trait, or a name that a `let` binds to one. The call then gives back what a direct call of that function gives back, so `(map-some (some (as-str (str n))) trim)` is the error, as it is with `(fn (x) (trim x))`. `(map-some (some (as-str (str n))) len)` runs, because `len` returns no borrow.
 

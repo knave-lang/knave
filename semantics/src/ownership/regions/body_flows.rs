@@ -285,4 +285,19 @@ mod tests {
         let flows = BodyFlows::of(&borrows, counted, None).flows;
         assert_eq!(checked.parameter_names(counted, &flows), ["name"]);
     }
+
+    #[test]
+    fn a_closure_that_a_callback_calls_gives_no_flow() {
+        let checked = CheckedProgram::of(
+            "(defn chosen ((name (ref string)))
+               (local same (fn (i) name))
+               (first (unwrap (last (collect (map (iter (vec 1 2))
+                 (fn (i) (pair (same i) i))))))))
+             (defn main () (println (chosen (ref (str \"a\")))))",
+        );
+        let definitions = DefinitionTable::of(checked.program());
+        let borrows = ResultBorrows::new(checked.program(), &definitions);
+        let chosen = checked.lambda("chosen");
+        assert!(BodyFlows::of(&borrows, chosen, None).flows.is_empty());
+    }
 }

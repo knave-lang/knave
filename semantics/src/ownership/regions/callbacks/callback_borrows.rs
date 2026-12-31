@@ -12,11 +12,18 @@ use crate::types::{
     TypedStructExpr,
 };
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Place {
+    FunctionBody,
+    Callback,
+}
+
 pub struct CallbackBorrows<'w, 'r, 'e> {
     tables: &'w CallbackTables<'r>,
     callees: &'w mut VisitedCallees<'r>,
     bound: EnteredLocals<'w, 'r, 'e>,
-    followed: FxHashSet<(BindingId, WantedSlots)>,
+    place: Place,
+    followed: FxHashSet<(Place, BindingId, WantedSlots)>,
     borrowed: FxHashSet<BindingId>,
 }
 
@@ -30,11 +37,18 @@ impl<'w, 'r, 'e> CallbackBorrows<'w, 'r, 'e> {
             tables,
             callees,
             bound: EnteredLocals::new(&tables.parts),
+            place: Place::FunctionBody,
             followed: FxHashSet::default(),
             borrowed: FxHashSet::default(),
         };
         borrows.follow_the_result(lambda, &WantedSlots::all());
         borrows.borrowed
+    }
+
+    fn follow_the_callback(&mut self, callback: &'e TypedLambda, wanted: &WantedSlots) {
+        self.place = Place::Callback;
+        self.follow_the_result(callback, wanted);
+        self.place = Place::FunctionBody;
     }
 
     fn follow_the_result(&mut self, lambda: &'e TypedLambda, wanted: &WantedSlots) {
@@ -45,9 +59,13 @@ impl<'w, 'r, 'e> CallbackBorrows<'w, 'r, 'e> {
     }
 
     fn follow(&mut self, value: &'e TypedExpr, wanted: &WantedSlots) {
-        if !wanted.is_empty() && self.callees.rules().carries_borrow(&value.ty) {
+        if self.may_lend(value, wanted) {
             self.follow_a_borrower(value, wanted);
         }
+    }
+
+    fn may_lend(&self, value: &TypedExpr, wanted: &WantedSlots) -> bool {
+        !wanted.is_empty() && self.callees.rules().carries_borrow(&value.ty)
     }
 
     fn follow_a_borrower(&mut self, value: &'e TypedExpr, wanted: &WantedSlots) {
@@ -65,15 +83,23 @@ impl<'w, 'r, 'e> CallbackBorrows<'w, 'r, 'e> {
             {
                 self.follow(owner, &WantedSlots::all());
             }
-            _ => match PassedCall::of(value) {
-                Some(call) => self.follow_a_call(call, &value.ty, wanted),
-                None => self.follow_the_held_parts(value, wanted),
-            },
+            TypedExprKind::Struct(TypedStructExpr::Update(_, base, _)) => {
+                self.follow_an_update((value, base), wanted);
+            }
+            TypedExprKind::Struct(_)
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::Deref(_)
+            | TypedExprKind::Try { .. } => self.follow_the_held_parts(value, wanted),
+            _ => {
+                if let Some(call) = PassedCall::of(value) {
+                    self.follow_a_call(call, &value.ty, wanted);
+                }
+            }
         }
     }
 
     fn follow_a_name(&mut self, (binding, name): (BindingId, &'e TypedExpr), wanted: &WantedSlots) {
-        if self.followed.insert((binding, wanted.clone())) {
+        if self.followed.insert((self.place, binding, wanted.clone())) {
             self.follow_a_binding((binding, name), wanted);
         }
     }
@@ -113,13 +139,37 @@ impl<'w, 'r, 'e> CallbackBorrows<'w, 'r, 'e> {
         }
     }
 
+    fn follow_an_update(
+        &mut self,
+        (update, base): (&'e TypedExpr, &'e TypedExpr),
+        wanted: &WantedSlots,
+    ) {
+        let parts = self.tables.held.of(update, wanted);
+        let replaces_what_is_wanted = (parts.iter())
+            .any(|(part, wanted)| !std::ptr::eq(*part, base) && self.may_lend(part, wanted));
+        for (part, wanted) in parts {
+            if !(replaces_what_is_wanted && std::ptr::eq(part, base)) {
+                self.follow(part, &wanted);
+            }
+        }
+    }
+
     fn follow_a_call(&mut self, call: PassedCall<'e>, read_as: &Type, wanted: &WantedSlots) {
+        if self.place == Place::Callback && Self::may_run_a_closure(call) {
+            return;
+        }
         let returned = call.callee.ty.function_result().unwrap_or(read_as);
         let wanted = &CoercedReferences::between(returned, read_as).behind(wanted);
-        match self.closure_of(call.callee) {
-            Some(closure) => self.follow_the_result(closure, wanted),
-            None => self.follow_what_is_passed(call, wanted),
+        match (&call.callee.kind, self.closure_of(call.callee)) {
+            (TypedExprKind::Fn(looped), _) => self.follow_the_result(looped, wanted),
+            (_, Some(closure)) => self.follow_the_callback(closure, wanted),
+            (_, None) => self.follow_what_is_passed(call, wanted),
         }
+    }
+
+    fn may_run_a_closure(call: PassedCall<'_>) -> bool {
+        let calls_a_closure = matches!(call.callee.kind, TypedExprKind::Leaf(TypedLeaf::Local(_)));
+        calls_a_closure || (call.arguments.iter()).any(|passed| passed.value.ty.holds_function())
     }
 
     fn closure_of(&self, function: &'e TypedExpr) -> Option<&'e TypedLambda> {
@@ -136,14 +186,14 @@ impl<'w, 'r, 'e> CallbackBorrows<'w, 'r, 'e> {
             let links = callbacks.links_from(position, &self.tables.signatures);
             let wanted = wanted.reaching(&links);
             match callbacks.at(position) {
-                Some(callback) => self.follow_the_result(callback, &wanted),
+                Some(callback) => self.follow_the_callback(callback, &wanted),
                 None => self.follow_an_argument(call, position, &wanted),
             }
         }
     }
 
     fn follow_an_argument(&mut self, call: PassedCall<'e>, position: usize, wanted: &WantedSlots) {
-        if !self.may_be_returned(call.callee, position) {
+        if !self.may_be_returned(call, position) {
             return;
         }
         let argument = &call.arguments[position];
@@ -153,13 +203,26 @@ impl<'w, 'r, 'e> CallbackBorrows<'w, 'r, 'e> {
         self.follow(source.argument(), source.wanted());
     }
 
-    fn may_be_returned(&mut self, callee: &TypedExpr, position: usize) -> bool {
-        let Some((definition, lambda)) = self.tables.signatures.function(callee) else {
-            return true;
+    fn may_be_returned(&mut self, call: PassedCall<'_>, position: usize) -> bool {
+        if Self::is_written_by_the_compiler(call.callee) {
+            let argument = &call.arguments[position].value;
+            return position == 0 && self.holds_one_borrow_path(&argument.ty);
+        }
+        let Some((definition, lambda)) = self.tables.signatures.function(call.callee) else {
+            return !self.tables.signatures.leave_out(call.callee, position);
         };
         let holds_a_borrow = (lambda.params.get(position))
             .is_some_and(|parameter| self.callees.rules().carries_borrow(&parameter.ty));
         !holds_a_borrow || (self.callees.parameters_of(definition.binding)).shares(position)
+    }
+
+    fn is_written_by_the_compiler(callee: &TypedExpr) -> bool {
+        matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type())
+    }
+
+    fn holds_one_borrow_path(&self, ty: &Type) -> bool {
+        let held = self.tables.fields.parts().slots().of(ty);
+        (held.windows(2)).all(|borrows| borrows[1].is_beneath(&borrows[0]))
     }
 }
 

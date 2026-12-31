@@ -4,7 +4,7 @@ use super::constants::ConstantIntegers;
 use super::field_copies::FieldCopies;
 use super::lambda_facts::LambdaFacts;
 use super::passing::{LastingLenders, ParameterModes};
-use super::program_reach::ProgramReach;
+use super::program::ProgramReach;
 use super::regions::{Regions, TraitMethodLifetimes};
 use super::single_instantiations::SingleInstantiations;
 use crate::core::BindingId;

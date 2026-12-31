@@ -1,24 +1,19 @@
-use rustc_hash::FxHashSet;
-
-use crate::core::ModuleId;
-use crate::modules::ModuleSources;
-use crate::types::{Bound, CopyRules, GenericId, MentionedGenerics, Type, TypedProgram};
+use crate::types::{
+    CopyRules, GenericId, MentionedGenerics, ParameterBounds, PreludeBindings, Type, TypedProgram,
+};
 
 pub struct OwnedCopies<'p> {
-    program: &'p TypedProgram,
     copy: CopyRules<'p>,
-    prelude_modules: FxHashSet<ModuleId>,
+    bounds: ParameterBounds<'p>,
+    prelude: PreludeBindings<'p>,
 }
 
 impl<'p> OwnedCopies<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
-            program,
             copy: CopyRules::new(&program.declarations, &program.generics),
-            prelude_modules: (program.modules.iter())
-                .filter(|module| ModuleSources::is_prelude(&module.path))
-                .map(|module| module.id)
-                .collect(),
+            bounds: ParameterBounds::new(program),
+            prelude: PreludeBindings::new(program),
         }
     }
 
@@ -29,18 +24,7 @@ impl<'p> OwnedCopies<'p> {
     }
 
     fn has_only_prelude_bounds(&self, parameter: GenericId) -> bool {
-        (self.bounds_of(parameter)).all(|bound| self.is_of_the_prelude(bound))
-    }
-
-    fn bounds_of(&self, parameter: GenericId) -> impl Iterator<Item = &'p Bound> {
-        let declared = self.program.generics.get(&parameter);
-        let implied = self.program.implied_bounds.get(&parameter);
-        (declared.into_iter().flat_map(|param| &param.bounds)).chain(implied.into_iter().flatten())
-    }
-
-    fn is_of_the_prelude(&self, bound: &Bound) -> bool {
-        let bound_trait = self.program.bindings.get(bound.binding).kind();
-        (bound_trait.defining_module()).is_some_and(|module| self.prelude_modules.contains(&module))
+        (self.bounds.of(parameter)).all(|bound| self.prelude.include(bound.binding))
     }
 }
 

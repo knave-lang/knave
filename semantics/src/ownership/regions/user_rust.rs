@@ -1,6 +1,7 @@
 use crate::core::BindingId;
-use crate::modules::ModuleSources;
-use crate::types::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{
+    PreludeBindings, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 
 #[derive(Clone, Copy)]
 pub struct UserRust<'p> {
@@ -69,9 +70,6 @@ impl<'p> UserRust<'p> {
     }
 
     fn writes(&self, binding: BindingId) -> bool {
-        let defining = self.program.bindings.get(binding).kind().defining_module();
-        (self.program.modules.iter())
-            .find(|module| Some(module.id) == defining)
-            .is_none_or(|module| !ModuleSources::is_prelude(&module.path))
+        !PreludeBindings::new(self.program).include(binding)
     }
 }

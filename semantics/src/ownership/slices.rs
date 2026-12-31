@@ -7,8 +7,8 @@ use super::shrunk_parameters::ShrunkParameters;
 use super::trait_slices::{TraitSlot, TraitSlotCollector};
 use crate::core::{BindingId, PrimitiveType};
 use crate::types::{
-    GenericAnswer, GenericId, Lifetime, PassedCall, RustType, Type, TypedArgument, TypedBlock,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    GenericAnswer, GenericId, Lifetime, ParameterBounds, PassedCall, RustType, Type, TypedArgument,
+    TypedBlock, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone)]
@@ -341,18 +341,7 @@ impl<'a> ShrinkSelection<'a> {
 
     fn generic_accepts(&self, generic: GenericId, candidate: &Type) -> bool {
         let traits = self.program.declarations.traits().table();
-        self.program
-            .generics
-            .get(&generic)
-            .into_iter()
-            .flat_map(|parameter| &parameter.bounds)
-            .chain(
-                self.program
-                    .implied_bounds
-                    .get(&generic)
-                    .into_iter()
-                    .flatten(),
-            )
+        (ParameterBounds::new(self.program).of(generic))
             .all(|bound| traits.satisfies(bound, candidate, &GenericAnswer::never()))
     }
 }

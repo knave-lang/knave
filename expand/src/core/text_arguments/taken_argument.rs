@@ -145,7 +145,7 @@ mod tests {
     }
 
     #[test]
-    fn a_closure_of_the_text_takes_an_argument_by_itself() {
+    fn a_text_whose_own_closure_takes_an_argument_is_not_listed() {
         TakenFixture::assert_each(
             None,
             &[
@@ -158,7 +158,7 @@ mod tests {
     }
 
     #[test]
-    fn a_text_that_only_calls_or_borrows_an_argument_lends_it() {
+    fn a_text_that_only_calls_or_borrows_an_argument_is_not_listed() {
         TakenFixture::assert_each(
             None,
             &[
@@ -184,7 +184,7 @@ mod tests {
     }
 
     #[test]
-    fn any_other_use_of_an_argument_is_unknown() {
+    fn a_text_that_uses_an_argument_in_any_other_way_is_not_listed() {
         TakenFixture::assert_each(
             None,
             &[
@@ -207,7 +207,7 @@ mod tests {
     }
 
     #[test]
-    fn a_text_that_only_clones_an_argument_clones_it() {
+    fn a_text_that_only_clones_an_argument_is_not_listed() {
         TakenFixture::assert_each(
             None,
             &[
@@ -220,7 +220,7 @@ mod tests {
     }
 
     #[test]
-    fn a_text_that_takes_an_argument_beside_another_use_or_in_a_body_that_repeats_takes_it_again() {
+    fn a_text_that_takes_an_argument_beside_another_use_or_in_a_body_that_repeats_is_not_listed() {
         TakenFixture::assert_each(
             None,
             &[
@@ -238,7 +238,7 @@ mod tests {
     }
 
     #[test]
-    fn an_argument_may_be_evaluated_again_only_in_a_body_of_the_text() {
+    fn a_text_that_calls_an_argument_at_once_or_in_a_body_is_not_listed() {
         TakenFixture::assert_each(
             None,
             &[

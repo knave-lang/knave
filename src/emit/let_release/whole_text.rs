@@ -96,6 +96,9 @@ mod tests {
         WholeFixture::assert_read(&[
             "format!(\"{{}}\", {0})",
             "std::format!(\"{{}}\", {0})",
+            "std::vec![{0}]",
+            "{{ ::std::vec![{0}] }}",
+            "{{ let items: Vec<i64> = ::std::vec![{0}]; items }}",
             "{{ let items: Vec<i64> = vec![{0}]; items }}",
             "{0} != 5",
         ]);
@@ -108,6 +111,9 @@ mod tests {
             "vec![include!(\"part.txt\")]",
             "{{ let part: i64 = include!(\"part.txt\"); part }}",
             "glue::vec![{0}]",
+            "glue::std::vec![{0}]",
+            "::glue::std::vec![{0}]",
+            "crate::glue::std::vec![{0}]",
             "{{ macro_rules! vec {{ () => {{ 5 }} }} 1 }}",
             "{{ use glue::vec; {0} }}",
             "{{ use std::include as vec; {0} }}",

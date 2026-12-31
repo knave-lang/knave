@@ -50,12 +50,39 @@ impl<'l, 't> NamedMacros<'l, 't> {
     }
 
     fn calls_one_of_another_crate(&self) -> bool {
-        self.lexemes.windows(5).any(|path| {
-            path[1] == Self::PATH_SEPARATOR
-                && path[2] == Self::PATH_SEPARATOR
-                && matches!(path[3], Lexeme::Word(_))
-                && path[4] == Self::MACRO_MARK
-                && !Self::STANDARD_CRATES.contains(&path[0])
-        })
+        (self.lexemes.iter().enumerate())
+            .filter(|(_, lexeme)| **lexeme == Self::MACRO_MARK)
+            .map(|(mark, _)| &self.lexemes[..mark])
+            .any(|path| Self::is_qualified(path) && !Self::starts_in_a_standard_crate(path))
+    }
+
+    fn is_qualified(path: &[Lexeme]) -> bool {
+        matches!(
+            path,
+            [
+                _,
+                ..,
+                Self::PATH_SEPARATOR,
+                Self::PATH_SEPARATOR,
+                Lexeme::Word(_)
+            ]
+        )
+    }
+
+    fn starts_in_a_standard_crate(path: &[Lexeme]) -> bool {
+        match path {
+            [
+                outer @ ..,
+                Self::PATH_SEPARATOR,
+                Self::PATH_SEPARATOR,
+                Lexeme::Word(_),
+            ] if Self::ends_in_a_segment(outer) => Self::starts_in_a_standard_crate(outer),
+            [.., first] => Self::STANDARD_CRATES.contains(first),
+            [] => false,
+        }
+    }
+
+    fn ends_in_a_segment(path: &[Lexeme]) -> bool {
+        matches!(path, [.., Lexeme::Word(_) | Lexeme::Argument(_)])
     }
 }

@@ -104,6 +104,11 @@ mod tests {
             let template = ParsedTemplate::parse(text).expect("a valid template");
             TemplateCode::of(&template).names_a_borrow()
         }
+
+        fn may_call_an_unknown_macro(text: &str) -> bool {
+            let template = ParsedTemplate::parse(text).expect("a valid template");
+            TemplateCode::of(&template).may_call_an_unknown_macro()
+        }
     }
 
     #[test]
@@ -128,6 +133,34 @@ mod tests {
             "*const u8",
         ] {
             assert!(!CodeFixture::names_a_borrow(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_path_that_starts_in_a_standard_crate_calls_a_known_macro() {
+        for text in [
+            "vec![{0}]",
+            "std::vec![{0}]",
+            "::std::vec![{0}]",
+            "{0} == ::std::vec![1]",
+            "{0} == std::vec![1]",
+            "std::i64::MAX != {0}",
+        ] {
+            assert!(!CodeFixture::may_call_an_unknown_macro(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_path_that_starts_in_another_crate_may_call_an_unknown_macro() {
+        for text in [
+            "glue::vec![{0}]",
+            "glue::std::vec![{0}]",
+            "::glue::std::vec![{0}]",
+            "glue::inner::std::vec![{0}]",
+            "{0}::std::vec![1]",
+            "{0} == ::vec![1]",
+        ] {
+            assert!(CodeFixture::may_call_an_unknown_macro(text), "{text}");
         }
     }
 

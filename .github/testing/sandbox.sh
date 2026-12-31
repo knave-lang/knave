@@ -5,7 +5,7 @@ readonly RECORDED_ISSUES=$PWD/.github/issues/fixtures/issues.json
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export PATH=$PWD/.github/testing:$PATH
-export CALLS=$scratch/calls ISSUES=$scratch/issues.json CREATED_ISSUE_NUMBER=1200
+export CALLS=$scratch/calls ISSUES=$scratch/issues.json
 export COMMIT_UNDER_TEST=0000000000000000000000000000000000000001
 export GITHUB_REPOSITORY=knave-lang/knave RUN_URL=https://example.com/7
 

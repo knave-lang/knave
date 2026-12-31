@@ -86,6 +86,7 @@ rustc refuses these struct values where Rust does not know the type of the struc
 - The function that Rust reads first is written in the struct, and a later one comes from a branch, a `let` or a stored function, as in `(->duo seven chosen)` and `(->duo seven (if flag eight seven))`.
 - A `let` holds the first function and the second one is another function, as in `(let (f seven) (->duo f eight))`.
 - One field is an option of a pair that holds two functions, and another field holds a third one: with `(defstruct (trio a) :pair (option (pair a a)) :last a)`, rustc refuses `(->trio (some (pair seven eight)) seven)`.
+- Each field holds a map of one function, and a label or a holder keeps the `fn` type from the maps, as in `(->duo :first (hash-map 1 seven) :last (hash-map 1 eight))` and `(->nest (->duo (hash-map 1 seven) (hash-map 1 eight)) 1)`. `(->duo (hash-map 1 seven) (hash-map 1 eight))` runs in a `let` and in a `vec`.
 - The functions return functions, as in `(->duo (fn () (fn () 1)) (fn () (fn () 2)))`.
 - Rust reads a `vec` of two closures first, and the closures return a borrow of their parameter. The next example shows the shape.
 
@@ -119,7 +120,7 @@ Outside one struct value, [one `let`](shared-functions.md#two-functions-in-one-l
 
 rustc also refuses the result of a function where a parameter or a field names the `fn` type, because the emitted result is `impl Fn`: with `(defn made () (->duo seven eight))`, `(made)` does not go to a parameter of the type `(duo (fn () int))`.
 
-The result of a constructor that names the `fn` type itself has the same limit, so `(->options (some seven) (some eight))` does not go to a parameter of the type `(options (fn () int))`.
+The result of a constructor that names the `fn` type itself has the same limit, so neither `(->options (some seven) (some eight))` nor `(->duo (hash-map 1 seven) (hash-map 1 eight))` goes to a parameter of the type `(options (fn () int))`.
 
 The constructor of a struct that holds a sharing struct is such a constructor if every call passes functions. rustc then refuses `(->deep (->nest (->duo seven eight) 1) 2)` with `(defstruct (deep a) :nest (nest a) :name int)`, and a call that passes `(->nest (->duo seven eight) 1)` to a function. With `yes` and `no`, both run, because the emitted result names the `fn` type.
 

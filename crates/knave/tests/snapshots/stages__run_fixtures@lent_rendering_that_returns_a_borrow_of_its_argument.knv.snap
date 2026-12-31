@@ -1,0 +1,11 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/lent_rendering_that_returns_a_borrow_of_its_argument.knv
+---
+Leaf 1-Leaf 1
+26
+Ariya 2-Ariya 2
+30
+1
+true

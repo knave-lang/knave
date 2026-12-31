@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/function_alone_in_a_do_beside_a_read_of_a_receiver.knv
----
-1

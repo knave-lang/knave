@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/closure_function_parameter_default_method_lifetime.knv
+---
+Mitsubishi
+2024

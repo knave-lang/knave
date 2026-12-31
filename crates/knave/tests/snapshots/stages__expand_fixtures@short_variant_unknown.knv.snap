@@ -1,0 +1,31 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/expand/short_variant_unknown.knv
+---
+error[L0231]: this is not a pattern
+ --> expand/short_variant_unknown.knv:7:6
+  |
+7 |     ((square side) side)
+  |      ^^^^^^^^^^^^^ a pattern names a binding, a literal or a case
+  |
+  = help: write a binding name, `_`, a literal, or `(case pattern ...)`
+  = note: run `knave doc L0231` for an explanation
+
+error[L0231]: this is not a pattern
+  --> expand/short_variant_unknown.knv:12:6
+   |
+12 |     ((corner) 0.0)
+   |      ^^^^^^^^ a pattern names a binding, a literal or a case
+   |
+   = help: write a binding name, `_`, a literal, or `(case pattern ...)`
+   = note: run `knave doc L0231` for an explanation
+
+error[L0231]: this is not a pattern
+  --> expand/short_variant_unknown.knv:17:6
+   |
+17 |     ((shape/square side) side)
+   |      ^^^^^^^^^^^^^^^^^^^ a pattern names a binding, a literal or a case
+   |
+   = help: write a binding name, `_`, a literal, or `(case pattern ...)`
+   = note: run `knave doc L0231` for an explanation

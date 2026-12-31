@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: "Fixture::load(path).check_report()"
-input_file: tests/fixtures/check/closure_moves_capture.knv
----
-(type apply (fn ((fn (int) str)) str))
-(type main (fn () unit))

@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/failed_user_definer.knv
+---
+error[L0301]: defgauge is not ready
+ --> expand/failed_user_definer.knv:7:11
+  |
+7 | (defgauge level)
+  |           ^^^^^ here
+  |
+  = note: run `knave doc L0301` for an explanation

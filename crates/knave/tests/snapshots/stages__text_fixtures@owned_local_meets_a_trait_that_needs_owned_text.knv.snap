@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/text/owned_local_meets_a_trait_that_needs_owned_text.knv
+---
+defn main
+  local name: owned
+method label
+  text: lent
+  result: owned

@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/loop_that_carries_a_changed_parameter_at_one_type.knv
----
-(some "b")

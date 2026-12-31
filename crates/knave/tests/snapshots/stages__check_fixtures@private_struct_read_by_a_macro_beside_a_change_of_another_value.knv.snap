@@ -1,0 +1,27 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_read_by_a_macro_beside_a_change_of_another_value.knv
+---
+error[L0482]: the field `:age` of `oak` is private to `passing_module/hidden_tree`
+  --> check/private_struct_read_by_a_macro_beside_a_change_of_another_value.knv:7:5
+   |
+ 7 |     (log-one-then-grow-another! logged changed)))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `oak` is not exported
+   |
+  ::: check/passing_module/log_then_set.knv:23:40
+   |
+23 | (defn log-one-then-grow-another! (x y) (log-then-set! x y))
+   |                                        ------------------- `:age` is read by name here
+   |
+   = help: export `oak` from `passing_module/hidden_tree`, or export a function that reads `:age`
+   = note: run `knave doc L0482` for an explanation
+
+error[L0482]: the field `:age` of `oak` is private to `passing_module/hidden_tree`
+  --> check/passing_module/log_then_set.knv:23:40
+   |
+23 | (defn log-one-then-grow-another! (x y) (log-then-set! x y))
+   |                                        ^^^^^^^^^^^^^^^^^^^ `oak` is not exported
+   |
+   = help: export `oak` from `passing_module/hidden_tree`, or export a function that reads `:age`
+   = note: run `knave doc L0482` for an explanation

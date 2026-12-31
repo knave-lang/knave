@@ -1,0 +1,11 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/generic_set_of_a_literal_or_a_computed_value.knv
+---
+stepped
+(pair 1 2)
+4
+2.5
+b
+2

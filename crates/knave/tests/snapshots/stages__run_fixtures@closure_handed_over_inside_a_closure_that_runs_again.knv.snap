@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/closure_handed_over_inside_a_closure_that_runs_again.knv
+---
+18
+18
+9
+12
+6
+6
+6
+6
+6
+6
+6
+1

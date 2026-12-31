@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/trait_method_with_a_rust_name_takes_borrowing_arguments.knv
+---
+3
+4
+12
+1
+3
+2
+6

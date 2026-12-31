@@ -1,0 +1,57 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/closure_captures_a_holder_changed_later.knv
+---
+error[L0501]: use of moved value `show`
+  --> check/closure_captures_a_holder_changed_later.knv:23:49
+   |
+23 |         ((some show) (println (show)) (println (show)))
+   |                                ----             ^^^^ value used here after it moved
+   |                                |
+   |                                value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `show`
+  --> check/closure_captures_a_holder_changed_later.knv:38:49
+   |
+38 |         ((some show) (println (show)) (println (show)))
+   |                                ----             ^^^^ value used here after it moved
+   |                                |
+   |                                value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `show`
+  --> check/closure_captures_a_holder_changed_later.knv:54:49
+   |
+54 |         ((some show) (println (show)) (println (show)))
+   |                                ----             ^^^^ value used here after it moved
+   |                                |
+   |                                value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `show`
+  --> check/closure_captures_a_holder_changed_later.knv:69:27
+   |
+68 |          (println (some? (show)))
+   |                           ---- value moved here
+69 |          (println (some? (show))))
+   |                           ^^^^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0509]: this closure is `FnMut`, but the parameter accepts `Fn`
+  --> check/closure_captures_a_holder_changed_later.knv:80:13
+   |
+80 |       (keep shows))
+   |             ^^^^^ `slot` changes here
+   |
+   = help: `keep` calls this closure as `Fn`, but it changes `slot`
+   = note: run `knave doc L0509` for an explanation

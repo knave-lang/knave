@@ -1,0 +1,14 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/text/read_of_an_owned_field_is_lent.knv
+---
+struct user
+  name: owned
+struct badge
+  label: owned, written a view
+defn main
+  local owned: owned
+  local lent: lent
+needs owned text
+  text/read_of_an_owned_field_is_lent.knv:8:19

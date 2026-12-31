@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_passed_to_an_impl_type_parameter.knv
+---
+error[L0482]: the field `:name` of `point` is private to `passing_module/hidden`
+  --> check/private_struct_passed_to_an_impl_type_parameter.knv:16:12
+   |
+16 |   (println (shown-name (->cell (origin)))))
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `point` is not exported
+   |
+  ::: check/passing_module/greet.knv:14:25
+   |
+14 | (defn name-of (x) (str (:name x)))
+   |                         ----- `:name` is read by name here
+   |
+   = help: export `point` from `passing_module/hidden`, or export a function that reads `:name`
+   = note: run `knave doc L0482` for an explanation

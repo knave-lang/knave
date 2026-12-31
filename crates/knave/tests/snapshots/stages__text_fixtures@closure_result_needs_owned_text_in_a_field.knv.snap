@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/text/closure_result_needs_owned_text_in_a_field.knv
+---
+struct user
+  name: owned
+defn main
+  closure result: owned
+  local make[result]: owned

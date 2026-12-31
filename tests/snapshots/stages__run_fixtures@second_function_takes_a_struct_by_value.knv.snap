@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/second_function_takes_a_struct_by_value.knv
----
-false
-true
-true
-false

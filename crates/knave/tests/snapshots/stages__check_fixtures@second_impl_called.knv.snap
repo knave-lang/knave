@@ -1,0 +1,45 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/second_impl_called.knv
+---
+error[L0459]: `(wrap a)` already implements `labelled`
+ --> check/second_impl_called.knv:8:16
+  |
+6 | (impl labelled (wrap i64) (label (w) 1))
+  |                ---------- first implemented here
+7 |
+8 | (impl labelled (wrap a) (label (w) 2))
+  |                ^^^^^^^^ this implements `labelled` again
+  |
+  = help: remove one of the two
+  = note: run `knave doc L0459` for an explanation
+
+error[L0444]: `str` has no size, so `take` cannot take `self` by value
+  --> check/second_impl_called.knv:13:16
+   |
+13 | (impl consumed str (take (t) 0))
+   |                ^^^ `str` has no size
+   |
+   = help: take the receiver by reference, as in `(fn ((ref self)) ...)`
+   = note: run `knave doc L0444` for an explanation
+
+error[L0459]: `str` already implements `consumed`
+  --> check/second_impl_called.knv:15:16
+   |
+13 | (impl consumed str (take (t) 0))
+   |                --- first implemented here
+14 |
+15 | (impl consumed str (take (t) 0))
+   |                ^^^ this implements `consumed` again
+   |
+   = help: remove one of the two
+   = note: run `knave doc L0459` for an explanation
+
+error[L0404]: `(wrap bool)` does not implement `labelled`
+  --> check/second_impl_called.knv:18:19
+   |
+18 |   (println (label (wrap/wrapped true))))
+   |                   ^^^^^^^^^^^^^^^^^^^ this needs `labelled`
+   |
+   = note: run `knave doc L0404` for an explanation

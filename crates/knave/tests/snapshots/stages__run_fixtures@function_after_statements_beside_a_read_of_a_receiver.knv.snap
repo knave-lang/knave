@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/function_after_statements_beside_a_read_of_a_receiver.knv
+---
+2
+size
+5
+3
+then
+size
+shorten
+7
+7
+size
+9

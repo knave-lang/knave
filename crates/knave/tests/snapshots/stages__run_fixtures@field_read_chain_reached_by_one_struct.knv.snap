@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_read_chain_reached_by_one_struct.knv
+---
+q

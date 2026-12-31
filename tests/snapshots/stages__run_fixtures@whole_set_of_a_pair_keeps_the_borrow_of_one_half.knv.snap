@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/whole_set_of_a_pair_keeps_the_borrow_of_one_half.knv
----
-12
-232

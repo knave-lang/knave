@@ -1,0 +1,24 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/closure_enters_another_part_of_a_shared_let.knv
+---
+false
+1
+true
+true
+0
+1
+1
+1
+0
+1
+1
+1
+0
+1
+1
+1
+0
+1
+1

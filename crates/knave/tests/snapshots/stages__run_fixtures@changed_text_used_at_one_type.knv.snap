@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/changed_text_used_at_one_type.knv
+---
+"i"
+(some "i")

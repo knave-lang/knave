@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_copies_two_reads.knv
+---
+5/5
+f/f

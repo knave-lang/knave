@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/missing_read_of_two_same_named_types.knv
+---
+error[L0440]: `a` might not implement `(has :at (result missing_read_of_two_same_named_types/map/point missing_read_of_two_same_named_types/point))`
+  --> check/missing_read_of_two_same_named_types.knv:16:22
+   |
+10 | (defn spot (x) (:at x))
+   |                 --- this read of an unknown struct needs the field
+...
+16 |   (local place (spot x))
+   |                      ^ this needs `(has :at (result missing_read_of_two_same_named_types/map/point missing_read_of_two_same_named_types/point))`
+   |
+   = help: add the trait to the signature's `where`: `(a (has :at (result point point)))`
+   = note: run `knave doc L0440` for an explanation

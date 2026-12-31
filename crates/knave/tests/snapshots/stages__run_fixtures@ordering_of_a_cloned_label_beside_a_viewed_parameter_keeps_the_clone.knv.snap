@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/ordering_of_a_cloned_label_beside_a_viewed_parameter_keeps_the_clone.knv
+---
+true
+pear

@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/trait_method_with_a_rust_name_reads_its_changed_receiver.knv
+---
+last
+3
+13
+26
+boxed

@@ -1,0 +1,11 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_copies_tail_call_keeps_text.knv
+---
+1
+2
+cat
+3
+4
+dog

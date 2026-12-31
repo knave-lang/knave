@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/recursive_enum_parameter.knv
+---
+error[L0439]: type parameter `a` is only used recursively
+ --> check/recursive_enum_parameter.knv:1:19
+  |
+1 | (defenum (wrapped a)
+  |                   ^ declared here
+2 |   (holds (option (wrapped a)))
+  |                           - first recursive use
+  |
+  = help: use `a` in a payload outside `wrapped`, or remove it
+  = note: run `knave doc L0439` for an explanation

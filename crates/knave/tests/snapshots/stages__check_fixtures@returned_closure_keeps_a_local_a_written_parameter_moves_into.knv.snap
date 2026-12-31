@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/returned_closure_keeps_a_local_a_written_parameter_moves_into.knv
+---
+error[L0520]: the result of `sizer` keeps a borrow of a parameter with a written owned type
+ --> check/returned_closure_keeps_a_local_a_written_parameter_moves_into.knv:4:12
+  |
+1 | (defn sizer (items) (fn () (len items)))
+  |              ----- the returned closure keeps this borrow of `items`
+...
+4 |   (let (ys xs) (sizer ys)))
+  |            ^^ this value belongs to `xs`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
+  |
+  = help: wrap the written type of `xs` in `ref`, so the function borrows the value and the caller keeps it alive
+  = note: run `knave doc L0520` for an explanation

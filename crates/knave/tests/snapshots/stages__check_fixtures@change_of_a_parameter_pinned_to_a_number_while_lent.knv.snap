@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/change_of_a_parameter_pinned_to_a_number_while_lent.knv
+---
+error[L0518]: `x` changes while `before` still borrows it
+ --> check/change_of_a_parameter_pinned_to_a_number_while_lent.knv:3:11
+  |
+2 |   (let (before (ref x))
+  |                     - `before` borrows `x` here
+3 |     (set! x (clone x))
+  |           ^ `x` changes here
+4 |     (println before)))
+  |              ------ `before` is used here, after the change
+  |
+  = help: finish using `before` before changing `x`, or copy what you need out of `x` first
+  = note: run `knave doc L0518` for an explanation

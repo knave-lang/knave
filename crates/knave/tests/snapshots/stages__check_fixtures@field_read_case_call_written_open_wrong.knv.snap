@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/field_read_case_call_written_open_wrong.knv
+---
+error[L0404]: `animal` reads `:n` as `(option int)`, but the `has` bound reads it as `(option (ref str))`
+  --> check/field_read_case_call_written_open_wrong.knv:15:18
+   |
+15 |   (println (n-or (->animal none) "w")))
+   |                  ^^^^^^^^^^^^^^^ this `animal` reads `:n` as `(option int)`
+   |
+   = help: pass a struct whose `:n` reads as `(option (ref str))`
+   = note: run `knave doc L0404` for an explanation

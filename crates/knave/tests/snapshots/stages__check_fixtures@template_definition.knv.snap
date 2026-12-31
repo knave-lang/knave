@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/template_definition.knv
+---
+error[L0218]: this Rust template has a malformed placeholder
+ --> check/template_definition.knv:1:19
+  |
+1 | (def broken (rust "{0" (fn (i64) i64)))
+  |                   ^^^^ a placeholder is `{`, a number and `}`
+  |
+  = help: write a literal brace as `{{` or `}}`
+  = note: run `knave doc L0218` for an explanation

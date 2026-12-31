@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_copies_read_then_reuse.knv
+---
+ana
+3
+ana
+3

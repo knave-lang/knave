@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/check/def_divides_after_a_macro_that_may_return.knv
----
-(type leave (fn (int) (vec int)))
-(type left-early (option int))
-(type main (fn () unit))

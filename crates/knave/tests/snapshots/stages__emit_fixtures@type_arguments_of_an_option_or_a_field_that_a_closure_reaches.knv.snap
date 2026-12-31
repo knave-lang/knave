@@ -1,0 +1,394 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/emit/type_arguments_of_an_option_or_a_field_that_a_closure_reaches.knv
+---
+fn empty<A>() -> Vec<A> {
+    Vec::new()
+}
+
+fn none_of<A>() -> Option<A> {
+    None
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Cell<A> {
+    held: A,
+    weight: i64,
+}
+
+fn pushed_through_a_field(step: i64) {
+    let v = empty();
+    let mut c = Cell { held: v, weight: 1 };
+    c.held.push(|x: i64| {
+        x + ({
+            let result: i64 = step;
+            result
+        })
+    });
+    println!("{}", crate::rt::length(c.held.len()))
+}
+
+fn replaced_in_a_field(step: i64) {
+    let v = empty();
+    let mut c = Cell { held: v, weight: 1 };
+    c.held = vec![|x: i64| {
+        x + ({
+            let result: i64 = step;
+            result
+        })
+    }];
+    println!("{}", crate::rt::length(c.held.len()))
+}
+
+fn pushed_through_a_typed_struct(step: i64) {
+    let mut c = Cell {
+        held: empty(),
+        weight: 1,
+    };
+    c.held.push(|x: i64| {
+        x + ({
+            let result: i64 = step;
+            result
+        })
+    });
+    println!("{}", crate::rt::length(c.held.len()))
+}
+
+fn replaced_in_an_option(step: i64) {
+    let mut o = none_of();
+    println!("{}", o.is_some());
+    o = Some(|x: i64| {
+        x + ({
+            let result: i64 = step;
+            result
+        })
+    });
+    println!("{}", o.is_some())
+}
+
+fn chosen_beside_an_option(step: i64) {
+    let o = none_of();
+    let p = if step > 1 {
+        o
+    } else {
+        Some(|x: i64| {
+            x + ({
+                let result: i64 = step;
+                result
+            })
+        })
+    };
+    println!("{}", p.is_some())
+}
+
+fn unwrapped_with_a_default(step: i64) {
+    let o = none_of();
+    let g = o.unwrap_or(|x: i64| {
+        x + ({
+            let result: i64 = step;
+            result
+        })
+    });
+    println!("{}", g(1))
+}
+
+fn matched_beside_a_closure(step: i64) {
+    let o = none_of();
+    let g = match o {
+        Some(h) => h,
+        None => |x: i64| {
+            x + ({
+                let result: i64 = step;
+                result
+            })
+        },
+    };
+    println!("{}", g(1))
+}
+
+fn called_in_an_arm(step: i64) {
+    let o = none_of::<fn(i64) -> i64>();
+    println!(
+        "{}",
+        match o {
+            Some(h) => h(1),
+            None => {
+                let x: i64 = 1;
+                x + ({
+                    let result: i64 = step;
+                    result
+                })
+            }
+        }
+    )
+}
+
+fn replaced_in_a_closure(step: i64) {
+    let mut o = none_of();
+    let mut arm = || {
+        o = Some(|x: i64| {
+            x + ({
+                let result: i64 = step;
+                result
+            })
+        })
+    };
+    arm();
+    println!("{}", 1_i64)
+}
+
+fn chosen_after_a_local(step: i64) {
+    let v = empty();
+    let w = vec![|x: i64| {
+        x + ({
+            let result: i64 = step;
+            result
+        })
+    }];
+    let z = if step > 0 { w } else { v };
+    println!("{}", crate::rt::length(z.len()))
+}
+
+fn replaced_by_an_update(step: i64) {
+    let v = empty();
+    let c = Cell {
+        held: vec![|x: i64| {
+            x + ({
+                let result: i64 = step;
+                result
+            })
+        }],
+        weight: 1,
+    };
+    println!("{}", crate::rt::length(Cell { held: v, ..c }.held.len()))
+}
+
+fn replaced_in_an_arm_of_its_match(step: i64) {
+    let mut o = none_of();
+    match o {
+        Some(_) => println!("{}", 1_i64),
+        None => {
+            o = Some(|x: i64| {
+                x + ({
+                    let result: i64 = step;
+                    result
+                })
+            })
+        }
+    }
+    println!("{}", o.is_some())
+}
+
+fn replaced_after_a_match(step: i64) {
+    let mut o = none_of();
+    println!(
+        "{}",
+        match o {
+            Some(_) => 1_i64,
+            None => 0,
+        }
+    );
+    o = Some(|x: i64| {
+        x + ({
+            let result: i64 = step;
+            result
+        })
+    });
+    println!("{}", o.is_some())
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    pushed_through_a_field(2);
+    replaced_in_a_field(2);
+    pushed_through_a_typed_struct(2);
+    replaced_in_an_option(2);
+    chosen_beside_an_option(2);
+    unwrapped_with_a_default(2);
+    matched_beside_a_closure(2);
+    called_in_an_arm(2);
+    replaced_in_a_closure(2);
+    chosen_after_a_local(2);
+    replaced_by_an_update(2);
+    replaced_in_an_arm_of_its_match(2);
+    replaced_after_a_match(2)
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/type_arguments_of_an_option_or_a_field_that_a_closure_reaches.knv"]; const ENCODED: &'static str = r"'$#(2#(3'$%$%#($'&#(,#-5'$%$%#-$'&#$2#/0'$#./#0,'$#03#1.''#05#4I$'##07#4H$'$#AB#5>'##L$M$#5I$'##4O$#5.'$#(.#6/'$#,-#75'$#BF$#7@'$#06#77'$&0.#77$$',)#72'#(4)#7*##((*#6('$#I$O$#86'##7V$#81'##(W$#8('$-$%#3$'&#05#;I$'##07#;H$'$#AB#<>'##L$M$#<I$'##4O$#<.'$#(.#=.'$#,-#>>'$#BF$#>I$'$#06#>@'$&0.#>@$$',)#>;'#(6)#>3'#(1*#>.##((*#=('$#I$O$#?6'##7V$#?1'##(W$#?('$-$%#:$''#27#C$D$'##29#C$C$'$#45#C$T$'$&4)#C$3'$#(.#D$/'$#,-#E$5'$#BF$#E$@'$#06#E$7'$&0.#E$7$$',)#E$2'#(4)#E$*##((*#D$('$#I$O$#F$6'##7V$#F$1'##(W$#F$('$/$%#A$'&#4;#I$L$'##4=#I$K$'$#78#J$8###7B#J$1'##(C$#J$('$#()#K$.'$#,-#L$?'$#BF$#L$J$'$#06#L$A'$&0.#L$A$$',)#L$<'#(1)#L$4'#(,*#L$.##((*#K$('$#78#M$8###7B#M$1'##(C$#M$('$-$%#H$$'&#07#P$L$'##09#P$K$'$#37#Q$5'##:;#Q$:###3;#Q$2'$#,-#R$0'&#01#S$A'$#F$J$#S$L$'$#4:#S$C$'$&42#S$C$$$'0-#S$>'#(1-#S$6'#(,.#S$0'$,0)#Q$.'$#78#T$8###7B#T$1'##(C$#T$('$0$%#O$$'&#07#W$L$'##09#W$K$'$#01#X$9'$#,-#Y$;'$#BF$#Y$F$'$#06#Y$='$&0.#Y$=$$',)#Y$8'#(<)#Y$0##(0*#X$.'$#78#Z$2'##9:#Z$4'##7;#Z$1'##(<#Z$('$,$%#V$$'&#07#]$L$'##09#]$K$'$#67#^$5'$#78#_$:'%#01#`$A'$#F$J$#`$L$'$#4:#`$C$'$&42#`$C$$$'0-#`$>'#(4-#`$6'$+0)#^$.'$#78#a$2'##9:#a$4'##7;#a$1'##(<#a$('$/$%#\$$'&#0I$#D%L$'##0K$#D%K$'&#23#E%8'$#;<#F%>'##=>#F%@'##;?#F%='%#AB#G%X$'$#45#G%E$'$#J$N$#G%P$'$#8>#G%G$'$&86#G%G$$#&46#G%B'$)81#G%9'%-,(#E%1'#/()#E%('$2$%#C%$'&#4;#J%L$'##4=#J%K$'%#,-#L%8'$#01#M%I$'$#F$J$#M%T$'$#4:#M%K$'$&42#M%K$$$'0-#M%F$'#(5-#M%>'$)0)#M%8##),)#L%2'#*6)#K%0'$#(+#N%)'##(-#N%('$#7<#O%1'##(=#O%('$/$%#I%$'&#05#R%I$'##07#R%H$'%#,-#S%>'$#BF$#S%I$'$#06#S%@'$&0.#S%@$$',)#S%;'#(5)#S%3'#(0*#S%.'$#37#T%5'##:;#T%:###3;#T%2'##>?#T%='##I$J$#T%?'##0L$#T%.'$#I$J$#U%6'##7Q$#U%1'##(R$#U%('$-$%#Q%$'&#05#X%I$'##07#X%H$'&#01#Z%F$'$#F$J$#Z%Q$'$#4:#Z%H$'$&42#Z%H$$$'0-#Z%C$'#(7-#Z%;'#(2.#Z%6'$#45#[%8'$+0)#Y%.'$#V$W$#\%L$'##[$\$#\%D$'##I$C%#\%6'##7J%#\%1'##(K%#\%('$/$%#W%$'&#4;#_%L$'##4=#_%K$'$#./#`%/'$#F$K$#a%='##7L$#a%4'%#01#b%6'$#45#b%I$'$#J$N$#b%T$'$#8>#b%K$'$&86#b%K$$$'41#b%F$'#(91#b%>'#(42#b%8##(02#b%0'$,(-#`%('%#78#C&8###7B#C&1'#$(C$#C&('$1$%#^%$'&#4;#F&L$'##4=#F&K$'&#23#G&8'$#;@#G&D$'$#89#G&M$'%',(#G&1'#)()#G&('$#()#H&.'$#,-#I&?'$#BF$#I&J$'$#06#I&A'$&0.#I&A$$',)#I&<'#(1)#I&4'#(,*#I&.##((*#H&('$#78#J&8###7B#J&1'##(C$#J&('$3$%#E&$'(#(>#M&''##?@#M&>'##(A#M&&'$#(;#N&''##<=#N&;'##(>#N&&'$#(E$#O&''##F$G$#O&E$'##(H$#O&&'$#(=#P&''##>?#P&='##(@#P&&'$#(?#Q&''##@A#Q&?'##(B#Q&&'$#(@#R&''##AB#R&@'##(C$#R&&'$#(@#S&''##AB#S&@'##(C$#S&&'$#(8#T&''##9:#T&8'##(;#T&&'$#(=#U&''##>?#U&='##(@#U&&'$#(<#V&''##=>#V&<'##(?#V&&'$#(=#W&''##>?#W&='##(@#W&&'$#(G$#X&''##H$I$#X&G$'##(J$#X&&'$#(>#Y&''##?@#Y&>'##(A#Y&&'$3$%#L&$"; }

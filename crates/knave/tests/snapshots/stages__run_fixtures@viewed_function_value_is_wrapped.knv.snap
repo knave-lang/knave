@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/viewed_function_value_is_wrapped.knv
+---
+true

@@ -1,0 +1,56 @@
+---
+source: crates/knave/tests/cli.rs
+expression: fmt.assert_silent_success().stdout()
+---
+(defproject demo
+  alpha
+  beta
+  gamma
+  delta
+  epsilon
+  zeta
+  eta
+  theta
+  iota
+  kappa
+  lambda)
+
+(libraries
+  alpha
+  beta
+  gamma
+  delta
+  epsilon
+  zeta
+  eta
+  theta
+  iota
+  kappa
+  lambda
+  mu)
+
+(dependencies
+  alpha
+  beta
+  gamma
+  delta
+  epsilon
+  zeta
+  eta
+  theta
+  iota
+  kappa
+  lambda)
+
+(dev-dependencies
+  alpha
+  beta
+  gamma
+  delta
+  epsilon
+  zeta
+  eta
+  theta
+  iota
+  kappa
+  lambda)

@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).check_report()"
+input_file: crates/knave/tests/fixtures/check/generic_literals.knv
+---
+(type increment (where ((n number)) (fn (n) n)))
+(type halve (where ((n floating)) (fn (n) n)))
+(type nudge (where ((n signed)) (fn (n) n)))
+(type plain-increment (fn (int) int))

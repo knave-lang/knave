@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/set_beside_a_match_of_a_control_form.knv
----
-1
-9

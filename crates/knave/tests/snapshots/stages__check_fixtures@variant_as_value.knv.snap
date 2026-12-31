@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/variant_as_value.knv
+---
+error[L0233]: `shape/circle` is a case constructor, not a value
+ --> check/variant_as_value.knv:5:13
+  |
+5 | (def circle shape/circle)
+  |             ^^^^^^^^^^^^ this constructor takes 1 argument when it is called
+  |
+  = help: write `(shape/circle value ...)`
+  = note: run `knave doc L0233` for an explanation

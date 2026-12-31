@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/document_imported_name.knv
+---
+error[L0351]: this module documents `helper` but does not define it
+ --> expand/document_imported_name.knv:4:12
+  |
+4 | (document (helper)
+  |            ^^^^^^ not defined in this module
+  |
+  = help: define `helper` in this module, or move this `document` to the module that defines it
+  = note: run `knave doc L0351` for an explanation

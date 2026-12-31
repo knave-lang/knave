@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/kept_closure_takes_a_reference_to_a_copied_parameter_from_a_let.knv
+---
+error[L0520]: the result of `hello` keeps a borrow of a parameter with a written owned type
+ --> check/kept_closure_takes_a_reference_to_a_copied_parameter_from_a_let.knv:6:23
+  |
+1 | (defn hello (a) (fn () (println a)))
+  |              - the returned closure keeps this borrow of `a`
+...
+6 |   (hello (let (r (ref y)) r)))
+  |                       ^ this value belongs to `y`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
+  |
+  = help: wrap the written type of `y` in `ref`, so the function borrows the value and the caller keeps it alive
+  = note: run `knave doc L0520` for an explanation

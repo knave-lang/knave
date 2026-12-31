@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/copies_collected_from_a_temporary.knv
+---
+1
+d-e

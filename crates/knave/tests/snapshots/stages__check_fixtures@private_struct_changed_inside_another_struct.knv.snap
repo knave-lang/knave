@@ -1,0 +1,22 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_changed_inside_another_struct.knv
+---
+error[L0482]: the field `:age` of `pine` is private to `private_struct_changed_inside_another_struct`
+  --> check/passing_module/grow.knv:25:10
+   |
+25 |   (set! (:age (:owner x)) 5))
+   |          ^^^^ `pine` is not exported
+   |
+   = help: export `pine` from `private_struct_changed_inside_another_struct`, or export a function that reads `:age`
+   = note: run `knave doc L0482` for an explanation
+
+error[L0482]: the field `:owner` of `yard` is private to `private_struct_changed_inside_another_struct`
+  --> check/passing_module/grow.knv:25:16
+   |
+25 |   (set! (:age (:owner x)) 5))
+   |                ^^^^^^ `yard` is not exported
+   |
+   = help: export `yard` from `private_struct_changed_inside_another_struct`, or export a function that reads `:owner`
+   = note: run `knave doc L0482` for an explanation

@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/borrow_that_a_guarded_arm_reads_from_a_getter_lasts_through_a_trait_call.knv
+---
+6
+57
+8
+57

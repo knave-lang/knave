@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/text_read_from_a_temporary_vector.knv
----
-a
-counting
-b

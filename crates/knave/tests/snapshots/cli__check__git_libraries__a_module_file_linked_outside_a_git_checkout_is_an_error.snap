@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/cli.rs
+expression: sandbox.masked(&stderr)
+---
+error[L0254]: module `linked-module/other` resolves outside its library's checkout
+ --> <sandbox>/cache/knave/git/412c8852557917f29ecff26421ce88121b0021eb/src/lib.knv:1:6
+  |
+1 | (use other key)
+  |      ^^^^^ this module's file links outside the checkout
+  |
+  = note: `<sandbox>/cache/knave/git/412c8852557917f29ecff26421ce88121b0021eb/src/other.knv` is a symbolic link, and a library fetched from git may only read files inside its own checkout
+  = help: ask the library's authors to commit the module's file instead of a link
+  = note: run `knave doc L0254` for an explanation

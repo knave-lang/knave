@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_copies_open_argument_beside_pinned_one.knv
+---
+a1
+at
+32
+c

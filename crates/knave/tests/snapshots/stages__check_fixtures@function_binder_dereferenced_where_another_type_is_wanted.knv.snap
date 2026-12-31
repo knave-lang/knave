@@ -1,0 +1,40 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/function_binder_dereferenced_where_another_type_is_wanted.knv
+---
+error[L0401]: mismatched types
+  --> check/function_binder_dereferenced_where_another_type_is_wanted.knv:12:24
+   |
+12 |     ((run key) (shared (deref key) 50))
+   |                        ^^^^^^^^^^^ expected `(ref (fn (int) int))`, found `(fn (int) int)`
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/function_binder_dereferenced_where_another_type_is_wanted.knv:17:21
+   |
+17 |     ((run key) (+ 1 (deref key)))
+   |                     ^^^^^^^^^^^ expected an integer, found `(fn (int) int)`
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0404]: `(fn (int) int)` does not implement `display`
+  --> check/function_binder_dereferenced_where_another_type_is_wanted.knv:22:25
+   |
+22 |     ((run key) (println (deref key)))
+   |                         ^^^^^^^^^^^ this needs `display`
+   |
+   = note: `display` is implemented for: bool, char, str, (own str), (ref str), io-error, i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, (where ((a display)) (ref a))
+   = note: `display` is implemented for `(parse-error target)` for each `target` in: bool, char, (own str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float
+   = note: run `knave doc L0404` for an explanation
+
+error[L0401]: mismatched types
+  --> check/function_binder_dereferenced_where_another_type_is_wanted.knv:27:33
+   |
+27 |     ((run key) (let ((kept int) (deref key)) kept))
+   |                            ---  ^^^^^^^^^^^ expected `int`, found `(fn (int) int)`
+   |                            |
+   |                            expected because of this annotation
+   |
+   = note: run `knave doc L0401` for an explanation

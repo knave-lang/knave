@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/macro_field_read_of_two_same_named_types.knv
+---
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/macro_field_read_of_two_same_named_types.knv:16:38
+   |
+16 |     (->kept (read-field (at names 0) :at)))
+   |                                      ^^^ `read-field` passes this field as a borrow
+   |
+   = help: `read-field` passes `:at` as a `(ref (result macro_field_read_of_two_same_named_types/map/point macro_field_read_of_two_same_named_types/point))`; annotate the parameter as `(ref (result point point))` and clone it before the owning call
+   = note: run `knave doc L0503` for an explanation

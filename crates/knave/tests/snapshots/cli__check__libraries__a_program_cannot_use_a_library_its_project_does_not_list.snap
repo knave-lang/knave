@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/cli.rs
+expression: check.assert_exit_code(1).stderr()
+---
+error[L0252]: this project does not list library `keymap`
+ --> src/main.knv:1:6
+  |
+1 | (use keymap key)
+  |      ^^^^^^ a library that another library uses
+  |
+  = help: add `keymap` to the `libraries` of `project.knv`
+  = note: run `knave doc L0252` for an explanation

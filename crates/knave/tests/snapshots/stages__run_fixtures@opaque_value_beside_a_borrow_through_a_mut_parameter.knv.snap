@@ -1,0 +1,27 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/opaque_value_beside_a_borrow_through_a_mut_parameter.knv
+---
+mk
+3
+mk
+5
+mk
+2
+8
+mk
+7
+mk
+drop tag
+8
+2
+12
+1
+13
+mk
+14
+1998
+9
+mk
+10

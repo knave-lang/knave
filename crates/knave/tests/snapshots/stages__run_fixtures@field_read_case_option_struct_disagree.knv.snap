@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_read_case_option_struct_disagree.knv
+---
+true
+false

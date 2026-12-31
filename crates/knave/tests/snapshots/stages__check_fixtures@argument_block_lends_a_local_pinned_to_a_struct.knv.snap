@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/argument_block_lends_a_local_pinned_to_a_struct.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/argument_block_lends_a_local_pinned_to_a_struct.knv:7:3
+  |
+7 |   (same (let (y x) (ref y))))
+  |   ^^^^^^^^^^^^-^^^^^^^^^^^^^
+  |   |           |
+  |   |           this local is dropped at the end of its block
+  |   this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation

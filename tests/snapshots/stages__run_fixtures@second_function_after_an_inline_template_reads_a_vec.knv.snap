@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/second_function_after_an_inline_template_reads_a_vec.knv
----
-0
-2

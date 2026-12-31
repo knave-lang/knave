@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/reused_option_of_a_generic_parameter_pinned_to_a_number.knv
+---
+2

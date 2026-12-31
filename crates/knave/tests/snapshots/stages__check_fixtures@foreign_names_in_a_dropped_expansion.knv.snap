@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/foreign_names_in_a_dropped_expansion.knv
+---
+(type main (fn () unit))

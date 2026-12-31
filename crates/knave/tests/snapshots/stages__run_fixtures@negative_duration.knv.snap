@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/negative_duration.knv
+---
+stderr:
+thread 'main' panicked at run/negative_duration.knv:4:12:
+a duration cannot be negative: (seconds -3)
+exit code: 101

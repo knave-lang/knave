@@ -1,0 +1,170 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/foreign_names_tried_in_their_position.knv
+---
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:22:4
+   |
+22 |   (assign y x)
+   |    ^^^^^^ not found in this scope
+   |
+help: to bind a name, knave uses `binds`, which Python calls `assign`
+   |
+22 -   (assign y x)
+22 +   (binds y x)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:25:26
+   |
+25 | (defmacro last-item (x) (assign y x))
+   |                          ^^^^^^ not found in this scope
+   |
+help: to bind a name, knave uses `binds`, which Python calls `assign`
+   |
+25 - (defmacro last-item (x) (assign y x))
+25 + (defmacro last-item (x) (binds y x))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:28:15
+   |
+28 |   (let (z x) (assign y z) y))
+   |               ^^^^^^ not found in this scope
+   |
+help: to bind a name, knave uses `binds`, which Python calls `assign`
+   |
+28 -   (let (z x) (assign y z) y))
+28 +   (let (z x) (binds y z) y))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:31:13
+   |
+31 |   ((fn (z) (assign y z) y) x))
+   |             ^^^^^^ not found in this scope
+   |
+help: to bind a name, knave uses `binds`, which Python calls `assign`
+   |
+31 -   ((fn (z) (assign y z) y) x))
+31 +   ((fn (z) (binds y z) y) x))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:34:15
+   |
+34 |   (when true (assign y x) y))
+   |               ^^^^^^ not found in this scope
+   |
+help: to bind a name, knave uses `binds`, which Python calls `assign`
+   |
+34 -   (when true (assign y x) y))
+34 +   (when true (binds y x) y))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `redo` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:36:30
+   |
+36 | (defmacro repeated-item (x) (redo x))
+   |                              ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:39:10
+   |
+39 |   (list (assign y x) x))
+   |          ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:42:13
+   |
+42 |   (if true (assign y x) x))
+   |             ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:45:12
+   |
+45 |   (let (z (assign y x)) z))
+   |            ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:48:13
+   |
+48 |   (local z (assign y x))
+   |             ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:52:8
+   |
+52 |   (if (assign y x) x x))
+   |        ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:55:16
+   |
+55 |   (list (list (assign y x)) x))
+   |                ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:57:24
+   |
+57 | (defmacro callee (x) ((assign y x) x))
+   |                        ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assign` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:61:10
+   |
+61 |   (list (assign y x)))
+   |          ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `redo` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:64:10
+   |
+64 |   (list (redo x)))
+   |          ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `choose` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:67:10
+   |
+67 |   (list (choose true x x)))
+   |          ^^^^^^ not found in this scope
+   |
+help: to choose a value, knave uses `either-of`, which Python calls `choose`
+   |
+67 -   (list (choose true x x)))
+67 +   (list (either-of true x x)))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `choose` in this scope
+  --> check/foreign_names_tried_in_their_position.knv:70:4
+   |
+70 |   (choose true (binds y x) x))
+   |    ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation

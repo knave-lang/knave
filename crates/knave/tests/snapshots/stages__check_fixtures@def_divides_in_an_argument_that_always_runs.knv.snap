@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/def_divides_in_an_argument_that_always_runs.knv
+---
+error[L0480]: the value of `paired` divides by zero
+ --> check/def_divides_in_an_argument_that_always_runs.knv:5:24
+  |
+5 | (def paired (pair-up 1 (/ 1 0)))
+  |                        ^^^^^^^ the divisor is zero here
+  |
+  = help: divide by a value other than zero
+  = note: run `knave doc L0480` for an explanation

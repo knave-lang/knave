@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).run_report()"
+input_file: crates/knave/tests/fixtures/run/match_variant_arm_name.knv
+---
+5
+3

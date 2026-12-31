@@ -1,0 +1,21 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/type_head_edges.knv
+---
+error[L0210]: malformed `struct`
+ --> check/type_head_edges.knv:3:9
+  |
+3 | (struct () (x i64))
+  |         ^^ this does not fit the shape of `struct`
+  |
+  = help: write it as `(struct (name parameter ...) (field type) ...)`
+  = note: run `knave doc L0210` for an explanation
+
+error[L0219]: `struct` names its type parameters on its name
+ --> check/type_head_edges.knv:5:16
+  |
+5 | (struct empty (where () (x i64)))
+  |                ^^^^^ this `where` names them in the body
+  |
+  = note: run `knave doc L0219` for an explanation

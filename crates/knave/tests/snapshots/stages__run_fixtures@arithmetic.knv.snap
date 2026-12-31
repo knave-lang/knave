@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).run_report()"
+input_file: crates/knave/tests/fixtures/run/arithmetic.knv
+---
+10
+24
+-10
+2
+true
+false
+25

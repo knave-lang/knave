@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/type_arguments_of_a_call_an_iterator_place_takes.knv
+---
+1
+2
+2
+2
+2
+2 2
+2

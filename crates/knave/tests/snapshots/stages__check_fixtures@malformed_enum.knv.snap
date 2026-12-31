@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/malformed_enum.knv
+---
+error[L0210]: malformed `enum`
+ --> check/malformed_enum.knv:3:11
+  |
+3 | (enum bad 1)
+  |           ^ this does not fit the shape of `enum`
+  |
+  = help: write it as `(enum (name parameter ...) (rust "Path")? case ...)`
+  = note: run `knave doc L0210` for an explanation

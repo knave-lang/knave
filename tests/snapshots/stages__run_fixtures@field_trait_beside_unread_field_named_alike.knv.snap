@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/field_trait_beside_unread_field_named_alike.knv
----
-at Elm
-at Oak

@@ -1,0 +1,84 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/template_results_lend_the_arguments_their_lifetimes_name.knv
+---
+error[L0518]: `names` changes while `r` still borrows it
+  --> check/template_results_lend_the_arguments_their_lifetimes_name.knv:16:10
+   |
+15 |      (at names 0)))
+   |          ----- `r` borrows `names` here
+16 |   (push! names "b")
+   |          ^^^^^ `names` changes here
+17 |   (println r))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `names`, or copy what you need out of `names` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `names` changes while `r` still borrows it
+  --> check/template_results_lend_the_arguments_their_lifetimes_name.knv:28:10
+   |
+27 |      (ref names)))
+   |           ----- `r` borrows `names` here
+28 |   (push! names "b")
+   |          ^^^^^ `names` changes here
+29 |   (println (len r)))
+   |                 - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `names`, or copy what you need out of `names` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `names` changes while `r` still borrows it
+  --> check/template_results_lend_the_arguments_their_lifetimes_name.knv:39:10
+   |
+38 |      (at names 1)))
+   |          ----- `r` borrows `names` here
+39 |   (push! names "c")
+   |          ^^^^^ `names` changes here
+40 |   (println r (len names)))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `names`, or copy what you need out of `names` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/template_results_lend_the_arguments_their_lifetimes_name.knv:52:9
+   |
+50 |      (as-str a)
+   |              - `r` borrows `a` here
+51 |      (as-str b)))
+52 |   (set! a (str "z"))
+   |         ^ `a` changes here
+53 |   (println r a))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `r` still borrows it
+  --> check/template_results_lend_the_arguments_their_lifetimes_name.knv:64:9
+   |
+57 |   (local names (vec (as-str s)))
+   |                             - `r` borrows `s` here
+...
+64 |   (set! s (str "z"))
+   |         ^ `s` changes here
+65 |   (println r s))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `b` changes while `r` still borrows it
+  --> check/template_results_lend_the_arguments_their_lifetimes_name.knv:71:9
+   |
+70 |   (local r (larger (as-str a) (as-str b)))
+   |                                       - `r` borrows `b` here
+71 |   (set! b (str "z"))
+   |         ^ `b` changes here
+72 |   (println r b))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `b`, or copy what you need out of `b` first
+   = note: run `knave doc L0518` for an explanation

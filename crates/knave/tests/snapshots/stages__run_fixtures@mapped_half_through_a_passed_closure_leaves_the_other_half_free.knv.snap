@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/mapped_half_through_a_passed_closure_leaves_the_other_half_free.knv
+---
+bcb

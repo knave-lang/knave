@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/get_before_the_map_key_is_known.knv
+---
+none
+(->stock :counts (hash-map))

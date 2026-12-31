@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).check_report()"
+input_file: crates/knave/tests/fixtures/check/parse_error_types.knv
+---
+(type read-number (where ((target from-str)) (fn (str) (result target (parse-error target)))))
+(type main (fn () unit))

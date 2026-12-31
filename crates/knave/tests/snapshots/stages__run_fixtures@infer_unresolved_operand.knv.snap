@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/infer_unresolved_operand.knv
+---
+int
+int
+bool
+int
+int
+int
+bool
+int
+str
+int

@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_trait_reached_through_a_caller.knv
+---
+age 4
+age 5

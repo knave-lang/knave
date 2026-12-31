@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/panic_in_sum.knv
+---
+stderr:
+thread 'main' panicked at prelude/iterator.knv:106:20:
+attempt to add with overflow
+exit code: 101

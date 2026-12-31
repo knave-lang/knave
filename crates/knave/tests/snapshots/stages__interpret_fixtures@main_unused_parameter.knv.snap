@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/interpret/main_unused_parameter.knv
+---
+error[L0607]: the interpreter cannot run a `main` that takes a parameter
+ --> interpret/main_unused_parameter.knv:1:13
+  |
+1 | (defn main (x) (println "not printed"))
+  |             ^ the program reaches it here
+  |
+  = help: remove the parameter from `main`
+  = note: run `knave doc L0607` for an explanation

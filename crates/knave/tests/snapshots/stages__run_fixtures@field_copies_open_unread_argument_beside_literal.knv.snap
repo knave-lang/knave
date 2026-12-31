@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_copies_open_unread_argument_beside_literal.knv
+---
+2
+2
+4

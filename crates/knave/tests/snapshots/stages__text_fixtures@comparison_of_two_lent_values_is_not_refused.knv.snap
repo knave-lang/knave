@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/text/comparison_of_two_lent_values_is_not_refused.knv
+---
+defn main
+  local model: owned
+  local other: owned
+  local lent: lent

@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/half_from_an_unknown_lender_that_takes_no_borrow_lends_nothing.knv
+---
+baz

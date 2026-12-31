@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).run_report()"
+input_file: crates/knave/tests/fixtures/run/changed_structs.knv
+---
+2
+6
+2
+9
+4

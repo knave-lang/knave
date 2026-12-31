@@ -1,0 +1,25 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/pair_parts.knv
+---
+ana
+bo
+(some 3)
+(some 4)
+(vec (some 3))
+(vec (some 4))
+1
+11
+2
+5
+6
+18
+cy
+x
+ana
+anabo
+(vec (pair "a" 1) (pair "b" 2))
+(vec 1 2)
+4
+(pair 1 "a!!") (pair (vec 1 3) 2)

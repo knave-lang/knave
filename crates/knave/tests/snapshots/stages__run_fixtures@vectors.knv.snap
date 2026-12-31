@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).run_report()"
+input_file: crates/knave/tests/fixtures/run/vectors.knv
+---
+2
+4
+10
+20
+2
+3
+5
+7

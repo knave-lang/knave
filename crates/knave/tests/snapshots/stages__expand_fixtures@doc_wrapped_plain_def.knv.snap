@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/doc_wrapped_plain_def.knv
+---
+(def limit 10)
+(def limit-page "(def limit)\n\nNo documentation.")

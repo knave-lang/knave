@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/same_named_field_types.knv
+---
+error[L0404]: `marker` reads `:at` as `same_named_field_types/screen/point`, but the `has` bound reads it as `(ref same_named_field_types/map/point)`
+ --> check/same_named_field_types.knv:5:22
+  |
+5 |   (println (place-of (pin))))
+  |                      ^^^^^ this `marker` reads `:at` as `same_named_field_types/screen/point`
+  |
+  = help: pass a struct whose `:at` reads as `(ref same_named_field_types/map/point)`
+  = note: run `knave doc L0404` for an explanation

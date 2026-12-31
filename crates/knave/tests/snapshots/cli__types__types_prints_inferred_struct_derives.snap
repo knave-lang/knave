@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/cli.rs
+expression: types.assert_exit_code(0).stdout()
+---
+(derive person clone partial-eq eq hash show)
+(type ->person (fn (str int) person))
+(type ->ticket (fn (u32) ticket))
+(type main (fn () unit))

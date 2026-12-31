@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/opaque_value_beside_a_view_that_another_value_holds.knv
+---
+6
+7
+6
+3
+3
+6
+6
+6
+9
+3

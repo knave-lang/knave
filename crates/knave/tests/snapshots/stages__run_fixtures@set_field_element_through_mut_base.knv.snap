@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/set_field_element_through_mut_base.knv
+---
+(->lot :cars (vec 3 2))

@@ -1,0 +1,130 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/returned_borrows_of_temporaries_through_named_callbacks.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:45:17
+   |
+45 |   (collect (map (vec (str "a" n)) as-str)))
+   |                 ^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:48:27
+   |
+48 |   (map-some (some (as-str (str "b" n)))
+   |                           ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:52:21
+   |
+52 |   (apply-to (as-str (str "c" n)) tidy))
+   |                     ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:56:31
+   |
+56 |             (apply-to (as-str (str "d" m)) tidy)))
+   |                               ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:61:21
+   |
+61 |   (apply-to (as-str (str "e" n)) tidy))
+   |                     ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:64:17
+   |
+64 |   (collect (map (vec (->label (str "f" n)))
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:68:25
+   |
+68 |   (reduce items (as-str (str "g" n)) keep-left))
+   |                         ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:71:22
+   |
+71 |   (apply-two (as-str (str "h" n)) s keep-left))
+   |                      ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:74:27
+   |
+74 |   (apply-either s (as-str (str "i" n)) fixed-text tidy))
+   |                           ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:78:23
+   |
+78 |     (apply-to (as-str (str "j" n)) g)))
+   |                       ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:83:23
+   |
+83 |     (apply-to (as-str (str "n" n)) h)))
+   |                       ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:86:21
+   |
+86 |   (apply-to (as-str (str "k" n)) ->view))
+   |                     ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:89:21
+   |
+89 |   (apply-to (as-str (str "l" n)) some))
+   |                     ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_named_callbacks.knv:92:27
+   |
+92 |   (map-some (some (as-str (str "m" n)))
+   |                           ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

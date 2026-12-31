@@ -1,0 +1,11 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/half_of_collected_generic_field_reads_leaves_the_other_borrow_free.knv
+---
+bd
+bd
+bd
+bd
+bd
+bd

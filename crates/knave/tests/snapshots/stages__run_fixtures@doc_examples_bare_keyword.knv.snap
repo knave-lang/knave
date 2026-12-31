@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/doc_examples_bare_keyword.knv
+---
+error[L0408]: no struct has a field `:size`
+ --> run/doc_examples_bare_keyword.knv:6:3
+  |
+6 |   :size
+  |   ^^^^^ unknown field
+  |
+  = note: run `knave doc L0408` for an explanation

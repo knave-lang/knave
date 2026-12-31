@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).check_report()"
+input_file: crates/knave/tests/fixtures/check/bound_second_type.knv
+---
+(type matches (where ((a (same person))) (fn (a) bool)))
+(type main (fn () unit))

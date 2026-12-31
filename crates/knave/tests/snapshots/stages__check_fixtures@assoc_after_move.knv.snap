@@ -1,0 +1,19 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/assoc_after_move.knv
+---
+error[L0501]: use of moved value `grid`
+ --> check/assoc_after_move.knv:4:32
+  |
+3 |   (local next (assoc grid 0 3))
+  |                      ---- value moved here
+4 |   (println (at next 0) " " (at grid 0)))
+  |                                ^^^^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+3 -   (local next (assoc grid 0 3))
+3 +   (local next (assoc (clone grid) 0 3))
+  |
+  = note: run `knave doc L0501` for an explanation

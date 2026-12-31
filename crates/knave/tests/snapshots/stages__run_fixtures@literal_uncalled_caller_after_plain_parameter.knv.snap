@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/literal_uncalled_caller_after_plain_parameter.knv
+---
+"plums"
+61.5

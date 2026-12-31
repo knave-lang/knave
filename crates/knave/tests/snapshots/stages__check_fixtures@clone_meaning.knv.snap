@@ -1,0 +1,38 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/clone_meaning.knv
+---
+error[L0501]: use of moved value `stack`
+ --> check/clone_meaning.knv:4:8
+  |
+2 |   (local copy stack)
+  |               ----- value moved here
+3 |   (push! copy 1)
+4 |   (len stack))
+  |        ^^^^^ value used here after it moved
+  |
+  = help: change the value in place instead of moving it, so both uses see the change
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `stack`
+  --> check/clone_meaning.knv:16:10
+   |
+15 |   (store-in-vec stack)
+   |                 ----- value moved here
+16 |   (push! stack 1))
+   |          ^^^^^ value used here after it moved
+   |
+   = help: use the value before it moves, because a `mut` borrow cannot be cloned
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `stack`
+  --> check/clone_meaning.knv:24:14
+   |
+23 |     (+ (len (store-in-vec stack))
+   |                           ----- value moved here
+24 |        (walk stack (- n 1)))))
+   |              ^^^^^ value used here after it moved
+   |
+   = help: write the parameter as a borrow in a `type` signature: `(ref ...)`
+   = note: run `knave doc L0501` for an explanation

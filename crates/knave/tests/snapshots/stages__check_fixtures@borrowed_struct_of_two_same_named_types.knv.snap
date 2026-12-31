@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/borrowed_struct_of_two_same_named_types.knv
+---
+error[L0410]: cannot change a field of a borrowed `(grid borrowed_struct_of_two_same_named_types/map/point borrowed_struct_of_two_same_named_types/point)`
+  --> check/borrowed_struct_of_two_same_named_types.knv:13:12
+   |
+13 |     (set! (:there (at grids 0)) (->point 3))
+   |            ^^^^^^ the path reaches this field through a shared borrow of a `(grid borrowed_struct_of_two_same_named_types/map/point borrowed_struct_of_two_same_named_types/point)`
+   |
+   = help: a path changes the `(grid borrowed_struct_of_two_same_named_types/map/point borrowed_struct_of_two_same_named_types/point)` in place, so what holds it, such as a vector, must own it or hold a `(mut (grid point point))`
+   = note: run `knave doc L0410` for an explanation

@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/rust_clause_open_bounds_beside_unrelated_values.knv
+---
+1008

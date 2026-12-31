@@ -1,0 +1,14 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/import_cycle.knv
+---
+error[L0206]: importing `cycle/first` creates a cycle
+ --> expand/cycle/second.knv:1:6
+  |
+1 | (use cycle/first first-value)
+  |      ^^^^^^^^^^^ this import closes the cycle
+  |
+  = note: the modules import each other: import_cycle -> cycle/first -> cycle/second -> cycle/first
+  = help: move the shared definitions into a module that both can import
+  = note: run `knave doc L0206` for an explanation

@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/returned_local_closure_with_a_text_keeps_an_item_of_a_temporary.knv
+---
+error[L0520]: the result of `greeter` keeps a borrow of a local value
+  --> check/returned_local_closure_with_a_text_keeps_an_item_of_a_temporary.knv:10:14
+   |
+ 5 | (defn greeter (name) (fn () name))
+   |                ---- the returned closure keeps this borrow of `name`
+...
+10 |     (greeter (at (ref (vec (as-str text))) 0)))
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this borrows a local value, which is dropped when the function returns
+   |
+   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation

@@ -1,0 +1,19 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/function_binder_joined_before_a_change.knv
+---
+100
+100
+100
+100
+100
+100
+100
+100
+100
+100
+50
+idle
+51
+100

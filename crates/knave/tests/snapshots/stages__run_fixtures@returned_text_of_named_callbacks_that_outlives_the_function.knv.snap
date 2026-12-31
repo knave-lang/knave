@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/returned_text_of_named_callbacks_that_outlives_the_function.knv
+---
+a1
+hi h1
+hi i1
+2
+c1
+d1
+x
+s
+s-t
+s
+2
+s

@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/field_copies_text_of_a_bound_inner_struct.knv
----
-1
-words
-2
-words

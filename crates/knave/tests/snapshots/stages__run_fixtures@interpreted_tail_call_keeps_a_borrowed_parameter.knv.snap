@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/interpreted_tail_call_keeps_a_borrowed_parameter.knv
+---
+0
+3
+2 1

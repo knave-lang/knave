@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/old_value_put_back_beside_the_next_value.knv
+---
+(some "short")
+(some "a")
+(some "short")
+(some "b")
+(some "c")
+(some "c")
+(some "c")

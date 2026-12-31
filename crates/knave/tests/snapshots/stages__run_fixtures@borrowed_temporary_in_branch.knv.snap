@@ -1,0 +1,33 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/borrowed_temporary_in_branch.knv
+---
+a
+a
+none
+none
+c
+c
+none
+none
+in
+d
+in
+d
+made
+f
+made
+f
+else
+e
+else
+e
+matched
+m
+matched
+m
+entry
+eve-name
+entry
+eve-name

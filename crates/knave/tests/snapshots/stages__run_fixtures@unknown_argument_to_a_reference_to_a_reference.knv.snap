@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/unknown_argument_to_a_reference_to_a_reference.knv
+---
+true

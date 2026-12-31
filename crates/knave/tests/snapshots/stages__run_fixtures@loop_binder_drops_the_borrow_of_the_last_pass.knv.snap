@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/loop_binder_drops_the_borrow_of_the_last_pass.knv
+---
+1
+2
+2
+1

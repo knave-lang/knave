@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/one_arm_match_keeps_a_vector_that_a_branch_reads_an_item_of.knv
+---
+block
+page 31
+page 32
+page 3

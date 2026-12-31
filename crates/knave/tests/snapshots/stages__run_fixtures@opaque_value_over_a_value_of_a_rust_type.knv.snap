@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/opaque_value_over_a_value_of_a_rust_type.knv
+---
+12
+3
+3
+3
+3

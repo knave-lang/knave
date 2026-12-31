@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/emit/inline_lent_rendering_with_target_clauses.knv
+---
+error[L0603]: invalid Rust template: a template with clauses needs a `def`, whose calls give the type that chooses a clause
+  --> emit/inline_lent_rendering_with_target_clauses.knv:7:20
+   |
+ 7 |     (println (total ((rust "vec![{0}]"
+   |  ____________________^
+ 8 | |                      (where (a) (fn (a) (vec a)))
+ 9 | |                      (lent (ref (slice a)) "&[{0}]")
+10 | |                      (int "Vec::from([{0}])"))
+   | |______________________________________________^ in this template
+   |
+   = note: run `knave doc L0603` for an explanation

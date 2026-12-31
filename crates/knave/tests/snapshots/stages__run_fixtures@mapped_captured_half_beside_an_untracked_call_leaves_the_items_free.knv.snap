@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/mapped_captured_half_beside_an_untracked_call_leaves_the_items_free.knv
+---
+zcbz

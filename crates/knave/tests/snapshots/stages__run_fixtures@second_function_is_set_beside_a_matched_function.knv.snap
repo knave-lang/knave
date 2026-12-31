@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/second_function_is_set_beside_a_matched_function.knv
+---
+3
+7
+81
+8
+8
+8
+8
+8

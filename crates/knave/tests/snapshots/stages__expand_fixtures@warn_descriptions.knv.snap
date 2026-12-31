@@ -1,0 +1,70 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/warn_descriptions.knv
+---
+error[L0321]: a `warn` description needs a `:code` part
+  --> expand/warn_descriptions.knv:7:14
+   |
+ 7 |       (quote (:label "parked")))
+   |              ^^^^^^^^^^^^^^^^^ this description names no lint
+...
+29 | (def van (uncoded "blue van"))
+   |          -------------------- in this macro call
+   |
+   = help: name the lint, as in `(:code unmatched-link)`
+   = note: run `knave doc L0321` for an explanation
+
+error[L0322]: no lint is named `unmatched-lnk`
+  --> expand/warn_descriptions.knv:14:21
+   |
+14 |       (quote (:code unmatched-lnk)))
+   |                     ^^^^^^^^^^^^^ unknown lint
+...
+31 | (def bus (misspelled-lint "red bus"))
+   |          --------------------------- in this macro call
+   |
+help: a lint with a similar name exists
+   |
+14 |       (quote (:code unmatched-link)))
+   |                                +
+   = note: run `knave doc L0322` for an explanation
+
+error[L0322]: no lint is named `repeated-parameter`
+  --> expand/warn_descriptions.knv:21:21
+   |
+21 |       (quote (:code repeated-parameter)))
+   |                     ^^^^^^^^^^^^^^^^^^ unknown lint
+...
+33 | (def cab (macro-stage-code "yellow cab"))
+   |          ------------------------------- in this macro call
+   |
+help: a lint with a similar name exists
+   |
+21 -       (quote (:code repeated-parameter)))
+21 +       (quote (:code unused-parameter)))
+   |
+   = note: run `knave doc L0322` for an explanation
+
+error[L0311]: `warn` takes 3 arguments but 2 were given
+  --> expand/warn_descriptions.knv:26:5
+   |
+26 |     (warn "the van is parked" form)
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 2 arguments given
+...
+35 | (def car (too-few "green car"))
+   |          --------------------- in this macro call
+   |
+   = note: run `knave doc L0311` for an explanation
+
+error[L0321]: a `warn` description needs a `:code` part
+  --> expand/warn_descriptions.knv:39:36
+   |
+39 |     (warn "the van is parked" form "move it")
+   |                                    ^^^^^^^^^ this description names no lint
+...
+42 | (def taxi (help-only "white taxi"))
+   |           ------------------------ in this macro call
+   |
+   = help: name the lint, as in `(:code unmatched-link)`
+   = note: run `knave doc L0321` for an explanation

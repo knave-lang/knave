@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).run_report()"
+input_file: crates/knave/tests/fixtures/run/trait_supertraits.knv
+---
+circle 1
+square 2

@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/open_value_of_two_same_named_types.knv
+---
+error[L0407]: type annotations needed
+ --> check/open_value_of_two_same_named_types.knv:7:12
+  |
+7 |   (local n (three (origin) (->point 1)))
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ cannot infer the type `(result (result open_value_of_two_same_named_types/map/point open_value_of_two_same_named_types/point) (vec _))` of this value
+  |
+help: write the type with `the`, and replace each `_` with a type
+  |
+7 |   (local n (the (result (result point point) (vec _)) (three (origin) (->point 1))))
+  |            ++++++++++++++++++++++++++++++++++++++++++                             +
+  = note: run `knave doc L0407` for an explanation

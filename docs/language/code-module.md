@@ -134,7 +134,7 @@ A `fail` error takes the code `L0301` unless its description names another.
 
 The description is a list of `:part value` pairs, as in `(template (:code repeated-parameter :label "given again here" :earlier (unquote first) :earlier-label "first given here"))`.
 
-`:code` names a macro-stage diagnostic by its name in `expand/src/diagnostic/code.rs`, lowercased with `-` for `_`, so a prelude error gets its own code without restating the code list.
+`:code` names a macro-stage diagnostic by its name in `crates/expand/src/diagnostic/code.rs`, lowercased with `-` for `_`, so a prelude error gets its own code without restating the code list.
 
 A code of another stage is an error, because a code's first digit names the stage that reports it.
 
@@ -160,7 +160,7 @@ Any other value is `L0321`.
 
 The message, the help line and the labels are the macro's own words.
 
-A `warn` description takes the parts of a `fail` description, and its `:code` part is required: it names a lint, a diagnostic of the `L08xx` range, by its name in `expand/src/diagnostic/code/lint_codes.rs`, as in `(:code unmatched-link)`.
+A `warn` description takes the parts of a `fail` description, and its `:code` part is required: it names a lint, a diagnostic of the `L08xx` range, by its name in `crates/expand/src/diagnostic/code/lint_codes.rs`, as in `(:code unmatched-link)`.
 
 A description without `:code` is `L0321`, and a name that is not a lint's is `L0322`.
 
@@ -178,7 +178,7 @@ Macro code that maps a function over a list of forms imports `map-list` with `(u
 
 ## The types
 
-`BuiltinSignature` in `expand/src/core/builtin/builtin_signature.rs` states the type of each built-in.
+`BuiltinSignature` in `crates/expand/src/core/builtin/builtin_signature.rs` states the type of each built-in.
 
 A test checks all macro code of the prelude against these types. The compiler does not check a program's macro code against them. A mistake there is an error when the macro runs.
 

@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_passed_by_reference_in_a_vec.knv
+---
+error[L0482]: the field `:name` of `point` is private to `passing_module/hidden`
+ --> check/private_struct_passed_by_reference_in_a_vec.knv:6:14
+  |
+6 |     (println (first-name (vec (ref held))))))
+  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `point` is not exported
+  |
+ ::: check/passing_module/first_name.knv:5:11
+  |
+5 |     (str (:name first))))
+  |           ----- `:name` is read by name here
+  |
+  = help: export `point` from `passing_module/hidden`, or export a function that reads `:name`
+  = note: run `knave doc L0482` for an explanation

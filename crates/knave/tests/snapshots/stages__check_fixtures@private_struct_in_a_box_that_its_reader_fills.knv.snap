@@ -1,0 +1,19 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_in_a_box_that_its_reader_fills.knv
+---
+error[L0482]: the field `:name` of `secret` is private to `passing_module/aged`
+ --> check/private_struct_in_a_box_that_its_reader_fills.knv:4:15
+  |
+4 | (defn main () (greet-boxed (a-secret)))
+  |               ^^^^^^^^^^^^^^^^^^^^^^^^ `secret` is not exported
+  |
+ ::: check/passing_module/box_up.knv:9:27
+  |
+9 | (defn greet (x) (println (:name x)))
+  |                           ----- `:name` is read by name here
+  |
+  = note: other private fields of `secret` here: `:age`
+  = help: export `secret` from `passing_module/aged`, or export a function that reads `:name`
+  = note: run `knave doc L0482` for an explanation

@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/library_passes_on_two_fields_of_exported_structs.knv
+---
+hi ahi b
+hi chi d
+hi chi d
+hi chi d
+done

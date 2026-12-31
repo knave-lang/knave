@@ -127,7 +127,7 @@ Any `.knv` file under `tasks/` holds any number of tasks, and the project file l
 
 - A task builds as `run` builds a file, through rustc or, in a project that uses crates, through Cargo, into `<root>/target/knave/<name>/tasks/<task>/`. Its Cargo bin is named `<name>-task-<task>` and its build directory's hash. A task that the command does not run emits no Rust.
 
-**A project runs the tasks that its direct libraries export** ([RFC 0081](../../rfcs/0081-library-tasks.md)). `src/cli/` resolves `knave task <name>` and words its errors, because the rule picks which program to build.
+**A project runs the tasks that its direct libraries export** ([RFC 0081](../../rfcs/0081-library-tasks.md)). `crates/knave/src/cli/` resolves `knave task <name>` and words its errors, because the rule picks which program to build.
 
 - The project's own task of that name runs first. Otherwise the one direct library whose `exported-tasks` section lists the name runs its task, and two or more such libraries are a usage error that names each with its qualified form. A library's library exports nothing to the project.
 - `knave task <library>/<task>` runs that library's export, shadowed or shared.

@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/match_of_a_control_form_between_lent_parameters.knv
+---
+"Ada"
+(vec 2)
+"Ada" (vec 1)

@@ -1,0 +1,11 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).check_report()"
+input_file: crates/knave/tests/fixtures/check/signatures.knv
+---
+(type add (fn (int int) int))
+(type pick (where (a) (fn (bool a a) a)))
+(type scale (fn (float float) float))
+(type double (where ((n number)) (fn (n) n)))
+(type port (fn () u16))
+(type small (fn () u8))

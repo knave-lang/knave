@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/viewed_parameter_passed_beside_a_lent_field.knv
+---
+false
+3

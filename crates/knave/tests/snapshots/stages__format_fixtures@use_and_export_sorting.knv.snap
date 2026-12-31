@@ -1,0 +1,105 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/format/use_and_export_sorting.knv
+---
+(use prelude/macros header case doc-page)
+(use zeta/module omega Beta alpha ->arrow)
+(export twice once Thrice)
+(use commented/module second ; why second comes first
+     first)
+(use spaced/module second
+
+     first)
+(use)
+(export)
+(def once 1)
+(use odd/module zeta (not a name) alpha)
+(do (export beta alpha))
+(def quoted-import (quote (use m b a)))
+(defmacro third-name () (symbol-name (nth (quote (use m b a)) 2)))
+(defrule imports-pattern ((use m b a) 1))
+(use closed/module b
+  a
+  ; about a
+  )
+
+---
+(use prelude/macros case doc-page header)
+(use zeta/module ->arrow Beta alpha omega)
+
+(export Thrice once twice)
+
+(use commented/module second ; why second comes first
+                      first)
+
+(use spaced/module second
+
+                   first)
+
+(use)
+
+(export)
+
+(def once 1)
+
+(use odd/module zeta (not a name) alpha)
+
+(do (export alpha beta))
+
+(def quoted-import (quote (use m b a)))
+
+(defmacro third-name ()
+  (symbol-name (nth (quote (use m b a)) 2)))
+
+(defrule imports-pattern ((use m b a) 1))
+
+(use closed/module b a
+                   ; about a
+                   )
+
+---
+warning[L0263]: cannot find module `zeta/module`, so `fmt` lays out its macros as calls
+ --> format/use_and_export_sorting.knv:2:6
+  |
+2 | (use zeta/module omega Beta alpha ->arrow)
+  |      ^^^^^^^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `commented/module`, so `fmt` lays out its macros as calls
+ --> format/use_and_export_sorting.knv:4:6
+  |
+4 | (use commented/module second ; why second comes first
+  |      ^^^^^^^^^^^^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `spaced/module`, so `fmt` lays out its macros as calls
+ --> format/use_and_export_sorting.knv:6:6
+  |
+6 | (use spaced/module second
+  |      ^^^^^^^^^^^^^ no module with this path
+  |
+  = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+  = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `odd/module`, so `fmt` lays out its macros as calls
+  --> format/use_and_export_sorting.knv:12:6
+   |
+12 | (use odd/module zeta (not a name) alpha)
+   |      ^^^^^^^^^^ no module with this path
+   |
+   = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+   = note: run `knave doc L0263` for an explanation
+
+warning[L0263]: cannot find module `closed/module`, so `fmt` lays out its macros as calls
+  --> format/use_and_export_sorting.knv:17:6
+   |
+17 | (use closed/module b
+   |      ^^^^^^^^^^^^^ no module with this path
+   |
+   = help: in a project, `fmt` finds a module as `knave check` does; outside one, it searches the file's directory and its parents
+   = note: run `knave doc L0263` for an explanation

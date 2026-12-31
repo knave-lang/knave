@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/expand/assoc.knv
----
-(struct point (x int) (y int))
-(def make-point (fn (x y) (new point (x x) (y y))))
-(def bump (fn (p) (new _ p (x 1))))
-(def main (fn () (local grid ((rust "vec![{0}, {1}, {2}]" (where (item) (fn (item item item) (vec item))) (lent (ref (slice item)) "&[{0}, {1}, {2}]")) 1 2 3)) (local next (assoc-at grid 1 9)) (local rows ((rust "vec![{0}, {1}]" (where (item_2) (fn (item_2 item_2) (vec item_2))) (lent (ref (slice item_2)) "&[{0}, {1}]")) ((rust "vec![{0}, {1}]" (where (item_3) (fn (item_3 item_3) (vec item_3))) (lent (ref (slice item_3)) "&[{0}, {1}]")) 1 2) ((rust "vec![{0}, {1}]" (where (item_4) (fn (item_4 item_4) (vec item_4))) (lent (ref (slice item_4)) "&[{0}, {1}]")) 3 4))) (local changed (assoc-at rows 1 0 9)) ((rust "println!(\"{format 0}{format 1}{format 2}\", {&0}, {&1}, {&2})" (where ((part-type-0 printable) (part-type-1 printable) (part-type-2 printable)) (fn ((ref part-type-0) (ref part-type-1) (ref part-type-2)) unit))) (field (bump (make-point 1 2)) x) (at next 0) (len changed))))

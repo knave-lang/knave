@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/whole_set_runs_the_destructor_of_the_replaced_value.knv
+---
+error[L0518]: `a` changes while `kept` still borrows it
+  --> check/whole_set_runs_the_destructor_of_the_replaced_value.knv:11:9
+   |
+10 |   (local kept (->noisy :held (ref a)))
+   |                                   - `kept` borrows `a` here
+11 |   (set! a (vec 3))
+   |         ^ `a` changes here
+12 |   (set! kept (->noisy :held (ref b)))
+   |         ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation

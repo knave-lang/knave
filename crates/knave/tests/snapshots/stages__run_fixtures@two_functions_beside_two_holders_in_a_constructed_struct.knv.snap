@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/two_functions_beside_two_holders_in_a_constructed_struct.knv
+---
+7878

@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/imported_kernel_forms.knv
+---
+7
+1
+2
+true

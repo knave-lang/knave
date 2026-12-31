@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/field_owner_copied_in_one_generic_struct.knv
----
-3
-2
-4

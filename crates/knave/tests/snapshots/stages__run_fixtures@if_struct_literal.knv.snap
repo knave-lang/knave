@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/if_struct_literal.knv
+---
+bolt
+same
+failed
+3

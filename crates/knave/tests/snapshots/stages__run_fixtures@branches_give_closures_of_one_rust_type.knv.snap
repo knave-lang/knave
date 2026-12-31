@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/branches_give_closures_of_one_rust_type.knv
+---
+5
+5
+5

@@ -1,0 +1,44 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/update_of_twice_borrowed_base.knv
+---
+error[L0410]: cannot change a field of a borrowed `lot`
+ --> check/update_of_twice_borrowed_base.knv:8:13
+  |
+8 |   (assoc-at l :cars 0 3))
+  |             ^ this base is a `(mut (mut lot))`
+  |
+  = help: this form moves its base and returns it, so the base must be an owned `lot`
+  = help: to change the `(mut (mut lot))` in place, use `set!`
+  = note: run `knave doc L0410` for an explanation
+
+error[L0410]: cannot change a field of a borrowed `lot`
+  --> check/update_of_twice_borrowed_base.knv:11:13
+   |
+11 |   (assoc-at l :cars 0 3))
+   |             ^ this base is a `(ref (mut lot))`
+   |
+   = help: this form moves its base and returns it, so the base must be an owned `lot`
+   = note: run `knave doc L0410` for an explanation
+
+error[L0410]: cannot change a field of a borrowed `lot`
+  --> check/update_of_twice_borrowed_base.knv:14:10
+   |
+14 |   (assoc l :size 3))
+   |          ^ this base is a `(mut (mut lot))`
+   |
+   = help: this form moves its base and returns it, so the base must be an owned `lot`
+   = help: to change the `(mut (mut lot))` in place, use `set!`
+   = help: bind an owned `lot` first, as in `(let (owned (clone base)) ...)`, and update `owned`
+   = note: run `knave doc L0410` for an explanation
+
+error[L0410]: cannot change a field of a borrowed `lot`
+  --> check/update_of_twice_borrowed_base.knv:17:10
+   |
+17 |   (assoc l :size 3))
+   |          ^ this base is a `(ref (mut lot))`
+   |
+   = help: this form moves its base and returns it, so the base must be an owned `lot`
+   = help: bind an owned `lot` first, as in `(let (owned (clone base)) ...)`, and update `owned`
+   = note: run `knave doc L0410` for an explanation

@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/functions_in_a_template_that_builds_no_array.knv
----
-77

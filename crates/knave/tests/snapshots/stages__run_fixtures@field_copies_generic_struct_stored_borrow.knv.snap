@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_copies_generic_struct_stored_borrow.knv
+---
+1
+ana
+2
+rex
+3
+7
+4
+zoe

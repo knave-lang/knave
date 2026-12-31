@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/trait_method_that_extends_reads_its_changed_receiver.knv
----
-102
-kept
-4

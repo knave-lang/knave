@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).run_report()"
+input_file: crates/knave/tests/fixtures/run/prelude_length.knv
+---
+3
+4
+3
+2
+2

@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/closure_returned_from_closure_keeps_no_loan_its_maker_took.knv
+---
+1
+6

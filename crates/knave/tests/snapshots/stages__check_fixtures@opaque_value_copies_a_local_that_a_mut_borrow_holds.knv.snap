@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/opaque_value_copies_a_local_that_a_mut_borrow_holds.knv
+---
+error[L0518]: `count` is borrowed while `lent` still borrows it as `mut`
+  --> check/opaque_value_copies_a_local_that_a_mut_borrow_holds.knv:14:27
+   |
+13 |         lent (mut count)
+   |                   ----- `lent` borrows `count` here
+14 |         seen (keep (fn () count)))
+   |                           ^^^^^ `count` is borrowed here
+15 |     (println lent)
+   |              ---- `lent` is used here, after this borrow
+   |
+   = help: finish using `lent` before borrowing `count`
+   = note: run `knave doc L0518` for an explanation

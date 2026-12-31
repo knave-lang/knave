@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/field_copies_literal_result_misused.knv
+---
+error[L0401]: mismatched types
+  --> check/field_copies_literal_result_misused.knv:15:23
+   |
+15 |   (println (cat-years (next-age (->drone 1)))))
+   |                       ^^^^^^^^^^^^^^^^^^^^^^ expected `int`, found `u8`
+   |
+   = note: run `knave doc L0401` for an explanation

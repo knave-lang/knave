@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/whole_set_of_a_parameter_lends_to_the_next_pass.knv
+---
+error[L0518]: `y` changes while `x` still borrows it
+  --> check/whole_set_of_a_parameter_lends_to_the_next_pass.knv:9:14
+   |
+ 9 |       (push! y 2)
+   |              ^ `y` changes here
+10 |       (println (len x))
+   |                     - `x` is used here, after the change
+11 |       (set! x (vec (ref y)))
+   |                         - `x` borrows `y` here
+   |
+   = help: finish using `x` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation

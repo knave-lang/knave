@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/second_function_after_a_test_of_an_empty_map.knv
+---
+2

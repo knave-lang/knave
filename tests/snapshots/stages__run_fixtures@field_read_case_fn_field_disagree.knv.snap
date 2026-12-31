@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/field_read_case_fn_field_disagree.knv
----
-2
-true

@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/opaque_value_over_another_opaque_value.knv
+---
+3
+6
+6
+3
+6
+abc
+4
+3
+7
+abc
+7

@@ -1,0 +1,19 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/types_learned_from_known_copies_beside_a_moved_option.knv
+---
+error[L0501]: use of moved value `y`
+  --> check/types_learned_from_known_copies_beside_a_moved_option.knv:21:28
+   |
+21 |   (let (y (some x)) (vec y y)))
+   |                          - ^ value used here after it moved
+   |                          |
+   |                          value moved here
+   |
+help: clone the value if both places need it
+   |
+21 -   (let (y (some x)) (vec y y)))
+21 +   (let (y (some x)) (vec (clone y) y)))
+   |
+   = note: run `knave doc L0501` for an explanation

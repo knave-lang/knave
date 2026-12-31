@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).check_report()"
+input_file: crates/knave/tests/fixtures/check/box_rust_trait.knv
+---
+(type show (fn ((box display)) str))

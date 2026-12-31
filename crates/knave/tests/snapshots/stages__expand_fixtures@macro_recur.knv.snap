@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/macro_recur.knv
+---
+(def count-from (fn (index forms) (if (empty? forms) index (recur (number-add index 1) (rest forms)))))
+(def answer 3)
+(def main (fn () ((rust "println!(\"{format 0}\", {&0})" (where ((part-type-0 printable)) (fn ((ref part-type-0)) unit))) answer)))

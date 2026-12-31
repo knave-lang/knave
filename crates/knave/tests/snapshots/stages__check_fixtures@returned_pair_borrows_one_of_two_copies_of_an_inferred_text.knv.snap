@@ -1,0 +1,28 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/returned_pair_borrows_one_of_two_copies_of_an_inferred_text.knv
+---
+error[L0520]: the result of `sizer` keeps a borrow of a closure's own parameter
+ --> check/returned_pair_borrows_one_of_two_copies_of_an_inferred_text.knv:9:28
+  |
+4 | (defn sizer (items) (fn () (len items)))
+  |              ----- the returned closure keeps this borrow of `items`
+...
+9 |                      other shown
+  |                            ^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
+  |
+  = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+  = note: run `knave doc L0520` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_pair_borrows_one_of_two_copies_of_an_inferred_text.knv:10:32
+   |
+ 8 |                (let (kept shown
+   |                      ---- this local is dropped at the end of its block
+ 9 |                      other shown
+10 |                      lent (ref kept))
+   |                                ^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/closure_in_a_local_used_after_a_template_takes_it.knv
+---
+3
+3
+3
+3
+3
+3
+3
+3
+3
+3
+3
+3

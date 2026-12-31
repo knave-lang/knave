@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/trait_method_named_as_a_vec_method_given_a_function_of_a_local.knv
+---
+5
+5

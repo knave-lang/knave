@@ -1,0 +1,70 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/inferred_mut_of_copy.knv
+---
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/inferred_mut_of_copy.knv:12:10
+   |
+ 5 | (defn bump! (x) (set! x (+ x 1)))
+   |                 ---------------- `bump!` changes its parameter here
+...
+12 |   (bump! 5)
+   |          ^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value 5) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/inferred_mut_of_copy.knv:13:10
+   |
+ 5 | (defn bump! (x) (set! x (+ x 1)))
+   |                 ---------------- `bump!` changes its parameter here
+...
+13 |   (bump! (+ total 1))
+   |          ^^^^^^^^^^^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value (+ total 1)) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/inferred_mut_of_copy.knv:14:10
+   |
+ 5 | (defn bump! (x) (set! x (+ x 1)))
+   |                 ---------------- `bump!` changes its parameter here
+...
+14 |   (bump! limit)
+   |          ^^^^^ this is a copy, not a place
+   |
+   = help: a `def` is constant: `(let (value limit) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/inferred_mut_of_copy.knv:15:10
+   |
+15 |   (grow! (vec (str "cy")))
+   |          ^^^^^^^^^^^^^^^^ this is a copy, not a place
+   |
+   = help: bind it and pass the binding: `(let (value (vec (str "cy"))) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+  --> check/inferred_mut_of_copy.knv:16:10
+   |
+16 |   (grow! names)
+   |          ^^^^^ this is a copy, not a place
+   |
+   = help: a `def` is constant: `(let (value (clone names)) ...)`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+  --> check/inferred_mut_of_copy.knv:18:10
+   |
+ 5 | (defn bump! (x) (set! x (+ x 1)))
+   |                 ---------------- `bump!` changes its parameter here
+...
+18 |   (bump! (at numbers 0)))
+   |          ^^^^^^^^^^^^^^ this value is borrowed, not passed as a place
+   |
+   = help: change it in place with `set!`
+   = note: run `knave doc L0514` for an explanation

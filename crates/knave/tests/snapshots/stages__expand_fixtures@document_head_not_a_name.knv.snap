@@ -1,0 +1,31 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/document_head_not_a_name.knv
+---
+error[L0301]: a `document` header must name a term
+ --> expand/document_head_not_a_name.knv:3:11
+  |
+3 | (document "str"
+  |           ^^^^^ not a name
+  |
+  = help: start the header with the term's name, as in `(document (name part ...) text)`
+  = note: run `knave doc L0301` for an explanation
+
+error[L0301]: a `document` header must name a term
+ --> expand/document_head_not_a_name.knv:6:12
+  |
+6 | (document ((a b) c)
+  |            ^^^^^ not a name
+  |
+  = help: start the header with the term's name, as in `(document (name part ...) text)`
+  = note: run `knave doc L0301` for an explanation
+
+error[L0301]: a `document` header must name a term
+ --> expand/document_head_not_a_name.knv:9:11
+  |
+9 | (document ()
+  |           ^^ not a name
+  |
+  = help: start the header with the term's name, as in `(document (name part ...) text)`
+  = note: run `knave doc L0301` for an explanation

@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/doc_module_undocumented_docstring.knv
+---
+error[L0327]: `undocumented/shapes` has no docstring
+ --> expand/doc_module_undocumented_docstring.knv:4:22
+  |
+4 |   (docstring (module undocumented/shapes)))
+  |                      ^^^^^^^^^^^^^^^^^^^ no docstring for this module
+  |
+  = help: write `(module "...")` in the module's file
+  = note: run `knave doc L0327` for an explanation

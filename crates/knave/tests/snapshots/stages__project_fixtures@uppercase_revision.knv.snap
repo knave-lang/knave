@@ -1,0 +1,41 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/project/uppercase_revision.knv
+---
+Project {
+    name: "app",
+    version: "0.1.0",
+    modules: ProjectModules {
+        entry: Default(
+            "src/main.knv",
+        ),
+        library_root: Default(
+            "src/lib.knv",
+        ),
+    },
+    edition: 2026,
+    compiler_version: None,
+    libraries: [
+        LibraryDependency {
+            name: "keymap",
+            name_span: Span {
+                source: SourceId(
+                    0,
+                ),
+                start: 40,
+                end: 46,
+            },
+            source: Git {
+                url: "https://example.com/keymap.git",
+                commit: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+            },
+        },
+    ],
+    dependencies: [],
+    dev_dependencies: [],
+    lints: LintTable {
+        entries: [],
+    },
+    exported_tasks: Unwritten,
+}

@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/opaque_value_beside_a_part_that_a_pattern_binds.knv
+---
+mk
+5
+mk
+6

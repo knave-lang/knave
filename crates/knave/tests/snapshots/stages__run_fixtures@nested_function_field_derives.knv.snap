@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/nested_function_field_derives.knv
+---
+true
+0
+Nissan Leaf
+1

@@ -1,0 +1,5 @@
+---
+source: crates/knave/tests/cli.rs
+expression: types.assert_exit_code(0).stdout()
+---
+(type main (fn () unit))

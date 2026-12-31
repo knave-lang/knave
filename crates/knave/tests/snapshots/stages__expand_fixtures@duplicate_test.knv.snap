@@ -1,0 +1,28 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/duplicate_test.knv
+---
+error[L0333]: test `pads` is defined more than once
+  --> expand/duplicate_test.knv:11:10
+   |
+ 5 | (deftest pads
+   |          ---- first defined here
+...
+11 | (deftest pads (println "again"))
+   |          ^^^^ defined again here
+   |
+   = help: rename one of the tests
+   = note: run `knave doc L0333` for an explanation
+
+error[L0333]: test `trims` is defined more than once
+  --> expand/duplicate_test.knv:13:10
+   |
+ 8 | (deftest trims
+   |          ----- first defined here
+...
+13 | (deftest trims (println "again"))
+   |          ^^^^^ defined again here
+   |
+   = help: rename one of the tests
+   = note: run `knave doc L0333` for an explanation

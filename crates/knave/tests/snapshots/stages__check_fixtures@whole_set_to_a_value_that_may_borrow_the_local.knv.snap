@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/whole_set_to_a_value_that_may_borrow_the_local.knv
+---
+error[L0518]: `held` changes while the call still borrows it
+  --> check/whole_set_to_a_value_that_may_borrow_the_local.knv:13:9
+   |
+13 |   (set! held
+   |         ^^^^ `held` changes here
+...
+16 |                          (second (pair (some (ref held))
+   |                                                   ---- the call borrows `held` here
+   |
+   = help: bind a `clone` of `held` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

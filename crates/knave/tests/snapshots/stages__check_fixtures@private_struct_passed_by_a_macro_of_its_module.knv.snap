@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_passed_by_a_macro_of_its_module.knv
+---
+(type log-origin (fn () unit))
+(type main (fn () unit))

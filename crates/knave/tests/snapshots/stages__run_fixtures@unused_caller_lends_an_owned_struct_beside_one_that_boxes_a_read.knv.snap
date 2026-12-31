@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/unused_caller_lends_an_owned_struct_beside_one_that_boxes_a_read.knv
+---
+73!?
+b1
+1

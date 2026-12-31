@@ -1,0 +1,26 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/two_rules_failing_in_one_helper.knv
+---
+error[L0303]: `first` expects a list as argument 1, found an integer
+  --> expand/two_rules_failing_in_one_helper.knv:4:15
+   |
+ 4 |   (fn (value) (first value)))
+   |               ^^^^^^^^^^^^^ an integer given here
+...
+11 | (left)
+   | ------ in this macro call
+   |
+   = note: run `knave doc L0303` for an explanation
+
+error[L0303]: `first` expects a list as argument 1, found an integer
+  --> expand/two_rules_failing_in_one_helper.knv:4:15
+   |
+ 4 |   (fn (value) (first value)))
+   |               ^^^^^^^^^^^^^ an integer given here
+...
+13 | (right)
+   | ------- in this macro call
+   |
+   = note: run `knave doc L0303` for an explanation

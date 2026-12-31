@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/check/named_closure_passed_to_find_leaves_its_captures_free.knv
----
-(type main (fn () unit))

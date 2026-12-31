@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/changing_function_of_same_named_types.knv
+---
+error[L0515]: `climb!` changes its argument, but this call passes it a copy
+  --> check/changing_function_of_same_named_types.knv:13:14
+   |
+ 7 |   (set! from (summit))
+   |   -------------------- this would change only the copy
+...
+13 |   (take-both climb! (summit) (origin)))
+   |              ^^^^^^ this parameter expects `point`, and `climb!` takes `(mut point)`
+   |
+   = help: to change a copy on purpose, write `(type climb! (fn (point point) unit))`, or wrap the body in `(let (from from) ...)`
+   = note: run `knave doc L0515` for an explanation

@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/lent_text_beside_a_parameter_of_owned_text.knv
+---
+5
+hello

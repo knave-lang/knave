@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/kept_closure_that_returns_its_text_takes_a_temporary_from_a_field.knv
+---
+error[L0520]: the result of `greeter` keeps a borrow of a temporary
+ --> check/kept_closure_that_returns_its_text_takes_a_temporary_from_a_field.knv:8:61
+  |
+4 | (defn greeter (name) (fn () name))
+  |                ---- the returned closure keeps the borrow that `name` holds
+...
+8 |   (let (g (greeter (at (:inner (->boxed :inner (vec (as-str (str "zz")))))
+  |                                                             ^^^^^^^^^^ this temporary is dropped at the end of the statement
+  |
+  = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+  = note: run `knave doc L0520` for an explanation

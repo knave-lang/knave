@@ -1,0 +1,20 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/kept_closure_takes_an_item_of_a_temporary_that_a_struct_pattern_drops.knv
+---
+error[L0520]: the result of `hello` keeps a borrow of a temporary
+  --> check/kept_closure_takes_an_item_of_a_temporary_that_a_struct_pattern_drops.knv:15:68
+   |
+ 4 |   (defn hello (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+15 |                                                            (vec (ref (->boxed
+   |  ____________________________________________________________________^
+16 | |                                                                      :inner (vec
+17 | |                                                                               (as-str
+18 | |                                                                                 text)))))))
+   | |_______________________________________________________________________________________^ this temporary is dropped at the end of the statement
+   |
+   = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+   = note: run `knave doc L0520` for an explanation

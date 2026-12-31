@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).check_report()"
+input_file: crates/knave/tests/fixtures/check/written_mut_parameter_twice.knv
+---
+(type fill! (fn ((mut (vec int))) unit))
+(type main (fn () unit))

@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/opaque_value_over_a_closure_that_nothing_else_uses.knv
----
-3

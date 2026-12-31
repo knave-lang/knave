@@ -1,0 +1,19 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/types_learned_from_known_copies_beside_a_moved_parameter.knv
+---
+error[L0501]: use of moved value `x`
+  --> check/types_learned_from_known_copies_beside_a_moved_parameter.knv:20:22
+   |
+20 | (defn dup (x) (vec x x))
+   |                    - ^ value used here after it moved
+   |                    |
+   |                    value moved here
+   |
+help: clone the value if both places need it
+   |
+20 - (defn dup (x) (vec x x))
+20 + (defn dup (x) (vec (clone x) x))
+   |
+   = note: run `knave doc L0501` for an explanation

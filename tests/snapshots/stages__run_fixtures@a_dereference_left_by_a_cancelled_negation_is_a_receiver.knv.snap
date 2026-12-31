@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/a_dereference_left_by_a_cancelled_negation_is_a_receiver.knv
----
-true41
-true

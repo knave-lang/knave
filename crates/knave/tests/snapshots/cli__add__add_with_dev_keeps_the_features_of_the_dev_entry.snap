@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/cli.rs
+expression: sandbox.project_file_text()
+---
+(defproject demo
+  (dependencies (fake-json "1.0"))
+  (dev-dependencies (fake-json "1.4.2" :features ("std"))))

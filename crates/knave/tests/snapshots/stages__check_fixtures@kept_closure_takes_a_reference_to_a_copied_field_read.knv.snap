@@ -1,0 +1,35 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/kept_closure_takes_a_reference_to_a_copied_field_read.knv
+---
+error[L0520]: the result of `hello` keeps a borrow of a temporary
+  --> check/kept_closure_takes_a_reference_to_a_copied_field_read.knv:12:36
+   |
+ 7 |   (defn hello (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+12 |     (let (g (hello (let (copied (ref (let (step 1)
+   |  ____________________________________^
+13 | |                                      (deref (:inner (->boxed :inner (ref (as-str
+14 | |                                                                            text))))))))
+   | |_____________________________________________________________________________________^ this temporary is dropped at the end of the statement
+   |
+   = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `hello` keeps a borrow of a temporary
+  --> check/kept_closure_takes_a_reference_to_a_copied_field_read.knv:20:47
+   |
+ 7 |   (defn hello (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+20 |     (let (g (hello (:inner (->boxed :inner (ref (let (step 1)
+   |  _______________________________________________^
+21 | |                                                 (deref (:inner (->boxed
+22 | |                                                                  :inner (ref (as-str
+23 | |                                                                                text)))))))))))
+   | |_________________________________________________________________________________________^ this temporary is dropped at the end of the statement
+   |
+   = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+   = note: run `knave doc L0520` for an explanation

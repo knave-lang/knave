@@ -1,0 +1,87 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/mismatch_contexts.knv
+---
+error[L0401]: mismatched types
+ --> check/mismatch_contexts.knv:7:17
+  |
+5 | (type answer (fn () i64))
+  | ------------------------- expected because of this signature
+6 |
+7 | (defn answer () "forty-two")
+  |                 ^^^^^^^^^^^ expected `int`, found `str`
+  |
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/mismatch_contexts.knv:10:22
+   |
+10 |   (local (total i64) "text")
+   |                 ---  ^^^^^^ expected `int`, found `str`
+   |                 |
+   |                 expected because of this annotation
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/mismatch_contexts.knv:14:23
+   |
+14 |   (new counter (count "many")))
+   |                       ^^^^^^ expected `int`, found `str`
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0408]: `counter` has no field `cuont`
+  --> check/mismatch_contexts.knv:17:17
+   |
+17 |   (new counter (cuont 1)))
+   |                 ^^^^^ unknown field
+   |
+help: a field with a similar name exists
+   |
+17 -   (new counter (cuont 1)))
+17 +   (new counter (count 1)))
+   |
+   = note: run `knave doc L0408` for an explanation
+
+error[L0401]: mismatched types
+  --> check/mismatch_contexts.knv:20:22
+   |
+20 |   (local (label str) 1.5)
+   |                 ---  ^^^ expected `str`, found a float
+   |                 |
+   |                 expected because of this annotation
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/mismatch_contexts.knv:24:24
+   |
+24 |   (local (box counter) "text")
+   |               -------  ^^^^^^ expected `counter`, found `str`
+   |               |
+   |               expected because of this annotation
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/mismatch_contexts.knv:29:5
+   |
+28 |   (local (pick (fn (i64) i64))
+   |                -------------- expected because of this annotation
+29 |     (fn (left right) left))
+   |     ^^^^^^^^^^^^^^^^^^^^^^ expected `(fn (int) int)`, found `(fn (_ _) _)`
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/mismatch_contexts.knv:34:1
+   |
+32 | (type ends-with-let (fn () i64))
+   | -------------------------------- expected because of this signature
+33 |
+34 | (defn ends-with-let () (local unused 1))
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `int`, found `unit`
+   |
+   = note: run `knave doc L0401` for an explanation

@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/changed_field_used_at_one_type.knv
----
-(->tin :item 2)
-(->tin :item 3)

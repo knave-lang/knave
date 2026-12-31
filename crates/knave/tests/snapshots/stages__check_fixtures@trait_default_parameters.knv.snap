@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).check_report()"
+input_file: crates/knave/tests/fixtures/check/trait_default_parameters.knv
+---
+

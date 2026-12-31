@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/opaque_value_over_captures_with_destructors.knv
+---
+after
+drop abc
+3
+after
+drop second
+drop first
+11

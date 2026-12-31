@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/selfless_method_signature.knv
+---
+error[L0456]: cannot choose which implementor of `vetting` runs `check`
+  --> check/selfless_method_signature.knv:11:13
+   |
+ 5 |   (check (fn (str) bool)))
+   |          --------------- this signature never mentions `self`
+...
+11 |   (println (check "visitor")))
+   |             ^^^^^ no type here picks an implementor of `vetting`
+   |
+   = note: a call picks an implementor from the type of a parameter or result that is `self`
+   = help: add `(ref self)` as the first parameter of `check`, as in `(fn ((ref self) str) bool)`
+   = note: run `knave doc L0456` for an explanation

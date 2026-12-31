@@ -1,0 +1,25 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/opaque_value_from_a_call_that_changes_a_value_with_a_destructor.knv
+---
+drop parameter 6
+Some(6)
+drop written 1
+Some(1)
+drop local 6
+Some(6)
+drop nested 9
+Some(1)
+drop copy struct 9
+Some(1)
+drop template 6
+Some(1)
+drop function 6
+Some(1)
+drop closure 9
+Some(1)
+drop tagged 9
+Some(1)
+drop pair 9
+Some(1)

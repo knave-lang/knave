@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/kept_closure_takes_the_text_that_a_pattern_leaves_in_a_pair.knv
----
-hi leaf

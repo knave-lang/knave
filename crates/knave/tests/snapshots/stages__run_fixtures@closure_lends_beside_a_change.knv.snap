@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/closure_lends_beside_a_change.knv
+---
+2
+a,b
+a,b
+2
+a,b
+y
+2
+2019

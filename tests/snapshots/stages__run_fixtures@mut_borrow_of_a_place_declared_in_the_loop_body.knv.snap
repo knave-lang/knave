@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/mut_borrow_of_a_place_declared_in_the_loop_body.knv
----
-0
-1
-0
-1

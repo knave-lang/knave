@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/function_that_lends_its_parameter_beside_an_inline_template.knv
+---
+1

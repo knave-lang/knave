@@ -1,0 +1,296 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/emit/type_arguments_of_a_call_an_iterator_place_takes.knv
+---
+fn run_of<A: crate::rt::Number>() -> impl Iterator<Item = A> {
+    vec![A::from_literal(1), A::from_literal(2)].into_iter()
+}
+
+fn item_total(xs: impl Iterator<Item = f64>) -> i64 {
+    crate::rt::count(xs)
+}
+
+fn runs_of<A: crate::rt::Number>() -> Vec<impl Iterator<Item = A>> {
+    vec![run_of::<A>()]
+}
+
+fn written_type_of_a_let() {
+    let runs: Vec<_> = runs_of::<f64>();
+    println!("{}", crate::rt::length(runs.len()))
+}
+
+fn parameter_of_a_closure() {
+    let f = |xs| println!("{}", crate::rt::count(xs));
+    f(run_of::<f64>())
+}
+
+fn assigned_parameter_of_a_closure() {
+    let f = |mut xs| {
+        println!("{}", crate::rt::count(xs));
+        xs = run_of::<f64>();
+        println!("{}", crate::rt::count(xs))
+    };
+    f(run_of::<f64>())
+}
+
+fn closure_called_in_place() {
+    let xs = run_of::<f64>();
+    println!("{}", crate::rt::count(xs))
+}
+
+fn each_round_of_a_loop() {
+    let mut xs = run_of::<f64>();
+    let mut n: i64 = 0;
+    loop {
+        if n < 2 {
+            (xs, n) = (run_of::<f64>(), n + 1);
+            continue;
+        } else {
+            println!("{} {}", n, crate::rt::count(xs));
+            break;
+        }
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    written_type_of_a_let();
+    parameter_of_a_closure();
+    assigned_parameter_of_a_closure();
+    closure_called_in_place();
+    each_round_of_a_loop();
+    println!("{}", item_total(run_of()))
+}
+
+mod rt {
+    use std::ops::{
+        Add, AddAssign, Div, DivAssign, Mul, MulAssign, Rem, RemAssign, Sub, SubAssign,
+    };
+
+    pub trait Number:
+        Copy
+        + PartialOrd
+        + Add<Output = Self>
+        + Sub<Output = Self>
+        + Mul<Output = Self>
+        + Div<Output = Self>
+        + Rem<Output = Self>
+        + AddAssign
+        + SubAssign
+        + MulAssign
+        + DivAssign
+        + RemAssign
+    {
+        fn from_literal(value: i128) -> Self;
+    }
+
+    macro_rules! numbers {
+        ($($number:ty),*) => {
+            $(
+                impl Number for $number {
+                    fn from_literal(value: i128) -> Self {
+                        value as Self
+                    }
+                }
+            )*
+        };
+    }
+
+    numbers!(
+        i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, f32, f64
+    );
+
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn count(items: impl Iterator) -> i64 {
+        let counted = items.count();
+        match i64::try_from(counted) {
+            Ok(count) => count,
+            Err(_) => count_overflow(counted),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn count_overflow(counted: usize) -> ! {
+        panic!("attempt to count with overflow: the count is {counted}")
+    }
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/type_arguments_of_a_call_an_iterator_place_takes.knv"]; const ENCODED: &'static str = r"'$#-?#,@'##AS$#,B'##(T$#,;###(`$#,4'$%$%#,$'&#9;#1A'##(<#1:'$%$%#1$'&#-8#7;'##-:#7:'##(;#75'$%$%#7$'&#;I$#:K$'##;K$#:J$'$#I$M$#;6'##7T$#;1'##(U$#;('$&$%#9$'&#U$W$#?@'##D$X$#?9'##5Y$#?0'##0Y$#>.'$#()#@)'##*7#@,'##*9#@+'##(:#@('$&$%#=$''#L$N$#D$@'##;O$#D$9'##,P$#D$0'$#,.#E$6'##1>#E$:'##1@#E$9###,@#E$0'$#L$N$#F$@'##;O$#F$9'##,P$#F$0'$'0)#C$.'$#()#G$)'##*7#G$,'##*9#G$+'##(:#G$('$*$%#B$'&#1>#L$('##1@#L$''$#H$J$#K$9'##7K$#K$2'##(L$#K$)'$&$%#I$$'&#5B#O$D$'##5D$#O$C$'$#9:#P$/'%#/0#Q$/'##34#Q$1###/4#Q$,'$#;H$#R$2'##;J$#R$1'##L$M$#R$='##P$Q$#R$?$##L$Q$#R$:'&#BC$#S$3'##V$X$#S$@'##E$Y$#S$9'##0Z$#S$*''/$%#N$$'(#(=#V$''##(?#V$&'$#(>#W$''##(@#W$&'$#(G$#X$''##(I$#X$&'$#(?#Y$''##(A#Y$&'$#(<#Z$''##(>#Z$&'$#7A#[$0'##BH$#[$<'##BJ$#[$;'##7K$#[$/'##(L$#[$&'$,$%#U$$"; }

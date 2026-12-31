@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/vector_parameters_as_slices.knv
+---
+2013 2013
+2025 3
+false
+Nissan Ariya

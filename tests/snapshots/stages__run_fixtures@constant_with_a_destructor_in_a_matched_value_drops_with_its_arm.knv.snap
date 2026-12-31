@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/constant_with_a_destructor_in_a_matched_value_drops_with_its_arm.knv
----
-3
-drop 3
-l
-after

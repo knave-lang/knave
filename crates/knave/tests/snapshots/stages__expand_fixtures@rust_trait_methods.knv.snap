@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/expand/rust_trait_methods.knv
+---
+warning[L0217]: `shown` binds the Rust trait that `debug` already binds
+ --> expand/rust_trait_methods.knv:1:11
+  |
+1 | (deftrait shown
+  |           ^^^^^ this also binds `std::fmt::Debug`
+  |
+  = note: two traits that bind one Rust trait can disagree about its implementors
+  = help: use `debug`, or give `shown` a different Rust trait
+  = note: run `knave doc L0217` for an explanation
+
+(rust-trait shown "std::fmt::Debug" (method show (fn ((ref self)) string)) int)

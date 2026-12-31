@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/call_note_owner_named_like_the_expected_type.knv
+---
+error[L0401]: mismatched types
+  --> check/call_note_owner_named_like_the_expected_type.knv:10:25
+   |
+10 | (defn place-of (x) (lat (ref (:at x))))
+   |                         ^^^^^^^^^^^^^ expected `(ref call_note_owner_named_like_the_expected_type/pinned/point)`, found `(ref town)`
+   |
+   = note: `place-of` is called with `call_note_owner_named_like_the_expected_type/point`, whose `:at` reads as `town`
+   = note: run `knave doc L0401` for an explanation

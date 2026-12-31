@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/impl_lends_a_matched_vector_item.knv
----
-end

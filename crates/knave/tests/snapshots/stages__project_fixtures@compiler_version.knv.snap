@@ -1,0 +1,41 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/project/compiler_version.knv
+---
+Project {
+    name: "browser",
+    version: "0.1.0",
+    modules: ProjectModules {
+        entry: Default(
+            "src/main.knv",
+        ),
+        library_root: Default(
+            "src/lib.knv",
+        ),
+    },
+    edition: 2026,
+    compiler_version: Some(
+        CompilerVersion {
+            version: ReleaseVersion {
+                major: 0,
+                minor: 18,
+                patch: 0,
+            },
+            span: Span {
+                source: SourceId(
+                    0,
+                ),
+                start: 27,
+                end: 35,
+            },
+        },
+    ),
+    libraries: [],
+    dependencies: [],
+    dev_dependencies: [],
+    lints: LintTable {
+        entries: [],
+    },
+    exported_tasks: Unwritten,
+}

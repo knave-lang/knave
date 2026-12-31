@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/kept_closure_takes_a_copy_read_behind_a_reference.knv
+---
+hi at
+hi first
+hi get
+hi field
+hi field alone
+hi two
+hi borrowed
+struct

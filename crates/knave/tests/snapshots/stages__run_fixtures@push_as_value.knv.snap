@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/push_as_value.knv
+---
+(vec 2019 2022 2025)

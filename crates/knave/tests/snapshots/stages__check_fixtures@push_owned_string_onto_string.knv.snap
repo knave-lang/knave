@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/push_owned_string_onto_string.knv
+---
+error[L0401]: mismatched types
+ --> check/push_owned_string_onto_string.knv:4:24
+  |
+4 |   (push! (mut message) suffix)
+  |                        ^^^^^^ expected a `char` or a `(ref str)`, found `(own str)`
+  |
+  = help: borrow the item with `(ref ...)`
+  = note: run `knave doc L0401` for an explanation

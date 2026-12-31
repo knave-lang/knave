@@ -1,0 +1,23 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_copies_stored_beside_arguments.knv
+---
+1
+ind
+1
+2
+kind
+1
+kind
+2
+oin
+2
+2
+join
+1
+kind
+2
+3
+2
+join

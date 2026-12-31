@@ -1,0 +1,11 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_copies_stored_recursive.knv
+---
+ana
+bo
+bo
+4
+5
+5

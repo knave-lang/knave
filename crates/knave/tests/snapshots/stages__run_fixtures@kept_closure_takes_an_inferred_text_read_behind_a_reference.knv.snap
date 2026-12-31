@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/kept_closure_takes_an_inferred_text_read_behind_a_reference.knv
+---
+hi leaf
+hi leaf
+hi leaf
+hi leaf
+hi leaf

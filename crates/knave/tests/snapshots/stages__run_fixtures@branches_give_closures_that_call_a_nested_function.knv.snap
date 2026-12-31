@@ -1,0 +1,14 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/branches_give_closures_that_call_a_nested_function.knv
+---
+4
+4
+3
+4
+3
+3
+3
+3
+4

@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/rust_type_unsized_parameter.knv
+---
+(rust-type (shared (item unsized)) "std::rc::Rc<{0}>")
+(rust-type (duo (first unsized) second) "(Box<{0}>, Vec<{1}>)")

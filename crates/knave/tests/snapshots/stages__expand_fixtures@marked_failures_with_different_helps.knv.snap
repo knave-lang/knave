@@ -1,0 +1,28 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/marked_failures_with_different_helps.knv
+---
+error[L0301]: this macro is not finished
+  --> expand/marked_failures_with_different_helps.knv:5:12
+   |
+ 5 |     (quote todo)
+   |            ^^^^ here
+...
+12 |   (unfinished "text"))
+   |   ------------------- in this macro call
+   |
+   = help: finish the other case
+   = note: run `knave doc L0301` for an explanation
+
+error[L0301]: this macro is not finished
+  --> expand/marked_failures_with_different_helps.knv:5:12
+   |
+ 5 |     (quote todo)
+   |            ^^^^ here
+...
+11 |   (unfinished 1)
+   |   -------------- in this macro call
+   |
+   = help: finish the number case
+   = note: run `knave doc L0301` for an explanation

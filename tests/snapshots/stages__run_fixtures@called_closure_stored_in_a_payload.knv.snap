@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/called_closure_stored_in_a_payload.knv
----
-2
-3

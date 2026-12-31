@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/lint/needless_derive/lists_an_order.knv
----
-

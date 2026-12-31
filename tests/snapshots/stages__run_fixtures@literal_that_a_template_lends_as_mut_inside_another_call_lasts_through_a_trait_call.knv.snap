@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/literal_that_a_template_lends_as_mut_inside_another_call_lasts_through_a_trait_call.knv
----
-20
-21
-12
-8

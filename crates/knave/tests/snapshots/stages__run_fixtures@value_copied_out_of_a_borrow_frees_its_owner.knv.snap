@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/value_copied_out_of_a_borrow_frees_its_owner.knv
+---
+Leaf
+Kicks
+Ariya2
+Micra2

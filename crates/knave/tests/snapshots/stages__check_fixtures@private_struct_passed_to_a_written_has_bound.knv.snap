@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_passed_to_a_written_has_bound.knv
+---
+error[L0482]: the field `:name` of `point` is private to `passing_module/hidden`
+ --> check/private_struct_passed_to_a_written_has_bound.knv:5:12
+  |
+5 |   (println (label-of (origin))))
+  |            ^^^^^^^^^^^^^^^^^^^ `point` is not exported
+  |
+ ::: check/passing_module/greet.knv:8:19
+  |
+8 |   (where ((a (has :name string)))
+  |                   ----- `:name` is read by name here
+  |
+  = help: export `point` from `passing_module/hidden`, or export a function that reads `:name`
+  = note: run `knave doc L0482` for an explanation

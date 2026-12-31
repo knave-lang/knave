@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/call_note_beside_a_same_named_type.knv
+---
+error[L0401]: mismatched types
+ --> check/call_note_beside_a_same_named_type.knv:4:25
+  |
+4 | (defn place-of (x) (lat (ref (:at x))))
+  |                         ^^^^^^^^^^^^^ expected `(ref call_note_beside_a_same_named_type/pinned/point)`, found `(ref call_note_beside_a_same_named_type/screen/point)`
+  |
+  = note: `place-of` is called with `marker`, whose `:at` reads as `call_note_beside_a_same_named_type/screen/point`
+  = note: run `knave doc L0401` for an explanation

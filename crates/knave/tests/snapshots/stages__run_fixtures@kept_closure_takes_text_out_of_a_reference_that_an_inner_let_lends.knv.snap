@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/kept_closure_takes_text_out_of_a_reference_that_an_inner_let_lends.knv
+---
+hi leaf
+hi leaf

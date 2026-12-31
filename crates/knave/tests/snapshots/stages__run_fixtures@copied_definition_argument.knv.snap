@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/copied_definition_argument.knv
+---
+20
+11

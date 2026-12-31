@@ -1,0 +1,20 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/set_field_of_element_changes_a_copied_struct.knv
+---
+error[L0501]: use of moved value `q`
+ --> check/set_field_of_element_changes_a_copied_struct.knv:8:10
+  |
+6 |         v (vec q))
+  |                - value moved here
+7 |     (set! (:x (at v 0)) 3)
+8 |     (prn q)
+  |          ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+6 -         v (vec q))
+6 +         v (vec (clone q)))
+  |
+  = note: run `knave doc L0501` for an explanation

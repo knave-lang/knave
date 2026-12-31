@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/closure_item_through_generic_call.knv
+---
+(type apply (fn ((fn () (option int))) (option int)))
+(type later (fn ((iterator int)) (option int)))
+(type main (fn () unit))

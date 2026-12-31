@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/discarded_trial_expansion.knv
+---
+error[L0304]: `wide` is a macro, not a value
+  --> expand/discarded_trial_expansion.knv:15:19
+   |
+15 | (defn main () (do wide (padding)))
+   |                   ^^^^ used as a value here
+   |
+   = help: a macro can only be called; pass a function instead
+   = note: run `knave doc L0304` for an explanation

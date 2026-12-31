@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/kept_closure_returns_a_text_borrowed_by_a_map_item.knv
+---
+leafleafleaf

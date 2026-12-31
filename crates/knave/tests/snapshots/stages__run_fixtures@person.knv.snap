@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).run_report()"
+input_file: crates/knave/tests/fixtures/run/person.knv
+---
+Ada
+Ada
+Ada is 36
+Ada is 36

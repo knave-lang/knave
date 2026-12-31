@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_held_beside_an_impl_that_reads.knv
+---
+(derive spot clone copy partial-eq eq hash show)
+(derive mark clone copy partial-eq eq hash show)
+(derive cell clone copy partial-eq eq hash show)
+(type ->spot (fn (int) spot))
+(type ->mark (fn (int) mark))
+(type ->cell (where (a) (fn (a) (cell a))))
+(type x-of (where ((a (has :x int))) (fn ((ref a)) int)))
+(type main (fn () unit))

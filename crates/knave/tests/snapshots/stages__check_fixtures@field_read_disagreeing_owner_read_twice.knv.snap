@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/field_read_disagreeing_owner_read_twice.knv
+---
+error[L0401]: mismatched types
+ --> check/field_read_disagreeing_owner_read_twice.knv:8:15
+  |
+8 |   (upper-case (:name x)))
+  |               ^^^^^^^^^ expected `str`, found `i32`
+  |
+  = note: `uppercase-name` is called with `product`, whose `:name` reads as `i32`
+  = note: run `knave doc L0401` for an explanation

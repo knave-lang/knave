@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/whole_set_to_a_struct_whose_later_field_reads_what_an_earlier_one_borrows.knv
+---
+21
+22
+22

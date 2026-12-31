@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/kept_closure_takes_a_copy_out_of_a_matched_reference.knv
----
-hi leaf

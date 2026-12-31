@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/lint/macro_input_let.knv
+---
+warning[L0801]: `spare` is never read
+ --> lint/macro_input_let.knv:5:15
+  |
+5 |   (with-named spare (* width height)))
+  |               ^^^^^ bound here and never read
+  |
+  = help: if the binding must stay, name it `_spare`
+  = note: run `knave doc L0801` for an explanation

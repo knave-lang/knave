@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/closest_name_errors.knv
+---
+error[L0303]: `closest-name` expects a list of symbols as argument 2, found a list
+ --> expand/closest_name_errors.knv:5:5
+  |
+5 | /     (closest-name (quote leef)
+6 | |                   (quote ("leaf" "ariya")))))
+  | |___________________________________________^ a list given here
+7 |
+8 |   (closest-in-strings)
+  |   -------------------- in this macro call
+  |
+  = note: run `knave doc L0303` for an explanation

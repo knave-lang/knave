@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/declared_definitions.knv
+---
+(struct clicks (count int))
+(def make-clicks (fn (count) (new clicks (count count))))
+(def clicks_2 (fn () 0))
+(def reset (fn ((counter clicks)) (field counter count)))
+(def main (fn () ((rust "println!(\"{format 0}\", {&0})" (where ((part-type-0 printable)) (fn ((ref part-type-0)) unit))) (clicks_2))))

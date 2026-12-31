@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_field_has_bound.knv
+---
+error[L0482]: the field `:y` of `point` is private to `private_struct_fields/point`
+ --> check/private_field_has_bound.knv:9:24
+  |
+4 |   (where ((a (has :y int)))
+  |                   -- `:y` is read by name here
+...
+9 | (defn main () (println (y-of (origin))))
+  |                        ^^^^^^^^^^^^^^^ `point` is not exported
+  |
+  = help: export `point` from `private_struct_fields/point`, or export a function that reads `:y`
+  = note: run `knave doc L0482` for an explanation

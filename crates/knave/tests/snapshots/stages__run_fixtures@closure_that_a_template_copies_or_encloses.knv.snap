@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/closure_that_a_template_copies_or_encloses.knv
+---
+3
+made
+3
+3
+drop abc
+3
+drop abc
+3
+3
+3
+3
+6
+6

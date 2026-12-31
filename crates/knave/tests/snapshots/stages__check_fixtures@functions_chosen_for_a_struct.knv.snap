@@ -1,0 +1,110 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/functions_chosen_for_a_struct.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/functions_chosen_for_a_struct.knv:21:17
+   |
+21 |   (->solo :item (if flag x y)))
+   |                 ^^^^^^^^^-^-^
+   |                 |        | |
+   |                 |        | the caller chooses the type of `y`
+   |                 |        the caller chooses the type of `x`
+   |                 one value cannot have the types of both functions
+   |
+   = note: each function parameter has a type of its own, which the caller chooses
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_chosen_for_a_struct.knv:24:17
+   |
+24 |   (->solo :item (if flag x y)))
+   |                 ^^^^^^^^^-^-^
+   |                 |        | |
+   |                 |        | the caller chooses the type of `y`
+   |                 |        the caller chooses the type of `x`
+   |                 one value cannot have the types of both functions
+   |
+   = note: each function parameter has a type of its own, which the caller chooses
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_chosen_for_a_struct.knv:27:17
+   |
+27 |   (->solo :item (if flag x y)))
+   |                 ^^^^^^^^^-^-^
+   |                 |        | |
+   |                 |        | the caller chooses the type of `y`
+   |                 |        the caller chooses the type of `x`
+   |                 one value cannot have the types of both functions
+   |
+   = note: each function parameter has a type of its own, which the caller chooses
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_chosen_for_a_struct.knv:30:25
+   |
+30 |   (->pocket :item (some (if flag x y))))
+   |                         ^^^^^^^^^-^-^
+   |                         |        | |
+   |                         |        | the caller chooses the type of `y`
+   |                         |        the caller chooses the type of `x`
+   |                         one value cannot have the types of both functions
+   |
+   = note: each function parameter has a type of its own, which the caller chooses
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/functions_chosen_for_a_struct.knv:33:17
+   |
+33 |   (->solo :item (match x ((some f) f) (none y))))
+   |                 ^^^^^^^^^^^^^^^^^^^-^^^^^^^^-^^
+   |                 |                  |        |
+   |                 |                  |        the caller chooses the type of `y`
+   |                 |                  this is a plain function
+   |                 one value cannot have the types of both functions
+   |
+   = note: each function parameter has a type of its own, which the caller chooses
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_chosen_for_a_struct.knv:36:17
+   |
+36 |   (->duo :first (if flag x y) :last y))
+   |                 ^^^^^^^^^-^-^
+   |                 |        | |
+   |                 |        | the caller chooses the type of `y`
+   |                 |        the caller chooses the type of `x`
+   |                 one value cannot have the types of both functions
+   |
+   = note: each function parameter has a type of its own, which the caller chooses
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `y`
+  --> check/functions_chosen_for_a_struct.knv:36:37
+   |
+36 |   (->duo :first (if flag x y) :last y))
+   |                            -        ^ value used here after it moved
+   |                            |
+   |                            value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `y`
+  --> check/functions_chosen_for_a_struct.knv:38:47
+   |
+38 | (defn stored-twice (x y) (->trio :x x :y y :z y))
+   |                                          -    ^ value used here after it moved
+   |                                          |
+   |                                          value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

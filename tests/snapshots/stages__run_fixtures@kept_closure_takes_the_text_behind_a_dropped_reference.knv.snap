@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/kept_closure_takes_the_text_behind_a_dropped_reference.knv
----
-hi b
-hi b
-hi b

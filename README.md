@@ -96,7 +96,7 @@ The repository uses a [Nix](https://nixos.org/download/) flake.
    nix build
    ```
 
-   The binary is `result/bin/knave`. To install a checkout without Nix, run `cargo install --locked --path .`.
+   The binary is `result/bin/knave`. To install a checkout without Nix, run `cargo install --locked --path crates/knave`.
 
 Run `nix fmt` to format the Nix files, and `nix flake check` to build the package and run the checks that `cargo xtask coverage` leaves out.
 

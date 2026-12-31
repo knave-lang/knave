@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/option_beside_a_default_for_a_vec.knv
+---
+error[L0401]: mismatched types
+ --> check/option_beside_a_default_for_a_vec.knv:9:12
+  |
+9 |   (last-or (first years) default))
+  |            ^^^^^^^^^^^^^ expected `(vec _)`, found `(option (ref _))`
+  |
+  = note: run `knave doc L0401` for an explanation

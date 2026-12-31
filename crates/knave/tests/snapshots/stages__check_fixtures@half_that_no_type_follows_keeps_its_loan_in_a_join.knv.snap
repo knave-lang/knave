@@ -1,0 +1,116 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv
+---
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv:13:9
+   |
+10 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+13 |   (set! y (str "z"))
+   |         ^ `y` changes here
+14 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv:24:9
+   |
+19 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+24 |   (set! y (str "z"))
+   |         ^ `y` changes here
+25 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv:34:9
+   |
+30 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+34 |   (set! y (str "z"))
+   |         ^ `y` changes here
+35 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv:47:9
+   |
+40 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+47 |   (set! y (str "z"))
+   |         ^ `y` changes here
+48 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv:56:9
+   |
+53 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+56 |   (set! y (str "z"))
+   |         ^ `y` changes here
+57 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv:65:9
+   |
+62 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+65 |   (set! y (str "z"))
+   |         ^ `y` changes here
+66 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv:76:9
+   |
+71 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+76 |   (set! y (str "z"))
+   |         ^ `y` changes here
+77 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_that_no_type_follows_keeps_its_loan_in_a_join.knv:88:9
+   |
+82 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+88 |   (set! y (str "z"))
+   |         ^ `y` changes here
+89 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation

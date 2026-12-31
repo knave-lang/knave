@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/missing_program_supertrait.knv
+---
+error[L0446]: `circle` does not implement `area-trait`, a supertrait of `shape`
+  --> check/missing_program_supertrait.knv:12:13
+   |
+12 | (impl shape circle)
+   |             ^^^^^^ `circle` does not implement `area-trait`
+   |
+   = help: implement `area-trait` for `circle`
+   = note: run `knave doc L0446` for an explanation

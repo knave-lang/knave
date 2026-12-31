@@ -1,0 +1,14 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/returned_borrow_of_literals_that_closures_and_loops_give.knv
+---
+lit
+text
+4
+3
+5
+6
+counting
+7
+8

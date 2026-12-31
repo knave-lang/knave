@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/cli.rs
+expression: repl.transcript()
+---
+exit code: Some(0)
+--- stdout
+"(vec int)"
+"(where (a) (fn (a) a))"
+"(where (a) (option a))"
+"float"
+"(where (a) (fn (a) a))"
+--- stderr

@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/whole_set_ends_the_borrow_of_the_old_value.knv
+---
+1
+1

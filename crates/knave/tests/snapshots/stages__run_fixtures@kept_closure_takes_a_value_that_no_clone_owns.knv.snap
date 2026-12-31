@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/kept_closure_takes_a_value_that_no_clone_owns.knv
+---
+hi leaf
+hi leaf
+hi leaf
+hi leaf

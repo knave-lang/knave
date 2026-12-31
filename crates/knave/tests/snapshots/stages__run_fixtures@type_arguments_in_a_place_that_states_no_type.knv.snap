@@ -1,0 +1,24 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/type_arguments_in_a_place_that_states_no_type.knv
+---
+80.5
+80.5
+80
+85
+true
+80.5
+80.5
+3.5
+3.5
+eighty
+2
+80
+80
+1.5
+done
+4
+3.5
+80
+unused

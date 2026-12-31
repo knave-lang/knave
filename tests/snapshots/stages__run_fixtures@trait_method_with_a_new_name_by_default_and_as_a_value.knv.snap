@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/trait_method_with_a_new_name_by_default_and_as_a_value.knv
----
-9
-7
-15

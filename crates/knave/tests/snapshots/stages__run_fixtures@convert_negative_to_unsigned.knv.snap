@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/convert_negative_to_unsigned.knv
+---
+stderr:
+thread 'main' panicked at run/convert_negative_to_unsigned.knv:4:20:
+attempt to convert -1 to `usize` with overflow
+exit code: 101

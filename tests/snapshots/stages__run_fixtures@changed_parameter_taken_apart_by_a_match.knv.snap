@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/changed_parameter_taken_apart_by_a_match.knv
----
-milk
-nothing
-3
-nothing

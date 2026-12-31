@@ -1,0 +1,11 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/text/split_views_need_owned_text_in_a_field.knv
+---
+struct team
+  names[0]: owned, written a view
+defn main
+  local line: owned
+needs owned text
+  text/split_views_need_owned_text_in_a_field.knv:6:53

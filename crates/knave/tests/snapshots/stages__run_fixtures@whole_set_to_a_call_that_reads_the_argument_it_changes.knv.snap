@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/whole_set_to_a_call_that_reads_the_argument_it_changes.knv
+---
+13

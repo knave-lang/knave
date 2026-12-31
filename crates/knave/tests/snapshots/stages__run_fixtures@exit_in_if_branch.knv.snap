@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/exit_in_if_branch.knv
+---
+stderr:
+exit code: 4

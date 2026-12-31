@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/trait_methods_whose_names_with_a_module_could_be_other_methods.knv
+---
+2
+2100

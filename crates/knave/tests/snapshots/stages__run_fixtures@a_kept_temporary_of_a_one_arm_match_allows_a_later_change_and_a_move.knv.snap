@@ -1,0 +1,11 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/a_kept_temporary_of_a_one_arm_match_allows_a_later_change_and_a_move.knv
+---
+11
+3
+11
+2
+s!1
+changed

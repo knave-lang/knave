@@ -98,7 +98,7 @@ jobs:
         env:
           TEST_OUTCOME: ${{ steps.tests.outcome }}
         run: |
-          find tests -name '*.snap.new' | sort > "$PENDING"
+          find crates/knave/tests -name '*.snap.new' | sort > "$PENDING"
           while IFS= read -r snapshot; do
             cp --parents "$snapshot" "$RESULTS/"
           done < "$PENDING"

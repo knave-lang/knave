@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/check/recursive_enum.knv
----
-(derive node clone partial-eq eq hash show)
-(defenum node (leaf int) (branch (box node) (box node)))

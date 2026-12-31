@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/set_beside_a_field_behind_a_shared_reference.knv
+---
+1
+(->log :names (vec))

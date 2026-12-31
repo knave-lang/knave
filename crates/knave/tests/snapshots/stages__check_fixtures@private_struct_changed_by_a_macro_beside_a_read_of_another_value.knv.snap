@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_changed_by_a_macro_beside_a_read_of_another_value.knv
+---
+error[L0482]: the field `:age` of `pine` is private to `private_struct_changed_by_a_macro_beside_a_read_of_another_value`
+  --> check/passing_module/log_then_set.knv:19:5
+   |
+19 |     (log-then-set! sapling x)))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^ `pine` is not exported
+   |
+   = help: export `pine` from `private_struct_changed_by_a_macro_beside_a_read_of_another_value`, or export a function that reads `:age`
+   = note: run `knave doc L0482` for an explanation

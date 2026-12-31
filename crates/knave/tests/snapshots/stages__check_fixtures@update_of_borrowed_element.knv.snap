@@ -1,0 +1,51 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/update_of_borrowed_element.knv
+---
+error[L0410]: cannot change a field of a borrowed `lot`
+  --> check/update_of_borrowed_element.knv:11:10
+   |
+11 |   (assoc (at lots 0) :size 5))
+   |          ^^^^^^^^^^^ this base is a `(ref lot)`
+   |
+   = help: this form moves its base and returns it, so the base must be an owned `lot`
+   = help: bind an owned `lot` first, as in `(let (owned (clone base)) ...)`, and update `owned`
+   = note: run `knave doc L0410` for an explanation
+
+error[L0410]: cannot change a field of a borrowed `lot`
+  --> check/update_of_borrowed_element.knv:14:3
+   |
+14 |   (assoc-in (at lots 0) (:size) 5))
+   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this base is a `(ref lot)`
+   |
+   = help: this form moves its base and returns it, so the base must be an owned `lot`
+   = help: bind an owned `lot` first, as in `(let (owned (clone base)) ...)`, and update `owned`
+   = note: run `knave doc L0410` for an explanation
+
+error[L0410]: cannot change a field of a borrowed `lot`
+  --> check/update_of_borrowed_element.knv:17:13
+   |
+17 |   (assoc-at (at lots 0) :cars 0 5))
+   |             ^^^^^^^^^^^ this base is a `(ref lot)`
+   |
+   = help: this form moves its base and returns it, so the base must be an owned `lot`
+   = note: run `knave doc L0410` for an explanation
+
+error[L0410]: cannot change a field of a borrowed `(cell int)`
+  --> check/update_of_borrowed_element.knv:20:10
+   |
+20 |   (assoc (at cells 0) :value 5))
+   |          ^^^^^^^^^^^^ this base is a `(ref (cell int))`
+   |
+   = help: this form moves its base and returns it, so the base must be an owned `(cell int)`
+   = help: bind an owned `(cell int)` first, as in `(let (owned (clone base)) ...)`, and update `owned`
+   = note: run `knave doc L0410` for an explanation
+
+error[L0410]: `(ref int)` has no fields
+  --> check/update_of_borrowed_element.knv:23:10
+   |
+23 |   (assoc (at numbers 0) :size 5))
+   |          ^^^^^^^^^^^^^^ only structs have fields
+   |
+   = note: run `knave doc L0410` for an explanation

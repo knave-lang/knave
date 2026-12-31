@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/kept_closure_takes_a_half_beside_a_name_of_a_match.knv
+---
+hi leaf
+hi leaf
+hi leaf

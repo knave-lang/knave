@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/destructor_of_one_instance_at_a_same_named_type.knv
+---
+error[L0476]: `destructor` must cover every `destructor_of_one_instance_at_a_same_named_type/point`
+ --> check/destructor_of_one_instance_at_a_same_named_type.knv:6:1
+  |
+6 | (define-destructor point)
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^ this covers only `(destructor_of_one_instance_at_a_same_named_type/point destructor_of_one_instance_at_a_same_named_type/map/point)`
+  |
+  = help: write `(point a)` here
+  = note: run `knave doc L0476` for an explanation

@@ -1,0 +1,19 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_passed_to_a_reader_of_two_fields.knv
+---
+error[L0482]: the field `:name` of `child` is private to `passing_module/hidden_age`
+ --> check/private_struct_passed_to_a_reader_of_two_fields.knv:5:12
+  |
+5 |   (println (introduce (newborn))))
+  |            ^^^^^^^^^^^^^^^^^^^^^ `child` is not exported
+  |
+ ::: check/passing_module/introduction.knv:4:9
+  |
+4 |   (str (:name x) (:age x)))
+  |         ----- `:name` is read by name here
+  |
+  = note: other private fields of `child` here: `:age`
+  = help: export `child` from `passing_module/hidden_age`, or export a function that reads `:name`
+  = note: run `knave doc L0482` for an explanation

@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/text/generic_named_payload_takes_its_text.knv
----
-defn main
-  local kept[0]: a view
-  local item: a view

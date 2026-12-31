@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/trait_methods_with_rust_names_change_a_lent_type_parameter.knv
+---
+101
+301
+306

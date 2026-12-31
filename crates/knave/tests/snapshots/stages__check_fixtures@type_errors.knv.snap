@@ -1,0 +1,104 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/type_errors.knv
+---
+error[L0401]: mismatched types
+ --> check/type_errors.knv:3:34
+  |
+3 | (defn branches (flag) (if flag 1 "one"))
+  |                                - ^^^^^ expected an integer, found `str`
+  |                                |
+  |                                the first branch is an integer
+  |
+  = note: both branches of `if` must have the same type
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+ --> check/type_errors.knv:5:28
+  |
+5 | (defn test-not-bool () (if 1 2 3))
+  |                            ^ expected `bool`, found an integer
+  |
+  = note: the test of `if` must be a `bool`
+  = note: run `knave doc L0401` for an explanation
+
+error[L0402]: this function takes 1 argument but 2 were given
+ --> check/type_errors.knv:7:19
+  |
+7 | (defn too-many () (not true false))
+  |                   ^^^^^^^^^^^^^^^^ expected 1 argument
+  |
+  = note: run `knave doc L0402` for an explanation
+
+error[L0403]: expected a function, found an integer
+ --> check/type_errors.knv:9:24
+  |
+9 | (defn calls-number () (5 1))
+  |                        ^ this is called but is not a function
+  |
+  = note: run `knave doc L0403` for an explanation
+
+error[L0404]: `(ref str)` does not implement `number`
+  --> check/type_errors.knv:11:23
+   |
+11 | (defn adds-text () (+ "a" "b"))
+   |                       ^^^ this needs `number`
+   |
+   = note: `number` is implemented for: i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float
+   = note: run `knave doc L0404` for an explanation
+
+error[L0408]: `point` has no field `z`
+  --> check/type_errors.knv:18:24
+   |
+18 |   (field (the point p) z))
+   |                        ^ unknown field
+   |
+   = note: run `knave doc L0408` for an explanation
+
+error[L0409]: missing field `y` in `point`
+  --> check/type_errors.knv:21:3
+   |
+21 |   (new point (x 1)))
+   |   ^^^^^^^^^^^^^^^^^ each missing field needs a value
+   |
+   = note: run `knave doc L0409` for an explanation
+
+error[L0414]: `1` cannot have type `a`
+  --> check/type_errors.knv:25:21
+   |
+25 | (defn keeps (value) 1)
+   |                     ^ this literal has type `a`
+   |
+   = note: `a` has no trait, so it can be any type, including `string`
+   = help: give `a` a numeric trait in the signature
+   = note: run `knave doc L0414` for an explanation
+
+error[L0407]: type annotations needed
+  --> check/type_errors.knv:28:26
+   |
+28 |   (local ignored (fn (y) y))
+   |                          ^ cannot infer the type `_` of this value
+   |
+help: write the type with `the`, and replace each `_` with a type
+   |
+28 |   (local ignored (fn (y) (the _ y)))
+   |                          ++++++  +
+   = note: run `knave doc L0407` for an explanation
+
+error[L0406]: the literal `300` does not fit in `u8`
+  --> check/type_errors.knv:31:22
+   |
+31 | (def too-big (the u8 300))
+   |                      ^^^ out of range for `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0404]: `u8` does not implement `signed`
+  --> check/type_errors.knv:34:8
+   |
+34 |   (neg (the u8 1)))
+   |        ^^^^^^^^^^ this needs `signed`
+   |
+   = note: `signed` is implemented for: i8, i16, i32, int, i128, isize, f32, float
+   = note: run `knave doc L0404` for an explanation

@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/whole_set_to_a_value_built_from_the_local_keeps_its_borrow.knv
+---
+error[L0518]: `y` changes while `x` still borrows it
+ --> check/whole_set_to_a_value_built_from_the_local_keeps_its_borrow.knv:5:10
+  |
+3 |   (local x (vec (as-str y)))
+  |                         - `x` borrows `y` here
+4 |   (set! x (assoc x 0 "q"))
+5 |   (push! y (char "b"))
+  |          ^ `y` changes here
+6 |   (println (len x)))
+  |                 - `x` is used here, after the change
+  |
+  = help: finish using `x` before changing `y`, or copy what you need out of `y` first
+  = note: run `knave doc L0518` for an explanation

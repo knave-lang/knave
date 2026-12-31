@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/project/unknown_section.knv
+---
+error[L0707]: unknown section `dependecies`
+ --> project/unknown_section.knv:1:22
+  |
+1 | (defproject browser (dependecies (serde "1.0")))
+  |                      ^^^^^^^^^^^ not a section of a project
+  |
+help: a section with a similar name exists
+  |
+1 | (defproject browser (dependencies (serde "1.0")))
+  |                             +
+  = note: run `knave doc L0707` for an explanation

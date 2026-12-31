@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/def_as_value.knv
+---
+error[L0211]: `def` is a form, not a value
+ --> expand/def_as_value.knv:2:12
+  |
+2 |   (local d def)
+  |            ^^^ used as a value here
+  |
+  = help: write it as `(def name value)`
+  = note: run `knave doc L0211` for an explanation

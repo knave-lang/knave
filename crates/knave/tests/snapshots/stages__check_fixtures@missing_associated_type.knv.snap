@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/missing_associated_type.knv
+---
+error[L0447]: `(vec a)` does not define the associated type `item`
+ --> check/missing_associated_type.knv:6:17
+  |
+6 | (impl container (vec a)
+  |                 ^^^^^^^ `container` requires the associated type `item`
+  |
+  = help: add `(type item ...)` to the impl
+  = note: run `knave doc L0447` for an explanation

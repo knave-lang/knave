@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/agree/helper_changes_with_its_own_length.knv
+---
+Checker: accepted
+CheckerWithoutOwnership: accepted
+CompiledDebug: ran: Code(0), stdout "3\n", stderr ""
+Interpreted: unsupported: L0607 in `main`
+NeedlessTypeProbe: accepted

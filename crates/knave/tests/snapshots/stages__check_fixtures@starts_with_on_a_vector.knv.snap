@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/starts_with_on_a_vector.knv
+---
+error[L0404]: `(vec (ref str))` does not implement `prefixed`
+ --> check/starts_with_on_a_vector.knv:2:26
+  |
+2 |   (println (starts-with? (vec "a") "a")))
+  |                          ^^^^^^^^^ this needs `prefixed`
+  |
+  = note: `prefixed` is implemented for: str, (own str), (where ((text prefixed)) (ref text))
+  = note: run `knave doc L0404` for an explanation

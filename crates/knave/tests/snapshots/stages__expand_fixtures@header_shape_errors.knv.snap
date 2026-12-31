@@ -1,0 +1,31 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/header_shape_errors.knv
+---
+error[L0329]: a header shape is a list that starts with the form's name
+ --> expand/header_shape_errors.knv:8:15
+  |
+8 | (header-shape my-defn)
+  |               ^^^^^^^ not a list that starts with a name
+  |
+  = help: write it as `(header-shape (form name ...))`
+  = note: run `knave doc L0329` for an explanation
+
+error[L0329]: a header shape is a list that starts with the form's name
+  --> expand/header_shape_errors.knv:10:15
+   |
+10 | (header-shape ())
+   |               ^^ not a list that starts with a name
+   |
+   = help: write it as `(header-shape (form name ...))`
+   = note: run `knave doc L0329` for an explanation
+
+error[L0329]: a header shape is a list that starts with the form's name
+  --> expand/header_shape_errors.knv:12:15
+   |
+12 | (header-shape ("my-defn" name parameters))
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^ not a list that starts with a name
+   |
+   = help: write it as `(header-shape (form name ...))`
+   = note: run `knave doc L0329` for an explanation

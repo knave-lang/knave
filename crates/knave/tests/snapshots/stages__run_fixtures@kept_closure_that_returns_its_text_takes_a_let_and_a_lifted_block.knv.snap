@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/kept_closure_that_returns_its_text_takes_a_let_and_a_lifted_block.knv
+---
+b
+l

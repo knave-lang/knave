@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/project/versioned_library.knv
+---
+error[L0711]: library `hints` cannot take a version
+ --> project/versioned_library.knv:2:31
+  |
+2 |             (libraries (hints "1.0" :path "../hints")))
+  |                               ^^^^^ a library is found by its source, not its version
+  |
+  = help: remove the version
+  = note: run `knave doc L0711` for an explanation

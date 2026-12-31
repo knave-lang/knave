@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_in_a_field_that_one_of_two_mutual_functions_passes_on.knv
+---
+error[L0482]: the field `:name` of `secret` is private to `passing_module/holders`
+ --> check/private_struct_in_a_field_that_one_of_two_mutual_functions_passes_on.knv:5:3
+  |
+5 |   (to-and (ref (second-secret)) 2))
+  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `secret` is not exported
+  |
+ ::: check/passing_module/greet_repeatedly.knv:3:29
+  |
+3 | (defn hello (x) (str "hi " (:name x)))
+  |                             ----- `:name` is read by name here
+  |
+  = help: export `secret` from `passing_module/holders`, or export a function that reads `:name`
+  = note: run `knave doc L0482` for an explanation

@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/function_read_from_a_field_for_two_fields.knv
+---
+77
+779
+78
+78

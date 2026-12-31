@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/receiver_of_a_wholly_unknown_referent_runs.knv
+---
+held

@@ -1,0 +1,34 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/guard_inside_a_template_drops_after_a_trait_call.knv
+---
+make0
+made0
+drop0
+make1
+many
+call
+3
+drop1
+make2
+many
+call
+7
+drop2
+do
+make3
+drop3
+many
+call
+6
+make4
+many
+call
+8
+drop4
+make5
+many
+call
+10
+drop5

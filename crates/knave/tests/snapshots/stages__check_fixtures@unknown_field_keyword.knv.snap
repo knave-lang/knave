@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/unknown_field_keyword.knv
+---
+error[L0408]: `car` has no field `:yer`
+ --> check/unknown_field_keyword.knv:9:13
+  |
+9 |   (println (:yer leaf)))
+  |             ^^^^ unknown field
+  |
+help: a field with a similar name exists
+  |
+9 |   (println (:year leaf)))
+  |                +
+  = note: run `knave doc L0408` for an explanation

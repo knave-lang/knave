@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/branches_give_closures_that_a_template_discards.knv
+---
+5
+0
+0
+0
+5
+5
+1

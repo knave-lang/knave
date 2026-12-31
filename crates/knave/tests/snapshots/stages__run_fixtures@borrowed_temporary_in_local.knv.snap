@@ -1,0 +1,36 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/borrowed_temporary_in_local.knv
+---
+a
+bea-b
+cy-c
+dee-d
+eve-e
+f
+4
+kim-k
+lu-l
+first
+second
+secon
+mo
+m
+mo
+m
+ned
+ned-m
+ned
+ned-m
+oz
+o
+oz
+o
+pip
+pip-m
+ahead
+quin
+ahead
+quin-m
+r

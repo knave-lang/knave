@@ -1,0 +1,22 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/path_index_into_a_borrowed_collection.knv
+---
+error[L0401]: cannot change an element of a borrowed collection
+ --> check/path_index_into_a_borrowed_collection.knv:2:25
+  |
+2 |   (set! (at (at rows 0) 1) 9))
+  |                         ^ this key indexes into `(ref (vec int))`
+  |
+  = help: a path changes the collection in place, so what holds it, such as a vector, must own it or hold a `mut` of it
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: cannot change an element of a borrowed collection
+ --> check/path_index_into_a_borrowed_collection.knv:5:27
+  |
+5 |   (set! (at (at counts 0) "a") 9))
+  |                           ^^^ this key indexes into `(ref (sorted-map str int))`
+  |
+  = help: a path changes the collection in place, so what holds it, such as a vector, must own it or hold a `mut` of it
+  = note: run `knave doc L0401` for an explanation

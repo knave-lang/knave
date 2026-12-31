@@ -1,0 +1,14 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/changed_by_closure_in_inner_block.knv
+---
+error[L0517]: a returned closure cannot use `start`, which `counter!` changes
+ --> check/changed_by_closure_in_inner_block.knv:5:20
+  |
+5 |       (fn () (set! start (+ start 1)) start))
+  |                    ^^^^^ the closure uses `start` here
+  |
+  = note: `start` borrows the caller's value as `mut`, and the closure would keep that borrow for as long as it lives
+  = help: copy it first with `(let (value start) ...)` and use `value` in the closure
+  = note: run `knave doc L0517` for an explanation

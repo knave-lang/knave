@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_trait_written_owner_compared_as_unequal.knv
+---
+true
+4
+false
+4

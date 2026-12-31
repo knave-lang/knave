@@ -1,0 +1,23 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/def_overflows_beside_a_warning.knv
+---
+error[L0480]: the value of `bad` overflows `int`
+ --> check/def_overflows_beside_a_warning.knv:1:10
+  |
+1 | (def bad (+ 9223372036854775807 1))
+  |          ^^^^^^^^^^^^^^^^^^^^^^^^^ the result does not fit in `int`
+  |
+  = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+  = help: write operands whose result fits, or give them a type that holds the result
+  = note: run `knave doc L0480` for an explanation
+
+warning[L0804]: `change` changes an argument, so its name should end with `!`
+ --> check/def_overflows_beside_a_warning.knv:3:7
+  |
+3 | (defn change (items) (push! items bad))
+  |       ^^^^^^ this function changes an argument
+  |
+  = help: rename it `change!`
+  = note: run `knave doc L0804` for an explanation

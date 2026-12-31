@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/text/closure_body_stores_text.knv
----
-struct user
-  name: owned, written a view
-needs owned text
-  text/closure_body_stores_text.knv:7:39

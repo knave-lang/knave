@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/whole_set_ends_the_borrow_a_loop_pass_took.knv
+---
+ab
+abb
+abbb
+0abbb

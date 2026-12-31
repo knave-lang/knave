@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/assoc_bad_collection.knv
+---
+error[L0401]: mismatched types
+ --> check/assoc_bad_collection.knv:1:22
+  |
+1 | (defn main () (assoc 1 0 2))
+  |                      ^ expected `(vec _)`, found an integer
+  |
+  = note: run `knave doc L0401` for an explanation

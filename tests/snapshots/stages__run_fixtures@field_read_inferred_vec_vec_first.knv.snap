@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/field_read_inferred_vec_vec_first.knv
----
-2
-3

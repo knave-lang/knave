@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/cli.rs
+expression: eval.assert_exit_code(0).stderr()
+---
+note: the value has type `(fn (int) int)`, which does not implement `show`
+ --> <eval>:1:12
+  |
+1 | (square 2) (fn ((x i64)) x)
+  |            ^^^^^^^^^^^^^^^^ this value does not print

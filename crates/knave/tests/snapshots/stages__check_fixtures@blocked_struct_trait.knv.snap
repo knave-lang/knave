@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/blocked_struct_trait.knv
+---
+error[L0404]: `point` does not implement `eq`
+  --> check/blocked_struct_trait.knv:11:19
+   |
+11 |   (println (same? (->point 0 0) (->point 1 1))))
+   |                   ^^^^^^^^^^^^^ this needs `eq`
+   |
+   = note: `point` cannot derive `eq`: field `x` is `float`
+   = note: run `knave doc L0404` for an explanation

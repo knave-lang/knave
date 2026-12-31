@@ -1,0 +1,26 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/mut_parameter_passed_twice.knv
+---
+warning[L0804]: `add-one` changes an argument, so its name should end with `!`
+ --> check/mut_parameter_passed_twice.knv:1:7
+  |
+1 | (defn add-one (stack) (push! stack 1))
+  |       ^^^^^^^ this function changes an argument
+  |
+  = help: rename it `add-one!`
+  = note: run `knave doc L0804` for an explanation
+
+warning[L0804]: `add-two` changes an argument, so its name should end with `!`
+ --> check/mut_parameter_passed_twice.knv:3:7
+  |
+3 | (defn add-two (stack)
+  |       ^^^^^^^ this function changes an argument
+  |
+  = help: rename it `add-two!`
+  = note: run `knave doc L0804` for an explanation
+
+(type add-one (fn ((mut (vec int))) unit))
+(type add-two (fn ((mut (vec int))) unit))
+(type main (fn () unit))

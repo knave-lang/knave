@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/cli.rs
+expression: check.assert_exit_code(1).stderr()
+---
+error[L0722]: library `keymap` comes from two sources
+ --> project.knv:4:6
+  |
+4 |     (keymap :path "../other-keymap")))
+  |      ^^^^^^ this source differs
+  |
+ ::: ../hints/project.knv:1:34
+  |
+1 | (defproject hint-kit (libraries (keymap :path "../keymap")))
+  |                                  ------ from the source given here
+  |
+  = help: point every `keymap` entry at one source
+  = note: run `knave doc L0722` for an explanation

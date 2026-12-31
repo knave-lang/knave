@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/whole_set_of_a_struct_ends_its_borrow.knv
----
-1

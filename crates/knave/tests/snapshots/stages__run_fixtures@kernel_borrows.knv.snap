@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).run_report()"
+input_file: crates/knave/tests/fixtures/run/kernel_borrows.knv
+---
+3
+4
+3
+3

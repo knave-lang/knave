@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/trait_method_with_a_rust_name_changes_a_boxed_trait.knv
----
-7
-8

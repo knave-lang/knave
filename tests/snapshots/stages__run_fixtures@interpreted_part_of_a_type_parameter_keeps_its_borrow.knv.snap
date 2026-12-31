@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/interpreted_part_of_a_type_parameter_keeps_its_borrow.knv
----
-6
-6 2

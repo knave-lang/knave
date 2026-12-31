@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/trait_method_named_as_a_borrowing_one_in_scope_given_a_function_of_a_local.knv
+---
+1
+5
+8
+5
+9
+5
+8
+1
+5
+8

@@ -1,0 +1,11 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/rust_clause_beside_a_block_template.knv
+---
+4
+6
+true
+4
+6
+false

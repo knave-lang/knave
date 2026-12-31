@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/returned_field_beside_a_lost_borrow_borrows_a_local.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/returned_field_beside_a_lost_borrow_borrows_a_local.knv:9:26
+  |
+8 |   (local x (str "b"))
+  |          - this local is dropped when the function returns
+9 |   (local p (pair (as-str x) s))
+  |                          ^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation

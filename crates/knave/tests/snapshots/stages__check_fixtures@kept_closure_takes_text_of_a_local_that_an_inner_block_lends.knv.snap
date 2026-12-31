@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/kept_closure_takes_text_of_a_local_that_an_inner_block_lends.knv
+---
+error[L0520]: the result of `hello` keeps a borrow of a temporary
+ --> check/kept_closure_takes_text_of_a_local_that_an_inner_block_lends.knv:8:33
+  |
+1 | (defn hello (name)
+  |              ---- the returned closure keeps this borrow of `name`
+...
+8 |                      (let (item (as-str y)) (ref item)))
+  |                                 ^^^^^^^^^^ this temporary is dropped at the end of the statement
+  |
+  = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+  = note: run `knave doc L0520` for an explanation

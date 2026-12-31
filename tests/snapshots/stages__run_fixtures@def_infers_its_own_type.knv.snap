@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/def_infers_its_own_type.knv
----
-(vec str)

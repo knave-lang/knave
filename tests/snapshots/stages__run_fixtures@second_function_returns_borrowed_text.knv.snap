@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/second_function_returns_borrowed_text.knv
----
-ada
-lovelace
-lovelace

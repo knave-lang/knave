@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/change_of_a_field_while_another_field_is_borrowed.knv
+---
+(derive car clone partial-eq eq hash show)
+(type ->car (fn (str int) car))
+(type main (fn () unit))

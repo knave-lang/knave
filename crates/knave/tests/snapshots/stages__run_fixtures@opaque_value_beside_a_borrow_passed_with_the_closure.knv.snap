@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/opaque_value_beside_a_borrow_passed_with_the_closure.knv
+---
+4
+4
+4
+4
+4
+4
+4
+60

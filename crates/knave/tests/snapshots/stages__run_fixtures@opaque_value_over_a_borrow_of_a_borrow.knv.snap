@@ -1,0 +1,19 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/opaque_value_over_a_borrow_of_a_borrow.knv
+---
+3
+9
+3
+3
+5
+3
+3
+3
+10
+4
+10
+4
+4
+4

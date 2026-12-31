@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/lent_text_beside_a_parameter_of_owned_text.knv
----
-5
-hello

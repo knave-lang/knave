@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/field_copies_rerun_plans_its_own_copies.knv
----
-true
-false

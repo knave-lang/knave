@@ -1,0 +1,25 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/changed_field_returned_in_a_new_value_at_two_types.knv
+---
+(some 1) (vec 1) (pair 1 1)
+(->duo :left 1 :right 2)
+(->tin :item 2)
+(->tin :item 2)
+(->tin :item 2)
+(->tin :item 2)
+(some 2)
+(->tin :item 2)
+(vec 2)
+(->tin :item 2)
+(pair 2 1)
+(->tin :item 2)
+(->duo :left 2 :right 1)
+(->tin :item 2)
+(->tin :item (some "b"))
+(->tin :item (some "b"))
+(some (some "b"))
+(vec (some "b"))
+(pair (some "b") 1)
+(->duo :left (some "b") :right 1)

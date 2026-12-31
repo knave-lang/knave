@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/loop_sets_a_value_that_a_closure_took.knv
+---
+(type made-before-a-set (fn () (fn () int)))
+(type made-before-a-set-for-an-immediate-fn (fn () (fn () int)))
+(type main (fn () unit))

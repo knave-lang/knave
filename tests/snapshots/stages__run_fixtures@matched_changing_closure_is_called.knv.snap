@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/matched_changing_closure_is_called.knv
----
-2
-3
-4

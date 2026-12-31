@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/loan_of_a_local_of_a_do_ends_before_the_next_argument_of_a_trait_call.knv
+---
+5
+8
+5
+5
+open
+5
+5

@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/def_argument_after_a_macro_that_returns.knv
----
-true

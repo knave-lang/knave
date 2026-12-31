@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/changed_field_beside_a_struct_that_a_call_reads.knv
+---
+(->tin :item 6)
+(->tin :item 1)
+(->tin :item 1)

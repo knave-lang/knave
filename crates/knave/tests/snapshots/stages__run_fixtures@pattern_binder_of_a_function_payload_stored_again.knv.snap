@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/pattern_binder_of_a_function_payload_stored_again.knv
+---
+copied
+34
+none

@@ -1,0 +1,20 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/text/impl_receiver_takes_its_implementor_text.knv
+---
+struct tag
+  text: owned, written a view
+method tag-of
+  text: a view
+method shout
+  text: a view
+  result: owned
+method shout
+  text: lent
+  result: owned
+method keep
+  text: owned
+  result: owned
+needs owned text
+  text/impl_receiver_takes_its_implementor_text.knv:8:31

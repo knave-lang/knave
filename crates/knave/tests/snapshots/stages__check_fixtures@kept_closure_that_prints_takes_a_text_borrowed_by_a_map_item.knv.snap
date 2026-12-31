@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/kept_closure_that_prints_takes_a_text_borrowed_by_a_map_item.knv
+---
+error[L0520]: the result of `hello` keeps a borrow of a temporary
+  --> check/kept_closure_that_prints_takes_a_text_borrowed_by_a_map_item.knv:10:54
+   |
+ 4 |   (defn hello (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+10 |                                                   (ref (->boxed :inner (as-str
+   |  ______________________________________________________^
+11 | |                                                                        text))))
+   | |_____________________________________________________________________________^ this temporary is dropped at the end of the statement
+   |
+   = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+   = note: run `knave doc L0520` for an explanation

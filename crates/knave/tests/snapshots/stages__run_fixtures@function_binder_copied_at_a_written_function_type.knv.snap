@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/function_binder_copied_at_a_written_function_type.knv
+---
+2
+3
+4
+5
+6
+7
+12
+idle
+8
+9
+51
+100
+51

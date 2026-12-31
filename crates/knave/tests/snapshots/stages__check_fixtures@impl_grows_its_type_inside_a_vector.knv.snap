@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/impl_grows_its_type_inside_a_vector.knv
+---
+error[L0473]: this call needs `growing` for infinitely many types
+  --> check/impl_grows_its_type_inside_a_vector.knv:14:7
+   |
+14 |       (grow (->tag :value items) (- depth 1)))))
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
+...
+18 |     (grow (vec (:value t)) depth)))
+   |     ----------------------------- this leads back to that call
+   |
+   = note: `growing` is compiled once for each type it is used with: `(tag (ref (vec (ref int))))`, then `(tag (ref (vec (ref (ref (vec (ref int)))))))`, and so on without end
+   = help: keep the type the same each time, such as by passing the value without wrapping it again
+   = note: run `knave doc L0473` for an explanation

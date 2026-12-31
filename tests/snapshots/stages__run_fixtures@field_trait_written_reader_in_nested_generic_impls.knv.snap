@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/field_trait_written_reader_in_nested_generic_impls.knv
----
-1
-2

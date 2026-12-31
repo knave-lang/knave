@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/negative_count_printed.knv
----
-stderr:
-thread 'main' panicked at run/negative_count_printed.knv:1:20:
-a duration cannot be negative: (seconds -1)
-exit code: 101

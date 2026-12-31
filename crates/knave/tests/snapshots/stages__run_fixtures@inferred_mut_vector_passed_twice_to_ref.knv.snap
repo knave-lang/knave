@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/inferred_mut_vector_passed_twice_to_ref.knv
+---
+3
+3
+3

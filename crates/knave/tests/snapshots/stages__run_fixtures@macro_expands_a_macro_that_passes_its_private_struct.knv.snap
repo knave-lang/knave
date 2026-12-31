@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/macro_expands_a_macro_that_passes_its_private_struct.knv
+---
+42

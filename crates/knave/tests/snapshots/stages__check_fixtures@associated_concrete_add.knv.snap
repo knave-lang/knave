@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/associated_concrete_add.knv
+---
+(type add-values (where ((a (addable b)) b) (fn (a b) (output a))))
+(type total (fn (int int) int))
+(type main (fn () unit))

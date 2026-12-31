@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/field_bound_case_written_string_bound_str_struct.knv
+---
+error[L0404]: `animal` reads `:name` as `(ref str)`, but the `has` bound reads it as `(ref (own str))`
+  --> check/field_bound_case_written_string_bound_str_struct.knv:15:22
+   |
+15 |   (println (name-len (->animal "rex"))))
+   |                      ^^^^^^^^^^^^^^^^ this `animal` reads `:name` as `(ref str)`
+   |
+   = help: pass a struct whose `:name` reads as `(ref (own str))`
+   = note: run `knave doc L0404` for an explanation

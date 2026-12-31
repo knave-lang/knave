@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/expect_ok_panics.knv
+---
+stderr:
+thread 'main' panicked at run/expect_ok_panics.knv:5:12:
+needs a count: (err (->failure :line 7))
+exit code: 101

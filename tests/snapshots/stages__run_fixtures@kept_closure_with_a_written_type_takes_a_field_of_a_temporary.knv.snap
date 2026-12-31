@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/kept_closure_with_a_written_type_takes_a_field_of_a_temporary.knv
----
-hi leaf

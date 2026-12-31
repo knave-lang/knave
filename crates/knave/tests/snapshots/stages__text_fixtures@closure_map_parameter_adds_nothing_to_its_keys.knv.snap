@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/text/closure_map_parameter_adds_nothing_to_its_keys.knv
+---
+defn main
+  local counts[0]: owned
+  local word: a 'static view, written a view
+  closure result[0]: owned
+  local counts[0]: owned

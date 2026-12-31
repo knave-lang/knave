@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/infer_prints_one_text_type.knv
----
-"str"
-"str"

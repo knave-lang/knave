@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/functions_in_two_fields_of_a_lent_iterator.knv
+---
+1
+2
+2

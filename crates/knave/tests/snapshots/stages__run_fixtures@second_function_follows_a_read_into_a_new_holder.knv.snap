@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/second_function_follows_a_read_into_a_new_holder.knv
+---
+411

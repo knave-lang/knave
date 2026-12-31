@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/comment_defines_nothing.knv
+---
+error[L0201]: cannot find `greet` in this scope
+ --> expand/comment_defines_nothing.knv:4:16
+  |
+4 | (defn main () (greet "ana"))
+  |                ^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation

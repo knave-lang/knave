@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/matched_value_with_a_destructor_drops_in_order_after_a_panic.knv
+---
+first
+drop second
+drop first
+stderr:
+thread 'main' panicked at run/matched_value_with_a_destructor_drops_in_order_after_a_panic.knv:16:15:
+stop
+exit code: 101

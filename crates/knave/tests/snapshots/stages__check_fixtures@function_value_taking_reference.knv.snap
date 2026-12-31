@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).check_report()"
+input_file: crates/knave/tests/fixtures/check/function_value_taking_reference.knv
+---
+(type lines (fn (str) (iterator str)))
+(type size (fn (str) usize))
+(type line-size (fn (str) usize))
+(type main (fn () unit))

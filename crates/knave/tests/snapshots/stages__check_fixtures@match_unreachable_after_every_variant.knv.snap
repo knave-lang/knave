@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/match_unreachable_after_every_variant.knv
+---
+warning[L0803]: unreachable `match` arm
+  --> check/match_unreachable_after_every_variant.knv:13:6
+   |
+13 |     (_ 0.0)))
+   |      ^ this arm can never match
+   |
+   = note: the earlier arms together cover every value this arm matches
+   = note: run `knave doc L0803` for an explanation
+
+(derive shape clone partial-eq show)
+(type area (fn ((ref shape)) float))

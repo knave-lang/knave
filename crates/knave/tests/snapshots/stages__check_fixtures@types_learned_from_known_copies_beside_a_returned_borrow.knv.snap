@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/types_learned_from_known_copies_beside_a_returned_borrow.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/types_learned_from_known_copies_beside_a_returned_borrow.knv:20:27
+   |
+20 | (defn hold (x) (let (y x) (ref y)))
+   |                      -    ^^^^^^^ this borrows a local value
+   |                      |
+   |                      this local is dropped at the end of its block
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/range_over_concrete_integer.knv
+---
+5

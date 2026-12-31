@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/kept_closure_takes_a_half_that_a_pattern_copies.knv
+---
+hi leaf
+hi leaf

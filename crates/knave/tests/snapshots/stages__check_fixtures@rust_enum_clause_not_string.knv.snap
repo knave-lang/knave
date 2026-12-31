@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/rust_enum_clause_not_string.knv
+---
+error[L0210]: malformed `defenum`
+ --> check/rust_enum_clause_not_string.knv:2:3
+  |
+2 |   (rust 1)
+  |   ^^^^^^^^ this does not fit the shape of `defenum`
+  |
+  = help: write it as `(rust "Path")` or `(rust "Path" bare)`
+  = note: run `knave doc L0210` for an explanation

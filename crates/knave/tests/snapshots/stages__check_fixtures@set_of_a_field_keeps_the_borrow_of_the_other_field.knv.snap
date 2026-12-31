@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/set_of_a_field_keeps_the_borrow_of_the_other_field.knv
+---
+error[L0518]: `b` changes while `p` still borrows it
+  --> check/set_of_a_field_keeps_the_borrow_of_the_other_field.knv:13:10
+   |
+11 |             :two (vec (ref b))))
+   |                            - `p` borrows `b` here
+12 |   (set! (:one p) (vec (ref c)))
+13 |   (push! b 9)
+   |          ^ `b` changes here
+14 |   (println (len (:two p))))
+   |                       - `p` is used here, after the change
+   |
+   = help: finish using `p` before changing `b`, or copy what you need out of `b` first
+   = note: run `knave doc L0518` for an explanation

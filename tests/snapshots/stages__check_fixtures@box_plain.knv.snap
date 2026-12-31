@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: "Fixture::load(path).check_report()"
-input_file: tests/fixtures/check/box_plain.knv
----
-(type take (fn ((box int)) unit))
-(type main (fn () unit))

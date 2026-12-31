@@ -1,0 +1,19 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/later_mismatch_beside_a_confirmed_move.knv
+---
+error[L0501]: use of moved value `y`
+ --> check/later_mismatch_beside_a_confirmed_move.knv:2:28
+  |
+2 |   (let (y (some x)) (vec y y)))
+  |                          - ^ value used here after it moved
+  |                          |
+  |                          value moved here
+  |
+help: clone the value if both places need it
+  |
+2 -   (let (y (some x)) (vec y y)))
+2 +   (let (y (some x)) (vec (clone y) y)))
+  |
+  = note: run `knave doc L0501` for an explanation

@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/borrowed_array_of_open_numbers.knv
+---
+2
+(some 1)
+2
+(some 1)
+4
+(vec (some 1) none)
+(vec (vec none (some 2)))
+1

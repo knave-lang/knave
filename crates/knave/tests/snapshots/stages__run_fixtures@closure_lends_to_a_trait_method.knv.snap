@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/closure_lends_to_a_trait_method.knv
+---
+2
+2
+2
+a,b

@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/closure_argument_calls_a_closure.knv
+---
+3
+3
+3
+3
+3
+5
+4
+4
+3
+3

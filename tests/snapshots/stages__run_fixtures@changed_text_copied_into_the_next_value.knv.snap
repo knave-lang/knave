@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/changed_text_copied_into_the_next_value.knv
----
-(some "b")
-(some "b")

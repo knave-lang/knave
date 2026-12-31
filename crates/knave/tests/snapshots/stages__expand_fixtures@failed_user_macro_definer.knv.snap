@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/failed_user_macro_definer.knv
+---
+error[L0301]: defdsl is not ready
+ --> expand/failed_user_macro_definer.knv:7:9
+  |
+7 | (defdsl query)
+  |         ^^^^^ here
+  |
+  = note: run `knave doc L0301` for an explanation

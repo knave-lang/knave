@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/part_of_a_pair_bound_by_let.knv
----
-again
-1
-1
-(pair 1 2)

@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/closure_result_with_an_unwritten_lifetime_leaves_its_capture_free.knv
+---
+z
+aac

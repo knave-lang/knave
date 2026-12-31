@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/mut_borrow_in_each_pass_walks_down_nested_values.knv
+---
+1

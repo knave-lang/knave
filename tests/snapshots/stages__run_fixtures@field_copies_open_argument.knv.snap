@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/field_copies_open_argument.knv
----
-1
-s
-f
-2

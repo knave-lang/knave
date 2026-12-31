@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/cannot_infer_one_bound_over_two_merged_variables.knv
+---
+error[L0407]: type annotations needed
+  --> check/cannot_infer_one_bound_over_two_merged_variables.knv:38:18
+   |
+38 |   (println (link (vec) (->wrapper 1 (vec) (vec)))))
+   |                  ^^^^^ cannot infer the type `(vec _)` of this value
+   |
+help: write the type with `the`, and replace each `_` with a type
+   |
+38 |   (println (link (the (vec _) (vec)) (->wrapper 1 (vec) (vec)))))
+   |                  ++++++++++++      +
+   = note: run `knave doc L0407` for an explanation

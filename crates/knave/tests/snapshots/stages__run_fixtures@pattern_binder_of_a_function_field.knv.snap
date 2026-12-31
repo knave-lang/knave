@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/pattern_binder_of_a_function_field.knv
+---
+age
+double
+34
+34
+20

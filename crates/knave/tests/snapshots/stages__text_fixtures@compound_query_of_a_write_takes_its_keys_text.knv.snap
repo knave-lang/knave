@@ -1,0 +1,11 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/text/compound_query_of_a_write_takes_its_keys_text.knv
+---
+struct theater
+  seats[0][0]: owned, written a view
+defn main
+  local seats[0][0]: a 'static view, written a view
+needs owned text
+  text/compound_query_of_a_write_takes_its_keys_text.knv:5:30

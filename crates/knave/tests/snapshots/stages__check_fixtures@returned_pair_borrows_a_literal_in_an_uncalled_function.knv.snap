@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/returned_pair_borrows_a_literal_in_an_uncalled_function.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/returned_pair_borrows_a_literal_in_an_uncalled_function.knv:9:19
+  |
+8 |   (let (kept 3
+  |         ---- this local is dropped at the end of its block
+9 |         lent (ref kept))
+  |                   ^^^^ this borrows a local value
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0510` for an explanation

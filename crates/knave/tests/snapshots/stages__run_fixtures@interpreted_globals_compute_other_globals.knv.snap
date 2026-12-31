@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/interpreted_globals_compute_other_globals.knv
+---
+42hi42
+2

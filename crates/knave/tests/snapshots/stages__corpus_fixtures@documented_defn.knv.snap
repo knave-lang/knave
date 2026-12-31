@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/corpus/documented_defn.knv
+---
+42

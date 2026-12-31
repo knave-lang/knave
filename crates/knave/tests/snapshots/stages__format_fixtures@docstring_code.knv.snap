@@ -1,0 +1,165 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/format/docstring_code.knv
+---
+(use prelude/macros document)
+
+(defn twice (x)
+  "Doubles a number.
+
+  Prose   keeps   its spacing, even (unbalanced.
+
+  (local prices (into-sorted-map (vec (pair \"pear\" 3) (pair \"pear\" 5)))) ; why
+  =>   (some  (ref 5))
+  (twice   (twice 3))
+  => 12
+  (vec 1
+  2)
+  => (vec 1
+          2)
+
+  ```
+  (defn pad (text width) (str text (repeat \" \" (number-sub width (len text)))))
+  (pad   \"a\" 3)
+
+  => \"a  \"
+  ```
+
+  ```rust
+  fn   kept(x: i64) -> i64 { x }
+  ```
+
+  ````
+  ```
+  (twice   3)
+  ```
+  ````
+
+  (twice 3) is prose, because a form shares its line
+  => 6
+
+  ; a comment makes this paragraph prose
+  (twice   3)
+  => 6"
+  (* 2 x))
+
+(document (halve x)
+  "Halves a number.
+
+  (halve   (halve 8))
+  => 2")
+
+(defn unreadable ()
+  "Shows code that does not read.
+
+  ```
+  (missing   close
+  ```
+
+  (twice   3
+  => 6"
+  1)
+
+(def greeting "A greeting.
+
+  (twice   3)
+  => 6")
+
+(def escaped "Escapes.\t
+
+  (twice   3)
+  => 6" 1)
+
+---
+(use prelude/macros document)
+
+(defn twice (x)
+  "Doubles a number.
+
+  Prose   keeps   its spacing, even (unbalanced.
+
+  (local prices
+    (into-sorted-map (vec (pair \"pear\" 3) (pair \"pear\" 5)))) ; why
+  =>   (some  (ref 5))
+  (twice (twice 3))
+  => 12
+  (vec 1 2)
+  => (vec 1
+          2)
+
+  ```
+  (defn pad (text width)
+    (str text
+         (repeat \" \" (number-sub width (len text)))))
+
+  (pad \"a\" 3)
+  => \"a  \"
+  ```
+
+  ```rust
+  fn   kept(x: i64) -> i64 { x }
+  ```
+
+  ````
+  ```
+  (twice   3)
+  ```
+  ````
+
+  (twice 3) is prose, because a form shares its line
+  => 6
+
+  ; a comment makes this paragraph prose
+  (twice   3)
+  => 6"
+  (* 2 x))
+
+(document (halve x)
+  "Halves a number.
+
+  (halve (halve 8))
+  => 2")
+
+(defn unreadable ()
+  "Shows code that does not read.
+
+  ```
+  (missing   close
+  ```
+
+  (twice   3
+  => 6"
+  1)
+
+(def greeting
+  "A greeting.
+
+  (twice   3)
+  => 6")
+
+(def escaped
+  "Escapes.\t
+
+  (twice   3)
+  => 6"
+  1)
+
+---
+warning[L0109]: this docstring code does not read, so `fmt` leaves it as written
+  --> format/docstring_code.knv:52:3
+   |
+52 |   (missing   close
+   |   ^^^^^^^^^^^^^^^^ the code from this line on does not read as forms
+   |
+   = help: close each list and string, or name the code's language after the fence's backticks, as in ```rust
+   = note: run `knave doc L0109` for an explanation
+
+warning[L0109]: this docstring code does not read, so `fmt` leaves it as written
+  --> format/docstring_code.knv:55:3
+   |
+55 |   (twice   3
+   |   ^^^^^^^^^^ the code from this line on does not read as forms
+   |
+   = help: close each list and string, or name the code's language after the fence's backticks, as in ```rust
+   = note: run `knave doc L0109` for an explanation

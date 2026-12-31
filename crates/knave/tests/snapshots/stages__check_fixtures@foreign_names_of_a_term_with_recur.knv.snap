@@ -1,0 +1,132 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/foreign_names_of_a_term_with_recur.knv
+---
+error[L0201]: cannot find `redo` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:36:4
+   |
+36 |   (redo x)
+   |    ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `redo` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:39:26
+   |
+39 | (defmacro last-item (x) (redo x))
+   |                          ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `redo` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:42:21
+   |
+42 |   (list (let (z x) (redo z))))
+   |                     ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `redo` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:45:15
+   |
+45 |   ((fn (a b) (redo a)) x x))
+   |               ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `redo` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:50:6
+   |
+50 |     (redo i)))
+   |      ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `redo2` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:55:6
+   |
+55 |     (redo2 i j)))
+   |      ^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `redo` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:58:15
+   |
+58 |   (if true x (redo x)))
+   |               ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `settle` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:60:29
+   |
+60 | (defmacro settled-item (x) (settle x))
+   |                             ^^^^^^ not found in this scope
+   |
+help: to settle a value, knave uses `settled`, which Python calls `settle`
+   |
+60 | (defmacro settled-item (x) (settled x))
+   |                                   +
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `settle` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:63:10
+   |
+63 |   (list (settle x)))
+   |          ^^^^^^ not found in this scope
+   |
+help: to settle a value, knave uses `settled`, which Python calls `settle`
+   |
+63 |   (list (settled x)))
+   |                +
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `settle` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:66:4
+   |
+66 |   (settle x)
+   |    ^^^^^^ not found in this scope
+   |
+help: to settle a value, knave uses `settled`, which Python calls `settle`
+   |
+66 |   (settled x)
+   |          +
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `settle` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:72:6
+   |
+72 |     (settle i)))
+   |      ^^^^^^ not found in this scope
+   |
+help: to settle a value, knave uses `settled`, which Python calls `settle`
+   |
+72 |     (settled i)))
+   |            +
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `bind` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:75:4
+   |
+75 |   (bind (y x) (recur y y)))
+   |    ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `bind` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:78:4
+   |
+78 |   (bind (y x) (list (recur y))))
+   |    ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `named` in this scope
+  --> check/foreign_names_of_a_term_with_recur.knv:81:4
+   |
+81 |   (named (recur x)))
+   |    ^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation

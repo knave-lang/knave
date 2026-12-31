@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).run_report()"
+input_file: crates/knave/tests/fixtures/run/match_nested.knv
+---
+12
+6
+0

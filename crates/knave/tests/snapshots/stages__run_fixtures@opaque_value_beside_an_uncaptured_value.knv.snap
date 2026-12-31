@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/opaque_value_beside_an_uncaptured_value.knv
+---
+9
+9
+9
+9
+9
+9
+3

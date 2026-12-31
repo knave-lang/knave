@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/short_variant_qualified_value.knv
+---
+(derive shape clone copy partial-eq show)
+(type geometry/circle int)
+(type geometry/point int)
+(type radius (fn (shape) float))
+(type main (fn () unit))

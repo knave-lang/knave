@@ -1,0 +1,20 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/type_arguments_of_an_option_or_a_field_that_a_closure_reaches.knv
+---
+1
+1
+1
+false
+true
+false
+3
+3
+3
+1
+1
+0
+true
+0
+true

@@ -1,0 +1,24 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/template_in_a_matched_value_keeps_the_temporary_it_lends.knv
+---
+3
+a
+5
+b
+2
+c
+1
+d
+4
+e
+3
+f
+3
+g
+block
+3
+h
+3
+2i

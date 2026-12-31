@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/returned_closure_takes_a_local_an_inner_let_shadows.knv
+---
+zz
+a

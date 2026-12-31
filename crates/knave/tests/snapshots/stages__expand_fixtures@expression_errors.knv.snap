@@ -1,0 +1,49 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/expand/expression_errors.knv
+---
+error[L0229]: `macro` must be the value of a module-level `def`
+ --> expand/expression_errors.knv:6:10
+  |
+6 |   (fn () (macro (form) form)))
+  |          ^^^^^^^^^^^^^^^^^^^ not allowed here
+  |
+  = help: write `(def name (macro (form) body ...))`
+  = note: run `knave doc L0229` for an explanation
+
+error[L0210]: malformed `new`
+ --> expand/expression_errors.knv:8:34
+  |
+8 | (def bare-field (fn () (new pair left)))
+  |                                  ^^^^ this does not fit the shape of `new`
+  |
+  = help: write it as `(new name (field value) ...) or (new _ base (field value) ...)`
+  = note: run `knave doc L0210` for an explanation
+
+error[L0210]: malformed `rust`
+  --> expand/expression_errors.knv:10:31
+   |
+10 | (def extra-twin (rust "1" i64 add 2))
+   |                               ^^^ this does not fit the shape of `rust`
+   |
+   = help: write it as `(rust "template" type (lent view "template")? (target "template") ...)`
+   = note: run `knave doc L0210` for an explanation
+
+error[L0210]: malformed `fn`
+  --> expand/expression_errors.knv:12:15
+   |
+12 | (def empty-fn (fn))
+   |               ^^^^ this does not fit the shape of `fn`
+   |
+   = help: write it as `(fn (parameter ...) body ...)`
+   = note: run `knave doc L0210` for an explanation
+
+error[L0210]: malformed `rust`
+  --> expand/expression_errors.knv:14:30
+   |
+14 | (def numbered-template (rust 5 i64))
+   |                              ^ this does not fit the shape of `rust`
+   |
+   = help: write it as `(rust "template" type (lent view "template")? (target "template") ...)`
+   = note: run `knave doc L0210` for an explanation

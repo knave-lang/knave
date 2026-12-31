@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/cannot_infer_bound_implementor.knv
+---
+error[L0407]: no parameter and no result holds `b`
+ --> check/cannot_infer_bound_implementor.knv:6:6
+  |
+6 | (def probe
+  |      ^^^^^ no use of this template can fix `b`
+7 |   (rust "true"
+8 |     (where ((a (carried (option (vec b)))) b)
+  |             ------------------------------ the `carried` bound of `a` names `b`
+  |
+  = help: the signature must change: name `b` in a parameter or the result
+  = note: run `knave doc L0407` for an explanation

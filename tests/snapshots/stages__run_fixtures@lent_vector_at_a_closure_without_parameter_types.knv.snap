@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/lent_vector_at_a_closure_without_parameter_types.knv
----
-(vec 1 2)
-3

@@ -1,0 +1,74 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/argument_beside_the_one_a_result_leaves_out_keeps_its_borrow.knv
+---
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/argument_beside_the_one_a_result_leaves_out_keeps_its_borrow.knv:28:9
+   |
+26 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+27 |   (local r (shown (sec p) (as-str x)))
+28 |   (set! y (str "d"))
+   |         ^ `y` changes here
+29 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/argument_beside_the_one_a_result_leaves_out_keeps_its_borrow.knv:37:9
+   |
+35 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+36 |   (local r (shown (sec p) (first p)))
+37 |   (set! y (str "d"))
+   |         ^ `y` changes here
+38 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/argument_beside_the_one_a_result_leaves_out_keeps_its_borrow.knv:47:9
+   |
+44 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+47 |   (set! y (str "d"))
+   |         ^ `y` changes here
+48 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/argument_beside_the_one_a_result_leaves_out_keeps_its_borrow.knv:59:9
+   |
+54 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+59 |   (set! y (str "d"))
+   |         ^ `y` changes here
+60 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/argument_beside_the_one_a_result_leaves_out_keeps_its_borrow.knv:68:9
+   |
+66 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+67 |   (local r (seen (sec p) (as-str x)))
+68 |   (set! y (str "d"))
+   |         ^ `y` changes here
+69 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation

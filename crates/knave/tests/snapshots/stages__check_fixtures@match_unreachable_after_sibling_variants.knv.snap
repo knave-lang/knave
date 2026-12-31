@@ -1,0 +1,19 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/match_unreachable_after_sibling_variants.knv
+---
+warning[L0803]: unreachable `match` arm
+  --> check/match_unreachable_after_sibling_variants.knv:22:6
+   |
+22 |     ((pick _ side/left) 8)))
+   |      ^^^^^^^^^^^^^^^^^^ this arm can never match
+   |
+   = note: the earlier arms together cover every value this arm matches
+   = note: run `knave doc L0803` for an explanation
+
+(derive pick clone copy partial-eq eq hash show)
+(derive side clone copy partial-eq eq hash show)
+(derive wrap clone copy partial-eq eq hash show)
+(type ->pick (fn (wrap side) pick))
+(type score (fn ((ref pick)) int))

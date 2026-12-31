@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/assoc_in_field_after_index.knv
+---
+(->garage :name "North" :bays (vec (->car :make "Ford" :model "Civic" :year 2019)))
+(->garage :name "North" :bays (vec (->car :make "Nissan" :model "Civic" :year 2019)))

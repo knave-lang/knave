@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/whole_set_keeps_the_borrow_a_push_stored_in_another_local.knv
+---
+error[L0518]: `a` changes while `x` still borrows it
+ --> check/whole_set_keeps_the_borrow_a_push_stored_in_another_local.knv:8:10
+  |
+3 |   (local x (vec (ref a)))
+  |                      - `x` borrows `a` here
+...
+8 |   (push! a 2)
+  |          ^ `a` changes here
+9 |   (println (len x) (len kept)))
+  |                 - `x` is used here, after the change
+  |
+  = help: finish using `x` before changing `a`, or copy what you need out of `a` first
+  = note: run `knave doc L0518` for an explanation

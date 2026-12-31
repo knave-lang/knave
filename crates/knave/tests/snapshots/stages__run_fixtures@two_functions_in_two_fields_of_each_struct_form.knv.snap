@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/two_functions_in_two_fields_of_each_struct_form.knv
+---
+18
+78
+truefalse
+20
+780false
+7
+8
+5

@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/returned_items_of_a_call_that_borrow_one_of_its_two_references.knv
+---
+3
+2
+m
+2
+3
+2
+3
+b

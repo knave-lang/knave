@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/type_arguments_in_an_updated_field.knv
----
-80

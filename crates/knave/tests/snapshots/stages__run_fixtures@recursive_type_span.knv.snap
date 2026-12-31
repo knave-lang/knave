@@ -1,0 +1,26 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/recursive_type_span.knv
+---
+error[E0072]: recursive type `tree` has infinite size
+ --> run/recursive_type_span.knv:7:10
+  |
+7 | (defenum tree
+  |          ^^^^ here
+  |
+  = note: reported by rustc while compiling the generated Rust
+  = help: insert some indirection (e.g., a `Box`, `Rc`, or `&`) to break the cycle
+
+error[E0391]: cycle detected when computing layout of `tree`
+ --> run/recursive_type_span.knv:7:10
+  |
+7 | (defenum tree
+  |          ^^^^ here
+  |
+  = note: ...which requires computing layout of `core::cell::Cell<tree>`...
+  = note: ...which requires computing layout of `core::cell::UnsafeCell<tree>`...
+  = note: ...which again requires computing layout of `tree`, completing the cycle
+  = note: cycle used when elaborating drops for `main`
+  = note: see https://rustc-dev-guide.rust-lang.org/overview.html#queries and https://rustc-dev-guide.rust-lang.org/query.html for more information
+  = note: reported by rustc while compiling the generated Rust

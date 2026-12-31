@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/value_put_back_by_a_function_value.knv
----
-"short"
-(pair "left" "right")
-2

@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_trait_written_owner_lent_to_method.knv
+---
+4
+4
+14
+4

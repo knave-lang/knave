@@ -1,0 +1,10 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/run/infer_edges.knv
+---
+point
+float (where (a) (pair float (option a)))
+str (where (a) (pair str (option a)))
+point
+str

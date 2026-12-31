@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/cli/test/test_placement.rs
+expression: test.assert_silent_success().stdout()
+---
+running 6 tests
+test deep/counting/counts ... ok
+test units/adds-units ... ok
+test restocking/restocks ... ok
+test main/restocks-from-main ... ok
+test written/shelf-holds ... ok
+test units/doc:restock ... ok
+6 passed, 0 failed

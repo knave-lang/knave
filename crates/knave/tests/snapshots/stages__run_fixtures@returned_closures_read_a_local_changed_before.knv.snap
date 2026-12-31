@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/returned_closures_read_a_local_changed_before.knv
+---
+label
+label
+11
+11

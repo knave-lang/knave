@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/trait_method_named_as_an_option_method_given_a_function_of_a_local.knv
+---
+(some "in")
+5
+traitdefault3
+none
+(some "in")
+5
+traitdefault3
+none
+(some "in") 1
+5
+traitdefault3
+none

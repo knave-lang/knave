@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/read/unknown_escape.knv
+---
+error[L0104]: unknown escape in string
+ --> read/unknown_escape.knv:1:20
+  |
+1 | (def path "C:\\temp\q")
+  |                    ^^ unknown escape
+  |
+  = help: the escapes are `\n`, `\r`, `\t`, `\0`, `\\`, `\"`, `\'` and `\u{...}`
+  = note: run `knave doc L0104` for an explanation

@@ -1,0 +1,111 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/expand/program_only.knv
+---
+error[L0306]: `str` belongs to the program, so macro code cannot run it
+   --> expand/program_only.knv:4:17
+    |
+  4 |   (macro (form) (str 1) (list)))
+    |                 ^^^^^^^ macro code runs this
+    |
+   ::: prelude/text.knv:554:6
+    |
+554 | (def str
+    |      --- `str` expands to Rust code that runs in the program
+    |
+    = help: to compute this in the program, return it as code from the macro, for example with `quote`
+    = note: run `knave doc L0306` for an explanation
+
+error[L0319]: this Rust code belongs to the program, so macro code cannot run it
+ --> expand/program_only.knv:9:17
+  |
+9 |   (macro (form) (rust "1" i64) (list)))
+  |                 ^^^^^^^^^^^^^^ macro code runs this
+  |
+  = help: to compute this in the program, return it as code from the macro, for example with `quote`
+  = note: run `knave doc L0319` for an explanation
+
+error[L0306]: `+` belongs to the program, so macro code cannot run it
+   --> expand/program_only.knv:14:17
+    |
+ 14 |   (macro (form) (+ 1 2) (list)))
+    |                 ^^^^^^^ macro code runs this
+    |
+   ::: prelude/number.knv:178:21
+    |
+178 | (defrule-with-value + add
+    |                     - `+` expands to Rust code that runs in the program
+    |
+    = help: to compute this in the program, return it as code from the macro, for example with `quote`
+    = help: in macro code, use `number-add` from `code` instead
+    = note: run `knave doc L0306` for an explanation
+
+error[L0306]: `str` belongs to the program, so macro code cannot run it
+   --> expand/program_only.knv:20:24
+    |
+ 20 |     (if true (quote 1) (str 1))))
+    |                        ^^^^^^^ macro code runs this
+    |
+   ::: prelude/text.knv:554:6
+    |
+554 | (def str
+    |      --- `str` expands to Rust code that runs in the program
+    |
+    = help: to compute this in the program, return it as code from the macro, for example with `quote`
+    = note: run `knave doc L0306` for an explanation
+
+error[L0306]: `*` belongs to the program, so macro code cannot run it
+   --> expand/program_only.knv:25:25
+    |
+ 25 | (def double (fn (value) (* value 2)))
+    |                         ^^^^^^^^^^^ macro code runs this
+...
+ 28 |   (macro (form) (double 2) (list)))
+    |                  ------ macro code reaches it through this
+    |
+   ::: prelude/number.knv:188:21
+    |
+188 | (defrule-with-value * mul
+    |                     - `*` expands to Rust code that runs in the program
+    |
+    = help: to compute this in the program, return it as code from the macro, for example with `quote`
+    = note: run `knave doc L0306` for an explanation
+
+error[L0308]: `double` has errors, so macro code cannot use it
+  --> expand/program_only.knv:33:18
+   |
+33 |   (macro (form) (double 3) (list)))
+   |                  ^^^^^^ used by macro code here
+   |
+   = note: run `knave doc L0308` for an explanation
+
+error[L0306]: `print` belongs to the program, so macro code cannot run it
+   --> expand/program_only.knv:38:17
+    |
+ 38 |   (macro (form) (print "unused")))
+    |                 ^^^^^^^^^^^^^^^^ macro code runs this
+    |
+   ::: prelude/text.knv:588:11
+    |
+588 | (defmacro print (parts ...)
+    |           ----- `print` expands to Rust code that runs in the program
+    |
+    = help: to compute this in the program, return it as code from the macro, for example with `quote`
+    = note: run `knave doc L0306` for an explanation
+
+error[L0306]: `sqrt` belongs to the program, so macro code cannot run it
+   --> expand/program_only.knv:41:18
+    |
+ 41 |     (macro (form) (sqrt 2.0) (list)))
+    |                    ^^^^ macro code runs this
+    |
+   ::: prelude/number.knv:136:3
+    |
+136 | /   (rust "{0}.sqrt()"
+137 | |     (fn (f64) f64)
+138 | |     (native sqrt)))
+    | |__________________- `sqrt` is Rust code that runs in the program
+    |
+    = help: to compute this in the program, return it as code from the macro, for example with `quote`
+    = note: run `knave doc L0306` for an explanation

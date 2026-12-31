@@ -1,0 +1,7 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/text/vector_literal_of_a_created_view_and_a_literal_holds_views.knv
+---
+defn main
+  local names[0]: a view

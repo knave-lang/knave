@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_in_the_last_of_three_fields_that_a_function_passes_on_backwards.knv
+---
+error[L0482]: the field `:name` of `secret` is private to `passing_module/holders`
+ --> check/private_struct_in_the_last_of_three_fields_that_a_function_passes_on_backwards.knv:5:12
+  |
+5 |   (println (three-backwards (last-secret))))
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `secret` is not exported
+  |
+ ::: check/passing_module/greet_trio.knv:3:29
+  |
+3 | (defn hello (x) (str "hi " (:name x)))
+  |                             ----- `:name` is read by name here
+  |
+  = help: export `secret` from `passing_module/holders`, or export a function that reads `:name`
+  = note: run `knave doc L0482` for an explanation

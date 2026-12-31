@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/borrowed_temporary_in_block.knv
+---
+ab
+ab
+two
+cd
+cd
+t
+ef
+ef-
+gh
+g
+k
+ij
+ij

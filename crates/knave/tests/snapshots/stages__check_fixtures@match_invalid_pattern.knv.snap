@@ -1,0 +1,31 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/match_invalid_pattern.knv
+---
+error[L0231]: this is not a pattern
+ --> check/match_invalid_pattern.knv:4:13
+  |
+4 |   (match s ((0 value) value) (_ 0.0)))
+  |             ^^^^^^^^^ a pattern names a binding, a literal or a case
+  |
+  = help: write a binding name, `_`, a literal, or `(case pattern ...)`
+  = note: run `knave doc L0231` for an explanation
+
+error[L0231]: this is not a pattern
+ --> check/match_invalid_pattern.knv:7:13
+  |
+7 |   (match s ((+ value) value) (_ 0.0)))
+  |             ^^^^^^^^^ a pattern names a binding, a literal or a case
+  |
+  = help: write a binding name, `_`, a literal, or `(case pattern ...)`
+  = note: run `knave doc L0231` for an explanation
+
+error[L0231]: this is not a pattern
+  --> check/match_invalid_pattern.knv:10:13
+   |
+10 |   (match s (shape/circle 0.0)))
+   |             ^^^^^^^^^^^^ a pattern names a binding, a literal or a case
+   |
+   = help: write a binding name, `_`, a literal, or `(case pattern ...)`
+   = note: run `knave doc L0231` for an explanation

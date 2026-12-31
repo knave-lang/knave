@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/match_empty_arm.knv
+---
+error[L0210]: malformed `match`
+ --> check/match_empty_arm.knv:1:25
+  |
+1 | (defn pick (n) (match n ()))
+  |                         ^^ this does not fit the shape of `match`
+  |
+  = help: write it as `(match value (pattern body ...) ...)`
+  = note: run `knave doc L0210` for an explanation

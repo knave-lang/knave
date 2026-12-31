@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/unknown_changed_field_beside_a_same_named_owner.knv
+---
+error[L0408]: `unknown_changed_field_beside_a_same_named_owner/pd/point` has no field `:lat`
+  --> check/unknown_changed_field_beside_a_same_named_owner.knv:10:10
+   |
+10 |   (set! (:lat at) 2.0)
+   |          ^^^^ unknown field
+   |
+   = note: `moved-north` is called with `unknown_changed_field_beside_a_same_named_owner/point`
+   = note: run `knave doc L0408` for an explanation

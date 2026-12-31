@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/closure_called_inside_an_assoc_item.knv
----
-15
-2
-2

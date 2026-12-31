@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/enum_parameters_in_where.knv
+---
+error[L0219]: `defenum` names its type parameters on its name
+ --> check/enum_parameters_in_where.knv:2:4
+  |
+2 |   (where (a) (both a a) neither))
+  |    ^^^^^ this `where` names them in the body
+  |
+  = note: run `knave doc L0219` for an explanation

@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/cli.rs
+expression: fmt.assert_silent_success().stdout()
+---
+(defproject browser
+  :version "0.1.0"
+  :entry "src/main.knv"
+  (libraries (hints :path "../hints"))
+
+  (dependencies
+    (cef "144.0")
+    (serde "1.0" :features ("derive"))))

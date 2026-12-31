@@ -13,6 +13,7 @@ set_version() {
     refuse "$@"
   fi
   set_version_after '\[workspace\.package\]' "$2" "$1/Cargo.toml"
+  set_version_after '\[workspace\.dependencies\.knave\]' "=$2" "$1/Cargo.toml"
   set_version_after '\[workspace\.dependencies\.knave-expand\]' "=$2" "$1/Cargo.toml"
   set_version_after '\[workspace\.dependencies\.knave-semantics\]' "=$2" "$1/Cargo.toml"
   set_version_after 'name = "knave"' "$2" "$1/Cargo.lock"

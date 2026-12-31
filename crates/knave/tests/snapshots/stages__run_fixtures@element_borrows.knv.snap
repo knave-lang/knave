@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: "Fixture::load(path).run_report()"
+input_file: crates/knave/tests/fixtures/run/element_borrows.knv
+---
+false
+false
+true
+beta
+5
+false
+3
+5

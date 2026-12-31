@@ -1,0 +1,31 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/rust_enum_clause_shapes.knv
+---
+error[L0210]: malformed `enum`
+ --> check/rust_enum_clause_shapes.knv:3:9
+  |
+3 | (enum a (rust) one)
+  |         ^^^^^^ this does not fit the shape of `enum`
+  |
+  = help: write it as `(rust "Path")` or `(rust "Path" bare)`
+  = note: run `knave doc L0210` for an explanation
+
+error[L0210]: malformed `enum`
+ --> check/rust_enum_clause_shapes.knv:5:9
+  |
+5 | (enum b (rust "Thing" extra) one)
+  |         ^^^^^^^^^^^^^^^^^^^^ this does not fit the shape of `enum`
+  |
+  = help: write it as `(rust "Path")` or `(rust "Path" bare)`
+  = note: run `knave doc L0210` for an explanation
+
+error[L0210]: malformed `enum`
+ --> check/rust_enum_clause_shapes.knv:7:9
+  |
+7 | (enum c (rust "{0}" bare) (of a))
+  |         ^^^^^^^^^^^^^^^^^ this does not fit the shape of `enum`
+  |
+  = help: write it as `(rust "Path")` or `(rust "Path" bare)`
+  = note: run `knave doc L0210` for an explanation

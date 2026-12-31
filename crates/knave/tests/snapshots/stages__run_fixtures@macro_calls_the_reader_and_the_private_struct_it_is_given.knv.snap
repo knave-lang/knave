@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/macro_calls_the_reader_and_the_private_struct_it_is_given.knv
+---
+42

@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/lent_views.knv
+---
+(derive point clone copy partial-eq eq hash show)
+(type ->point (fn (int) point))
+(type start (fn () point))
+(type copied (fn (point) point))
+(type items (where (a) (fn (a) (vec a))))
+(type text (fn (str) str))
+(type total (fn ((ref (slice int))) int))
+(type from-open-result (fn () int))
+(type from-open-view (fn () int))
+(type main (fn () unit))

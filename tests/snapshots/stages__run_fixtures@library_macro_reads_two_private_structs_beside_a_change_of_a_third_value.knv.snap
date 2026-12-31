@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/library_macro_reads_two_private_structs_beside_a_change_of_a_third_value.knv
----
-1
-2
-5

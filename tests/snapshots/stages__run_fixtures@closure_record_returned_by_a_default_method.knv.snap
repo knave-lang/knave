@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/closure_record_returned_by_a_default_method.knv
----
-b

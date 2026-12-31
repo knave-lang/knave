@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/expand/rust_trait_method_not_function.knv
+---
+error[L0210]: malformed `deftrait`
+ --> expand/rust_trait_method_not_function.knv:3:16
+  |
+3 |   (method show i64))
+  |                ^^^ this does not fit the shape of `deftrait`
+  |
+  = help: write it as `(deftrait name (rust "Path") (requires trait ...)? (method name type)? (help "text")? type ...)`
+  = note: run `knave doc L0210` for an explanation

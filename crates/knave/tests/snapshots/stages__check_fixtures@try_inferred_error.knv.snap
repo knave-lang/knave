@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/try_inferred_error.knv
+---
+error[L0437]: `try` cannot convert this error
+ --> check/try_inferred_error.knv:7:7
+  |
+7 |   (ok (try (parse (as-str text)))))
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^ this error is `(parse-error _)`
+  |
+  = note: this function returns a result whose error is `io-error`
+  = note: `try` converts an error through one case of an error enum that holds it
+  = help: write the function's error type as an enum with one case for each error it tries, or convert the error with `map-err`
+  = note: run `knave doc L0437` for an explanation

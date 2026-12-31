@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/private_struct_whose_field_is_borrowed_to_change.knv
+---
+error[L0482]: the field `:age` of `pine` is private to `private_struct_whose_field_is_borrowed_to_change`
+ --> check/passing_module/borrow_age.knv:5:19
+  |
+5 |   (let (age (mut (:age x))) (set! age 5)))
+  |                   ^^^^ `pine` is not exported
+  |
+  = help: export `pine` from `private_struct_whose_field_is_borrowed_to_change`, or export a function that reads `:age`
+  = note: run `knave doc L0482` for an explanation

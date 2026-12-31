@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/expand/rust_type_unknown_format.knv
+---
+error[L0210]: malformed `deftype`
+ --> expand/rust_type_unknown_format.knv:3:3
+  |
+3 |   (format pretty))
+  |   ^^^^^^^^^^^^^^^ this does not fit the shape of `deftype`
+  |
+  = help: the one format a `deftype` names is `(format debug)`
+  = note: run `knave doc L0210` for an explanation

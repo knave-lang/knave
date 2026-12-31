@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/text/closure_parameter_written_as_a_reference_keeps_its_view.knv
+---
+struct car
+  make: owned, written a view
+defn main
+  name: a view
+  local build[0]: a view
+needs owned text
+  text/closure_parameter_written_as_a_reference_keeps_its_view.knv:7:20

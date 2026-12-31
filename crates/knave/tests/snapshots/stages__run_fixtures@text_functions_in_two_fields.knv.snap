@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/text_functions_in_two_fields.knv
+---
+yesno
+noyes
+leftright
+rightleft
+onetwo
+yesno
+(pair "a" 1)
+(pair "b" 2)
+yes1
+yesno
+yesno
+yesno

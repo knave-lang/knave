@@ -1,0 +1,17 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/a_constant_that_a_one_arm_match_borrows_stays_in_place.knv
+---
+3132
+333435
+3637
+139
+16
+b
+55
+6
+77
+true
+2
+111

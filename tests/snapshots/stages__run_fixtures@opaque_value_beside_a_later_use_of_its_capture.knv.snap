@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/opaque_value_beside_a_later_use_of_its_capture.knv
----
-3
-3
-abc
-3

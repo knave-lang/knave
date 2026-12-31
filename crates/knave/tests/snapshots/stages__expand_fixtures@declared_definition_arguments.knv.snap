@@ -1,0 +1,15 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/declared_definition_arguments.knv
+---
+error[L0311]: `declare-definition` takes 1 argument but 2 were given
+ --> expand/declared_definition_arguments.knv:4:3
+  |
+4 |   (declare-definition name name)
+  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 2 arguments given
+...
+7 | (defbroken limit)
+  | ----------------- in this macro call
+  |
+  = note: run `knave doc L0311` for an explanation

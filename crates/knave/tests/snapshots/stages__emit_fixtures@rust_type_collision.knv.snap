@@ -1,0 +1,16 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/emit/rust_type_collision.knv
+---
+error[L0602]: `wrapped` and `wrapper` both become `Wrapper` in Rust
+ --> emit/rust_type_collision.knv:9:9
+  |
+3 | (deftype (wrapped item) (rust "Wrapper<{0}>"))
+  |           ------- this also becomes `Wrapper`
+...
+9 | (struct wrapper (value i64))
+  |         ^^^^^^^ this becomes `Wrapper`
+  |
+  = help: rename one of them
+  = note: run `knave doc L0602` for an explanation

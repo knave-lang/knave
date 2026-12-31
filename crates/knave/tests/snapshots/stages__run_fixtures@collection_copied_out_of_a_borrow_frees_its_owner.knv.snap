@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/collection_copied_out_of_a_borrow_frees_its_owner.knv
+---
+12
+4
+1Leaf

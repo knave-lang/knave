@@ -1,0 +1,12 @@
+---
+source: crates/knave/tests/cli.rs
+expression: test.assert_exit_code(1).stderr()
+---
+error[L0260]: module path `./shapes/helpers` has a part that is not a name
+ --> tests/a.knv:1:6
+  |
+1 | (use ./shapes/helpers side)
+  |      ^^^^^^^^^^^^^^^^ each part of a module path names a directory or a file
+  |
+  = help: write `tests/shapes/helpers`
+  = note: run `knave doc L0260` for an explanation

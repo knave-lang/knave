@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/check/kept_closure_takes_a_reference_to_a_field_of_a_built_struct_from_a_let.knv
----
-(derive boxed clone copy partial-eq eq hash show)
-(type ->boxed (fn (str) (boxed str)))
-(type hello (fn (str) (fn () str)))
-(type main (fn () unit))

@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/trait_method_whose_new_name_is_the_name_of_a_field.knv
----
-825

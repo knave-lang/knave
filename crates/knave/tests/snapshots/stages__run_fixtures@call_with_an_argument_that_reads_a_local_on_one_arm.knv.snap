@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/call_with_an_argument_that_reads_a_local_on_one_arm.knv
+---
+1
+1
+1

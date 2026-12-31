@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/element_behind_nested_generic_structs.knv
----
-Leaf

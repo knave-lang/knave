@@ -1,0 +1,18 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/returned_option_field_borrow.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/returned_option_field_borrow.knv:6:23
+  |
+2 |   :model (option str))
+  |          ------------ declared as a borrow here
+...
+5 |   (local model (str line))
+  |          ----- this local is dropped when the function returns
+6 |   (->car :model (some (as-str model))))
+  |                       ^^^^^^^^^^^^^^ this borrows a local value
+  |
+  = help: the field `model` of `car` borrows its data, so give it the owned type `(option (own str))`
+  = note: run `knave doc L0510` for an explanation

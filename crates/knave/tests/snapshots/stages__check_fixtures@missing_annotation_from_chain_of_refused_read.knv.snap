@@ -1,0 +1,14 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/check/missing_annotation_from_chain_of_refused_read.knv
+---
+error[L0407]: type annotations needed
+  --> check/missing_annotation_from_chain_of_refused_read.knv:17:16
+   |
+17 |   (first-item (:inner (at xs 0))))
+   |                ^^^^^^ this read of `:inner` infers a `has` bound
+   |
+   = note: the structs that reach this function read `:inner` as different types: `shelf` as `(ref book)`, `crate` as `(ref sack)`
+   = help: write one function for each struct, or declare the field with one type in every struct
+   = note: run `knave doc L0407` for an explanation

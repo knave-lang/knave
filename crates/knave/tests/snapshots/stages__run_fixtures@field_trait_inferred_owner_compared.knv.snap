@@ -1,0 +1,9 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/run/field_trait_inferred_owner_compared.knv
+---
+false
+4
+true
+4

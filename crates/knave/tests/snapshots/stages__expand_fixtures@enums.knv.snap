@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/enums.knv
+---
+(enum (pair-of a) (both a a) neither)
+(enum shape (circle float) (rect float float) (labeled (struct (text string) (size float))) point)
+(def value (shape/labeled ((rust "\"box\".to_string()" (where () (fn () string)))) 2.0))

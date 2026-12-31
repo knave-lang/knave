@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/text/update_stores_into_its_field.knv
----
-struct user
-  name: owned, written a view
-needs owned text
-  text/update_stores_into_its_field.knv:7:42

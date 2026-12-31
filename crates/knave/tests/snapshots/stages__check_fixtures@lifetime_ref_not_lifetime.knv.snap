@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/check/lifetime_ref_not_lifetime.knv
+---
+error[L0228]: malformed `ref` type
+ --> check/lifetime_ref_not_lifetime.knv:1:17
+  |
+1 | (type pick (fn ((ref i64 'a)) unit))
+  |                 ^^^^^^^^^^^^ this does not fit the shape of the type
+  |
+  = help: write it as `(ref type)`
+  = note: run `knave doc L0228` for an explanation

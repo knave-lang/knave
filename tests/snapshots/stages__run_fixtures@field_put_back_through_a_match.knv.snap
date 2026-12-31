@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/field_put_back_through_a_match.knv
----
-(->tin :item (some "a"))
-(->tin :item (some "a"))
-(->tin :item (some "a"))

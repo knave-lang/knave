@@ -1,0 +1,6 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/lint/helper_read_by_kept_definition.knv
+---
+

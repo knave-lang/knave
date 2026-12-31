@@ -1,0 +1,13 @@
+---
+source: crates/knave/tests/stages.rs
+expression: report
+input_file: crates/knave/tests/fixtures/loans/whole_set_replaces_the_loans_of_a_local.knv
+---
+main
+  4:25 borrow `a`: no live loan
+  5:17 borrow `held`: `a` lent at 4:25, held by `held`
+  6:24 borrow `b`: no live loan
+  6:9 change `held`: `b` lent at 6:24, passed to the call
+  7:9 change `a`: `b` lent at 6:24, held by `held`
+  8:17 borrow `held`: `b` lent at 6:24, held by `held`
+  9:9 change `b`: no live loan

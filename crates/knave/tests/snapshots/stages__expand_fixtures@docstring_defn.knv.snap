@@ -1,0 +1,8 @@
+---
+source: crates/knave/tests/stages.rs
+expression: reports.report(path)
+input_file: crates/knave/tests/fixtures/expand/docstring_defn.knv
+---
+(def twice (fn (x) (mul 2 x)))
+(def main (fn () ((rust "println!(\"{format 0}\", {&0})" (where ((part-type-0 printable)) (fn ((ref part-type-0)) unit))) (twice 21))))
+(def twice-page "(defn twice (x))\n\nDoubles a number.")

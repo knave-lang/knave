@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/parameters_passed_to_each_other_by_recur.knv
----
-(vec (->tag :name "ann") (->tag :name "ann") (->tag :name "bea") (->tag :name "ann"))
-(vec (->tag :name "ann") (->tag :name "ann") (->tag :name "bea") (->tag :name "ann") (->tag :name "bea") (->tag :name "cid"))
-(vec (->tag :name "ann") (->tag :name "ann") (->tag :name "bea") (->tag :name "ann") (->tag :name "bea") (->tag :name "cid") (->tag :name "ann") (->tag :name "bea") (->tag :name "cid") (->tag :name "ann"))

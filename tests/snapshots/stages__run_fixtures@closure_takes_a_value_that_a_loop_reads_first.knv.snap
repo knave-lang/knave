@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/closure_takes_a_value_that_a_loop_reads_first.knv
----
-3
-3

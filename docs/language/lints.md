@@ -38,7 +38,7 @@ Each lint is at one of three levels, and the level alone decides how `knave lint
 | `warn` | yes, as a warning | 0 | yes, as an error | 1 |
 | `deny` | yes, as an error | 1 | yes, as an error | 1 |
 
-An exit of 0 means that the lint does not fail the command: `knave lint` exits 1 when it prints at least one lint at `deny`.
+`knave lint` exits 1 when it prints at least one lint at `deny`.
 
 `--deny-warnings` treats each lint at `warn` as `deny`, whether the project or the default gives the level.
 
@@ -48,7 +48,7 @@ The project file's `lints` section sets a lint's level, and a lint that the sect
 
 Writing a lint's default level changes nothing.
 
-`prelude/lint` states every default level, one `(lint-default <lint> <level> [<threshold>])` entry per lint, such as `(lint-default needless-type allow)`, and `allow`, `warn` and `deny` are all valid defaults.
+`prelude/lint` states every default level, one `(lint-default <lint> <level> [<threshold>])` entry per lint at any level, such as `(lint-default needless-type allow)`.
 
 The threshold is the lint's default limit, as in `(lint-default folder-modules allow 15)`, and a lint whose entry gives none takes no threshold in a project file either.
 
@@ -71,6 +71,8 @@ The rules are knave code in `prelude/lint`, which `prelude.knv` never imports an
 A file of a project's own `prelude/` directory never replaces `prelude/lint`.
 
 `knave check` and `knave build` run no rule of `prelude/lint`.
+
+No rule runs on a module that Knave generates, such as the runner that loads every file of `tests/` or `tasks/`, because nobody can edit it.
 
 A rule reads each definition read back as kernel forms, with each symbol that names a binding referring to the binding that expansion resolved, and a kernel form's head referring to none.
 

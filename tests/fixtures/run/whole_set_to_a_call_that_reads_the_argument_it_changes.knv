@@ -1,0 +1,10 @@
+(defn grow! (numbers added)
+  (push! numbers added)
+  added)
+
+(defn main ()
+  (local numbers (vec 1 2))
+  (local first (vec 0))
+  (set! first
+        (vec (grow! numbers (len numbers))))
+  (println (len first) (len numbers)))

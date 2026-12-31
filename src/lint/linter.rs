@@ -20,7 +20,7 @@ use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::Program;
 use crate::interpret::{ListNesting, StepBudget, Value};
 use crate::reader::Form;
-use crate::source::{SourceMap, Span};
+use crate::source::{SourceKind, SourceMap, Span};
 
 pub struct Linter<'p> {
     program: &'p Program,
@@ -71,7 +71,8 @@ impl<'p> Linter<'p> {
             test_only: self.test_only,
         };
         let table = ModuleTable::new(self.program, self.sources, findings);
-        for mut linted in modules {
+        let written = modules.into_iter().filter(|linted| self.is_written(linted));
+        for mut linted in written {
             let mut checker = self.checker(rules, &mut host, &linted)?;
             self.check_definitions(rules, &mut checker, linted.take_definitions())?;
             let target = self.module_target(&table, &linted, &checker)?;
@@ -85,6 +86,10 @@ impl<'p> Linter<'p> {
             .iter()
             .map(|module| LintedModule::new(module, read_back.definitions(std::iter::once(module))))
             .collect()
+    }
+
+    fn is_written(&self, linted: &LintedModule<'_>) -> bool {
+        self.sources.file(linted.module().source).kind() != SourceKind::Generated
     }
 
     fn checker<'c, 'h>(
@@ -573,6 +578,15 @@ mod tests {
         );
         assert!(titles[0].ends_with("in `main`"), "{titles:?}");
         assert!(titles[1].ends_with("in `fixture`"), "{titles:?}");
+    }
+
+    #[test]
+    fn no_rule_runs_on_a_generated_module() {
+        let text = "(export area)\n(defn area (width) (let (unused 1) width))";
+        let codes =
+            |source: ExpandedSource| source.warning_codes_within(LinterFixture::TINY_STEP_LIMIT);
+        assert_eq!(codes(ExpandedSource::expand(text)), vec!["L0805", "L0805"]);
+        assert!(codes(ExpandedSource::expand_generated(text)).is_empty());
     }
 
     #[test]

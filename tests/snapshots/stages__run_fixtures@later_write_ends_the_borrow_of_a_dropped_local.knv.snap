@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/later_write_ends_the_borrow_of_a_dropped_local.knv
+---
+1
+1
+01

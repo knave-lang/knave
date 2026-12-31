@@ -171,8 +171,9 @@ impl<'c, 'g> CallExpressions<'c, 'g> {
         };
         let (call, result) = result;
         let retyping = CallRetyping::new(self.scope.slots, (written, decided), self.copies());
-        let bound = retyping.bind((call, &callee.ty), arguments);
+        let mut bound = retyping.bind((call, &callee.ty), arguments);
         self.closures(arguments, &retyping.parameters(&bound));
+        retyping.bind_closure_views(&mut bound, arguments);
         retyping.retype(bound, (callee, result), arguments);
     }
 

@@ -21,7 +21,6 @@ use super::variable_text::VariableText;
 pub struct TextDecisionTable<'g> {
     by_class: FxHashMap<NodeId, Representation>,
     by_slot: FxHashMap<&'g Slot, Representation>,
-    unseen: FxHashMap<Slot, Representation>,
     viewed_elements: FxHashSet<NodeId>,
     generic: FxHashMap<&'g Slot, NodeId>,
     unsettled: Vec<(NodeId, Need)>,
@@ -73,7 +72,6 @@ impl<'g> TextDecisionTable<'g> {
             .collect();
         Self {
             by_slot,
-            unseen: inferred.unseen(),
             generic: Self::generic_slots(classes),
             viewed_elements: elements.viewed(&by_class),
             unsettled: elements.unsettled(&by_class),
@@ -82,9 +80,7 @@ impl<'g> TextDecisionTable<'g> {
     }
 
     fn lacks_owned_text(need: Option<Need>, reaching: ReachingText) -> bool {
-        need == Some(Need::OwnedOrMixed)
-            && reaching != ReachingText::NOTHING
-            && !reaching.holds(ReachingText::OWNED)
+        need == Some(Need::OwnedOrMixed) && !reaching.holds(ReachingText::OWNED)
     }
 
     fn generic_slots(classes: &SlotClasses<'g>) -> FxHashMap<&'g Slot, NodeId> {
@@ -145,8 +141,7 @@ impl<'g> TextDecisionTable<'g> {
         if self.generic.contains_key(slot) {
             return Representation::Generic;
         }
-        let known = self.by_slot.get(slot).or_else(|| self.unseen.get(slot));
-        known.copied().unwrap_or_else(|| {
+        self.by_slot.get(slot).copied().unwrap_or_else(|| {
             ClassRole::unseen(slot).decide(ReachingText::NOTHING, |_| VariableText::default())
         })
     }

@@ -1,5 +1,4 @@
 use crate::core::ReferenceKind;
-use crate::ownership::text::retyping::calls::function_leaf::FunctionLeaf;
 use crate::ownership::text::retyping::decided_text::DecidedText;
 use crate::types::{
     Borrow, CopyRules, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
@@ -44,9 +43,6 @@ impl<'a> PassedText<'a> {
         (parameter, removal): (&Type, LayerRemoval),
         copies: &CopyRules<'_>,
     ) {
-        if let Some(function) = FunctionLeaf::of(&mut self.argument.value) {
-            return function.take_text_as(parameter);
-        }
         if self.argument.borrow == Borrow::Passthrough {
             return self.pass_a_read((parameter, removal), copies);
         }

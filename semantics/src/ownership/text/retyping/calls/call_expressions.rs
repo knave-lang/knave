@@ -186,14 +186,7 @@ impl<'c, 'g> CallExpressions<'c, 'g> {
     }
 
     fn trait_method(&self, declared: BindingId, checked: &Type) -> Type {
-        let mut settled = (self.scope.slots).decided(&SlotOwner::TraitMethod(declared), checked);
-        if self.scope.written.has_receiver(declared)
-            && let (Type::Function(_, parameters, _), Type::Function(_, checked, _)) =
-                (&mut settled, checked)
-        {
-            parameters[0].clone_from(&checked[0]);
-        }
-        settled
+        (self.scope.slots).decided(&SlotOwner::TraitMethod(declared), checked)
     }
 
     fn closures(&self, arguments: &mut [PassedText<'_>], parameters: &[Type]) {

@@ -6,7 +6,6 @@ impl PointedType {
     pub fn behind(pointer: &Type) -> Option<Type> {
         match pointer {
             Type::Ref(_, inner) | Type::Mut(_, inner) => Some((**inner).clone()),
-            Type::Named(_, arguments) => arguments.first().cloned(),
             _ => None,
         }
     }

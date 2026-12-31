@@ -103,7 +103,6 @@ impl<'g> StoredParameters<'g> {
         match self.graph.nodes().partition().need(class) {
             _ if self.keeps_its_pin(class) => false,
             Some(Need::Owned) => true,
-            Some(Need::Given) => false,
             _ => self.holds_stored_place(class),
         }
     }

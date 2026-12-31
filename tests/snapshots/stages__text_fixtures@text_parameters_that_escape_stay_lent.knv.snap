@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: reports.report(path)
 input_file: tests/fixtures/text/text_parameters_that_escape_stay_lent.knv
 ---
 struct host
@@ -14,14 +14,13 @@ defn tag
 defn named?
   n: a view
 defn fig?
-  n: a view
+  n: lent
 defn apply-to
   f[0]: lent
   x: lent
 defn main
   local fruit: owned
   argument: lent
-  argument: a view, written lent
-  local test[0]: a view, written lent
+  local test[0]: lent
 method greets?
   name: lent

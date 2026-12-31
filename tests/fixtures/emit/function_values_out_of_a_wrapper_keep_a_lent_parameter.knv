@@ -1,0 +1,43 @@
+(use kernel new struct)
+
+(type plum? (fn ((ref string)) bool))
+
+(defn plum? (name) (= name "plum"))
+
+(type fig? (fn ((ref string)) bool))
+
+(defn fig? (name) (= name "fig"))
+
+(type pear? (fn ((ref string)) bool))
+
+(defn pear? (name) (= name "pear"))
+
+(type kiwi? (fn ((ref string)) bool))
+
+(defn kiwi? (name) (= name "kiwi"))
+
+(struct checker
+        (test (fn ((ref string)) bool)))
+
+(type pick
+  (fn (bool) (fn ((ref string)) bool)))
+
+(defn pick (first?) (if first? plum? fig?))
+
+(type passes?
+  (fn ((fn ((ref string)) bool) (ref string))
+    bool))
+
+(defn passes? (test name) (test name))
+
+(defn main ()
+  (let (fruit (str "plum")
+        chosen (pick true)
+        test pear?
+        kept (new checker (:test kiwi?)))
+    (local names (vec (str "kiwi")))
+    (push! names (str "fig"))
+    (println (chosen (ref fruit)))
+    (println (passes? test (ref fruit)))
+    (println ((:test kept) (ref fruit)))
+    (println (any? (iter names) kiwi?))))

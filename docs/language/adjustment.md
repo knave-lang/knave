@@ -40,19 +40,19 @@ A written `(ref string)` parameter that the body only reads as a view takes `&st
 
 Such a parameter stays `&String` in each of these cases:
 
-- It is a parameter of a function used as a value anywhere but as the argument of a `defn` parameter written with a function type.
+- It is a parameter of a function used as a value anywhere but directly as the argument of a call or as the value of a labeled field of `new`.
 - It is a parameter of a trait method.
 - Its text reaches a place that needs owned text, as `(clone name)` does.
 - Its text leaves the body, as a returned parameter does.
-- Its text reaches a local, an option such as `(some name)`, or another function's parameter.
+- Its text reaches a local, an option such as `(some name)`, or another function's parameter that does not take `&str` itself.
 
 The function's callers never decide it.
 
 A `str` of literal parts only, such as `(str "a")`, passed to a parameter that takes `&str` this way passes the literal itself, so `(same-name b (str "a"))` emits `same_name(&b, "a")` with no `to_string`.
 
-A function passed to a `defn` parameter written with a function type, a positional `->` constructor call included, whose parameter takes `&str` this way, is wrapped in a closure, as [Function values](arguments.md#function-values) says, so `(->checker plum?)` and `(kept plum?)` pass `|argument: &String| is_plum(argument)`.
+A function that is directly an argument of a call or the value of a labeled field, and whose parameter takes `&str` this way, is wrapped in a closure, as [Function values](arguments.md#function-values) says, so `(->checker plum?)`, `(->checker :test plum?)`, `(kept plum?)` and `(map (iter names) plum?)` pass `|argument: &String| is_plum(argument)`.
 
-A function passed to a `rust` form, such as `(map (iter names) plum?)`, or to a `defn` parameter whose type is a type variable, or named directly as the value of a local or of a labeled constructor field, as `(->checker :test plum?)`, keeps its parameter `&String`.
+A function that is the value of a local, a result, or a part of another value, as `(some plum?)`, keeps its parameter `&String`.
 
 Where such a parameter shares a type variable of a call with lent text, the lent argument takes the view that a `text-view` row states for its type, and the variable takes `str`, because Rust fixes a type parameter from every argument and coerces none of them.
 

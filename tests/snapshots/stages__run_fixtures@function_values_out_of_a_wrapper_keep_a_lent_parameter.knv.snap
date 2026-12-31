@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/function_values_out_of_a_wrapper_keep_a_lent_parameter.knv
+---
+true
+false
+false
+true

@@ -29,6 +29,7 @@ mod flow_origin;
 mod function_boundaries;
 mod function_slots;
 mod function_value;
+mod function_value_uses;
 mod global_reads;
 mod group_borrows;
 mod group_views;
@@ -105,6 +106,7 @@ mod written_bindings;
 
 use call_results::CallResults;
 use flow_graph::FlowGraph;
+use function_value_uses::FunctionValueUses;
 use need::Need;
 use parameter_rule::ParameterRule;
 use parameters::accumulated_parameters::AccumulatedParameters;
@@ -156,10 +158,12 @@ impl<'p> TextDecisions<'p> {
             lent,
             wrapped,
         };
+        let unwrapped = FunctionValueUses::unwrapped_in(&self.program);
         let mut viewed = FxHashSet::default();
         loop {
             let found: FxHashSet<BindingId> = (self.program.definitions().written_modules())
                 .flat_map(|module| &module.definitions)
+                .filter(|definition| !unwrapped.contains(&definition.binding))
                 .flat_map(|definition| views.viewed_in(definition, &viewed))
                 .collect();
             if found.len() == viewed.len() {

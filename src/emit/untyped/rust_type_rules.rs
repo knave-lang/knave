@@ -17,6 +17,7 @@ pub(super) struct RustTypeRules<'a> {
     suffixes: &'a LiteralSuffixes,
     type_arguments: FixedTypeArguments,
     sources: LocalSources<'a>,
+    closures_state_their_types: bool,
 }
 
 impl<'a> RustTypeRules<'a> {
@@ -31,6 +32,14 @@ impl<'a> RustTypeRules<'a> {
             suffixes,
             type_arguments: FixedTypeArguments::default(),
             sources: LocalSources::in_function(function),
+            closures_state_their_types: true,
+        }
+    }
+
+    pub(super) fn with_closures_left_open(self) -> Self {
+        Self {
+            closures_state_their_types: false,
+            ..self
         }
     }
 
@@ -66,6 +75,10 @@ impl StatingRules for RustTypeRules<'_> {
     fn let_states_its_type(&self, binder: &TypedBinder, value: &TypedExpr) -> bool {
         let binders = LetBinder::new(self.program, self.plan);
         matches!(binders.context(binder, value), TypeContext::Known)
+    }
+
+    fn closures_state_their_types(&self) -> bool {
+        self.closures_state_their_types
     }
 
     fn stated_parameter_types<'l>(&self, closure: &'l TypedLambda) -> Vec<Option<&'l Type>> {

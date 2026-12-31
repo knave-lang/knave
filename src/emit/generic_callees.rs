@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use super::generic_positions::GenericPositions;
 use super::plan::EmitPlan;
-use super::untyped::{NumberTraits, OpenFunctions};
+use super::untyped::OpenFunctions;
 use crate::core::BindingId;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
@@ -46,23 +46,30 @@ impl<'a> GenericCallees<'a> {
 
     fn positions_in_definition(&self, callee: BindingId) -> Option<GenericPositions> {
         let definition = self.plan.definition(callee)?;
-        let traits = NumberTraits::new(self.program);
         if let Some(template) = definition.template_with_a_type_left_out() {
-            return GenericPositions::of_template(&template.type_expr, &traits);
+            return GenericPositions::of_template(&template.type_expr);
         }
         let scheme = &definition.scheme;
         if scheme.params.is_empty() {
             return None;
         }
-        GenericPositions::of_function(&scheme.params, &scheme.body, &traits)
+        GenericPositions::of_function(&scheme.params, &scheme.body)
+    }
+
+    pub(super) fn declares_its_types(&self, callee: &TypedExpr) -> bool {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => (self.plan.definition(*binding))
+                .is_some_and(|definition| definition.template_with_a_type_left_out().is_none()),
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => template.has_written_type(),
+            _ => false,
+        }
     }
 
     pub(super) fn positions_of_callee(&self, callee: &TypedExpr) -> Option<Rc<GenericPositions>> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self.positions_of(*binding),
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                let traits = NumberTraits::new(self.program);
-                GenericPositions::of_template(&template.type_expr, &traits).map(Rc::new)
+                GenericPositions::of_template(&template.type_expr).map(Rc::new)
             }
             _ => None,
         }

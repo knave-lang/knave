@@ -33,6 +33,9 @@ impl<'r, R: StatingRules + 'r> ValueReader<'r> for TypeReading<'r, R> {
     fn read(&mut self, expr: &TypedExpr) -> Type {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr),
+            TypedExprKind::Fn(_) if !self.state.rules.closures_state_their_types() => {
+                self.state.open.holes.hole()
+            }
             TypedExprKind::Fn(closure) => {
                 let stated = self.state.rules.stated_parameter_types(closure);
                 self.closure(closure, stated)
@@ -88,6 +91,12 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
         self.meet(&parameter, &value);
         self.state.open.links.follow(&mut self.state.open.holes);
         self.state.open.holes.is_filled(&number)
+    }
+
+    pub(super) fn states_every_part_of(mut self, value: &TypedExpr) -> bool {
+        let read = self.read(value);
+        self.state.open.links.follow(&mut self.state.open.holes);
+        self.state.open.holes.is_filled(&read)
     }
 
     pub(super) fn literals_left_open(mut self, definition: &TypedExpr) -> Vec<Span> {

@@ -16,6 +16,10 @@ pub trait StatingRules {
 
     fn let_states_its_type(&self, binder: &TypedBinder, value: &TypedExpr) -> bool;
 
+    fn closures_state_their_types(&self) -> bool {
+        true
+    }
+
     fn stated_parameter_types<'l>(&self, closure: &'l TypedLambda) -> Vec<Option<&'l Type>>;
 
     fn called_parameter_types<'l>(

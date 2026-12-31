@@ -1,0 +1,10 @@
+(type describe-error
+  (where ((target display from-str))
+    (fn ((parse-error target) target) string)))
+
+(defn describe-error (_reason value) (str value))
+
+(defn main ()
+  (local (answer (result i64 parse-int-error))
+    (parse "oops"))
+  (println (describe-error (unwrap-err answer) 3000000000)))

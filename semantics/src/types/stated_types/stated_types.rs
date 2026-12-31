@@ -20,6 +20,10 @@ impl<R: StatingRules> StatedTypes<R> {
         TypeReading::new(&self.rules, value.span).states(value, sought)
     }
 
+    pub fn include_every_part_of(&self, value: &TypedExpr) -> bool {
+        TypeReading::new(&self.rules, value.span).states_every_part_of(value)
+    }
+
     pub fn type_arguments_fixed_in(&self, call: &TypedExpr) -> FxHashSet<(Span, GenericId)> {
         TypeReading::new(&self.rules, call.span).type_arguments_fixed_in(call)
     }

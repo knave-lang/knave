@@ -1,5 +1,5 @@
 use super::type_anchor::{Certainty, TypeAnchor};
-use super::untyped::{LiteralContext, NumberTraits};
+use super::untyped::LiteralContext;
 use crate::core::{BindingId, TypeExpr, TypeExprKind};
 use crate::types::{GenericParam, Type};
 
@@ -8,53 +8,24 @@ type Generics = Vec<usize>;
 pub(super) struct GenericPositions {
     parameters: Vec<Generics>,
     result: Generics,
-    links: PositionLinks,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum PositionLinks {
-    Absent,
-    EqualNumbers,
-    Unequal,
 }
 
 pub(super) trait GivenArguments {
     fn count(&self) -> usize;
     fn read_a_context(&self, position: usize) -> bool;
     fn certainty(&self, position: usize) -> Certainty;
-    fn beside(&self, position: usize) -> LiteralContext;
-    fn are_one_number(&self) -> bool;
+    fn is_typed(&self, position: usize) -> bool;
 }
 
 impl GenericPositions {
-    pub(super) fn of_function(
-        generics: &[GenericParam],
-        function: &Type,
-        traits: &NumberTraits,
-    ) -> Option<Self> {
+    pub(super) fn of_function(generics: &[GenericParam], function: &Type) -> Option<Self> {
         let Type::Function(_, parameters, result) = function else {
             return None;
         };
         let mentioned = |ty: &Type| Self::indexes(generics, |generic| ty.mentions(generic.id));
-        let links: Vec<Generics> = generics
-            .iter()
-            .map(|generic| {
-                generic
-                    .bounds
-                    .iter()
-                    .filter_map(|bound| bound.argument.as_ref())
-                    .flat_map(mentioned)
-                    .collect()
-            })
-            .collect();
-        let parameters = parameters.iter().map(mentioned).collect();
-        let linking = generics
-            .iter()
-            .flat_map(|linked| &linked.bounds)
-            .filter(|bound| bound.argument.is_some())
-            .map(|bound| bound.binding);
-        let positions = Self::linked(parameters, mentioned(result), &links);
-        Some(positions.linked_by(linking, traits))
+        let bounds = (generics.iter())
+            .map(|generic| (generic.bounds.iter()).filter_map(|bound| bound.argument.as_ref()));
+        Some(Self::linked((parameters, result), bounds, mentioned))
     }
 
     pub(super) fn of_fields<'t>(
@@ -66,11 +37,10 @@ impl GenericPositions {
                 .map(|ty| Self::indexes(generics, |generic| ty.mentions(generic.id)))
                 .collect(),
             result: (0..generics.len()).collect(),
-            links: PositionLinks::Absent,
         }
     }
 
-    pub(super) fn of_template(type_expr: &TypeExpr, traits: &NumberTraits) -> Option<Self> {
+    pub(super) fn of_template(type_expr: &TypeExpr) -> Option<Self> {
         let binders = match type_expr.kind() {
             TypeExprKind::Where(binders, _) => binders.as_slice(),
             _ if type_expr.leaves_a_type_out() => &[],
@@ -84,25 +54,9 @@ impl GenericPositions {
                 Self::names_variable(type_expr, binder.variable)
             })
         };
-        let links: Vec<Generics> = binders
-            .iter()
-            .map(|binder| {
-                binder
-                    .bounds
-                    .iter()
-                    .filter_map(|bound| bound.argument.as_ref())
-                    .flat_map(mentioned)
-                    .collect()
-            })
-            .collect();
-        let parameters = written.iter().map(mentioned).collect();
-        let linking = binders
-            .iter()
-            .flat_map(|linked| &linked.bounds)
-            .filter(|bound| bound.argument.is_some())
-            .map(|bound| bound.binding);
-        let positions = Self::linked(parameters, mentioned(result), &links);
-        let positions = positions.linked_by(linking, traits);
+        let bounds = (binders.iter())
+            .map(|binder| (binder.bounds.iter()).filter_map(|bound| bound.argument.as_ref()));
+        let positions = Self::linked((written, result), bounds, mentioned);
         Some(positions.with_types_left_out(binders.len(), (written, result)))
     }
 
@@ -138,36 +92,22 @@ impl GenericPositions {
                 .any(|part| Self::names_variable(part, variable))
     }
 
-    fn linked(parameters: Vec<Generics>, result: Generics, links: &[Generics]) -> Self {
-        if links.iter().all(Generics::is_empty) {
-            return Self {
-                parameters,
-                result,
-                links: PositionLinks::Absent,
-            };
-        }
-        let with_links = |generics: &Generics| -> Generics {
-            generics
-                .iter()
-                .flat_map(|generic| Self::linked_to(*generic, links))
+    fn linked<'t, T: 't, B: Iterator<Item = &'t T>>(
+        (parameters, result): (&[T], &T),
+        bounds: impl Iterator<Item = B>,
+        mentioned: impl Fn(&T) -> Generics,
+    ) -> Self {
+        let links: Vec<Generics> = bounds
+            .map(|arguments| arguments.flat_map(&mentioned).collect())
+            .collect();
+        let with_links = |ty: &T| -> Generics {
+            (mentioned(ty).into_iter())
+                .flat_map(|generic| Self::linked_to(generic, &links))
                 .collect()
         };
         Self {
             parameters: parameters.iter().map(with_links).collect(),
-            result: with_links(&result),
-            links: PositionLinks::Unequal,
-        }
-    }
-
-    fn linked_by(self, linking: impl Iterator<Item = BindingId>, traits: &NumberTraits) -> Self {
-        let equal = self.links == PositionLinks::Unequal && traits.pair_equal_numbers(linking);
-        Self {
-            links: if equal {
-                PositionLinks::EqualNumbers
-            } else {
-                self.links
-            },
-            ..self
+            result: with_links(result),
         }
     }
 
@@ -177,26 +117,6 @@ impl GenericPositions {
             .chain(links[generic].iter().copied())
             .chain(linking)
             .collect()
-    }
-
-    pub(super) fn fix_the_result(&self, arguments: &impl GivenArguments) -> bool {
-        (self.result.iter())
-            .all(|generic| self.beside(*generic, arguments) == LiteralContext::Known)
-    }
-
-    fn beside(&self, generic: usize, arguments: &impl GivenArguments) -> LiteralContext {
-        let is_settled_alone = match self.links {
-            PositionLinks::Absent => true,
-            PositionLinks::EqualNumbers => arguments.are_one_number(),
-            PositionLinks::Unequal => false,
-        };
-        if !is_settled_alone {
-            return LiteralContext::Presumed;
-        }
-        self.holding(generic, arguments)
-            .map(|position| arguments.beside(position))
-            .find(|context| *context == LiteralContext::Known)
-            .unwrap_or(LiteralContext::Presumed)
     }
 
     pub(super) fn contexts(
@@ -246,27 +166,19 @@ impl GenericPositions {
         position: usize,
         arguments: &impl GivenArguments,
     ) -> LiteralContext {
-        if arguments.certainty(position) == Certainty::Literal {
-            return self.beside_a_literal(generic, position, arguments);
-        }
-        if self.anchor(generic, arguments) == Some(position) {
-            LiteralContext::Unknown
+        let is_the_anchor = self.anchor(generic, arguments) == Some(position);
+        let is_a_literal = arguments.certainty(position) == Certainty::Literal;
+        if !is_the_anchor || is_a_literal && self.is_beside_a_typed_value(generic, arguments) {
+            LiteralContext::Presumed
         } else {
-            self.beside(generic, arguments)
+            LiteralContext::Unknown
         }
     }
 
-    fn beside_a_literal(
-        &self,
-        generic: usize,
-        position: usize,
-        arguments: &impl GivenArguments,
-    ) -> LiteralContext {
-        match self.beside(generic, arguments) {
-            LiteralContext::Known => LiteralContext::Known,
-            _ if self.anchor(generic, arguments) == Some(position) => LiteralContext::Unknown,
-            beside => beside,
-        }
+    fn is_beside_a_typed_value(&self, generic: usize, arguments: &impl GivenArguments) -> bool {
+        self.holding(generic, arguments).any(|position| {
+            arguments.certainty(position) == Certainty::Unfixed && arguments.is_typed(position)
+        })
     }
 
     fn anchor(&self, generic: usize, arguments: &impl GivenArguments) -> Option<usize> {

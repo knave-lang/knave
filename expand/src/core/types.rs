@@ -82,6 +82,12 @@ pub struct TypeBinder {
     pub lifetime: bool,
 }
 
+impl TypeBinder {
+    pub fn bound_arguments(&self) -> impl Iterator<Item = &TypeExpr> {
+        (self.bounds.iter()).filter_map(|bound| bound.argument.as_ref())
+    }
+}
+
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TypeBound {
     pub binding: BindingId,

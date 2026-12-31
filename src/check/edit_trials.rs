@@ -103,7 +103,7 @@ mod tests {
 
     impl EditedProgram for &TrialsFixture {
         fn takes_as_text(&self, edit: &ProposedEdit) -> bool {
-            edit.help.message() != TrialsFixture::OF_A_MACRO
+            edit.help().message() != TrialsFixture::OF_A_MACRO
         }
 
         fn errors_with(&self, edits: &[&ProposedEdit]) -> Diagnostics {
@@ -177,19 +177,16 @@ mod tests {
         fn edits<const EDITS: usize>(edits: [(&str, u32); EDITS]) -> Vec<ProposedEdit> {
             let span = Span::new(SourceId::new(0), 0..1);
             (edits.into_iter())
-                .map(|(help, parameter)| ProposedEdit {
-                    help: Help::new(help.to_owned()),
-                    function: Self::LENDER,
-                    types: vec![(
-                        BindingId::from_index(parameter),
-                        TypeExpr::new(TypeExprKind::Hole, span),
-                    )],
+                .map(|(help, parameter)| {
+                    let hole = TypeExpr::new(TypeExprKind::Hole, span);
+                    let types = vec![(BindingId::from_index(parameter), hole)];
+                    ProposedEdit::new(Help::new(help.to_owned()), Self::LENDER, types)
                 })
                 .collect()
         }
 
         fn check(&self, edits: &[&ProposedEdit]) -> Diagnostics {
-            let helps: Vec<&str> = edits.iter().map(|edit| edit.help.message()).collect();
+            let helps: Vec<&str> = edits.iter().map(|edit| edit.help().message()).collect();
             (self.checked.borrow_mut()).push(helps.iter().map(|help| (*help).to_owned()).collect());
             let left = self.left_after.iter().find(|(tried, _)| *tried == helps);
             left.unwrap_or_else(|| panic!("no result is written for {helps:?}"))

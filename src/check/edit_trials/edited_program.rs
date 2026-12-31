@@ -20,11 +20,11 @@ impl<'p, Check: Fn(&Program) -> Diagnostics> AnnotatedCopies<'p, Check> {
 impl<Check: Fn(&Program) -> Diagnostics> EditedProgram for AnnotatedCopies<'_, Check> {
     fn takes_as_text(&self, edit: &ProposedEdit) -> bool {
         let names = LoneNames::of(self.program);
-        (edit.types.iter()).all(|(parameter, _)| names.include(*parameter))
+        (edit.types().iter()).all(|(parameter, _)| names.include(*parameter))
     }
 
     fn errors_with(&self, edits: &[&ProposedEdit]) -> Diagnostics {
-        let types = edits.iter().flat_map(|edit| edit.types.clone());
+        let types = edits.iter().flat_map(|edit| edit.types().to_vec());
         (self.errors_of)(&AnnotatedProgram::with(types).of(self.program))
     }
 }

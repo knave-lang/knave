@@ -87,7 +87,7 @@ impl<'p> BorrowEdits<'p> {
                 position,
             })
             .map(|place| {
-                if lender.takers.contains(&place) {
+                if lender.lends_to_place(place) {
                     WrittenType::borrow(ReferenceKind::Mutable, taker.span)
                 } else {
                     WrittenType::hole(taker.span)
@@ -106,17 +106,15 @@ impl<'p> BorrowEdits<'p> {
         let suggestion = (written.iter())
             .map(|parameter| self.annotation(parameter))
             .reduce(Suggestion::and)?;
-        Some(ProposedEdit {
-            help: LentValueProblems::borrow_help(
-                self.name(lent.binding),
-                self.written.name(function)?,
-                suggestion,
-            ),
-            function,
-            types: (written.into_iter())
-                .map(|(parameter, ty)| (parameter.binding, ty.into_expr()))
-                .collect(),
-        })
+        let help = LentValueProblems::borrow_help(
+            self.name(lent.binding),
+            self.written.name(function)?,
+            suggestion,
+        );
+        let types = (written.into_iter())
+            .map(|(parameter, ty)| (parameter.binding, ty.into_expr()))
+            .collect();
+        Some(ProposedEdit::new(help, function, types))
     }
 
     fn annotation(&self, (parameter, ty): &WrittenParameter<'_>) -> Suggestion {

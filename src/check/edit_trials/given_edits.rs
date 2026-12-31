@@ -46,7 +46,7 @@ impl<'d> GivenEdits<'d> {
     pub(super) fn advised(&self, error: &Diagnostic) -> Option<Diagnostic> {
         match self.edit_reported_by(error) {
             Some(edit) => Some(
-                HelpReplacement::of_each_different(std::iter::once(&edit.help))
+                HelpReplacement::of_each_different(std::iter::once(edit.help()))
                     .applied_to(error.clone()),
             ),
             None => (!self.settle(error)).then(|| error.clone()),

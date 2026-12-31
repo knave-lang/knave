@@ -41,10 +41,7 @@ impl<'s> LentParameterSearch<'s> {
 
     fn record(&mut self, parameter: BindingId, takers: Vec<ParameterPlace>) {
         if !takers.is_empty() {
-            self.lenders.push(Lender {
-                parameter,
-                takers: takers.into_iter().collect(),
-            });
+            self.lenders.push(Lender::new(parameter, takers));
         }
     }
 }

@@ -17,6 +17,6 @@ impl OmissionOnceFixed {
 
     pub fn is_allowed_by<'e>(&self, mut given: impl Iterator<Item = &'e ProposedEdit>) -> bool {
         self.proposed_an_edit
-            || given.any(|edit| self.functions_given_the_value.contains(&edit.function))
+            || given.any(|edit| edit.changes_one_of(&self.functions_given_the_value))
     }
 }

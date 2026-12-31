@@ -77,7 +77,7 @@ impl SyntheticTemplate {
     }
 
     pub fn builds(template: &RustTemplate) -> bool {
-        template.origin == TextOrigin::Embedded && !template.has_written_type()
+        template.source.origin == TextOrigin::Embedded && !template.has_written_type()
     }
 
     pub fn stores_item(template: &RustTemplate) -> bool {
@@ -104,7 +104,9 @@ impl SyntheticTemplate {
 #[cfg(test)]
 mod tests {
     use super::SyntheticTemplate;
-    use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
+    use crate::core::{
+        PrimitiveType, RustTemplate, TextOrigin, TextSource, TypeExpr, TypeExprKind,
+    };
     use crate::source::{SourceId, Span};
 
     struct TemplateFixture;
@@ -112,7 +114,11 @@ mod tests {
     impl TemplateFixture {
         fn is_built(kind: TypeExprKind, origin: TextOrigin) -> bool {
             let type_expr = TypeExpr::new(kind, Span::new(SourceId::new(0), 0..1));
-            let template = RustTemplate::without_clauses("{0}[{index 1}] = {2}", type_expr, origin);
+            let source = TextSource {
+                origin,
+                ..TextSource::PROGRAM
+            };
+            let template = RustTemplate::without_clauses("{0}[{index 1}] = {2}", type_expr, source);
             SyntheticTemplate::builds(&template)
         }
     }

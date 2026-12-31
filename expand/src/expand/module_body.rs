@@ -10,7 +10,7 @@ use super::context::DefinitionContext;
 use super::declared_rows::RowForm;
 use super::declared_trait::DeclaredTrait;
 use super::includes_clause::{IncludedTrait, IncludesClause, IncludesEntry};
-use super::rust_form::TemplateOrigin;
+use super::rust_form::TemplateSource;
 use super::shape::Shape;
 use super::sourced_items::SourcedItems;
 use super::spliced_forms::{SplicedForm, SplicedForms};
@@ -1114,8 +1114,8 @@ impl Expander<'_> {
         );
         let name = NameMangler::value(symbol.name());
         let path = format!("{}::{name}", lowering.rust_name);
-        let origin = TemplateOrigin::new(self).in_module();
-        let template = RustTemplate::without_clauses(&path, scheme.clone(), origin);
+        let source = TemplateSource::new(self).in_module();
+        let template = RustTemplate::without_clauses(&path, scheme.clone(), source);
         let value = Expr::new(
             ExprKind::Leaf(Leaf::Rust(Rc::new(template))),
             signature_form.span(),

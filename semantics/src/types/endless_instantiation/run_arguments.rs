@@ -9,7 +9,7 @@ pub(super) struct RunArguments<'p> {
 
 impl<'p> RunArguments<'p> {
     pub(super) fn of(program: &'p TypedProgram, template: &'p RustTemplate) -> Option<Self> {
-        if template.origin == TextOrigin::Written {
+        if template.source.origin == TextOrigin::Written {
             return None;
         }
         let signature = TemplateSignature::of(template)?;

@@ -3,7 +3,7 @@ use std::rc::Rc;
 pub use self::template_leaf::TemplateLeaf;
 use super::ty::Type;
 use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{ClosureKind, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
+use crate::core::{ClosureKind, RustTemplate, TextSource, TypeExpr, TypeExprKind};
 use crate::source::Span;
 
 mod template_leaf;
@@ -35,7 +35,7 @@ impl RustLeaf {
             clauses: Vec::new(),
             lent: None,
             native: None,
-            origin: TextOrigin::Embedded,
+            source: TextSource::COMPILER,
         };
         TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Rust((self.leaf)(Rc::new(template)))),

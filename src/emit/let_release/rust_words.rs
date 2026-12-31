@@ -2,7 +2,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::whole_text::WholeText;
-use crate::core::{RustTemplate, TextOrigin};
+use crate::core::{RustTemplate, TextAuthor};
 use crate::emit::template::Identifier;
 use crate::types::{TypedBinder, TypedProgram};
 
@@ -17,7 +17,7 @@ impl<'t> RustWords<'t> {
     const SEPARATOR: char = '_';
 
     pub fn read_template(&mut self, template: &'t RustTemplate) {
-        if template.origin == TextOrigin::Written {
+        if template.source.author == TextAuthor::Program {
             template.emitted_texts().for_each(|text| self.read(text));
         }
     }

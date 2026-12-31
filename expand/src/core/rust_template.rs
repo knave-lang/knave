@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::rust_clause::RustClause;
 use super::template_temporaries::TemplateTemporaries;
-use super::{Native, TextOrigin, TypeExpr, TypeExprKind};
+use super::{Native, TextSource, TypeExpr, TypeExprKind};
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RustTemplate {
@@ -12,20 +12,20 @@ pub struct RustTemplate {
     pub clauses: Vec<RustClause>,
     pub lent: Option<Box<RustClause>>,
     pub native: Option<Native>,
-    pub origin: TextOrigin,
+    pub source: TextSource,
 }
 
 impl RustTemplate {
     pub const LENT_CLAUSE: &str = "lent";
 
-    pub fn without_clauses(text: &str, type_expr: TypeExpr, origin: TextOrigin) -> Self {
+    pub fn without_clauses(text: &str, type_expr: TypeExpr, source: TextSource) -> Self {
         Self {
             template: text.into(),
             type_expr,
             clauses: Vec::new(),
             lent: None,
             native: None,
-            origin,
+            source,
         }
     }
 
@@ -62,7 +62,7 @@ impl RustTemplate {
             clauses,
             lent,
             native: _,
-            origin: _,
+            source: _,
         } = self;
         clauses.iter().chain(lent.as_deref())
     }

@@ -73,7 +73,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::CarriedSchemes;
-    use crate::core::{RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
+    use crate::core::{RustTemplate, TextSource, TypeExpr, TypeExprKind};
     use crate::source::{SourceId, Span};
     use crate::types::ty::{Scheme, Type};
 
@@ -87,7 +87,7 @@ mod tests {
                 clauses: Vec::new(),
                 lent: None,
                 native: None,
-                origin: TextOrigin::Written,
+                source: TextSource::PROGRAM,
             })
         }
 

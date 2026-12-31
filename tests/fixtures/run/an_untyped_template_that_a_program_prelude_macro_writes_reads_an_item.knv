@@ -1,0 +1,7 @@
+(use prelude/item-reads item-at)
+
+(defn main ()
+  (let (numbers (vec 1 2 3)
+        position 1)
+    (println (the int
+                  (deref ((item-at) (ref numbers) position))))))

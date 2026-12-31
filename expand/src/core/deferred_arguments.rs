@@ -40,7 +40,7 @@ impl DeferredArguments {
 mod tests {
     use super::DeferredArguments;
     use crate::core::{
-        ClausePassing, RustClause, RustTemplate, TextOrigin, TypeExpr, TypeExprKind,
+        ClausePassing, RustClause, RustTemplate, TextSource, TypeExpr, TypeExprKind,
     };
     use crate::source::{SourceId, Span};
 
@@ -61,7 +61,7 @@ mod tests {
                     .collect(),
                 lent: None,
                 native: None,
-                origin: TextOrigin::Written,
+                source: TextSource::PROGRAM,
             }
         }
 

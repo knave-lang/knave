@@ -1,0 +1,11 @@
+(use prelude/handlers empty-handlers)
+
+(defn increment (x) (+ x 1))
+
+(defn double (x) (* x 2))
+
+(defn main ()
+  (local handlers (empty-handlers))
+  (push! handlers increment)
+  (push! handlers double)
+  (println (len handlers)))

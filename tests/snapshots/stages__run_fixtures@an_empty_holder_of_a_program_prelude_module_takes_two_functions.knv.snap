@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/an_empty_holder_of_a_program_prelude_module_takes_two_functions.knv
+---
+pushed2
+pushed closures2
+replaced1

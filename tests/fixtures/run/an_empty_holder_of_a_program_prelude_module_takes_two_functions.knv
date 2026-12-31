@@ -1,0 +1,28 @@
+(use prelude/handlers no-handlers)
+
+(defn increment (x) (+ x 1))
+
+(defn double (x) (* x 2))
+
+(defn pushed ()
+  (local handlers no-handlers)
+  (push! handlers increment)
+  (push! handlers double)
+  (println "pushed" (len handlers)))
+
+(defn pushed-closures ()
+  (local handlers no-handlers)
+  (push! handlers (fn (x) (+ x 1)))
+  (push! handlers (fn (x) (* x 2)))
+  (println "pushed closures" (len handlers)))
+
+(defn replaced ()
+  (local handlers no-handlers)
+  (set! handlers (vec increment))
+  (set! handlers (vec double))
+  (println "replaced" (len handlers)))
+
+(defn main ()
+  (pushed)
+  (pushed-closures)
+  (replaced))

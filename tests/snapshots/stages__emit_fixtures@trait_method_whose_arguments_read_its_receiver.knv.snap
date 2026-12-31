@@ -14,7 +14,7 @@ fn boxed_grown(b: &mut Box<dyn Grown>) {
 }
 
 fn lent_extend(c: &mut Crate) {
-    c.extend(c.size())
+    c.grown_extend(c.size())
 }
 
 fn main() {
@@ -22,8 +22,8 @@ fn main() {
     crate::rt::PanicReport::install();
     let mut c = Crate { weight: 5 };
     c.grow(c.size());
-    c.extend(c.size());
-    println!("{}", c.max("kept", c.size()));
+    c.grown_extend(c.size());
+    println!("{}", c.grown_max("kept", c.size()));
     lent_extend(&mut c);
     let mut b: Box<dyn Grown> = Box::new(c);
     boxed_grown(&mut b)
@@ -32,8 +32,8 @@ fn main() {
 trait Grown {
     fn size(&self) -> i64;
     fn grow(&mut self, _: i64);
-    fn extend(&mut self, _: i64);
-    fn max<'a>(&mut self, _: &'a str, _: i64) -> &'a str;
+    fn grown_extend(&mut self, _: i64);
+    fn grown_max<'a>(&mut self, _: &'a str, _: i64) -> &'a str;
 }
 
 impl Grown for Crate {
@@ -43,10 +43,10 @@ impl Grown for Crate {
     fn grow(&mut self, n: i64) {
         self.weight = n
     }
-    fn extend(&mut self, n: i64) {
+    fn grown_extend(&mut self, n: i64) {
         self.weight = n
     }
-    fn max<'a>(&mut self, text: &'a str, n: i64) -> &'a str {
+    fn grown_max<'a>(&mut self, text: &'a str, n: i64) -> &'a str {
         self.weight = n;
         text
     }
@@ -211,4 +211,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_whose_arguments_read_its_receiver.knv"]; const ENCODED: &'static str = r"'$#$0#0/'$#03#1.''#()#B-'##/0#B5###/7#B/###(8#B&'$#()#C$-'##/0#C$/###(1#C$&'$&$%#A$'&#()#I$/'##12#I$7###19#I$1###(:#I$&'$%$%#H$$'(#D$E$#L$@'##4G$#L$/'$#()#M$-'##/0#M$5###/7#M$/###(8#M$&'$#()#N$/'##12#N$7###19#N$1###(:#N$&'$#78#O$5'##=C$#O$7'##E$F$#O$D$###E$M$#O$>###7N$#O$/'##(O$#O$&'$#(3#P$''##4:#P$4'##(;#P$&'$#M$N$#Q$E$'##D$O$#Q$@'$#(3#R$''##4:#R$4'##(;#R$&'$-$%#K$$'.#,7#40'$%()#4&'%#,7#69'##:;#6E$###,;#63'$%()#6&'%#,7#8;'##:;#8G$###,;#85'$%()#8&'%#,7#;.'##:;#;:###,;#;('$#,0#<('$&()#:&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_whose_arguments_read_its_receiver.knv"]; const ENCODED: &'static str = r"'$#$0#0/'$#03#1.''#()#B-'##/0#B5###/7#B/###(8#B&'$#()#C$-'##/0#C$/###(1#C$&'$&$%#A$'&#()#I$/'##78#I$7###7?#I$1###(@#I$&'$%$%#H$$'(#D$E$#L$@'##4G$#L$/'$#()#M$-'##/0#M$5###/7#M$/###(8#M$&'$#()#N$/'##78#N$7###7?#N$1###(@#N$&'$#78#O$5'##C$I$#O$7'##K$L$#O$D$###K$S$#O$>###7T$#O$/'##(U$#O$&'$#(3#P$''##4:#P$4'##(;#P$&'$#M$N$#Q$E$'##D$O$#Q$@'$#(3#R$''##4:#R$4'##(;#R$&'$-$%#K$$'.#,7#40'$%()#4&'%#,7#69'##:;#6E$###,;#63'$%()#6&'%#,7#8;'##:;#8G$###,;#85'$%()#8&'%#,7#;.'##:;#;:###,;#;('$#,0#<('$&()#:&"; }

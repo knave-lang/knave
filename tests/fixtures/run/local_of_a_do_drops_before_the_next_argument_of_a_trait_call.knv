@@ -1,0 +1,122 @@
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(defstruct crate
+  :weight int)
+
+(deftrait shaped
+  (last!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl shaped crate
+  (last! (c f n)
+    (println "call")
+    (set! (:weight c)
+          (+ n (len (f " abc "))))
+    (:weight c)))
+
+(deftrait sized
+  (size (fn ((ref self)) int)))
+
+(impl sized crate
+  (size (c)
+    (println "size")
+    (:weight c)))
+
+(impl sized (vec int)
+  (size (c)
+    (println "size")
+    (len c)))
+
+(deftrait weighed
+  (weigh!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl weighed (vec int)
+  (weigh! (c f n)
+    (println "call")
+    (+ n (len (f " abc ")))))
+
+(impl weighed crate
+  (weigh! (c f n)
+    (println "call")
+    (set! (:weight c)
+          (+ n (len (f " abc "))))
+    (:weight c)))
+
+(type on-a-struct! (fn ((ref str)) int))
+
+(defn on-a-struct! (text)
+  (local c (->crate :weight 5))
+  (last! c
+         (do
+           (local g (->guard :name (str "g")))
+           (local r text)
+           (println "open" (:name g))
+           (fn ((s (ref str)))
+             (println "in" (len r))
+             (trim s)))
+         (size c)))
+
+(type on-a-vector! (fn ((ref str)) int))
+
+(defn on-a-vector! (text)
+  (local c (vec 1 2))
+  (weigh! c
+          (do
+            (local g (->guard :name (str "g")))
+            (local r text)
+            (println "open" (:name g))
+            (fn ((s (ref str)))
+              (println "in" (len r))
+              (trim s)))
+          (size c)))
+
+(type on-a-type-parameter!
+  (where ((a weighed sized))
+    (fn (a (ref str)) int)))
+
+(defn on-a-type-parameter! (c text)
+  (weigh! c
+          (do
+            (local g (->guard :name (str "g")))
+            (local r text)
+            (println "open" (:name g))
+            (fn ((s (ref str)))
+              (println "in" (len r))
+              (trim s)))
+          (size c)))
+
+(defstruct held
+  :g guard
+  :r (ref str))
+
+(type struct-with-a-guard!
+  (fn ((ref str)) int))
+
+(defn struct-with-a-guard! (text)
+  (local c (vec 1 2))
+  (weigh! c
+          (do
+            (local h
+              (->held :g (->guard :name (str "g")) :r text))
+            (println "open")
+            (fn ((s (ref str)))
+              (println "in" (len (:r h)))
+              (trim s)))
+          (size c)))
+
+(defn main ()
+  (println (on-a-struct! "outer"))
+  (println (on-a-vector! "outer"))
+  (println (on-a-type-parameter! (->crate :weight 5) "outer"))
+  (println (struct-with-a-guard! "outer")))

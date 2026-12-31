@@ -1,0 +1,40 @@
+(deftrait searched
+  (rust "finder::Searched")
+  int)
+
+(deftrait joined
+  (size! (fn ((mut self)) int)))
+
+(impl joined int (size! (n) 7))
+
+(type size-of-both
+  (where ((a joined searched))
+    (fn (a) int)))
+
+(defn size-of-both (n) (size! n))
+
+(deftrait (founded searched)
+  (grow! (fn ((mut self)) int)))
+
+(impl founded int (grow! (n) 8))
+
+(deftrait wrapped
+  (open! (fn ((mut self)) int)))
+
+(impl wrapped (box a) (open! (held) 9))
+
+(type open-box
+  (where ((a searched))
+    (fn ((box a)) int)))
+
+(defn open-box (held) (open! held))
+
+(type grow-any
+  (where ((a founded)) (fn (a) int)))
+
+(defn grow-any (n) (grow! n))
+
+(defn main ()
+  (println (size-of-both 1))
+  (println (grow-any 1))
+  (println (open-box (the (box int) (box 1)))))

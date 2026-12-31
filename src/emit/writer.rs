@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use super::fragment::Fragment;
+use super::fragment::{Fragment, Grouping};
 use crate::source::Span;
 
 #[derive(Default)]
@@ -51,7 +51,8 @@ impl RustWriter {
             match fragment {
                 Fragment::Text(text) => self.text(text),
                 Fragment::Newline => self.newline(),
-                Fragment::Indented(inner) => self.indented(inner),
+                Fragment::Grouped(Grouping::Indented, inner) => self.indented(inner),
+                Fragment::Grouped(Grouping::OwnerBlock, inner) => self.write(inner),
                 Fragment::Spanned(span, inner) => self.spanned(*span, inner),
             }
         }

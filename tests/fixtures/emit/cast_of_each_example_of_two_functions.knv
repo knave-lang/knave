@@ -1,0 +1,52 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (crew a)
+  :lead a
+  :others (vec a))
+
+(defstruct (couple a)
+  :first a
+  :last (option a))
+
+(defstruct (mix a b)
+  :one a
+  :two (pair a b))
+
+(defenum (row a)
+  (full a a)
+  empty)
+
+(defstruct (table a)
+  :top (row a)
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn main ()
+  (match (->duo seven eight)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo :last eight :first seven)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo (fn () 1) (fn () 2))
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->crew seven (vec eight))
+    ((crew :lead lead :others others)
+     (println (lead) (len others))))
+  (match (->couple seven (some eight))
+    ((couple :first first :last last)
+     (println (first) (some? last))))
+  (match (->mix seven (pair eight 1))
+    ((mix :one one :two two) (println (one) ((first two)))))
+  (match (->table (row/full seven eight) seven)
+    ((table :top _ :last last) (println (last))))
+  (match (->table row/empty eight)
+    ((table :top _ :last last) (println (last))))
+  (call (unwrap (some (->duo seven eight)))))

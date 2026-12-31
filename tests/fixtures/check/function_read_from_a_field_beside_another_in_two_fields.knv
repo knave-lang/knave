@@ -1,0 +1,90 @@
+(defstruct (solo a)
+  :item a)
+
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (couple a)
+  :left a
+  :right a)
+
+(defstruct (twins a)
+  :older a
+  :younger a)
+
+(defstruct (halves a)
+  :low a
+  :high a)
+
+(defstruct (ends a)
+  :start a
+  :end a)
+
+(defstruct (sides a)
+  :near a
+  :far a)
+
+(defstruct (team a)
+  :lead a
+  :deputy a
+  :others (vec a))
+
+(defstruct (rack a)
+  :top a
+  :bottom a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn twins-of (x y) (->twins :older x :younger y))
+
+(defn read-first ()
+  (let (kept (->solo seven))
+    (match (->duo (:item kept) eight)
+      ((duo :first first :last last) (println (first) (last))))))
+
+(defn read-last ()
+  (let (kept (->solo seven))
+    (match (->couple eight (:item kept))
+      ((couple :left left :right right) (println (left) (right))))))
+
+(defn constructed-by-label ()
+  (let (kept (->solo seven))
+    (match (twins-of (:item kept) eight)
+      ((twins :older older :younger younger)
+       (println (older) (younger))))))
+
+(defn read-from-values-without-a-name ()
+  (match (->halves (:item (->solo seven))
+                   (:item (->solo seven)))
+    ((halves :low low :high high) (println (low) (high)))))
+
+(defn read-from-two-structs ()
+  (let (kept (->solo seven)
+        spare (->solo eight))
+    (match (->ends (:item kept) (:item spare))
+      ((ends :start start :end end) (println (start) (end))))))
+
+(defn read-from-two-fields ()
+  (let (kept (->rack seven seven))
+    (match (->sides (:top kept) (:bottom kept))
+      ((sides :near near :far far) (println (near) (far))))))
+
+(defn read-twice-beside-a-vector ()
+  (let (kept (->solo seven))
+    (match (->team (:item kept)
+                   (:item kept)
+                   (vec eight))
+      ((team :lead lead :deputy deputy :others others)
+       (println (lead) (deputy) (len others))))))
+
+(defn main ()
+  (read-first)
+  (read-last)
+  (constructed-by-label)
+  (read-from-values-without-a-name)
+  (read-from-two-structs)
+  (read-from-two-fields)
+  (read-twice-beside-a-vector))

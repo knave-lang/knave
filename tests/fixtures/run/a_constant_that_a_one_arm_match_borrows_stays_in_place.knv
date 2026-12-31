@@ -1,0 +1,142 @@
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def boxed-seven
+  (rust "Some(7)" (fn () (option int))))
+
+(defstruct point
+  :x int
+  :y int)
+
+(defn matched ()
+  (let-match ((pair a _) (pair (peek (->point :x 1 :y 2)) 1))
+    a))
+
+(defn captured ()
+  (let-match ((pair a _) (pair (peek (->point :x 6 :y 7)) 1))
+    (fn () (:x a))))
+
+(def largest
+  (rust "<i64>::max_value()" (fn () int)))
+
+(def refused
+  (rust "panic!()" (fn () int)))
+
+(defn written ()
+  (let-match ((pair a _) (pair (vec (ref (the int 5))) 1))
+    a))
+
+(defn part-of-a-value ()
+  (let-match ((pair a _) (pair (vec (ref (some (the int 5)))) 1))
+    a))
+
+(defn part-of-a-sum ()
+  (let-match ((pair a _) (pair (vec (ref (+ 1 (the int 5)))) 1))
+    a))
+
+(defn given-by-one-arm ((n int))
+  (let-match ((pair a _) (pair (vec (ref (match n (_ 7)))) 1))
+    a))
+
+(defn given-by-one-branch ((n int))
+  (let-match ((pair a _) (pair (vec (ref (if (> n 1) 7 (refused))))
+                               1))
+    a))
+
+(type leaves
+  (fn ((ref (slice int)))
+    (ref (slice int))))
+
+(defn leaves (sizes) sizes)
+
+(defn lent-as-a-slice ()
+  (let-match ((pair a _) (pair (leaves (vec 1 2)) 1))
+    a))
+
+(defn computed-by-rust ()
+  (let-match ((pair a _) (pair (vec (ref (largest))) 1))
+    a))
+
+(defstruct single
+  :x int)
+
+(defstruct holder
+  :held single
+  :n int)
+
+(type made (fn (int) single))
+
+(defn made (x) (->single :x x))
+
+(defn copied-whole ((n int))
+  (let (o (made n))
+    (let-match ((pair a _) (pair (peek (assoc o :x 31)) 1))
+      a)))
+
+(defn copied-whole-in-a-closure ((n int))
+  (let (o (made n)
+        read (let-match ((pair a _) (pair (peek (assoc o :x 32)) 1))
+               (fn () (:x a))))
+    (read)))
+
+(defn copied-whole-from-each-base ((n int))
+  (let (o (made n)
+        w (->holder :held (made n) :n n)
+        singles (vec)
+        holders (vec)
+        options (vec)
+        sums (vec))
+    (let-match ((pair a _) (pair (peek (assoc o :x 33)) 1))
+      (push! singles a))
+    (let-match ((pair a _) (pair (peek (assoc (made n) :x 34)) 1))
+      (push! singles a))
+    (let-match ((pair a _) (pair (peek (assoc (->single :x n) :x 35))
+                                 1))
+      (push! singles a))
+    (let-match ((pair a _) (pair (peek (assoc w :held (->single :x 36) :n 4))
+                                 1))
+      (push! holders a))
+    (let-match ((pair a _) (pair (peek
+                                   (assoc w :held (assoc (:held w) :x 37) :n 4))
+                                 1))
+      (push! holders a))
+    (let-match ((pair a _) (pair (peek (some (assoc o :x 38))) 1))
+      (push! options a))
+    (let-match ((pair a _) (pair (peek (+ 1 (:x (assoc o :x 38))))
+                                 1))
+      (push! sums a))
+    (println (:x (at singles 0))
+             (:x (at singles 1))
+             (:x (at singles 2)))
+    (println (:x (:held (at holders 0)))
+             (:x (:held (at holders 1))))
+    (println (len options) (at sums 0))))
+
+(defn main ()
+  (println (:x (copied-whole 2))
+           (copied-whole-in-a-closure 2))
+  (copied-whole-from-each-base 2)
+  (println (:x (matched)) ((captured)))
+  (let (points (vec)
+        sums (vec)
+        sevens (vec)
+        names (vec (str "a") (str "b")))
+    (let-match ((pair a _) (pair (peek (->point :x 8 :y 9)) 1))
+      (push! points a))
+    (let-match ((pair a _) (pair (peek (+ 2 3)) 1))
+      (push! sums a))
+    (let-match ((pair a _) (pair (peek (boxed-seven)) 1))
+      (push! sevens a))
+    (let-match ((pair a _) (pair (peek (at names 1)) 1))
+      (println a))
+    (println (at (written) 0)
+             (unwrap (deref (at (part-of-a-value) 0))))
+    (println (at (part-of-a-sum) 0))
+    (println (at (given-by-one-arm 3) 0)
+             (at (given-by-one-branch 3) 0))
+    (println (> (deref (at (computed-by-rust) 0)) 0))
+    (println (len (lent-as-a-slice)))
+    (println (len points)
+             (len sums)
+             (len sevens))))

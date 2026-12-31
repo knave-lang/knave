@@ -1,0 +1,33 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def chosen
+  (if (> (len (vec 1)) 0) seven eight))
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn main ()
+  (let (held (hash-map 1 (->duo seven eight)))
+    (println (len held)))
+  (println (some? (get (sorted-map 1 (->duo seven eight)) 1)))
+  (call (assoc (->duo seven eight) :first eight))
+  (call (unwrap (some (->duo seven eight))))
+  (call (unwrap-or (some (->duo seven eight))
+                   (->duo eight seven)))
+  (call (unwrap-or-else (some (->duo (fn () 2) (fn () 1)))
+          (fn () (->duo :last seven :first eight))))
+  (println (len (assoc (hash-map) 1 (->duo seven eight))))
+  (for-each (vec (->duo seven eight)) call)
+  (for-each (iter (vec (->duo eight seven)))
+            call)
+  (let (held (the (vec (option (duo (fn () int))))
+                  (vec none)))
+    (push! held (some (->duo seven eight)))
+    (println (len held))))

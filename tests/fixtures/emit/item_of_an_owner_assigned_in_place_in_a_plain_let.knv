@@ -1,0 +1,22 @@
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct page
+  :title string)
+
+(type made (fn (int) page))
+
+(defn made (n)
+  (->page :title (str "page " n)))
+
+(defn main ()
+  (let (n 3
+        title (pair n
+                    (as-str (:title (at (vec (made n)) 0))))
+        lent (pair n
+                   (ref (:title (at (vec (made n)) 0))))
+        number (pair n (peek (at (vec n 2) 0))))
+    (println (first title) (second title))
+    (println (first lent) (second lent))
+    (println (first number) (second number))))

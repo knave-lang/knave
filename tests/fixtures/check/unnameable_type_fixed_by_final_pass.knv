@@ -1,0 +1,38 @@
+(use kernel field new struct)
+
+(deftrait container
+  (type item)
+  (size (fn ((ref self)) int)))
+
+(struct (wrapper a b)
+        (label a)
+        (items (vec b)))
+
+(impl container (wrapper i64 b)
+  (type item b)
+  (size (w) (len (field w items))))
+
+(impl container (wrapper f64 b)
+  (type item b)
+  (size (w) (len (field w items))))
+
+(type ->wrapper
+  (where (a b)
+    (fn (a (vec b)) (wrapper a b))))
+
+(defn ->wrapper (label items)
+  (new wrapper (label label) (items items)))
+
+(type count-from
+  (where ((c (container item)) item)
+    (fn ((ref c) (ref (iterator item))) int)))
+
+(defn count-from (c items) (size c))
+
+(defn main ()
+  (let (w (->wrapper 1 (the (vec i64) (vec))))
+    (let (counted (fn (items)
+                    (do
+                      (count-from (ref w) (ref items))
+                      (some? (max items)))))
+      (println (size (ref w))))))

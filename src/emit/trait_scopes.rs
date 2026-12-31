@@ -30,6 +30,23 @@ impl<'p> TraitScopes<'p> {
         TraitUseSearch::new(self.program).collect(body, used);
     }
 
+    pub(super) fn declared(&self) -> &DeclaredTraits<'p> {
+        &self.declared
+    }
+
+    pub(super) fn hold_the_method_in_another_trait(
+        &self,
+        rust_name: &str,
+        trait_binding: BindingId,
+    ) -> bool {
+        (self.program.modules.iter())
+            .map(|module| self.of_module(module.id))
+            .any(|scope| {
+                scope.has_the_method_in_another_trait(rust_name, trait_binding)
+                    && scope.includes(trait_binding)
+            })
+    }
+
     pub(super) fn of_module(&self, module: ModuleId) -> TraitScope<'_> {
         let used = self.used.get(&module).unwrap_or(Self::NONE_USED);
         TraitScope::new(module, used, &self.declared)

@@ -13,6 +13,7 @@ const THOUSAND_LINES: &str = "(defn main ()\n  (for-each (range 0 1000) (fn (i) 
 const ABORT: &str =
     "(def abort (rust \"std::process::abort()\" (fn () unit)))\n\n(defn main ()\n  (abort))\n";
 const TRAIT_SHARED_VECTOR: &str = "(defstruct odometer :offset i64)\n\n(deftrait mileage\n  (first-reading (fn ((ref self) (ref (vec i64))) i64)))\n\n(impl mileage odometer\n  (first-reading (o readings) (+ (:offset o) (at readings 0))))\n\n(defn main ()\n  (println (first-reading (->odometer :offset 10) (vec 1200))))\n";
+const TRAIT_METHOD_NAMED_WITH_ITS_MODULE: &str = "(deftrait push\n  (label! (fn ((mut self) int) unit)))\n\n(impl push (vec int)\n  (label! (labels label) (push! labels label)))\n\n(defn main ()\n  (local labels (vec 1 2))\n  (label! labels 7)\n  (println (len labels)))\n";
 
 #[test]
 fn run_keeps_its_exit_code_when_its_error_reader_closes() {
@@ -49,6 +50,14 @@ fn a_module_may_have_the_name_of_the_runtime() {
             "(use rt half)\n\n(defn main () (println (half 6)))\n",
         );
     let run = sandbox.compiler(&["run", "main.knv"]);
+    assert_eq!(run.assert_exit_code(0).stdout(), "3\n");
+}
+
+#[test]
+fn a_file_whose_name_starts_with_a_digit_may_give_its_name_to_a_trait_method() {
+    let sandbox = Sandbox::admitted("trait_method_in_a_file_that_starts_with_a_digit")
+        .with_file("2048.knv", TRAIT_METHOD_NAMED_WITH_ITS_MODULE);
+    let run = sandbox.compiler(&["run", "2048.knv"]);
     assert_eq!(run.assert_exit_code(0).stdout(), "3\n");
 }
 

@@ -2,24 +2,25 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::core::{BindingId, RustDrop};
-use crate::types::{CopyRules, Declarations, Destructors, EnumDefinition, Type, TypedProgram};
+use super::known_parts::KnownParts;
+use crate::core::BindingId;
+use crate::types::{CopyRules, Declarations, Destructors, Type, TypedProgram};
 
 pub struct PlainDrop<'p> {
     declarations: &'p Declarations,
     copy: CopyRules<'p>,
+    parts: KnownParts<'p>,
     dropping_traits: Vec<BindingId>,
     answers: RefCell<FxHashMap<Type, bool>>,
 }
 
 impl<'p> PlainDrop<'p> {
-    const LARGEST_JUDGED_TYPE: usize = 256;
-
     pub fn new(program: &'p TypedProgram) -> Self {
         let declarations = &program.declarations;
         Self {
             declarations,
             copy: CopyRules::new(declarations, &program.generics),
+            parts: KnownParts::new(declarations),
             dropping_traits: Destructors::new(declarations.traits()).implemented_traits(),
             answers: RefCell::default(),
         }
@@ -49,16 +50,8 @@ impl<'p> PlainDrop<'p> {
     }
 
     fn drops_only_plain_parts(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
-        Self::node_count(ty) <= Self::LARGEST_JUDGED_TYPE
-            && self.dropped_parts(ty).is_some_and(|parts| {
-                parts
-                    .iter()
-                    .all(|part| self.reaches_only_plain(part, reached))
-            })
-    }
-
-    fn node_count(ty: &Type) -> usize {
-        1 + ty.parts().into_iter().map(Self::node_count).sum::<usize>()
+        (self.parts.of(ty))
+            .is_some_and(|parts| (parts.iter()).all(|part| self.reaches_only_plain(part, reached)))
     }
 
     fn has_destructor(&self, ty: &Type) -> bool {
@@ -66,32 +59,6 @@ impl<'p> PlainDrop<'p> {
         self.dropping_traits
             .iter()
             .any(|dropping| traits.rows(*dropping).fits_subject(ty))
-    }
-
-    fn dropped_parts(&self, ty: &Type) -> Option<Vec<Type>> {
-        let Type::Named(binding, arguments) = ty else {
-            return None;
-        };
-        let types = self.declarations.types();
-        if let Some(definition) = types.structs().get(*binding) {
-            let fields = definition.instantiated_fields(arguments).into_iter();
-            return Some(fields.map(|(_, field)| field).collect());
-        }
-        let rust_type = types.rust_types().get(*binding);
-        if rust_type.is_some_and(|rust_type| rust_type.drop == RustDrop::Unstated) {
-            return None;
-        }
-        match types.enums().get(*binding) {
-            Some(definition) => Self::payload_types(definition, arguments),
-            None => rust_type.map(|_| arguments.clone()),
-        }
-    }
-
-    fn payload_types(definition: &EnumDefinition, arguments: &[Type]) -> Option<Vec<Type>> {
-        let payloads: Option<Vec<Vec<Type>>> = (0..definition.variants.len())
-            .map(|variant| definition.instantiated_payload(variant, arguments))
-            .collect();
-        payloads.map(|payloads| payloads.concat())
     }
 }
 

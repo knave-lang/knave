@@ -1,0 +1,12 @@
+(export labeled)
+
+(deftrait push
+  (label! (fn ((mut self) int) unit)))
+
+(impl push (vec int)
+  (label! (labels label) (push! labels label)))
+
+(defn labeled ()
+  (local labels (vec 1 2))
+  (label! labels 7)
+  (len labels))

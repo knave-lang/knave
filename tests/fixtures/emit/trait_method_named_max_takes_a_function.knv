@@ -1,0 +1,21 @@
+(deftrait reshaped
+  (weigh (fn ((ref self)) int))
+
+  (max!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl reshaped int
+  (weigh (n) (deref n))
+
+  (max! (n shorten more)
+    (set! n more)
+    (len (shorten " abc "))))
+
+(defn main ()
+  (local n 5)
+  (println (max! n
+                 (fn (text) (trim text))
+                 (weigh n))))

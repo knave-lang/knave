@@ -124,7 +124,7 @@ impl NameMangler {
         } else {
             Self::spelled_or_separators(spelled, body)
         };
-        Self::valid_start(prefixed)
+        ValueName::valid_start(prefixed)
     }
 
     fn spelled_or_separators(spelled: String, name: &str) -> String {
@@ -188,20 +188,8 @@ impl NameMangler {
         character == '_' || unicode_ident::is_xid_continue(character)
     }
 
-    fn starts_identifier(character: char) -> bool {
-        character == '_' || unicode_ident::is_xid_start(character)
-    }
-
     fn code_point(character: char) -> String {
         format!("{}{:x}", Self::CODE_POINT_PREFIX, u32::from(character))
-    }
-
-    fn valid_start(name: String) -> String {
-        if !name.starts_with(Self::starts_identifier) {
-            format!("_{name}")
-        } else {
-            name
-        }
     }
 
     fn capitalized(word: &str) -> String {

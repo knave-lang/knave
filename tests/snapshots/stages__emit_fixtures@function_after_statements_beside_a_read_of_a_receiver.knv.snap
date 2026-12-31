@@ -5,7 +5,7 @@ input_file: tests/fixtures/emit/function_after_statements_beside_a_read_of_a_rec
 ---
 fn function_uses_no_local() -> i64 {
     let mut xs: Vec<i64> = vec![1_i64];
-    xs.see(
+    xs.viewed_see(
         {
             let size: i64 = crate::rt::length(xs.len());
             println!("{}", size);
@@ -17,7 +17,7 @@ fn function_uses_no_local() -> i64 {
 
 fn function_uses_a_local(text: &str) -> i64 {
     let mut xs: Vec<i64> = vec![1_i64];
-    xs.see(
+    xs.viewed_see(
         {
             let prefix = text;
             println!("{}", prefix);
@@ -31,7 +31,7 @@ fn function_uses_a_local(text: &str) -> i64 {
 }
 
 fn receiver_is_a_type_parameter<A: Viewed + Counted>(mut xs: A, text: &str) -> i64 {
-    xs.see(
+    xs.viewed_see(
         {
             let prefix = text;
             println!("{}", prefix);
@@ -50,7 +50,7 @@ struct Crate {
 }
 
 fn struct_has_no_other_method_of_that_name(mut c: Crate, text: &str) -> i64 {
-    c.see(
+    c.viewed_see(
         {
             let prefix = text;
             println!("{}", prefix);
@@ -70,7 +70,7 @@ enum Chain {
 
 fn arm_opens_a_box(links: Chain) -> i64 {
     let mut xs: Vec<i64> = vec![1_i64];
-    xs.see(
+    xs.viewed_see(
         {
             let Chain::Link(n, next) = links;
             let next = *next;
@@ -83,7 +83,7 @@ fn arm_opens_a_box(links: Chain) -> i64 {
 
 fn number_follows_statements() -> i64 {
     let mut xs: Vec<i64> = vec![1_i64];
-    xs.see(|argument_0: &str| argument_0.trim(), {
+    xs.viewed_see(|argument_0: &str| argument_0.trim(), {
         println!("count");
         crate::rt::length(xs.len())
     })
@@ -104,7 +104,7 @@ fn main() {
 }
 
 trait Viewed {
-    fn see<'a>(&mut self, _: impl Fn(&'a str) -> &'a str, _: i64) -> i64;
+    fn viewed_see<'a>(&mut self, _: impl Fn(&'a str) -> &'a str, _: i64) -> i64;
 }
 
 trait Counted {
@@ -112,7 +112,7 @@ trait Counted {
 }
 
 impl Viewed for Vec<i64> {
-    fn see<'a>(&mut self, shorten: impl FnOnce(&'a str) -> &'a str, n: i64) -> i64 {
+    fn viewed_see<'a>(&mut self, shorten: impl FnOnce(&'a str) -> &'a str, n: i64) -> i64 {
         self.push(crate::rt::length(shorten(" abc ").len()));
         n
     }
@@ -125,7 +125,7 @@ impl Counted for Vec<i64> {
 }
 
 impl Viewed for Crate {
-    fn see<'a>(&mut self, shorten: impl FnOnce(&'a str) -> &'a str, n: i64) -> i64 {
+    fn viewed_see<'a>(&mut self, shorten: impl FnOnce(&'a str) -> &'a str, n: i64) -> i64 {
         self.weight = crate::rt::length(shorten(" abc ").len());
         n
     }
@@ -312,4 +312,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_after_statements_beside_a_read_of_a_receiver.knv"]; const ENCODED: &'static str = r"'$#D$I$#95'##?J$#90'$#(*#:,'%#R$T$#<?'##@[$#<:'$#?C$#=7'##0D$#=.'$#0T$#>.'$',-#;,'$#>@#?1'$$,(#?,##*()#:&'$-$%#8$'&#D$I$#E$5'##?J$#E$0'$#(*#F$,'%#=A#H$<'$#?E$#I$7'##0F$#I$.'%#U$[$#K$>'##C$b$#K$9'##4C%#K$0'$#45#L$6###4<#L$0'$&01#J$.'$*,-#G$,'$#>@#M$1'$$,(#M$,##-()#F$&'$0$%#D$$'&#(*#T$,'%#=A#V$<'$#?E$#W$7'##0F$#W$.'%#U$[$#Y$>'##C$b$#Y$9'##4C%#Y$0'$#45#Z$6###4<#Z$0'$&01#X$.'$*,-#U$,'$#,.#[$6#$$,(#[$,##-()#T$&'$/$%#S$$'&#$0#]$/'$#03#^$.''#()#M%,'%#=A#O%<'$#?E$#P%7'##0F$#P%.'%#U$[$#R%>'##C$b$#R%9'##4C%#R%0'$#45#S%6###4<#S%0'$&01#Q%.'$*,-#N%,'$#,-#T%6#$$,(#T%,##-()#M%&'$/$%#L%$'&#$.#V%-'$#-0#V%9'##2D$#V%=''#D$I$#[%5'##?J$#[%0'$#(*#\%,'%#K$P$#]%3'%#AB#^%L$'##D$H$#^%U$###D$R$#^%N$'##0S$#^%C$'$#0T$#^%\$'$(,-#]%,'$#>@#_%1'$$,(#_%,##+()#\%&'$.$%#Z%$'&#D$I$#D&5'##?J$#D&0'$#(*#E&,'##/S$#E&/'$#,=#F&0'$#>@#F&G$'##,G$#F&B'$&U$)#F&,##&(*#E&&'$)$%#C&$'(#7M$#I&0'##7O$#I&/'##(P$#I&&'$#7L$#J&0'##M$P$#J&G$'##7Q$#J&/'##(R$#J&&'$#7S$#K&0'##Y$^$#K&S$'##T$_$#K&N$'##a$D%#K&V$'##7E%#K&/'##(F%#K&&'&#,S$#L&0'##D%E%#L&J%'##T$G%#L&Y$'##I%L%#M&Y$'$$,(#L&/'#&()#L&&'$#7F$#N&0'##S$T$#N&M$'##_$C%#N&O$'##G$E%#N&A'##7F%#N&/'##(G%#N&&'$#7P$#O&0'##7R$#O&/'##(S$#O&&'$/$%#H&$'/#,0#-/'##H$O$#-8'##P$W$#-@'##H$X$#-7'##6_$#-2###,`$#-('$#,-#.('$&()#,&'(#>B#4:'##,I$#45'$%()#4&'(#,7#b$.'##L$S$#C%4'##T$[$#C%<'##L$\$#C%3'##:C%#C%.###,C%#b$('$#,-#D%('$&()#a$&'(#,7#G%4'$%()#G%&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_after_statements_beside_a_read_of_a_receiver.knv"]; const ENCODED: &'static str = r"'$#D$I$#95'##?J$#90'$#(*#:,'%#R$T$#<?'##@[$#<:'$#?C$#=7'##0D$#=.'$#0T$#>.'$',-#;,'$#>@#?1'$$,(#?,##*()#:&'$-$%#8$'&#D$I$#E$5'##?J$#E$0'$#(*#F$,'%#=A#H$<'$#?E$#I$7'##0F$#I$.'%#U$[$#K$>'##C$b$#K$9'##4C%#K$0'$#45#L$6###4<#L$0'$&01#J$.'$*,-#G$,'$#>@#M$1'$$,(#M$,##-()#F$&'$0$%#D$$'&#(*#T$,'%#=A#V$<'$#?E$#W$7'##0F$#W$.'%#U$[$#Y$>'##C$b$#Y$9'##4C%#Y$0'$#45#Z$6###4<#Z$0'$&01#X$.'$*,-#U$,'$#,.#[$6#$$,(#[$,##-()#T$&'$/$%#S$$'&#$0#]$/'$#03#^$.''#()#M%,'%#=A#O%<'$#?E$#P%7'##0F$#P%.'%#U$[$#R%>'##C$b$#R%9'##4C%#R%0'$#45#S%6###4<#S%0'$&01#Q%.'$*,-#N%,'$#,-#T%6#$$,(#T%,##-()#M%&'$/$%#L%$'&#$.#V%-'$#-0#V%9'##2D$#V%=''#D$I$#[%5'##?J$#[%0'$#(*#\%,'%#K$P$#]%3'%#AB#^%L$'##D$H$#^%U$###D$R$#^%N$'##0S$#^%C$'$#0T$#^%\$'$(,-#]%,'$#>@#_%1'$$,(#_%,##+()#\%&'$.$%#Z%$'&#D$I$#D&5'##?J$#D&0'$#(*#E&,'##6Z$#E&/'$#,=#F&0'$#>@#F&G$'##,G$#F&B'$&\$)#F&,##&(*#E&&'$)$%#C&$'(#7M$#I&0'##7O$#I&/'##(P$#I&&'$#7L$#J&0'##M$P$#J&G$'##7Q$#J&/'##(R$#J&&'$#7S$#K&0'##Y$^$#K&S$'##T$_$#K&N$'##a$D%#K&V$'##7E%#K&/'##(F%#K&&'&#,S$#L&0'##D%E%#L&J%'##T$G%#L&Y$'##I%L%#M&Y$'$$,(#L&/'#&()#L&&'$#7F$#N&0'##S$T$#N&M$'##_$C%#N&O$'##G$E%#N&A'##7F%#N&/'##(G%#N&&'$#7P$#O&0'##7R$#O&/'##(S$#O&&'$/$%#H&$'/#,0#-/'##H$O$#-8'##P$W$#-@'##H$X$#-7'##6_$#-2###,`$#-('$#,-#.('$&()#,&'(#>B#4:'##,I$#45'$%()#4&'(#,7#b$.'##L$S$#C%4'##T$[$#C%<'##L$\$#C%3'##:C%#C%.###,C%#b$('$#,-#D%('$&()#a$&'(#,7#G%4'$%()#G%&"; }

@@ -135,7 +135,7 @@ where
             trait_binding,
             head,
         };
-        if !self.context.mark_path_clash_reported(clash) {
+        if !self.context.record_path_clash_and_check_if_first(clash) {
             return;
         }
         let written_trait = self.context.binding_name(written_binding);

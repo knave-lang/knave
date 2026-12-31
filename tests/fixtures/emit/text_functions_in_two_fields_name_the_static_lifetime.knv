@@ -1,0 +1,57 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (options a)
+  :first (option a)
+  :last (option a))
+
+(defstruct (labeled a b)
+  :label a
+  :low b
+  :high b)
+
+(defstruct question
+  :answers (duo (fn () (ref str)))
+  :text (ref str))
+
+(defn yes () "yes")
+
+(defn no () "no")
+
+(defn same ((text (ref str))) text)
+
+(defn whole ((text (ref str))) text)
+
+(defn call ((held (duo (fn () (ref str)))))
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn answer ()
+  (match (->question (->duo yes no) "Why")
+    ((question :answers (duo :first first :last last) :text text)
+     (println text (first) (last)))))
+
+(defn labeled-day ((day int))
+  (match (->labeled (fn () day) 1 2)
+    ((labeled :label label :low low :high high)
+     (println (label) low high))))
+
+(defn main ()
+  (answer)
+  (labeled-day 3)
+  (match (->duo yes no)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo (fn () (some "a"))
+           (fn () (some "b")))
+    ((duo :first first :last last)
+     (println (unwrap (first))
+              (unwrap (last)))))
+  (match (->duo same whole)
+    ((duo :first first :last last)
+     (println (first "a") (last "b"))))
+  (match (->options (some yes) (some no))
+    ((options :first first :last last)
+     (println ((unwrap first))
+              ((unwrap last)))))
+  (call (->duo yes no)))

@@ -22,8 +22,6 @@ impl TemplateLexer {
     const APOSTROPHE: char = '\'';
     const ESCAPE: char = '\\';
     const RAW_HASH: char = '#';
-    const UNICODE_ESCAPE: char = 'u';
-    const UNICODE_END: char = '}';
     const LINE_END: char = '\n';
     const LINE_COMMENT: &'static str = "//";
     const BLOCK_COMMENT_START: &'static str = "/*";
@@ -148,15 +146,13 @@ impl TemplateLexer {
     fn character_content_length(inside: &str) -> Option<usize> {
         let mut characters = inside.char_indices();
         let (_, first) = characters.next()?;
-        match first {
-            Self::ESCAPE => match characters.next()? {
-                (_, Self::UNICODE_ESCAPE) => inside
-                    .find(Self::UNICODE_END)
-                    .map(|end| end + Self::UNICODE_END.len_utf8()),
-                (position, escaped) => Some(position + escaped.len_utf8()),
-            },
-            other => Some(other.len_utf8()),
+        if first != Self::ESCAPE {
+            return Some(first.len_utf8());
         }
+        let (position, escaped) = characters.next()?;
+        let escaped_end = position + escaped.len_utf8();
+        let rest_of_escape = inside[escaped_end..].find(Self::APOSTROPHE)?;
+        Some(escaped_end + rest_of_escape)
     }
 
     fn quote_end(rest: &str) -> Option<usize> {
@@ -244,12 +240,23 @@ impl TemplateLexer {
 mod tests {
     use super::TemplateLexer;
     use crate::core::lexeme::Lexeme;
+    use crate::core::{ParsedTemplate, Piece};
 
     struct LexerFixture;
 
     impl LexerFixture {
         fn lexed(text: &str) -> Vec<Lexeme<'_>> {
             TemplateLexer::default().lex(text)
+        }
+
+        fn lexed_pieces(template: &ParsedTemplate) -> Vec<Lexeme<'_>> {
+            let mut lexer = TemplateLexer::default();
+            (template.pieces().iter())
+                .flat_map(|piece| match piece {
+                    Piece::Literal(literal) => lexer.lex(literal),
+                    _ => Vec::new(),
+                })
+                .collect()
         }
     }
 
@@ -302,11 +309,63 @@ mod tests {
 
     #[test]
     fn reads_an_escaped_char_literal_as_one_lexeme() {
-        for text in ["'\\'' x", "'\\\\' x", "'\\u{22}' x"] {
+        for text in [
+            "'\\'' x",
+            "'\\\\' x",
+            "'\\u{22}' x",
+            "'\\x41' x",
+            "b'\\x41' x",
+        ] {
             assert_eq!(
                 LexerFixture::lexed(text),
                 [Lexeme::Character, Lexeme::Word("x")],
                 "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn reads_an_escaped_char_literal_directly_before_one_that_holds_a_quote() {
+        for escaped in [
+            "'\\x00'",
+            "'\\x22'",
+            "'\\x27'",
+            "'\\u{27}'",
+            "b'\\x00'",
+            "b'\\x22'",
+            "b'\\x27'",
+        ] {
+            assert_eq!(
+                LexerFixture::lexed(&format!("[{escaped},'\"'] x")),
+                [
+                    Lexeme::Symbol('['),
+                    Lexeme::Character,
+                    Lexeme::Symbol(','),
+                    Lexeme::Character,
+                    Lexeme::Symbol(']'),
+                    Lexeme::Word("x")
+                ],
+                "{escaped}"
+            );
+        }
+    }
+
+    #[test]
+    fn reads_the_escaped_char_literals_of_a_template_with_doubled_braces() {
+        for escaped in ["'\\x00'", "b'\\x27'", "'\\u{{27}}'"] {
+            let text = format!("{{{{ {escaped},'\"' }}}} {{0}} x");
+            let template = ParsedTemplate::parse(&text).expect("a valid template");
+            assert_eq!(
+                LexerFixture::lexed_pieces(&template),
+                [
+                    Lexeme::Symbol('{'),
+                    Lexeme::Character,
+                    Lexeme::Symbol(','),
+                    Lexeme::Character,
+                    Lexeme::Symbol('}'),
+                    Lexeme::Word("x")
+                ],
+                "{escaped}"
             );
         }
     }

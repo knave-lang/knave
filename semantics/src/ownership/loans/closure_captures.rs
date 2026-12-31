@@ -68,7 +68,7 @@ impl<'w> ClosureCaptures<'w> {
 
     fn captured_uses(&self) -> Vec<CaptureUse<'w>> {
         if self.is_move_closure() {
-            self.copied_uses()
+            self.lent_uses()
         } else {
             self.uses_by_reference()
         }
@@ -91,11 +91,11 @@ impl<'w> ClosureCaptures<'w> {
         self.lambda.facts.is_move()
     }
 
-    fn copied_uses(&self) -> Vec<CaptureUse<'w>> {
-        let copied = self.lambda.facts.copied_captures();
+    fn lent_uses(&self) -> Vec<CaptureUse<'w>> {
+        let lent = self.lambda.facts.lent_captures();
         CaptureUses::in_body_of(self.lambda)
             .into_iter()
-            .filter(|captured| copied.contains(&captured.place.root()))
+            .filter(|captured| lent.contains(&captured.place.root()))
             .collect()
     }
 

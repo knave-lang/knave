@@ -1,0 +1,24 @@
+(defstruct page
+  :title string)
+
+(type made (fn (int) page))
+
+(defn made (n)
+  (->page :title (str "page " n)))
+
+(defn main ()
+  (let (n 3)
+    (let-match ((pair title k) (pair (ref (do
+                                            (println "block")
+                                            (:title (at (vec (made n)) 0))))
+                                     1))
+      (println title k))
+    (let-match ((pair title k) (pair (ref (match n
+                                            (9 (:title (at (vec (made 9)) 0)))
+                                            (_ (:title (at (vec (made n)) 0)))))
+                                     2))
+      (println title k))
+    (let (title (match n
+                  (9 (:title (at (vec (made 9)) 0)))
+                  (_ (:title (at (vec (made n)) 0)))))
+      (println title))))

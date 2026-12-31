@@ -1,0 +1,14 @@
+(type same
+  (fn ((ref (vec int))) (ref (vec int))))
+
+(defn same (numbers) numbers)
+
+(defn main ()
+  (local seen (vec))
+  (push! seen
+         (same (match (vec 1)
+                 (own (do
+                        (local lent (ref own))
+                        (local twice (ref lent))
+                        (ref twice))))))
+  (println (len seen)))

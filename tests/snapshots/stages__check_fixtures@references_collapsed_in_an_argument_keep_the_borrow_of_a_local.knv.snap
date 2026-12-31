@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/references_collapsed_in_an_argument_keep_the_borrow_of_a_local.knv
+---
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/references_collapsed_in_an_argument_keep_the_borrow_of_a_local.knv:11:42
+   |
+ 9 |            (same (match (vec 1)
+   |  ________________-
+10 | |                  (own (do
+   | |                   --- this local is dropped at the end of its block
+11 | |                         (local lent (ref own))
+   | |                                          ^^^ this borrows `own`
+12 | |                         (local twice (ref lent))
+13 | |                         (ref twice))))))
+   | |______________________________________- the result of `same` borrows from its parameter `numbers`
+14 |     (println (len seen)))
+   |                   ---- `seen` still holds the borrow here
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

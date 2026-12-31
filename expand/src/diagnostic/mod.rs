@@ -31,7 +31,10 @@ pub use definition_errors::DefinitionErrors;
 pub use distinct::DistinctDiagnostics;
 pub use explanation::Explanation;
 pub use finished_message::FinishedMessage;
-pub use helps::{EditProposal, FallbackHelp, HelpReplacement, ProposedEdit, ProposedEdits};
+pub use helps::{
+    FallbackHelp, HelpReplacement, OmissionOnceFixed, ProposedEdit, ProposedEdits, TrialFacts,
+    TrialFactsAccess,
+};
 pub use label::{Help, Label, Suggestion};
 pub use label_mark::LabelMark;
 pub use placed_name::PlacedName;
@@ -63,7 +66,7 @@ struct Report {
     helps: Vec<Help>,
     missing_name: Option<MissingName>,
     rule: Option<RuleName>,
-    proposed_edits: ProposedEdits,
+    trial_facts: TrialFacts,
 }
 
 impl MessageTexts for Report {
@@ -78,7 +81,7 @@ impl MessageTexts for Report {
             helps,
             missing_name: _,
             rule: _,
-            proposed_edits: _,
+            trial_facts: _,
         } = self;
         let mut labels = std::iter::once(primary).chain(secondary);
         PlacedName::is_in(title)
@@ -98,7 +101,7 @@ impl MessageTexts for Report {
             helps,
             missing_name: _,
             rule: _,
-            proposed_edits: _,
+            trial_facts: _,
         } = self;
         let labels = std::iter::once(primary).chain(secondary);
         std::iter::once(title)
@@ -145,7 +148,7 @@ impl Diagnostic {
                 helps: Vec::new(),
                 missing_name: None,
                 rule: None,
-                proposed_edits: ProposedEdits::default(),
+                trial_facts: TrialFacts::default(),
             }),
         }
     }

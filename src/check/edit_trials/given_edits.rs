@@ -1,5 +1,5 @@
 use super::TrialRun;
-use crate::diagnostic::{Diagnostic, Diagnostics, EditProposal, HelpReplacement, ProposedEdit};
+use crate::diagnostic::{Diagnostic, Diagnostics, HelpReplacement, ProposedEdit, TrialFactsAccess};
 
 type GivenEdit<'d> = (&'d ProposedEdit, &'d Diagnostic);
 
@@ -37,8 +37,10 @@ impl<'d> GivenEdits<'d> {
     }
 
     pub(super) fn settle(&self, error: &Diagnostic) -> bool {
-        let proposal = EditProposal::of(error);
-        self.fix(error) && self.edits().any(|edit| proposal.concern(edit))
+        self.fix(error)
+            && TrialFactsAccess::of(error)
+                .omission()
+                .is_allowed_by(self.edits())
     }
 
     pub(super) fn advised(&self, error: &Diagnostic) -> Option<Diagnostic> {

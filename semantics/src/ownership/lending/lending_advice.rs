@@ -2,7 +2,7 @@ use super::function_modes::FunctionModes;
 use super::lending_edits::LendingEdits;
 use super::mode_mismatch::ModeMismatch;
 use super::ownership_need::OwnershipNeed;
-use crate::diagnostic::{Diagnostic, Diagnostics, EditProposal, ProposedEdits};
+use crate::diagnostic::{Diagnostic, Diagnostics, ProposedEdits, TrialFacts, TrialFactsAccess};
 use crate::ownership::move_reconciliation::{FoundMove, MovedParameter};
 use crate::types::{DefinitionTable, TypedProgram};
 
@@ -51,18 +51,18 @@ impl<'p> LendingAdvice<'p> {
             MovedParameter::Used(_) => ProposedEdits::at_their_parameter(lent),
             MovedParameter::TakenBy(_) => ProposedEdits::elsewhere(lent),
         };
-        let given_to = edits.functions_given(parameter);
-        EditProposal::added_to(found.diagnostic, proposed.for_a_value_given_to(given_to))
+        let facts = TrialFacts::new(proposed, edits.functions_given(parameter));
+        TrialFactsAccess::recorded_on(found.diagnostic, facts)
     }
 
     fn of_need(need: OwnershipNeed, edits: &LendingEdits<'_>) -> Diagnostic {
         let given_to = (need.parameter).map(|parameter| edits.functions_given(parameter));
-        let proposed = ProposedEdits::default().for_a_value_given_to(given_to.unwrap_or_default());
-        EditProposal::added_to(need.diagnostic, proposed)
+        let facts = TrialFacts::new(ProposedEdits::default(), given_to.unwrap_or_default());
+        TrialFactsAccess::recorded_on(need.diagnostic, facts)
     }
 
     fn of_mismatch(mismatch: ModeMismatch, edits: &LendingEdits<'_>) -> Diagnostic {
         let proposed = ProposedEdits::elsewhere(edits.to_lend_through(mismatch.parameter));
-        EditProposal::added_to(mismatch.diagnostic, proposed)
+        TrialFactsAccess::recorded_on(mismatch.diagnostic, TrialFacts::new(proposed, Vec::new()))
     }
 }

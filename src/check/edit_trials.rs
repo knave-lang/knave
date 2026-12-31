@@ -6,7 +6,7 @@ pub(super) use edited_program::{AnnotatedCopies, EditedProgram};
 use given_edits::GivenEdits;
 use trial_run::TrialRun;
 
-use crate::diagnostic::{Diagnostic, Diagnostics, EditProposal, ProposedEdit};
+use crate::diagnostic::{Diagnostic, Diagnostics, ProposedEdit, TrialFactsAccess};
 
 pub(super) struct EditTrials<'d, Edited> {
     found: &'d Diagnostics,
@@ -27,7 +27,7 @@ impl<'d, Edited: EditedProgram> EditTrials<'d, Edited> {
 
     pub(super) fn advised(mut self) -> Diagnostics {
         let (at_their_parameter, elsewhere): (Vec<_>, Vec<_>) = (self.found.into_iter())
-            .partition(|error| EditProposal::of(error).are_at_their_parameter());
+            .partition(|error| TrialFactsAccess::of(error).edits().are_at_their_parameter());
         for error in at_their_parameter.into_iter().chain(elsewhere) {
             self.try_edits_of(error);
         }
@@ -40,8 +40,8 @@ impl<'d, Edited: EditedProgram> EditTrials<'d, Edited> {
         if self.given.fix(error) {
             return;
         }
-        let further =
-            (EditProposal::of(error).iter()).find_map(|edit| self.with_further(edit, error));
+        let further = (TrialFactsAccess::of(error).edits().iter())
+            .find_map(|edit| self.with_further(edit, error));
         if let Some(given) = further {
             self.given = given;
         }
@@ -90,8 +90,8 @@ mod tests {
     use super::{EditTrials, EditedProgram};
     use crate::core::{BindingId, TypeExpr, TypeExprKind};
     use crate::diagnostic::{
-        Diagnostic, DiagnosticCode, Diagnostics, EditProposal, Help, Label, ProposedEdit,
-        ProposedEdits, Severity,
+        Diagnostic, DiagnosticCode, Diagnostics, Help, Label, ProposedEdit, ProposedEdits,
+        Severity, TrialFacts, TrialFactsAccess,
     };
     use crate::source::{SourceId, Span};
 
@@ -161,17 +161,17 @@ mod tests {
             edits: [(&str, u32); EDITS],
         ) -> Diagnostic {
             let edits = ProposedEdits::at_their_parameter(Self::edits(edits));
-            EditProposal::added_to(Self::error(place), edits)
+            TrialFactsAccess::recorded_on(Self::error(place), TrialFacts::new(edits, Vec::new()))
         }
 
         fn elsewhere<const EDITS: usize>(place: usize, edits: [(&str, u32); EDITS]) -> Diagnostic {
             let edits = ProposedEdits::elsewhere(Self::edits(edits));
-            EditProposal::added_to(Self::error(place), edits)
+            TrialFactsAccess::recorded_on(Self::error(place), TrialFacts::new(edits, Vec::new()))
         }
 
         fn given_to(function: BindingId, place: usize) -> Diagnostic {
-            let edits = ProposedEdits::default().for_a_value_given_to(vec![function]);
-            EditProposal::added_to(Self::error(place), edits)
+            let facts = TrialFacts::new(ProposedEdits::default(), vec![function]);
+            TrialFactsAccess::recorded_on(Self::error(place), facts)
         }
 
         fn edits<const EDITS: usize>(edits: [(&str, u32); EDITS]) -> Vec<ProposedEdit> {

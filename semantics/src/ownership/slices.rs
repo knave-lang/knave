@@ -544,6 +544,15 @@ mod tests {
               (local history (vec 0))
               (log-first! (->odometer 10) readings (mut history)))";
 
+        fn passing_a_vector_to_a_parameter_with(bounds: &str) -> Self {
+            Self::new(&format!(
+                r#"(def measure (rust "1" (where ((a {bounds})) (fn ((ref a)) int))))
+                   (type measured (fn ((ref (vec i64))) int))
+                   (defn measured (readings) (measure readings))
+                   (defn main ())"#
+            ))
+        }
+
         fn new(source: &str) -> Self {
             let program = TypedSource::expand(source).typed();
             let functions = FunctionTable::collect(&program);
@@ -604,6 +613,14 @@ mod tests {
             fixture.shrunk_parameters(),
             FxHashSet::from_iter(["readings"])
         );
+    }
+
+    #[test]
+    fn a_vector_shrinks_only_if_its_slice_meets_every_bound_of_a_type_parameter() {
+        let met = SelectionFixture::passing_a_vector_to_a_parameter_with("show");
+        assert_eq!(met.shrunk_parameters(), FxHashSet::from_iter(["readings"]));
+        let met_in_part = SelectionFixture::passing_a_vector_to_a_parameter_with("show clone");
+        assert!(met_in_part.shrunk_parameters().is_empty());
     }
 
     #[test]

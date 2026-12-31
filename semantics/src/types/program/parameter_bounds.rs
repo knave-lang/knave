@@ -42,9 +42,20 @@ mod tests {
     }
 
     #[test]
-    fn a_bound_that_a_body_implies_is_a_bound_of_its_parameter() {
-        let implied = "(defn held (value other) (< value other))";
-        assert_eq!(BoundsFixture::names(implied), ["partial-ord"]);
+    fn an_inferred_bound_is_a_bound_of_its_parameter() {
+        let inferred = "(defn held (value other) (< value other))";
+        assert_eq!(BoundsFixture::names(inferred), ["partial-ord"]);
+    }
+
+    #[test]
+    fn a_bound_that_a_written_bound_implies_is_a_bound_of_its_parameter() {
+        let implied = r#"
+            (deftrait calm (rust "std::panic::RefUnwindSafe")
+              i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64)
+            (def check-calm (rust "()" (where ((a calm)) (fn ((ref a)) unit))))
+            (type held (where ((a number)) (fn ((ref a)) unit)))
+            (defn held (value) (check-calm value))"#;
+        assert_eq!(BoundsFixture::names(implied), ["number", "calm"]);
     }
 
     #[test]

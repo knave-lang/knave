@@ -1,0 +1,19 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (let (year 2024
+        flag (= year 2024))
+    (match (if flag
+             (->duo seven eight)
+             (->duo :first eight :last eight))
+      ((duo :first first :last last) (println (first) (last))))
+    (match (if flag
+             (->duo seven seven)
+             (->duo (fn () year) seven))
+      ((duo :first first :last last) (println (first) (last))))))

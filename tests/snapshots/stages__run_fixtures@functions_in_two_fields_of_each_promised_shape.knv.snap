@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/functions_in_two_fields_of_each_promised_shape.knv
+---
+78
+87
+87
+ab
+c2
+782
+77
+783
+787
+78yes
+78

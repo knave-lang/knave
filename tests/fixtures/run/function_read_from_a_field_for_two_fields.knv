@@ -1,0 +1,38 @@
+(defstruct (solo a)
+  :item a)
+
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (twins a)
+  :older a
+  :younger a
+  :age int)
+
+(defstruct (lent a)
+  :own a
+  :also a
+  :seen (ref a))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def chosen
+  (if (> (len (vec 1)) 0) seven eight))
+
+(defn twins-of (x y age)
+  (->twins :older x :younger y :age age))
+
+(defn main ()
+  (let (kept (->solo seven))
+    (match (->duo (:item kept) (:item kept))
+      ((duo :first first :last last) (println (first) (last))))
+    (match (twins-of (:item kept) (:item kept) 9)
+      ((twins :older older :younger younger :age age)
+       (println (older) (younger) age))))
+  (match (->duo seven eight)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->lent chosen eight (ref chosen))
+    ((lent :own own :also also :seen _) (println (own) (also)))))

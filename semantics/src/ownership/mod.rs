@@ -29,7 +29,6 @@ mod checks;
 mod closure_arguments;
 mod closure_forms;
 mod closure_marking;
-mod closure_marks;
 mod closure_passes;
 mod closure_results;
 mod closure_sinking;
@@ -285,6 +284,7 @@ pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use recorded_regions::RecordedRegions;
+pub use regions::UserRust;
 pub use signatures::{
     DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, ResultTie,
     SharedLifetimes, UntiedImplementors,
@@ -365,6 +365,7 @@ impl OwnershipChecker {
         let mut modules = std::mem::take(&mut program.modules);
         let report = ClosureKinds::new(KindSources::of(program, &modules)).run(&mut modules);
         program.modules = modules;
+        ClosureMarking::new(&destroyed).of_opaque_values(program);
         program.ownership.lambdas.mutable_bindings = report.mutable_bindings;
         program.ownership.lasting_lenders.parameters = StoredLending::of(program);
         Self::record_regions(program);

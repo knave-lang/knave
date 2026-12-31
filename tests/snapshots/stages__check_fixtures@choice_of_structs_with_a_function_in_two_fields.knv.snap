@@ -1,0 +1,36 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/choice_of_structs_with_a_function_in_two_fields.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/choice_of_structs_with_a_function_in_two_fields.knv:12:12
+   |
+12 |       (match (if flag
+   |  ____________^
+13 | |              (->duo seven eight)
+   | |              ------------------- `make-duo` returns this closure with a type of its own
+14 | |              (->duo :first eight :last eight))
+   | |______________--------------------------------^ one value cannot have the types of both functions
+   |                |
+   |                this is a plain function
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/choice_of_structs_with_a_function_in_two_fields.knv:16:12
+   |
+16 |       (match (if flag
+   |  ____________^
+17 | |              (->duo seven seven)
+   | |              ------------------- this is a plain function
+18 | |              (->duo (fn () year) seven))
+   | |_____________________------------_______^ one value cannot have the types of both functions
+   |                       |
+   |                       this closure captures `year`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

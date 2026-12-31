@@ -1,0 +1,15 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (match (->duo seven eight)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo (fn () 1) (fn () 2))
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo seven seven)
+    ((duo :first first :last last) (println (first) (last)))))

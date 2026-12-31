@@ -1,0 +1,106 @@
+(deftype shown (rust "impl std::fmt::Debug"))
+
+(def show
+  (rust "println!(\"{{:?}}\", {0})" (fn (shown) unit)))
+
+(def pass-mut
+  (rust "Some(1).map({0})"
+    (fn ((fn-mut (int) int)) shown)))
+
+(def bump
+  (rust "*{0} += 1" (fn ((mut int)) unit)))
+
+(defn raise! ((hits (mut int)))
+  (set! hits (+ (deref hits) 1)))
+
+(defstruct tally
+  :name string
+  :hits int)
+
+(impl destructor tally
+  (drop (self)
+    (println "drop " (:name self) " " (:hits self))))
+
+(defstruct holder
+  :inner tally
+  :n int)
+
+(defstruct spot
+  :x int)
+
+(derive spot copy clone)
+
+(defstruct marker
+  :name string
+  :at spot)
+
+(impl destructor marker
+  (drop (self)
+    (println "drop "
+             (:name self)
+             " "
+             (:x (:at self)))))
+
+(defstruct (tagged item)
+  :item item
+  :hits int)
+
+(impl destructor (tagged item)
+  (drop (self)
+    (println "drop tagged " (:hits self))))
+
+(defn field-of-a-parameter ((t tally))
+  (pass-mut (fn (n)
+              (set! (:hits t) (+ (:hits t) n))
+              (:hits t))))
+
+(defn field-only-written ((t tally))
+  (pass-mut (fn (n) (set! (:hits t) n) n)))
+
+(defn field-of-a-local (word)
+  (let (t (->tally :name (str word) :hits 5))
+    (pass-mut (fn (n)
+                (set! (:hits t) (+ (:hits t) n))
+                (:hits t)))))
+
+(defn field-of-a-nested-struct ((h holder))
+  (pass-mut (fn (n)
+              (set! (:hits (:inner h)) (+ n 8))
+              n)))
+
+(defn field-in-a-copy-struct ((m marker))
+  (pass-mut (fn (n) (set! (:x (:at m)) (+ n 8)) n)))
+
+(defn field-through-a-template ((t tally))
+  (pass-mut (fn (n) (bump (mut (:hits t))) n)))
+
+(defn field-through-a-function ((t tally))
+  (pass-mut (fn (n) (raise! (mut (:hits t))) n)))
+
+(defn field-in-an-inner-closure ((t tally))
+  (pass-mut (fn (n)
+              (let (g (fn () (set! (:hits t) 9))) (g))
+              n)))
+
+(defn field-of-a-generic-struct ((t (tagged string)))
+  (pass-mut (fn (n) (set! (:hits t) 9) n)))
+
+(defn field-in-a-pair ((t tally))
+  (let (p (pair t 1))
+    (pass-mut (fn (n) (set! (:hits (first p)) 9) n))))
+
+(defn a-tally (name)
+  (->tally :name (str name) :hits 5))
+
+(defn main ()
+  (show (field-of-a-parameter (a-tally "parameter")))
+  (show (field-only-written (a-tally "written")))
+  (show (field-of-a-local "local"))
+  (show (field-of-a-nested-struct (->holder :inner (a-tally "nested") :n 1)))
+  (show (field-in-a-copy-struct (->marker :name (str "copy struct")
+                                          :at (->spot :x 5))))
+  (show (field-through-a-template (a-tally "template")))
+  (show (field-through-a-function (a-tally "function")))
+  (show (field-in-an-inner-closure (a-tally "closure")))
+  (show (field-of-a-generic-struct (->tagged :item (str "a") :hits 5)))
+  (show (field-in-a-pair (a-tally "pair"))))

@@ -1,6 +1,6 @@
 use crate::core::BindingId;
 use crate::emit::locals::LocalNames;
-use crate::emit::prologue::Prologue;
+use crate::emit::pattern_emission::Prologue;
 use crate::ownership::{DefinitionLocals, ParameterRebinder};
 use crate::types::TypedLambda;
 

@@ -1,0 +1,89 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (nest a)
+  :in (duo a)
+  :size int)
+
+(defstruct (deep a)
+  :nest (nest a)
+  :name int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def turn (len (vec 1)))
+
+(defn show ((held (duo (fn () int))))
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn show-nest ((held (nest (fn () int))))
+  (match held
+    ((nest :in in :size _) (show in))))
+
+(defn in-an-if ()
+  (match (->nest :in (if (= turn 1)
+                       (->duo seven eight)
+                       (->duo eight seven))
+                 :size 1)
+    ((nest :in in :size _) (show in))))
+
+(defn in-a-match ()
+  (match (->nest :in (match turn
+                       (1 (->duo seven eight))
+                       (_ (->duo eight seven)))
+                 :size 1)
+    ((nest :in in :size _) (show in))))
+
+(defn in-an-inner-if ()
+  (match (->nest :in (if (> turn 0)
+                       (if (= turn 1)
+                         (->duo seven eight)
+                         (->duo eight seven))
+                       (->duo seven eight))
+                 :size 1)
+    ((nest :in in :size _) (show in))))
+
+(defn of-closures ()
+  (match (->nest :in (if (= turn 1)
+                       (->duo (fn () 1) (fn () 2))
+                       (->duo (fn () 3) (fn () 4)))
+                 :size 1)
+    ((nest :in in :size _) (show in))))
+
+(defn taken-apart ()
+  (match (->nest :in (if (= turn 1)
+                       (->duo seven eight)
+                       (->duo eight seven))
+                 :size 1)
+    ((nest :in (duo :first first :last last) :size _)
+     (println (first) (last)))))
+
+(defn two-structs-deep ()
+  (match (->deep :nest (->nest :in (if (= turn 1)
+                                     (->duo seven eight)
+                                     (->duo eight seven))
+                               :size 1)
+                 :name 2)
+    ((deep :nest nest :name _) (show-nest nest))))
+
+(defn by-place ()
+  (println (:size (->nest (->duo 1 2) 3)))
+  (match (->nest (if (= turn 1)
+                   (->duo seven eight)
+                   (->duo eight seven))
+                 1)
+    ((nest :in in :size _) (show in))))
+
+(defn main ()
+  (println (:first (->duo 1 2)))
+  (in-an-if)
+  (in-a-match)
+  (in-an-inner-if)
+  (of-closures)
+  (taken-apart)
+  (two-structs-deep)
+  (by-place))

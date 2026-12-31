@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_in_a_holder_in_a_sibling_field.knv
+---
+71
+783

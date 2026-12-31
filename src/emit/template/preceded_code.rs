@@ -1,4 +1,5 @@
 use super::let_statement::LetStatement;
+use super::text::StatementStart;
 use crate::emit::fragment::{Code, Fragment};
 
 pub(in crate::emit) struct PrecededCode {
@@ -38,7 +39,7 @@ impl PrecededCode {
         let mut contents = vec![Fragment::Newline];
         contents.extend(self.statements);
         contents.push(Fragment::Newline);
-        contents.extend(self.code.fragments);
+        contents.extend(StatementStart::new(self.code).into_code().fragments);
         Code::block(Fragment::braced(contents))
     }
 
@@ -52,13 +53,18 @@ impl PrecededCode {
 mod tests {
     use super::PrecededCode;
     use crate::emit::fragment::{Code, Fragment};
+    use crate::emit::template::OwnerBlockFixture;
 
     struct PrecededFixture;
 
     impl PrecededFixture {
         fn with_statement(code: &str) -> PrecededCode {
+            Self::preceding(Code::atom(code))
+        }
+
+        fn preceding(code: Code) -> PrecededCode {
             let statement = Fragment::Text("let owner = make();".to_string());
-            PrecededCode::new(vec![statement], Code::atom(code))
+            PrecededCode::new(vec![statement], code)
         }
     }
 
@@ -84,6 +90,18 @@ mod tests {
             Code::text_of(&fragments),
             "let owner = make();let value = owner.get();"
         );
+    }
+
+    #[test]
+    fn a_body_puts_an_indexed_owner_block_after_its_statements_in_parentheses() {
+        let body = PrecededFixture::preceding(OwnerBlockFixture::indexed()).into_body();
+        assert_eq!(body.text(), "{\nlet owner = make();\n({ &v })[0]\n}");
+    }
+
+    #[test]
+    fn a_body_without_statements_stays_as_it_is() {
+        let body = PrecededCode::plain(OwnerBlockFixture::indexed()).into_body();
+        assert_eq!(body.text(), "{ &v }[0]");
     }
 
     #[test]

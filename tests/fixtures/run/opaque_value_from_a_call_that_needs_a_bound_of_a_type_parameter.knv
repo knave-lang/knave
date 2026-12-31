@@ -1,0 +1,60 @@
+(deftype shown (rust "impl std::fmt::Debug"))
+
+(def show
+  (rust "println!(\"{{:?}}\", {0})" (fn (shown) unit)))
+
+(def caught
+  (rust "std::panic::catch_unwind({0})"
+    (fn ((fn () int)) shown)))
+
+(def zero-for
+  (rust "{{ let _ = {0}; 0 }}"
+    (where (a) (fn ((ref a)) int))))
+
+(deftrait calm
+  (rust "std::panic::RefUnwindSafe")
+  i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32
+  f64)
+
+(def zero-for-calm
+  (rust "{{ let _ = {0}; 0 }}"
+    (where ((a calm)) (fn ((ref a)) int))))
+
+(defstruct (tag item)
+  :item item
+  :n int)
+
+(derive tag copy clone)
+
+(type caught-over-a-parameter
+  (where ((a calm copy)) (fn (a) shown)))
+
+(defn caught-over-a-parameter (x)
+  (caught (fn () (zero-for (ref x)))))
+
+(type caught-over-a-struct
+  (where ((a calm copy))
+    (fn ((tag a)) shown)))
+
+(defn caught-over-a-struct (x)
+  (caught (fn () (zero-for (ref x)))))
+
+(type caught-over-a-local
+  (where ((a calm copy))
+    (fn (a int) shown)))
+
+(defn caught-over-a-local (x size)
+  (let (held x)
+    (caught (fn () (+ size (zero-for (ref held)))))))
+
+(type caught-with-an-implied-bound
+  (where ((a number)) (fn (a) shown)))
+
+(defn caught-with-an-implied-bound (x)
+  (caught (fn () (zero-for-calm (ref x)))))
+
+(defn main ()
+  (show (caught-over-a-parameter 3))
+  (show (caught-over-a-struct (->tag :item 3 :n 1)))
+  (show (caught-over-a-local 3 4))
+  (show (caught-with-an-implied-bound 3)))

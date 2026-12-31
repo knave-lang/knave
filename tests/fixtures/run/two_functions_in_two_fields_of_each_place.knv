@@ -1,0 +1,68 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (team a)
+  :lead a
+  :spare (option a)
+  :others (vec a))
+
+(defstruct (trio a b)
+  :first a
+  :last a
+  :size b)
+
+(def longer-than?
+  (rust "({&0}.len() > {1})"
+    (where (a)
+      (fn ((ref (vec a)) usize) bool))))
+
+(defrule seven-and-eight
+  (() (->duo seven eight)))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn sized (first last size)
+  (->trio :first first :last last :size size))
+
+(defn measured-borrowed ()
+  (let (held (vec))
+    (println (len (ref held)))
+    (push! held (->duo seven eight))
+    (println (len held))))
+
+(defn compared ()
+  (let (held (vec))
+    (println (longer-than? (ref held) 0))
+    (push! held (->duo seven eight))
+    (println (longer-than? (ref held) 0))))
+
+(defn repeated ()
+  (loop (held (->trio seven eight 1))
+    (if (= (:size held) 2)
+      (println (:size held))
+      (recur (->trio eight seven
+                     (+ 1 (len (vec (->duo seven eight)))))))))
+
+(defn main ()
+  (measured-borrowed)
+  (compared)
+  (repeated)
+  (call (seven-and-eight))
+  (match (seven-and-eight)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->team (fn () 1)
+                 (some (fn () 2))
+                 (vec seven eight))
+    ((team :lead lead :spare _ :others others)
+     (println (lead) (len others))))
+  (match (sized seven eight 1)
+    ((trio :first first :last last :size size)
+     (println (first) (last) size)))
+  (println (:first (->duo 1 2))))

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_struct_with_a_function_in_two_fields.knv
+---
+789
+7true
+8false

@@ -39,8 +39,8 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [type-arguments](language/type-arguments.md) | when a call writes the type argument of a type parameter that only its result names |
 | [growing-types](language/growing-types.md) | generic code whose types grow without end, `L0473` |
 | [closure-kinds](language/closure-kinds.md) | whether a closure is `Fn`, `FnMut` or `FnOnce`, and the type that a `let` writes for a value that holds one |
-| [shared-functions](language/shared-functions.md) | the `fn` type that a `let` gets when `set!`, `push!` or `assoc` puts a second function into it, and the shapes that get none |
-| [closure-captures](language/closure-captures.md) | what a returned closure moves, copies or borrows |
+| [shared-functions](language/shared-functions.md) | the `fn` type that a `let` gets when `set!`, `push!` or `assoc` puts a second function into it, the `fn` cast in a struct value of two functions, and the shapes that get neither |
+| [closure-captures](language/closure-captures.md) | what a returned closure, or one that an opaque value holds, moves, copies or borrows |
 | [closure-results](language/closure-results.md) | the form of a `local` closure whose result borrows from its parameters, and the calls it refuses, `L0512` |
 | [closure-parameters](language/closure-parameters.md) | how a function-typed parameter is emitted, and the closures it accepts, `L0509`, `L0511` and `L0512` |
 | [closure-choices](language/closure-choices.md) | which functions the branches of an `if` or the arms of a `match` can give together, `L0523` |
@@ -57,6 +57,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [try](language/try.md) | `try`, `let-try`, `try->` and error conversion |
 | [match](language/match.md) | patterns, arms and `let-match` |
 | [match-names](language/match-names.md) | a name that a borrow leaves a `match` arm with |
+| [matched-temporaries](language/matched-temporaries.md) | which temporaries of a one-arm `match` get an `owner`, and which stay in place |
 | [enums](language/enums.md) | `enum`, `defenum`, cases and boxed payloads |
 | [structs](language/structs.md) | `defstruct`, constructors, field reads, and the traits that a struct gets |
 | [printing](language/printing.md) | printed forms, `show`, `display` and `println` |

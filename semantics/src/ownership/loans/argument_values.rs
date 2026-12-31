@@ -97,10 +97,12 @@ impl<'w> ArgumentValues<'w> {
                 let passed = passing.pass(operand.held, &mut builder.lender(point));
                 let until_the_call = PendingPoints::until_the_call(operand.end, point);
                 let value = &passing.argument().value;
-                let pending = if owned.drop_plainly_beneath_borrows(&value.ty) {
-                    until_the_call
-                } else {
+                let is_dropped_at_a_stop = builder.exits().drops.stop_after(operand.end)
+                    && !owned.drop_plainly_beneath_borrows(&value.ty);
+                let pending = if is_dropped_at_a_stop {
                     until_the_call.on_every_path()
+                } else {
+                    until_the_call
                 };
                 Self::receive(&passed.received(), pending, (builder, value.span));
                 passed

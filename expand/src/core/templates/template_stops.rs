@@ -7,7 +7,7 @@ pub struct TemplateStops {
 
 impl TemplateStops {
     pub fn note(&mut self, text: &str) {
-        self.are_possible |= TemplateEnd::may_stop(text);
+        self.are_possible = self.are_possible || TemplateEnd::may_stop(text);
     }
 
     pub fn are_possible(&self) -> bool {

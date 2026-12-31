@@ -50,6 +50,9 @@ impl<'p> PlainDrop<'p> {
     }
 
     fn effect(&self, ty: &Type) -> DropEffect {
+        if let Some(known) = self.answers.borrow().get(ty) {
+            return *known;
+        }
         let effect = self.reached_effect(ty, &mut FxHashSet::default());
         self.answers.borrow_mut().insert(ty.clone(), effect);
         effect

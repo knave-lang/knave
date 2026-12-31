@@ -9,14 +9,14 @@ use crate::types::{AccessPath, AccessStep, Type, TypedExpr, TypedExprKind, Typed
 
 pub struct BuiltValueWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
-    drops_plainly: bool,
+    kept: Vec<&'w TypedExpr>,
 }
 
 impl<'c, 'w> BuiltValueWalk<'c, 'w> {
     pub fn new(walk: &'c mut dyn ExpressionWalk<'w>) -> Self {
         Self {
             walk,
-            drops_plainly: true,
+            kept: Vec::new(),
         }
     }
 
@@ -54,7 +54,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
 
     fn struct_updated(&mut self, update: &StructUpdate<'w>, at: PointId) -> Walked {
         let read = self.walk.expr(update.base(), at);
-        self.keep(update.base());
+        self.kept.push(update.base());
         let rules = self.walk.rules();
         let base = if update.keeps_borrows_of_its_base(rules) {
             let kept = update.links_of_the_kept_fields(rules);
@@ -87,7 +87,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
         at: PointId,
     ) -> Walked {
         let read = self.walk.expr(collection, at);
-        self.keep(collection);
+        self.kept.push(collection);
         let moved = self.walk.moved_after(read, collection);
         let keyed = path
             .keys()
@@ -125,7 +125,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
     fn part(&mut self, walked: Walked, value: &'w TypedExpr, part: TracedPart<'_>) -> Walked {
         let next = self.walk.taken(value, walked.end);
         self.hold(&walked, next.end);
-        self.keep(value);
+        self.kept.push(value);
         if next.held.is_empty() {
             return Walked::holding(next.end, walked.held);
         }
@@ -135,17 +135,21 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
     }
 
     fn hold(&mut self, built: &Walked, part_end: PointId) {
+        if built.held.is_empty() {
+            return;
+        }
         let through = PendingPoints::through_a_later_part(built.end, part_end);
-        let pending = if self.drops_plainly {
-            through
-        } else {
+        let pending = if self.is_dropped_at_a_stop_after(built.end) {
             through.on_every_path()
+        } else {
+            through
         };
         (self.walk.builder().locals().pending()).hold(&built.held, pending);
     }
 
-    fn keep(&mut self, part: &TypedExpr) {
+    fn is_dropped_at_a_stop_after(&mut self, built_end: PointId) -> bool {
         let owned = self.walk.rules().owned_types();
-        self.drops_plainly &= owned.drop_plainly_beneath_borrows(&part.ty);
+        self.walk.builder().exits().drops.stop_after(built_end)
+            && !(self.kept.iter()).all(|part| owned.drop_plainly_beneath_borrows(&part.ty))
     }
 }

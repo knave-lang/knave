@@ -25,13 +25,14 @@ impl TemplateEnd {
     const RUNTIME: [&'static str; 2] = ["crate", "rt"];
 
     pub fn may_stop(text: &str) -> bool {
-        text.split(|letter: char| !letter.is_ascii_alphanumeric() && letter != '_')
+        text.as_bytes()
+            .split(|letter| !letter.is_ascii_alphanumeric() && *letter != b'_')
             .any(Self::names_a_stop)
     }
 
-    fn names_a_stop(word: &str) -> bool {
-        Self::STOPPING_MACROS.contains(&word)
-            || (Self::STOPPING_FUNCTIONS.iter()).any(|[_, function]| *function == word)
+    fn names_a_stop(word: &[u8]) -> bool {
+        (Self::STOPPING_MACROS.iter()).any(|name| name.as_bytes() == word)
+            || (Self::STOPPING_FUNCTIONS.iter()).any(|[_, name]| name.as_bytes() == word)
     }
 
     pub fn of(template: &ParsedTemplate) -> Self {

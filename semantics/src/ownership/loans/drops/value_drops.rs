@@ -13,6 +13,7 @@ pub struct ValueDrops {
     pub replaced: ReplacedValues,
     pub open: OpenValues,
     pub doubts: PathDoubts,
+    last_stop: Option<PointId>,
 }
 
 impl ValueDrops {
@@ -42,7 +43,12 @@ impl ValueDrops {
         }
     }
 
+    pub fn stop_after(&self, point: PointId) -> bool {
+        self.last_stop.is_some_and(|stop| stop > point)
+    }
+
     pub fn stop(&mut self, place: DropPlace, at: PointId) {
+        self.last_stop = Some(at);
         for value in self.open.every() {
             self.events.record(*value, ValueEvent::Dropped(place), at);
         }

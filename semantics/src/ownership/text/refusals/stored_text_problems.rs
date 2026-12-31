@@ -111,3 +111,43 @@ impl StoredTextProblems {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{RefusedText, TextOwner};
+    use crate::ownership::lent_text_origin::LentTextOrigin;
+    use crate::ownership::text::reaching_text::ReachingText;
+    use crate::ownership::text::refusals::refused_value::RefusedValue;
+    use crate::source::{SourceId, Span};
+
+    struct Refused;
+
+    impl Refused {
+        fn by(shown: Option<&str>) -> RefusedText<'static> {
+            RefusedText {
+                span: Span::new(SourceId::new(0), 0..1),
+                value: RefusedValue {
+                    arriving: ReachingText::STATIC,
+                    origin: LentTextOrigin::Call,
+                },
+                owner: TextOwner::Slot {
+                    shown: shown.map(str::to_string),
+                    owned_by: None,
+                },
+            }
+        }
+
+        fn owners_told(shown: [Option<&str>; 2]) -> Vec<bool> {
+            RefusedText::told_once(shown.into_iter().map(Self::by))
+                .iter()
+                .map(|told| matches!(told.owner, TextOwner::Slot { shown: Some(_), .. }))
+                .collect()
+        }
+    }
+
+    #[test]
+    fn a_named_owner_is_told_once_whichever_refusal_comes_first() {
+        assert_eq!(Refused::owners_told([Some("names"), None]), [true]);
+        assert_eq!(Refused::owners_told([None, Some("names")]), [true]);
+    }
+}

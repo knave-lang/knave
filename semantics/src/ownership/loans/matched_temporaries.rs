@@ -96,9 +96,10 @@ impl<'r> MatchedTemporaries<'r> {
 
 #[cfg(test)]
 mod tests {
+    use super::{BorrowHoldingTypes, MatchedTemporaries};
     use crate::ownership::OwnershipChecker;
     use crate::typed_fixtures::TypedProgramFixture;
-    use crate::types::InstantiationReport;
+    use crate::types::{Borrow, InstantiationReport, TypedArgument};
 
     struct LentToAName;
 
@@ -237,5 +238,24 @@ mod tests {
     fn a_name_inside_a_pattern_is_kept_beside_a_temporary() {
         let value = "(match (pair (ref (->noisy :name (str \"b\"))) (vec (str \"a\"))) ((pair _ w) (cut (at w 0))))";
         assert!(LentToAName::keeps(value));
+    }
+
+    #[test]
+    fn a_view_of_a_place_lends_no_temporary_and_a_view_of_a_call_lends_one() {
+        for (value, is_absent) in [("owned", true), ("(str \"b\")", false)] {
+            let fixture = TypedProgramFixture::new(&format!(
+                "(defn main () (local owned (str \"o\")) (local viewed {value}) (println 1))"
+            ));
+            let holding = BorrowHoldingTypes::new(fixture.program());
+            let viewed = TypedArgument {
+                value: fixture.last_let_value("main").clone(),
+                borrow: Borrow::Shared,
+            };
+            assert_eq!(
+                MatchedTemporaries::new(fixture.program(), &holding)
+                    .are_absent_from_a_view_of(&viewed),
+                is_absent
+            );
+        }
     }
 }

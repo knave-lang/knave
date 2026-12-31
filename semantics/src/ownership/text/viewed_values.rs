@@ -33,3 +33,27 @@ impl<'v> ViewedValues<'v> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::FxHashSet;
+
+    use super::ViewedValues;
+    use crate::typed_fixtures::TypedProgramFixture;
+
+    struct LastLocal;
+
+    impl LastLocal {
+        fn reads_a_view(value: &str) -> bool {
+            let source = format!("(defn main () (local kept {value}) (println 1))");
+            let fixture = TypedProgramFixture::new(&source);
+            ViewedValues::new(&FxHashSet::default()).reads(fixture.last_let_value("main"))
+        }
+    }
+
+    #[test]
+    fn a_case_that_holds_a_view_reads_as_a_view() {
+        assert!(LastLocal::reads_a_view("(some \"a\")"));
+        assert!(!LastLocal::reads_a_view("(some 1)"));
+    }
+}

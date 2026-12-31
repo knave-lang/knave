@@ -1,0 +1,42 @@
+(defstruct film
+  :title str
+  :tag (ref str))
+
+(type same (fn (str) str))
+
+(defn same (text) text)
+
+(defn tag-of (item)
+  (println (:title item))
+  (same (:tag item)))
+
+(defn first-part (text fallback)
+  (unwrap-or (first (the (vec (ref str))
+                         (collect (split text ","))))
+             fallback))
+
+(defn cut (text) (subs text 0 1))
+
+(defn last-cut ()
+  (loop (turn 0
+         kept (pair 5 "start"))
+    (if (< turn 2)
+      (recur (+ turn 1)
+             (match (pair turn (vec "turn"))
+               (whole (pair (first whole) (cut (at (second whole) 0))))))
+      (println (first kept) (second kept)))))
+
+(defn keep! (left right kept count)
+  (if (= count 0)
+    (push! kept (:tag right))
+    (keep! right left kept (- count 1))))
+
+(defn main ()
+  (local ana (->film (str "ana") "a"))
+  (local bo (->film (str "bo") "b"))
+  (local kept (vec))
+  (keep! ana bo kept 2)
+  (println (len (ref kept))
+           (tag-of ana)
+           (first-part "h,i" "none"))
+  (last-cut))

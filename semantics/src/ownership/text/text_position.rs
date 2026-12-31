@@ -363,4 +363,18 @@ mod tests {
         assert_eq!(positions[0].path, TypePath::default().child(0).child(1));
         assert!(!TextPositions::holds_top_text(&outer));
     }
+
+    #[test]
+    fn unsized_text_inside_a_function_type_is_no_written_position() {
+        let function = Type::Function(
+            crate::core::ClosureKind::Fn,
+            vec![Types::text(PrimitiveType::Str), Type::str_ref()],
+            Box::new(Types::text(PrimitiveType::Str)),
+        );
+        let paths: Vec<TypePath> = TextPositions::written_out(&function)
+            .into_iter()
+            .map(|position| position.path)
+            .collect();
+        assert_eq!(paths, vec![TypePath::default().child(1)]);
+    }
 }

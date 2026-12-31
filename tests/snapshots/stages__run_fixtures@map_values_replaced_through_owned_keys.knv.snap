@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/map_values_replaced_through_owned_keys.knv
+---
+all
+2
+3

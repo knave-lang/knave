@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/text/element_stored_by_functions_that_call_each_other.knv
+---
+struct cat
+  tag: a 'static view, written a view
+defn keep!
+  kept[0]: a 'static view, written a view
+defn keep-again!
+  kept[0]: a 'static view, written a view
+defn main
+  local kept[0]: a 'static view, written a view

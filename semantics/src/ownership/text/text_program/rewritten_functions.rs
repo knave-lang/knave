@@ -94,4 +94,21 @@ mod tests {
         assert!(!searched.holds_text("outer"));
         assert!(!searched.holds_text("inner"));
     }
+
+    #[test]
+    fn a_method_of_a_generic_implementor_may_hold_text() {
+        let searched = Searched::new(
+            "(deftrait keeps (keep (fn ((ref self) int) int)))\n(impl keeps (vec a) (keep (self n) n))\n(defn main () (println 1))",
+        );
+        assert!(searched.holds_text("keep"));
+    }
+
+    #[test]
+    fn text_passes_through_every_function_between_a_caller_and_the_last_one() {
+        let searched = Searched::new(
+            "(defn inner (x) x)\n(defn middle (x) (inner x))\n(defn outer (x) (middle x))\n(defn main () (println (outer \"a\")))",
+        );
+        assert!(searched.holds_text("middle"));
+        assert!(searched.holds_text("inner"));
+    }
 }

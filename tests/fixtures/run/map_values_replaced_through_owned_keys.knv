@@ -1,0 +1,17 @@
+(defstruct tally
+  :label str
+  :counts (hash-map (ref str) int))
+
+(defn main ()
+  (local owned (str "Ana"))
+  (local rows
+    (vec (hash-map (as-str (ref owned)) 1)))
+  (local all
+    (->tally (str "all") (hash-map "Ana" 1)))
+  (set! (at (:counts all) (ref owned)) 2)
+  (set! (at (at rows 0) (ref owned)) 3)
+  (println (:label all))
+  (for-each (vals (ref (:counts all)))
+    (fn (count) (println count)))
+  (for-each (vals (at rows 0))
+    (fn (count) (println count))))

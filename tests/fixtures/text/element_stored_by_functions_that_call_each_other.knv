@@ -1,0 +1,18 @@
+(defstruct cat
+  :tag str)
+
+(defn keep! (x y kept k)
+  (if (= k 0)
+    (push! kept (:tag y))
+    (keep-again! y x kept (- k 1))))
+
+(defn keep-again! (x y kept k)
+  (if (= k 0)
+    (push! kept (:tag y))
+    (keep! y x kept (- k 1))))
+
+(defn main ()
+  (local a (->cat "a"))
+  (local kept (vec))
+  (keep! a a kept 2)
+  (println (len (ref kept))))

@@ -142,3 +142,58 @@ impl SyntheticScheme {
         Type::Ref(Lifetime::Elided, Box::new(ty))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::ty::{GenericId, Type};
+    use super::{SyntheticScheme, SyntheticTemplate};
+    use crate::core::{BindingId, ClosureKind};
+
+    struct Lent;
+
+    impl Lent {
+        fn holding(part: Type) -> Type {
+            Type::Named(BindingId::from_index(0), vec![part])
+        }
+
+        fn parts(
+            template: &SyntheticTemplate,
+            (collection, result): (Type, Type),
+        ) -> Option<(Vec<Type>, Type)> {
+            let used = Type::Function(ClosureKind::Fn, vec![collection], Box::new(result));
+            SyntheticScheme::of(template, &used).map(SyntheticScheme::into_parts)
+        }
+    }
+
+    #[test]
+    fn an_option_copied_out_gives_the_part_that_it_lends() {
+        let part = Type::Generic(GenericId::new(0));
+        let lent = Lent::holding(Type::shared(Type::str_ref()));
+        assert_eq!(
+            Lent::parts(
+                &SyntheticTemplate::COPY_OUT_OF_OPTION,
+                (lent, Lent::holding(Type::str_ref()))
+            ),
+            Some((
+                vec![Lent::holding(Type::shared(part.clone()))],
+                Lent::holding(part)
+            ))
+        );
+    }
+
+    #[test]
+    fn a_collection_iterated_by_copy_gives_its_parts() {
+        let part = Type::Generic(GenericId::new(0));
+        let views = Lent::holding(Type::str_ref());
+        assert_eq!(
+            Lent::parts(
+                &SyntheticTemplate::ITERATE_COPIED,
+                (Type::shared(views.clone()), views)
+            ),
+            Some((
+                vec![Type::shared(Lent::holding(part.clone()))],
+                Lent::holding(part)
+            ))
+        );
+    }
+}

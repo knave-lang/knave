@@ -54,3 +54,49 @@ impl<'p> AssignmentRetyping<'p> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::AssignmentRetyping;
+    use crate::ownership::text::text_types::TextTypes;
+    use crate::typed_fixtures::TypedProgramFixture;
+    use crate::types::{TypedAssignment, TypedExpr, TypedExprKind};
+
+    struct WrittenAssignment;
+
+    impl WrittenAssignment {
+        fn viewed_queries(place: &str) -> usize {
+            let fixture = TypedProgramFixture::new(&format!(
+                "(defstruct tally :counts (hash-map (ref str) int))
+                 (defn main ()
+                   (local all (vec (->tally (hash-map \"a\" 1))))
+                   (local rows (vec (hash-map \"a\" 1)))
+                   (set! {place} 2))"
+            ));
+            let assignment = Self::first_in(fixture.definition_value("main"))
+                .expect("the function assigns a value");
+            AssignmentRetyping::new(TextTypes::new(fixture.program()))
+                .viewed_queries(assignment)
+                .len()
+        }
+
+        fn first_in(expr: &TypedExpr) -> Option<&TypedAssignment> {
+            match &expr.kind {
+                TypedExprKind::Assign(assignment) => Some(assignment),
+                _ => expr.children().into_iter().find_map(Self::first_in),
+            }
+        }
+    }
+
+    #[test]
+    fn a_key_of_a_map_of_views_is_viewed_through_a_field_and_an_element() {
+        assert_eq!(
+            WrittenAssignment::viewed_queries("(at (:counts (at all 0)) \"a\")"),
+            1
+        );
+        assert_eq!(
+            WrittenAssignment::viewed_queries("(at (at rows 0) \"a\")"),
+            1
+        );
+    }
+}

@@ -50,3 +50,23 @@ impl<'s, 'p> UnreadElements<'s, 'p> {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::UnreadElements;
+    use crate::core::BindingId;
+    use crate::types::{GenericId, Type};
+
+    #[test]
+    fn each_text_element_becomes_opaque() {
+        let element = Type::Generic(GenericId::new(0));
+        let holding = |held: Type| {
+            let row = Type::Named(BindingId::from_index(0), vec![held]);
+            Type::Named(BindingId::from_index(1), vec![row, Type::unit()])
+        };
+        assert_eq!(
+            UnreadElements::with_opaque_elements(&holding(Type::str_ref()), &element),
+            holding(element)
+        );
+    }
+}

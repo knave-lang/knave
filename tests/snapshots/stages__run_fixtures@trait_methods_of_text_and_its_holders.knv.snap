@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/trait_methods_of_text_and_its_holders.knv
+---
+is own
+is ana
+is a
+is 1is 1n1xana

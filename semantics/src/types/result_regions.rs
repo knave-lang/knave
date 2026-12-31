@@ -39,19 +39,18 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
 
     pub fn untied_references(&self) -> FxHashMap<BindingId, usize> {
         let keys = (self.role(ParameterRole::LookedUpKey).into_iter()).map(|key| (key, 1));
-        let lent = self.lent_whole();
-        let content_lenders =
-            (self.role(ParameterRole::LendsContentAlone).into_iter()).map(|lender| (lender, 1));
+        let content_lenders = self.role(ParameterRole::LendsContentAlone);
+        let lent = self.lent_whole(&content_lenders);
         let targets = (self.crossed_references_by_target().into_iter())
             .filter(|(target, crossed)| !lent.contains(target) && *crossed > 0);
-        keys.chain(content_lenders).chain(targets).collect()
+        keys.chain(content_lenders.into_iter().map(|lender| (lender, 1)))
+            .chain(targets)
+            .collect()
     }
 
-    fn lent_whole(&self) -> FxHashSet<BindingId> {
+    fn lent_whole(&self, content_lenders: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
         let mut lent = self.role(ParameterRole::FlowsToResult);
-        for lender in self.role(ParameterRole::LendsContentAlone) {
-            lent.remove(&lender);
-        }
+        lent.retain(|lender| !content_lenders.contains(lender));
         lent
     }
 

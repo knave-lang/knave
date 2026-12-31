@@ -198,10 +198,17 @@ impl<'p> ResultTies<'p> {
             return TemplateTies::new(&lent, &[]);
         }
         lent.extend(self.sharing_positions(lambda, result));
+        if lent.is_empty() {
+            return TemplateTies::default();
+        }
         let untied = ResultRegions::of(self.regions(), lambda).untied_references();
         let (content, whole): (Vec<usize>, Vec<usize>) = (lent.into_iter())
             .partition(|position| untied.contains_key(&lambda.params[*position].binding));
-        TemplateTies::new(&whole, &[]) | Self::content_ties(lambda, content)
+        let whole = TemplateTies::new(&whole, &[]);
+        if content.is_empty() {
+            return whole;
+        }
+        whole | Self::content_ties(lambda, content)
     }
 
     fn content_ties(lambda: &TypedLambda, content: Vec<usize>) -> TemplateTies {

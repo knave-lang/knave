@@ -105,15 +105,21 @@ impl<'a> RegionRecord<'a> {
     }
 
     fn store_targets(stored: &StoredFlows, lambda: &TypedLambda) -> FxHashMap<BindingId, usize> {
-        let mut targets = stored.crossed_references_by_target().clone();
-        for param in &lambda.params {
-            if !matches!(param.ty, Type::Mut(..)) && stored.values().contains(&param.binding) {
-                targets
-                    .entry(param.binding)
-                    .and_modify(|crossed| *crossed = Self::CROSSED_BY_A_STORED_REFERENCE);
-            }
-        }
-        targets
+        (stored.crossed_references_by_target().iter())
+            .map(|(target, crossed)| {
+                if Self::stores_whole(stored, lambda, *target) {
+                    (*target, Self::CROSSED_BY_A_STORED_REFERENCE)
+                } else {
+                    (*target, *crossed)
+                }
+            })
+            .collect()
+    }
+
+    fn stores_whole(stored: &StoredFlows, lambda: &TypedLambda, target: BindingId) -> bool {
+        stored.values().contains(&target)
+            && (lambda.params.iter())
+                .any(|param| param.binding == target && !matches!(param.ty, Type::Mut(..)))
     }
 
     fn lambda(&mut self, lambda: &TypedLambda, flows: LambdaFlows) {

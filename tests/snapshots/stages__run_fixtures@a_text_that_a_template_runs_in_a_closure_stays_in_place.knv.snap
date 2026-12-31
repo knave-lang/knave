@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_text_that_a_template_runs_in_a_closure_stays_in_place.knv
+---
+bcd1

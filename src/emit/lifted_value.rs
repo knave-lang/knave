@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 
 use super::emitted_value::EmittedValue;
+use super::fragment::Fragment;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::lifted_statements::LiftedStatements;
 use super::lifted_temporaries::LiftedTemporaries;
@@ -24,11 +25,15 @@ impl<'v, T: EmittedValue> LiftedValue<'v, T> {
         &self.value
     }
 
+    pub fn declarations(&self, writer: &mut impl LiftedStatementWriter) -> Vec<Fragment> {
+        self.temporaries.statements(writer)
+    }
+
     pub fn statements(&self, writer: &mut impl LiftedStatementWriter) -> LiftedStatements {
         if self.value.precedes_other_statements() {
             self.temporaries.enclosing_statements(writer)
         } else {
-            LiftedStatements::new(self.temporaries.statements(writer), Vec::new())
+            LiftedStatements::new(self.declarations(writer), Vec::new())
         }
     }
 

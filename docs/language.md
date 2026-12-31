@@ -46,7 +46,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [closure-choices](language/closure-choices.md) | which functions the branches of an `if` or the arms of a `match` can give together, `L0523` |
 | [lifetimes](language/lifetimes.md) | the lifetimes in an emitted signature or type |
 | [borrows-of-locals](language/borrows-of-locals.md) | which returned borrow of a local or a temporary is `L0510` |
-| [temporaries](language/temporaries.md) | how long a temporary lives, its `owner` binding, and when a name that is never mentioned releases it |
+| [temporaries](language/temporaries.md) | how long a temporary lives, its `owner` binding, and its release by an unused name |
 | [loans](language/loans.md) | how long a borrow lasts |
 | [loans-beneath-references](language/loans-beneath-references.md) | which loans a borrow keeps from behind its reference, and what a reference to a reference lends |
 | [lost-borrows](language/lost-borrows.md) | what a value lends after a call or a store that hides which borrow it takes, and the loans of a replaced field |
@@ -58,6 +58,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [try](language/try.md) | `try`, `let-try`, `try->` and error conversion |
 | [match](language/match.md) | patterns, arms and `let-match` |
 | [match-names](language/match-names.md) | a name that a borrow leaves a `match` arm with |
+| [matched-temporaries](language/matched-temporaries.md) | which temporaries of a one-arm `match` get an `owner`, and which stay in place |
 | [enums](language/enums.md) | `enum`, `defenum`, cases and boxed payloads |
 | [structs](language/structs.md) | `defstruct`, constructors, field reads, and the traits that a struct gets |
 | [printing](language/printing.md) | printed forms, `show`, `display` and `println` |

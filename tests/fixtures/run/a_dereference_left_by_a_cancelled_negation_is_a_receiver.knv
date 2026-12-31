@@ -1,0 +1,19 @@
+(type looked-at
+  (fn ((ref bool)) (ref bool)))
+
+(defn looked-at (lit) lit)
+
+(defn lent-text ((lit (ref bool)))
+  (let-match ((pair a k) (pair (ref (str (deref (ref (not (not (deref (looked-at
+                                                                        lit))))))))
+                               1))
+    (println a (len a) k)))
+
+(defn bound-text ((lit (ref bool)))
+  (let (text (str (not (not (deref lit)))))
+    (println text)))
+
+(defn main ()
+  (let (lit true)
+    (lent-text lit)
+    (bound-text lit)))

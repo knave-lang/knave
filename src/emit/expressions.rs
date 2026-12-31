@@ -29,7 +29,7 @@ use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::matches_call::MatchesCall;
 use super::number_literal::NumberLiteral;
-use super::pattern_emission::PatternEmission;
+use super::pattern_emission::{PatternEmission, Prologue};
 use super::pattern_parts::PatternParts;
 use super::pattern_place::PatternPlace;
 use super::pattern_shape::PatternShape;
@@ -37,14 +37,14 @@ use super::plan::EmitPlan;
 use super::prefixed_code::PrefixedCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
-use super::prologue::Prologue;
 use super::received_copy::ReceivedCopy;
 use super::result_parameters::ResultParameters;
 use super::scoped_lifts::ScopedLifts;
 use super::short_circuit::ShortCircuit;
 use super::stored_functions::StoredFunctions;
 use super::template::{
-    ArgumentRole, PrecededCode, RustOperator, Side, Template, TemplateArguments, TypeNames,
+    ArgumentRole, OwnerBlock, PrecededCode, RustOperator, Side, Template, TemplateArguments,
+    TypeNames,
 };
 use super::template_problems::TemplateProblems;
 use super::tied_let::TiedLet;
@@ -541,7 +541,7 @@ impl<'a> ExpressionEmitter<'a> {
             self.locals.leave();
         }
         Self::add_fallback(&mut inner, matched.coverage.exhaustive_without_guards);
-        fragments.push(Fragment::Indented(inner));
+        fragments.push(Fragment::indented(inner));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));
         Code::block(fragments)
@@ -560,15 +560,28 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn sure_arm_contents(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Vec<Fragment> {
-        let value = self.expr(&matched.value);
-        self.locals.enter();
-        let (binding, prologue) = self.sure_binding(matched, arm, value);
         let mut statements = vec![Fragment::Newline];
+        let (binding, prologue) = self.enter_sure_arm(matched, arm);
         statements.extend(binding);
         let body = self.block_contents(&arm.body);
-        statements.extend(Self::with_prologue(body, &prologue));
+        statements.extend(Prologue::ahead_of(body, &prologue));
         self.locals.leave();
         statements
+    }
+
+    fn enter_sure_arm(
+        &mut self,
+        matched: &TypedMatch,
+        arm: &TypedArm,
+    ) -> (Vec<Fragment>, Vec<Prologue>) {
+        let lifts = ScopedLifts::new(self.program, self.plan, &mut self.locals);
+        let lifted = lifts.lift_matched(matched);
+        let mut statements = lifted.declarations(self);
+        let value = self.expr(lifted.value());
+        self.locals.enter();
+        let (binding, prologue) = self.sure_binding(matched, arm, value);
+        statements.extend(binding);
+        (statements, prologue)
     }
 
     fn sure_binding(
@@ -638,7 +651,7 @@ impl<'a> ExpressionEmitter<'a> {
             .filter(|entry| entry.expression_of(binding).is_none())
             .collect();
         let body = vec![Fragment::Text(expression)];
-        let contents = Self::with_prologue(body, &remaining);
+        let contents = Prologue::ahead_of(body, &remaining);
         Fragment::braced(contents)
     }
 
@@ -655,7 +668,7 @@ impl<'a> ExpressionEmitter<'a> {
         };
         let arm = matched.sole_sure_arm(self.program)?;
         let contents = self.sure_arm_contents(matched, arm);
-        Some(Fragment::braced(Self::with_prologue(contents, prologue)))
+        Some(Fragment::braced(Prologue::ahead_of(contents, prologue)))
     }
 
     fn prologue_body(&mut self, body: &TypedBlock, prologue: Vec<Prologue>) -> Vec<Fragment> {
@@ -663,7 +676,7 @@ impl<'a> ExpressionEmitter<'a> {
         if prologue.is_empty() {
             return body;
         }
-        Fragment::braced(Self::with_prologue(body, &prologue))
+        Fragment::braced(Prologue::ahead_of(body, &prologue))
     }
 
     fn peeled_local(prologue: &[Prologue], binding: BindingId) -> Option<&str> {
@@ -679,23 +692,10 @@ impl<'a> ExpressionEmitter<'a> {
                 vec![Fragment::Text("{}".to_string())]
             }
             [only @ TypedBodyItem::Expr(_)] => {
-                self.statement(only, ExpressionStatement::body).fragments
+                self.statement(only, ExpressionStatement::arm).fragments
             }
             _ => self.block(body).fragments,
         }
-    }
-
-    fn with_prologue(body: Vec<Fragment>, prologue: &[Prologue]) -> Vec<Fragment> {
-        let mut fragments = Vec::new();
-        for entry in prologue {
-            fragments.push(Fragment::Newline);
-            fragments.push(Fragment::Text(entry.statement().to_string()));
-        }
-        if !fragments.is_empty() && !matches!(body.first(), Some(Fragment::Newline)) {
-            fragments.push(Fragment::Newline);
-        }
-        fragments.extend(body);
-        fragments
     }
 
     fn pattern(&mut self, pattern: &TypedPattern, place: PatternPlace<'_>) -> PatternEmission {
@@ -1390,7 +1390,8 @@ impl<'a> ExpressionEmitter<'a> {
         super::call_order::CallOrder::of(&template.template, arguments).assert_kept();
         let types = self.callee_type_arguments(callee);
         let array = self.expected_types.array_template(template, span);
-        self.template_call(array.as_ref().unwrap_or(template), arguments, types, span)
+        let code = self.template_call(array.as_ref().unwrap_or(template), arguments, types, span);
+        OwnerBlock::written_by(callee, code)
     }
 
     fn call_argument(
@@ -2092,7 +2093,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut fragments = vec![Fragment::Text("if ".to_string())];
         fragments.extend(test.fragments);
         fragments.push(Fragment::Text(" {".to_string()));
-        fragments.push(Fragment::Indented(self.branch(then)));
+        fragments.push(Fragment::indented(self.branch(then)));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));
         if let TypedExprKind::Control(TypedControl::If(next_test, next_then, next_otherwise)) =
@@ -2105,7 +2106,7 @@ impl<'a> ExpressionEmitter<'a> {
             );
         } else if !Self::is_empty_block(otherwise) {
             fragments.push(Fragment::Text(" else {".to_string()));
-            fragments.push(Fragment::Indented(self.branch(otherwise)));
+            fragments.push(Fragment::indented(self.branch(otherwise)));
             fragments.push(Fragment::Newline);
             fragments.push(Fragment::Text("}".to_string()));
         }
@@ -2155,9 +2156,8 @@ impl<'a> ExpressionEmitter<'a> {
         if let Some(contents) = self.tail_block_contents(branch) {
             return contents;
         }
-        let mut fragments = vec![Fragment::Newline];
-        fragments.extend(self.expr(branch).fragments);
-        fragments
+        let code = self.expr(branch);
+        ExpressionStatement::tail(branch).on_new_line(code)
     }
 
     fn is_empty_block(expr: &TypedExpr) -> bool {

@@ -343,7 +343,7 @@ impl PassingFixture {
             origin: TextOrigin::Written,
         };
         Self::expression(
-            TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(template))),
+            TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(template).into())),
             Type::Primitive(PrimitiveType::Bool),
         )
     }

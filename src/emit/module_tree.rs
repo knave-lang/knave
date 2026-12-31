@@ -38,7 +38,7 @@ impl ModuleTree {
         }
         vec![
             Fragment::Text(format!("{keyword} {name} {{")),
-            Fragment::Indented(Self::leading_newline(inner)),
+            Fragment::indented(Self::leading_newline(inner)),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]

@@ -1,0 +1,34 @@
+(defstruct session
+  :id int)
+
+(impl destructor session
+  (drop (self)
+    (println "closed" (:id self))))
+
+(type opened (fn (int) session))
+
+(defn opened (id)
+  (println "opened" id)
+  (->session :id id))
+
+(type watch (fn (session int) session))
+
+(defn watch (watched id)
+  (println "watching" (:id watched))
+  (->session :id id))
+
+(defn main ()
+  (let (n 1
+        c true)
+    (let-match ((pair id k) (pair (ref (do (println "block") (:id (opened n))))
+                                  "block"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (if c (:id (opened n)) (:id (opened 9))))
+                                  "if"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (+ 1 (:id (opened n))))
+                                  "operand"))
+      (println "using" id k))
+    (let-match ((pair id k) (pair (ref (:id (watch (opened n) 2)))
+                                  "argument"))
+      (println "using" id k))))

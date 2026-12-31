@@ -43,7 +43,11 @@
 
   In every other case the temporaries live until the body ends. So `(let (x (push-view! v (peek (lock-it c)))) ...)` keeps the lock, and so does `(let (x (ref (lock-it c))) ...)`.
 
+  A name of the pattern of a `let-match`, or of a `match` whose only arm always matches, keeps such a value in the same way, under the conditions of [matched-temporaries.md](matched-temporaries.md).
+
   By default the `let` first declares `owner` and the value is assigned to it where it is written, as `{ owner = value; &owner }`, so every form runs where and as often as it is written: a value in a branch of an `if` or a `match`, the last form of a block or an argument of a template runs only when its code does.
+
+  Where that block starts a statement, a `match` arm or the last form of a block and an index follows it, it stands in parentheses, as `({ owner = value; &owner })[0]`, because Rust would end the statement at its `}`.
 
   The value binds before the `let` instead, as `let owner = value;`, when two conditions hold on the way from the `let` to the value.
 

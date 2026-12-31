@@ -4,35 +4,42 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::rust_method_words::RustMethodWords;
 use super::rust_texts::RustTexts;
+use super::written_names::WrittenNames;
 use crate::core::{BindingId, ModuleId, ModulePath};
-use crate::emit::trait_method::TraitMethod;
-use crate::types::{FieldGetterName, TypedProgram, TypedTrait};
+use crate::types::{TypedProgram, TypedTrait};
 
 pub(super) struct NewNames<'p> {
     program: &'p TypedProgram,
+    written: WrittenNames,
 }
 
 impl<'p> NewNames<'p> {
     const WORD_SEPARATOR: &'static str = "_";
     const FIRST_SUFFIX: usize = 2;
 
-    pub fn new(program: &'p TypedProgram) -> Self {
-        Self { program }
+    pub fn of(
+        program: &'p TypedProgram,
+        methods: &[(&TypedTrait, BindingId)],
+    ) -> FxHashMap<BindingId, String> {
+        if methods.is_empty() {
+            return FxHashMap::default();
+        }
+        let written = WrittenNames::of(program);
+        Self { program, written }.of_each(methods)
     }
 
-    pub fn of(&self, methods: &[(&TypedTrait, BindingId)]) -> FxHashMap<BindingId, String> {
+    fn of_each(&self, methods: &[(&TypedTrait, BindingId)]) -> FxHashMap<BindingId, String> {
         let short: Vec<String> = (methods.iter())
             .map(|(definition, method)| self.with_the_trait(definition, *method))
             .collect();
+        let shared = Self::shared_among(&short);
         let mut taken: FxHashSet<String> = short.iter().cloned().collect();
-        let may_be_methods_of_a_crate =
-            !methods.is_empty() && RustTexts::new(self.program).may_name_a_crate();
+        let may_be_methods_of_a_crate = RustTexts::new(self.program).may_name_a_crate();
         let mut names = FxHashMap::default();
         for ((definition, method), name) in methods.iter().zip(&short) {
-            let is_shared = short.iter().filter(|other| *other == name).count() > 1;
             let name = if may_be_methods_of_a_crate {
                 self.numbered(&self.with_the_module(definition, *method), &taken)
-            } else if is_shared || self.may_be_another_method(name) {
+            } else if shared.contains(name.as_str()) || self.may_be_another_method(name) {
                 self.unused(self.with_the_module(definition, *method), &taken)
             } else {
                 name.clone()
@@ -41,6 +48,16 @@ impl<'p> NewNames<'p> {
             names.insert(*method, name);
         }
         names
+    }
+
+    fn shared_among(names: &[String]) -> FxHashSet<&str> {
+        let mut uses: FxHashMap<&str, usize> = FxHashMap::default();
+        for name in names {
+            *uses.entry(name).or_default() += 1;
+        }
+        (uses.into_iter())
+            .filter_map(|(name, count)| (count > 1).then_some(name))
+            .collect()
     }
 
     fn with_the_trait(&self, definition: &TypedTrait, method: BindingId) -> String {
@@ -83,30 +100,7 @@ impl<'p> NewNames<'p> {
     }
 
     fn may_be_another_method(&self, name: &str) -> bool {
-        RustMethodWords::begin(name) || self.is_written(name)
-    }
-
-    fn is_written(&self, name: &str) -> bool {
-        self.is_a_trait_method(name) || self.is_a_field_getter(name)
-    }
-
-    fn is_a_trait_method(&self, name: &str) -> bool {
-        let mut methods = self
-            .program
-            .declarations
-            .traits()
-            .methods()
-            .method_bindings();
-        methods.any(|method| {
-            TraitMethod::of(self.program, method)
-                .is_some_and(|method| method.written_name() == name)
-        })
-    }
-
-    fn is_a_field_getter(&self, name: &str) -> bool {
-        let rust_paths = self.program.declarations.traits().rust_paths();
-        let mut fields = rust_paths.field_traits().bindings().iter();
-        fields.any(|(field, _)| FieldGetterName::of(field) == name)
+        RustMethodWords::begin(name) || self.written.contain(name)
     }
 
     fn unused(&self, name: String, taken: &FxHashSet<String>) -> String {
@@ -124,6 +118,6 @@ impl<'p> NewNames<'p> {
     }
 
     fn is_free(&self, name: &str, taken: &FxHashSet<String>) -> bool {
-        !self.is_written(name) && !taken.contains(name)
+        !self.written.contain(name) && !taken.contains(name)
     }
 }

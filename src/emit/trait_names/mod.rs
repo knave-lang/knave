@@ -10,6 +10,7 @@ mod rust_type_text;
 mod standard_macros;
 mod standard_rust;
 mod trait_method_names;
+mod written_names;
 
 pub(super) use planned_traits::PlannedTraits;
 pub use rust_method_words::RustMethodWords;

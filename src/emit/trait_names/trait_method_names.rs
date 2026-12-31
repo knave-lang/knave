@@ -25,7 +25,7 @@ impl RenamedMethods {
     ) -> Self {
         let bounds = JointBounds::new(program, scopes.declared(), bodies);
         let mistakable = MistakableMethods::new(program, scopes, &bounds).all();
-        let names = NewNames::new(program).of(&mistakable);
+        let names = NewNames::of(program, &mistakable);
         Self { names }
     }
 }

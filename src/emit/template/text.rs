@@ -1,6 +1,5 @@
 mod argument_start;
 mod format_arguments;
-mod format_string;
 mod identifier;
 mod literal;
 mod macro_call;

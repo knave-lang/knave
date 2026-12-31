@@ -1,73 +1,28 @@
+mod format_macro;
+mod format_string;
+mod placed_text;
+
 use std::collections::BTreeMap;
 
-use super::argument_start::ArgumentStart;
-use super::format_string::{FormatString, PassedArgument};
-use super::macro_call::MacroCall;
-use super::open_delimiter::OpenDelimiter;
-use super::operator::RustText;
+use self::format_macro::FormatMacro;
+use self::placed_text::{PlacedText, PlacedUse};
 use crate::core::Piece;
 
-pub(in crate::emit) struct FormatArguments<'p> {
+pub(in crate::emit::template) struct FormatArguments<'p> {
     pieces: &'p [Piece],
 }
 
-struct PlacedText {
-    written: String,
-    uses: Vec<PlacedArgument>,
-}
-
-struct PlacedArgument {
-    argument: usize,
-    position: usize,
-    offset: usize,
-}
-
-struct JudgedUse {
-    argument: usize,
-    whole: bool,
-}
-
-struct FormatMacro {
-    name: &'static str,
-    format_string: usize,
-}
-
 impl<'p> FormatArguments<'p> {
-    const PLACED_VALUE: &'static str = "_";
-
-    pub(in crate::emit) fn new(pieces: &'p [Piece]) -> Self {
+    pub(in crate::emit::template) fn new(pieces: &'p [Piece]) -> Self {
         Self { pieces }
     }
 
-    pub(in crate::emit) fn formatted(&self) -> Vec<usize> {
-        if !self.calls_a_format_macro() {
-            return Vec::new();
+    pub(in crate::emit::template) fn formatted(&self) -> Vec<usize> {
+        if self.calls_a_format_macro() {
+            Self::displayed_at_every_use(&PlacedText::of(self.pieces))
+        } else {
+            Vec::new()
         }
-        let placed = self.placed_text();
-        let starts = RustText::new(&placed.written).argument_starts(&placed.offsets());
-        let judged = placed
-            .uses
-            .iter()
-            .zip(starts)
-            .map(|(placed, start)| JudgedUse {
-                argument: placed.argument,
-                whole: self.is_whole_argument(placed.position, start.as_ref()),
-            });
-        Self::arguments_whole_at_every_use(judged)
-    }
-
-    fn arguments_whole_at_every_use(judged: impl Iterator<Item = JudgedUse>) -> Vec<usize> {
-        let mut every_use_whole = BTreeMap::new();
-        for judged_use in judged {
-            every_use_whole
-                .entry(judged_use.argument)
-                .and_modify(|all: &mut bool| *all &= judged_use.whole)
-                .or_insert(judged_use.whole);
-        }
-        every_use_whole
-            .into_iter()
-            .filter_map(|(argument, all)| all.then_some(argument))
-            .collect()
     }
 
     fn calls_a_format_macro(&self) -> bool {
@@ -77,114 +32,19 @@ impl<'p> FormatArguments<'p> {
         })
     }
 
-    fn is_whole_argument(&self, position: usize, start: Option<&ArgumentStart<'_>>) -> bool {
-        let Some(start) = start else {
-            return false;
-        };
-        let Some(format_macro) = FormatMacro::called_by(start.open()) else {
-            return false;
-        };
-        self.ends_an_argument(position)
-            && format_macro
-                .format_string(start.open())
-                .is_some_and(|format_string| {
-                    !format_string.points_at(&format_macro.argument_at(start))
-                })
-    }
-
-    fn ends_an_argument(&self, position: usize) -> bool {
-        matches!(
-            self.pieces.get(position + 1),
-            Some(Piece::Literal(text)) if text.trim_start().starts_with(RustText::ARGUMENT_ENDS)
-        )
-    }
-
-    fn placed_text(&self) -> PlacedText {
-        let mut written = String::new();
-        let mut uses = Vec::new();
-        for (position, piece) in self.pieces.iter().enumerate() {
-            match piece {
-                Piece::Literal(text) => written.push_str(text),
-                Piece::Placeholder { index, .. } => {
-                    uses.push(PlacedArgument {
-                        argument: *index,
-                        position,
-                        offset: written.len(),
-                    });
-                    written.push_str(Self::PLACED_VALUE);
-                }
-                _ => written.push_str(Self::PLACED_VALUE),
-            }
+    fn displayed_at_every_use(text: &PlacedText) -> Vec<usize> {
+        let mut displayed = BTreeMap::new();
+        for placed in text.uses() {
+            *displayed.entry(placed.argument).or_insert(true) &= Self::is_displayed(&placed);
         }
-        PlacedText { written, uses }
-    }
-}
-
-impl PlacedText {
-    fn offsets(&self) -> Vec<usize> {
-        self.uses.iter().map(|placed| placed.offset).collect()
-    }
-}
-
-impl FormatMacro {
-    const ALL: [Self; 18] = [
-        Self::at("assert", 1),
-        Self::at("assert_eq", 2),
-        Self::at("assert_ne", 2),
-        Self::at("debug_assert", 1),
-        Self::at("debug_assert_eq", 2),
-        Self::at("debug_assert_ne", 2),
-        Self::at("eprint", 0),
-        Self::at("eprintln", 0),
-        Self::at("format", 0),
-        Self::at("format_args", 0),
-        Self::at("panic", 0),
-        Self::at("print", 0),
-        Self::at("println", 0),
-        Self::at("todo", 0),
-        Self::at("unimplemented", 0),
-        Self::at("unreachable", 0),
-        Self::at("write", 1),
-        Self::at("writeln", 1),
-    ];
-
-    const fn at(name: &'static str, format_string: usize) -> Self {
-        Self {
-            name,
-            format_string,
-        }
+        displayed.retain(|_, at_every_use| *at_every_use);
+        displayed.into_keys().collect()
     }
 
-    const CALL_OPENS: char = '(';
-
-    fn is_called_in(text: &str) -> bool {
-        text.match_indices(Self::CALL_OPENS)
-            .any(|(parenthesis, _)| {
-                MacroCall::ending(&text[..parenthesis])
-                    .is_some_and(|call| Self::named(call.name()).is_some())
-            })
-    }
-
-    fn called_by(open: &OpenDelimiter<'_>) -> Option<&'static Self> {
-        Self::named(open.callee()?)
-    }
-
-    fn named(name: &str) -> Option<&'static Self> {
-        Self::ALL
-            .iter()
-            .find(|format_macro| format_macro.name == name)
-    }
-
-    fn format_string<'t>(&self, open: &OpenDelimiter<'t>) -> Option<FormatString<'t>> {
-        if open.passed_arguments() <= self.format_string {
-            return None;
-        }
-        open.text_at(self.format_string).map(FormatString::new)
-    }
-
-    fn argument_at<'t>(&self, start: &ArgumentStart<'t>) -> PassedArgument<'t> {
-        let passed = start.open().passed_arguments();
-        PassedArgument::new(passed.saturating_sub(self.format_string + 1), start.name())
+    fn is_displayed(placed: &PlacedUse<'_>) -> bool {
+        placed.filled.as_ref().is_some_and(|start| {
+            FormatMacro::called_at(start).is_some_and(|format_macro| format_macro.displays(start))
+        })
     }
 }
 
@@ -243,6 +103,8 @@ mod tests {
             "format!(\"{{}}\", vec![\"a\", {0}, 1])",
             "f(\"a\", {0})",
             "println!(\"{{}}\", {1}{0})",
+            "println!(\"{{}}\", {0} {1})",
+            "println!(\"{{}}\", {0}",
             "assert_eq!(\"a\", {0})",
             "assert_ne!(\"x\", {0}, \"{{}}\", 1)",
             "assert!(a == \"x\", {0})",

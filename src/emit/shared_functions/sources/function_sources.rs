@@ -71,18 +71,6 @@ impl<'a> FunctionSources<'a> {
             .then(|| HeldFunctions::from(FunctionSource::Closure(LambdaAddress::of(lambda))))
     }
 
-    pub(in crate::emit::shared_functions) fn of_parameter_types(
-        lambda: &TypedLambda,
-    ) -> HeldFunctions {
-        let mut held = HeldFunctions::default();
-        for (position, parameter) in lambda.params.iter().enumerate() {
-            let places = Vec::from(FunctionPlaces::of(&parameter.ty).within(position));
-            let written = HeldFunctions::from(FunctionSource::ParameterType);
-            held.extend(written.moved(|_| places.clone()));
-        }
-        held
-    }
-
     fn takes_no_borrow(lambda: &TypedLambda) -> bool {
         !(lambda.params.iter()).any(|parameter| parameter.ty.holds_reference())
     }

@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/two_functions_in_a_let_that_gives_its_name.knv
----
-78
-87
-2
-2

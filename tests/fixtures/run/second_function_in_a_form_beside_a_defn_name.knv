@@ -16,13 +16,6 @@
 (defn in-a-block ()
   (println (len (vec nine (do (println 1) seven)))))
 
-(defn in-an-argument ()
-  (println (len (vec nine
-                     (unwrap-or none
-                                (match (some 0)
-                                  ((some 1) nine)
-                                  (_ seven)))))))
-
 (defn in-a-third-element ()
   (println (len (vec nine seven (if (= 1 1) seven eight)))))
 
@@ -43,7 +36,6 @@
   (in-a-branch)
   (in-a-match)
   (in-a-block)
-  (in-an-argument)
   (in-a-third-element)
   (bound-by-a-let)
   (after-a-branch-of-one-function))

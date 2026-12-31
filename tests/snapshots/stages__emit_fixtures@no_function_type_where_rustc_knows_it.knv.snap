@@ -25,6 +25,29 @@ fn nine() -> i64 {
     9
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Crate<A> {
+    Packed(A, A),
+    Empty,
+}
+
+#[derive(Clone, Copy)]
+struct Attempt {
+    outcome: Result<fn() -> i64, i64>,
+}
+
+fn make_attempt(outcome: Result<fn() -> i64, i64>) -> Attempt {
+    Attempt { outcome }
+}
+
+fn show_outcome(outcome: Result<fn() -> i64, i64>) {
+    println!("{}", outcome.is_ok())
+}
+
+fn applied<A, B>(one: A, change: impl FnOnce(A) -> B) -> B {
+    change(one)
+}
+
 fn total(actions: Vec<fn() -> i64>) -> i64 {
     crate::rt::length(actions.len())
 }
@@ -72,6 +95,44 @@ fn in_a_let_that_gives_its_name() {
     )
 }
 
+fn in_a_let_that_gives_its_name_and_a_type() {
+    println!(
+        "{}",
+        make_attempt({
+            let outcome: Result<fn() -> i64, i64> = Ok(eight);
+            outcome
+        })
+        .outcome
+        .is_ok()
+    );
+    show_outcome({
+        let outcome: Result<fn() -> i64, i64> = Ok(eight);
+        outcome
+    });
+    println!(
+        "{}",
+        crate::rt::length(
+            vec![
+                {
+                    let slot: Option<fn() -> i64> = if seven() == 7 {
+                        Some(eight)
+                    } else {
+                        Some(nine)
+                    };
+                    slot
+                },
+                Some(seven)
+            ]
+            .len()
+        )
+    )
+}
+
+fn in_a_result_that_a_let_types(is_first: bool) -> Result<impl Fn() -> i64, i64> {
+    let outcome: Result<fn() -> i64, i64> = if is_first { Ok(seven) } else { Ok(eight) };
+    outcome
+}
+
 fn in_a_closure_beside_a_typed_argument() {
     {
         let slot: Option<fn() -> i64> = made(|| Some(nine), None);
@@ -79,6 +140,105 @@ fn in_a_closure_beside_a_typed_argument() {
     }
     show_slot(made(|| Some(nine), None));
     println!("{}", make_shelf(made(|| Some(seven), None), 1).size)
+}
+
+fn in_a_closure_after_an_element() {
+    println!(
+        "{}",
+        crate::rt::length(vec![nine, applied(1, |turn: i64| seven)].len())
+    );
+    println!(
+        "{}",
+        crate::rt::length(vec![nine, applied(1, |turn: i64| seven), eight].len())
+    )
+}
+
+fn in_a_call_that_gives_its_argument() {
+    println!("{}", crate::rt::length(vec![seven, nine].len()));
+    println!("{}", crate::rt::length(vec![nine, seven, eight].len()));
+    println!("{}", crate::rt::length(vec![vec![nine, seven]].len()));
+    println!("{}", crate::rt::length(vec![seven, nine].len()))
+}
+
+fn in_a_closure_that_gives_its_held_value() {
+    println!(
+        "{}",
+        crate::rt::length(
+            (0_i64..2_i64)
+                .fold(Vec::new(), |held: Vec<Option<fn() -> i64>>, turn: i64| {
+                    if turn > 0 {
+                        vec![Some(eight), Some(nine)]
+                    } else {
+                        held
+                    }
+                })
+                .len()
+        )
+    );
+    println!(
+        "{}",
+        (0_i64..2_i64)
+            .fold(None, |held: Option<Crate<fn() -> i64>>, turn: i64| {
+                if turn > 0 {
+                    Some(Crate::Packed(seven, nine))
+                } else {
+                    held
+                }
+            })
+            .is_some()
+    );
+    println!(
+        "{}",
+        (0_i64..2_i64)
+            .fold(None, |held: Option<fn() -> i64>, turn: i64| if turn > 0 {
+                if turn > 1 { Some(eight) } else { Some(nine) }
+            } else {
+                held
+            })
+            .is_some()
+    );
+    println!(
+        "{}",
+        crate::rt::length(
+            vec![
+                (0_i64..2_i64).fold(Crate::Empty, |held: Crate<fn() -> i64>, turn: i64| {
+                    if turn > 0 {
+                        Crate::Packed(eight, nine)
+                    } else {
+                        held
+                    }
+                }),
+                Crate::Packed(nine, seven)
+            ]
+            .len()
+        )
+    )
+}
+
+fn in_a_closure_of_a_result() -> Option<Crate<Vec<impl Fn() -> i64>>> {
+    (0_i64..2_i64).fold(
+        None,
+        move |held: Option<Crate<Vec<fn() -> i64>>>, turn: i64| {
+            Some(Crate::Packed(vec![move || 3, nine], vec![eight, eight]))
+        },
+    )
+}
+
+fn in_each_exit_of_a_loop() {
+    let packed = {
+        let mut turn: i64 = 0;
+        loop {
+            if turn > 1 {
+                break Crate::Packed(if turn > 2 { seven } else { eight }, nine);
+            } else if turn == 7 {
+                break Crate::Packed(seven, eight);
+            } else {
+                turn += 1;
+                continue;
+            }
+        }
+    };
+    println!("{}", crate::rt::length(vec![packed].len()))
 }
 
 fn in_a_result() -> Vec<impl Fn() -> i64> {
@@ -115,24 +275,25 @@ fn behind_a_typed_receiver(slots: Option<Option<fn() -> i64>>) {
     println!("{}", slot.is_some())
 }
 
-fn beside_a_method_that_needs_it() {
-    let slot: Option<fn() -> i64> = None.unwrap_or_else(|| {
-        println!("none");
-        Some(eight as fn() -> i64)
-    });
-    println!("{}", slot.is_some())
-}
-
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     in_a_let_that_gives_its_name();
+    in_a_let_that_gives_its_name_and_a_type();
+    {
+        let outcome: Result<_, i64> = in_a_result_that_a_let_types(true);
+        println!("{}", outcome.is_ok())
+    }
     in_a_closure_beside_a_typed_argument();
+    in_a_closure_after_an_element();
+    in_a_call_that_gives_its_argument();
+    in_a_closure_that_gives_its_held_value();
+    println!("{}", in_a_closure_of_a_result().is_some());
+    in_each_exit_of_a_loop();
     println!("{}", crate::rt::length(in_a_result().len()));
     after_a_closure_that_writes_the_type();
     beside_a_written_template();
-    behind_a_typed_receiver(None);
-    beside_a_method_that_needs_it()
+    behind_a_typed_receiver(None)
 }
 
 mod rt {
@@ -310,4 +471,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/no_function_type_where_rustc_knows_it.knv"]; const ENCODED: &'static str = r"'$#$3#$0'$#./#%,'$#.1#&,''#04#%&'##6:#&&'##(<#$$'$%$%#$$'&#()#(3'$%$%#($'&#()#*3'$%$%#*$'&#()#,2'$%$%#,$'&#:A#1?'##(H$#1:'$%$%#1$'&#7;#76###7E$#7/'##(F$#7&'$%$%#6$'&#(,#<='##(.#<<'$%$%#<$'&#(+#A;'$%$%#A$')#:?#D$>'##AF$#D$D$'##5G$#D$9'$#G$L$#E$L$'##N$S$#E$R$'##BT$#E$G$'$#4;#E$Z$'$&I$1#E$9'$'00#D$4'%*,(#D$/'#,()#D$&'&#,1#F$0'$#C$H$#F$I$'##J$O$#F$O$'##>P$#F$D$'$#07#F$W$'$&2-#F$6'$',(#F$/'#)()#F$&'&#,6#G$6'%#G$L$#G$R$'##N$S$#G$X$'##BT$#G$M$'$#4;#G$`$'$&01#G$?'%$0,#H$?'$*,,#G$6#$+,(#G$/'#-()#G$&'$@$%#C$$''#L$P$#K$I$'##Y$]$#K$[$'##T$^$#K$U$'##Q$^$#K$N$'##`$D%#K$b$'##L$E%#K$H$'$#;?#L$8###;I$#L$1'##,J$#L$('$&()#K$&'$#(1#M$''##26#M$2'##?C$#M$D$'##:D$#M$>'##7D$#M$7'##F$J$#M$K$'##2K$#M$1'##(L$#M$&'$#7A#N$6'##BF$#N$@'##O$T$#N$R$'##J$U$#N$L$'##G$U$#N$E$'##W$[$#N$Z$'##B\$#N$?'##^$_$#O$?'##7`$#N$6###7E%#N$/'##(F%#N$&'$*$%#J$$'&#(-#R$''##38#R$2'##:?#R$8'##.@#R$-'##O$T$#S$4'##J$U$#S$/'##BU$#S$('##(V$#R$&'$%$%#Q$$'*#5:#V$H$'##<A#V$J$###4B#V$A'##H$L$#V$M$'##X%\%#X$D$'##_%`%#X$I$###X%`%#X$A'$#8<#X$L$'%#8<#X$Q$'$'U%5#X$='#'N$5#W$;##'46#V$9'$#9>#Y$?'##4?#Y$9'$#9>#Z$?'$$40#Z$9'$,00#V$4'%/,(#V$/'#1()#V$&'$3$%#U$$'&#N$S$#`$9'##U$\$#`$E$'##I$]$#`$4'##7D%#`$/'##(E%#`$&'$%$%#_$$'&#H$M$#C%X$'$#,<#D%Q$'$#16#D%H%'##,7#D%b$'$&]$)#D%J$##&H$*#C%H$'$#7;#E%8###7E$#E%1'##(F$#E%('$)$%#b$$'&#H$L$#H%X$'$#,<#I%Q$'$#1E$#I%H%'##,F$#I%b$'$&\$)#I%J$##&H$*#H%H$'$#7;#J%8###7E$#J%1'##(F$#J%('$)$%#G%$'(#(D$#M%''##(F$#M%&'$#(L$#N%''##(N$#N%&'$#I$T$#O%5'##I$V$#O%4'##7]$#O%/'##(^$#O%&'$#(L$#P%''##(N$#P%&'$#(A#Q%''##(C$#Q%&'$#(?#R%''##@D$#R%?'##(E$#R%&'$#(E$#S%''##(G$#S%&'$-$%#L%$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/no_function_type_where_rustc_knows_it.knv"]; const ENCODED: &'static str = r"'$#$3#$0'$#./#%,'$#.1#&,''#04#%&'##6:#&&'##(<#$$'$%$%#$$'&#()#(3'$%$%#($'&#()#*3'$%$%#*$'&#()#,2'$%$%#,$'&#$1#..'$#/0#/.'##23#/0'(#$2#2/'$#1I$#3/''#29#3&'##(;#2$'$%$%#2$'&#7>#94###7F$#9/'##(G$#9&'$%$%#8$'&#(.#>@'##/2#>G$'##(3#>?'$%$%#>$'&#:A#C$?'##(H$#C$:'$%$%#C$$'&#7;#I$6###7E$#I$/'##(F$#I$&'$%$%#H$$'&#(,#N$='##(.#N$<'$%$%#N$$'&#(+#S$;'$%$%#S$$')#:?#V$>'##AF$#V$D$'##5G$#V$9'$#G$L$#W$L$'##N$S$#W$R$'##BT$#W$G$'$#4;#W$Z$'$&I$1#W$9'$'00#V$4'%*,(#V$/'#,()#V$&'&#,1#X$0'$#C$H$#X$I$'##J$O$#X$O$'##>P$#X$D$'$#07#X$W$'$&2-#X$6'$',(#X$/'#)()#X$&'&#,6#Y$6'%#G$L$#Y$R$'##N$S$#Y$X$'##BT$#Y$M$'$#4;#Y$`$'$&01#Y$?'%$0,#Z$?'$*,,#Y$6#$+,(#Y$/'#-()#Y$&'$@$%#U$$'(#,8#]$>'$#[$`$#]$[$'##X$a$#]$W$'$#07#]$C%'$&9-#]$I$'$',,#]$>#$(,,#]$4#$),(#]$/'#+()#]$&'$#(4#^$''$#W$\$#^$F$'##T$]$#^$B'$#,3#^$N$'$&5)#^$4'#&(*#^$&')#[$`$#`$I%'##[$b$#`$H%'##F%G%#`$P%###[$G%#`$E%'$#AF$#a$I%'##<G$#a$C%'%#AE$#b$I%'##<F$#b$C%'$'X$9#`$a$'$#8<#D%4'$*45#`$2'$#9>#E%8'$$40#E%2'$.00#`$-'%1,(#`$('#3()#_$&'$B$%#\$$'&#S$[$#H%8'##a$F%#H%C$'##^$G%#H%?'##T%Y%#H%N$'##Q%Z%#H%J$'##P$\%#H%4'$#(/#I%('$&$%#G%$''#L$P$#L%I$'##Y$]$#L%[$'##T$^$#L%U$'##Q$^$#L%N$'##`$D%#L%b$'##L$E%#L%H$'$#;?#M%8###;I$#M%1'##,J$#M%('$&()#L%&'$#(1#N%''##26#N%2'##?C$#N%D$'##:D$#N%>'##7D$#N%7'##F$J$#N%K$'##2K$#N%1'##(L$#N%&'$#7A#O%6'##BF$#O%@'##O$T$#O%R$'##J$U$#O%L$'##G$U$#O%E$'##W$[$#O%Z$'##B\$#O%?'##^$_$#P%?'##7`$#O%6###7E%#O%/'##(F%#O%&'$*$%#K%$'(#C$G$#S%9'##I$P$#S%?'##Q$R$#S%G$'##`$E%#S%T$'##T$E%#S%I$'##I$F%#S%>'##>G%#S%4'$$,(#S%/'#&()#S%&'&#C$G$#T%9'##I$P$#U%:'##Q$R$#U%B'##`$E%#U%O$'##T$E%#U%D$'##I$F%#U%9'##H%M%#V%9'##>N%#T%4'$$,(#T%/'#&()#T%&'$,$%#R%$'&#N$S$#Y%9'##U$Y$#Y%I$'##I$Z$#Y%4'##7a$#Y%/'##(b$#Y%&'$#N$R$#Z%9'##T$Y$#Z%H$'##[$`$#Z%Y$'##I$a$#Z%4'##7H%#Z%/'##(I%#Z%&'$#S$W$#[%>'##Y$^$#[%M$'##N$_$#[%9'##I$`$#[%4'##7G%#[%/'##(H%#[%&'$#N$S$#\%9'##U$Y$#\%C$'##I$Z$#\%4'##7a$#\%/'##(b$#\%&'$($%#X%$')#16#_%C$'##8=#_%E$###0>#_%<'$#:D$#_%H$'$#;?#a%?'##BC$#a%D$###;C$#a%<'$#F$K$#b%E$'##AL$#b%?'##S$W$#b%R$'##N$X$#b%L$'##<Y$#b%:'%#<@#C&:'%(85#a%8'#)F$5#`%6#$+04#_%4'%.,(#_%/'#0()#_%&'&#-2#D&E$'##49#D&G$###,:#D&>'$#6:#D&J$'$#7;#F&A'##>?#F&F$###7?#F&>'$#K$P$#G&P$'##R$V$#G&V$'##=W$#G&B'##8X$#G&<'%#8<#H&<'%(41#F&:'#)<1#E&8#$+,0#D&6#$,,(#D&/'#.()#D&&'&#-2#I&E$'##49#I&G$###,:#I&>'$#6:#I&J$'##F%J%#K&A'##M%N%#K&F$###F%N%#K&>'$#7;#L&C$'##>?#L&H$###7?#L&@'##G$L$#L&Q$'##BM$#L&K$'##\$`$#L&^$'##W$a$#L&X$'##4C%#L&<'%#48#M&<'$'C%1#K&:'#'<1#J&8#$),0#I&6#$*,(#I&/'#,()#I&&'(#5:#N&H$'##<A#N&J$###4B#N&A'##H$T$#N&M$'$#;?#P&D$'##BC$#P&I$###;C$#P&A'$#J$O$#P&Z$'##Q$U$#P&`$'##<V$#P&L$'%#<@#P&F%'%(85#P&='#)V$5#O&;##)46#N&9'$#BF$#Q&G$'##H$M$#Q&L$'$$40#Q&9'$-00#N&4'%0,(#N&/'#2()#N&&'$X$$%#^%$'&#).#T&5'##05#T&7###(6#T&.'$#,0#T&:'%#P$Q$#V&J$'##H$Q$#V&C$'##S$W$#V&M$'##C$X$#V&>'##_$D%#W&C$'##F%K%#W&I$'##Z$L%#W&>'##5M%#V&0'%%0(#V&*'#&,(#U&(##(()#T&&'$*$%#S&$''#@A#Z&?'%#37#[&<'##:;#[&A###3;#[&9'$#K$O$#\&L$'##R$S$#\&Q$###K$S$#\&I$'##V$[$#\&T$'##E%J%#\&Z$'##H$L%#\&E$'##N%R%#\&a$'##:S%#\&7'$#:>#]&>'##BC$#]&C$###:C$#]&;'$#H$M$#^&G$'##O$T$#^&M$'##:U$#^&9'%#<=#_&H$(##4=#_&@''/5)#Z&3'$#N$T$#`&;'##I$U$#`&6'##7\$#`&1'##(]$#`&('$2$%#Y&$'&#(-#C'''##38#C'2'##:?#C'8'##.@#C'-'##O$T$#D'4'##J$U$#D'/'##BU$#D'('##(V$#C'&'$%$%#b&$'*#5:#G'H$'##<A#G'J$###4B#G'A'##H$L$#G'M$'##X%\%#I'D$'##_%`%#I'I$###X%`%#I'A'$#8<#I'L$'%#8<#I'Q$'$'U%5#I'='#'N$5#H';##'46#G'9'$#9>#J'?'##4?#J'9'$#9>#K'?'$$40#K'9'$,00#G'4'%/,(#G'/'#1()#G'&'$3$%#F'$'&#N$S$#Q'9'##U$\$#Q'E$'##I$]$#Q'4'##7D%#Q'/'##(E%#Q'&'$%$%#P'$'&#H$M$#T'X$'$#,<#U'Q$'$#16#U'H%'##,7#U'b$'$&]$)#U'J$##&H$*#T'H$'$#7;#V'8###7E$#V'1'##(F$#V'('$)$%#S'$'(#(D$#Y'''##(F$#Y'&'$#(O$#Z'''##(Q$#Z'&'%#J$F%#['P$'##G%K%#['M%'##J$L%#['O$'$#;B#\'6###;J$#\'1'##,K$#\'('$&()#['&'$#(L$#]'''##(N$#]'&'$#(E$#^'''##(G$#^'&'$#(I$#_'''##(K$#_'&'$#(N$#`'''##(P$#`'&'$#7O$#a'7'##7Q$#a'6###7[$#a'/'##(\$#a'&'$#(>#b'''##(@#b'&'$#I$T$#C(5'##I$V$#C(4'##7]$#C(/'##(^$#C(&'$#(L$#D(''##(N$#D(&'$#(A#E(''##(C$#E(&'$#(?#F(''##@D$#F(?'##(E$#F(&'$6$%#X'$"; }

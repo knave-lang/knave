@@ -7,7 +7,6 @@ mod type_cast;
 pub(super) use type_cast::TypeCast;
 
 use std::cell::OnceCell;
-use std::ptr;
 
 use super::item_kind::ItemKind;
 use super::plan::EmitPlan;
@@ -61,13 +60,11 @@ impl<'a> FunctionCasts<'a> {
     }
 
     fn lone_function<'e>(value: &TypedExpr, call: &PassedCall<'e>) -> Option<&'e TypedExpr> {
+        if value.ty.holds_function() {
+            return None;
+        }
         let mut arguments = call.arguments.iter().map(|argument| &argument.value);
-        let function = arguments
-            .clone()
-            .find(|argument| Self::is_function(argument))?;
-        let joins_functions = value.ty.holds_function()
-            || arguments.any(|other| !ptr::eq(other, function) && other.ty.holds_function());
-        (!joins_functions).then_some(function)
+        arguments.find(|argument| Self::is_function(argument))
     }
 
     pub(super) fn leave_call(&mut self) {

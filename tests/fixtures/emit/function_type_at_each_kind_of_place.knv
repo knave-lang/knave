@@ -12,13 +12,6 @@
 
 (defn nine () 9)
 
-(type count-both
-  (where (a)
-    (fn ((ref (option a)) (ref (option a)))
-      int)))
-
-(defn count-both (one other) 2)
-
 (defn bare-functions-in-a-result ()
   (chain/link seven (chain/link eight chain/end)))
 
@@ -36,9 +29,6 @@
 (defn a-closure-under-the-first-written-label ()
   (match (row/two :last (fn () 1) :first eight)
     ((row/two first last) (println (first) (last)))))
-
-(defn borrowed-siblings ()
-  (println (count-both (some seven) (some eight))))
 
 (defn beside-a-typed-function ((chosen (option (fn () int))))
   (println (len (vec (crate/packed chosen (some seven))
@@ -98,10 +88,6 @@
 (defn in-a-written-template ()
   (println (sum-both seven eight)))
 
-(defn after-a-vec-that-joins-its-functions ()
-  (println (some? (some (crate/packed (vec seven eight)
-                                      (unwrap (some (vec nine))))))))
-
 (defn typed-by-the-value ()
   (println (some? (the (option (fn () int))
                        (if (> (seven) 7)
@@ -127,10 +113,6 @@
     (push! slots (some nine))
     (println (len slots))))
 
-(defn written-borrows ()
-  (println (count-both (ref (some seven))
-                       (ref (some eight)))))
-
 (defn typed-by-a-replaced-value ()
   (let ((slot (option (fn () int))) none)
     (println (some? slot))
@@ -140,21 +122,11 @@
             (some eight)))
     (println (some? slot))))
 
-(defn typed-by-a-push ()
-  (let ((slots (vec (crate (fn () int)))) (vec))
-    (push! slots
-           (unwrap-or-else (some (crate/packed seven eight))
-             (fn ()
-               (crate/packed eight
-                             (if (> (nine) 7) nine seven)))))
-    (println (len slots))))
-
 (defn main ()
   (println (len (vec (bare-functions-in-a-result)))
            (len (a-map-in-a-result))
            (some? (a-called-literal-in-a-result)))
   (a-closure-under-the-first-written-label)
-  (borrowed-siblings)
   (beside-a-typed-function (some nine))
   (beside-typed-slots (vec))
   (println (len (after-a-typed-branch none)))
@@ -163,11 +135,8 @@
   (typed-by-a-parameter)
   (typed-by-a-field)
   (in-a-written-template)
-  (after-a-vec-that-joins-its-functions)
   (typed-by-the-value)
   (typed-by-the-let (some nine))
   (typed-by-the-replaced-element)
   (pushed-after-an-unwrap)
-  (written-borrows)
-  (typed-by-a-replaced-value)
-  (typed-by-a-push))
+  (typed-by-a-replaced-value))

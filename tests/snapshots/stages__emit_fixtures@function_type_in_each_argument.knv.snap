@@ -9,6 +9,12 @@ enum Crate<A> {
     Empty,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Wrap<A> {
+    Held(Option<A>),
+    Unheld,
+}
+
 fn seven() -> i64 {
     7
 }
@@ -21,24 +27,8 @@ fn nine() -> i64 {
     9
 }
 
-fn both<A>(one: A, other: A) -> A {
-    one
-}
-
-fn later<A>(one: A, make: impl Fn() -> A) -> A {
-    one
-}
-
-fn joined<A, B>(one: A, make: impl FnOnce() -> B) -> (A, B) {
-    (one, make())
-}
-
-fn no_slot<A>() -> Option<A> {
-    None
-}
-
-fn made<A>(make: impl FnOnce() -> A, other: A) -> A {
-    make()
+fn same_option<A>(slot: Option<A>) -> Option<A> {
+    slot
 }
 
 fn after_an_element_without_a_function() {
@@ -55,52 +45,15 @@ fn after_an_element_without_a_function() {
     println!(
         "{}",
         crate::rt::length(
-            vec![
-                None,
-                both(Some(eight as fn() -> i64), Some(nine as fn() -> i64))
-            ]
-            .len()
-        )
-    );
-    println!(
-        "{}",
-        crate::rt::length(
             {
                 let mut map = std::collections::HashMap::new();
-                map.insert(1_i64, None);
+                map.insert(1_i64, Crate::Packed(None, None));
                 map.insert(
                     2,
-                    both(Some(eight as fn() -> i64), Some(nine as fn() -> i64)),
+                    Crate::Packed(Some(seven as fn() -> i64), Some(eight as fn() -> i64)),
                 );
                 map
             }
-            .len()
-        )
-    );
-    println!(
-        "{}",
-        crate::rt::length(
-            vec![
-                None,
-                both(Some(seven as fn() -> i64), Some(seven as fn() -> i64)),
-                Some(eight)
-            ]
-            .len()
-        )
-    )
-}
-
-fn after_an_argument_without_a_function() {
-    println!(
-        "{}",
-        crate::rt::length(
-            vec![
-                Some(None),
-                later(None, || Some(both(
-                    Some(seven as fn() -> i64),
-                    Some(eight as fn() -> i64)
-                )))
-            ]
             .len()
         )
     )
@@ -119,10 +72,6 @@ fn after_an_element_that_leaves_the_argument_open() {
     );
     println!(
         "{}",
-        crate::rt::length(vec![None, Some(both(seven as fn() -> i64, eight))].len())
-    );
-    println!(
-        "{}",
         crate::rt::length(
             vec![
                 None,
@@ -137,86 +86,26 @@ fn after_an_element_that_leaves_the_argument_open() {
     )
 }
 
-fn in_the_first_closure() {
+fn in_the_first_branch_of_a_declared_option() {
     println!(
         "{}",
-        crate::rt::length(vec![seven as fn() -> i64, made(|| eight as fn() -> i64, || 2)].len())
+        crate::rt::length(
+            vec![Wrap::Held(if nine() > 7 {
+                Some(seven as fn() -> i64)
+            } else {
+                Some(eight)
+            })]
+            .len()
+        )
     );
     println!(
         "{}",
-        crate::rt::length(vec![seven as fn() -> i64, made(|| eight, nine)].len())
-    )
-}
-
-fn after_a_call_without_a_function() {
-    println!(
-        "{}",
-        crate::rt::length(
-            vec![
-                no_slot(),
-                both(Some(seven as fn() -> i64), Some(eight as fn() -> i64))
-            ]
-            .len()
-        )
-    )
-}
-
-fn beside_a_receiver_without_a_function() {
-    println!(
-        "{}",
-        crate::rt::length(vec![seven as fn() -> i64, None.unwrap_or(eight)].len())
-    )
-}
-
-fn beside_another_type_parameter() {
-    println!(
-        "{}",
-        crate::rt::length(
-            vec![
-                (None, None),
-                (Some(nine), None),
-                joined(None, || both(Some(seven as fn() -> i64), Some(eight)))
-            ]
-            .len()
-        )
-    )
-}
-
-fn beside_a_branch_from_elsewhere(slot: Option<fn() -> i64>) {
-    println!(
-        "{}",
-        (if slot.is_some() {
-            slot
+        same_option(if nine() > 7 {
+            Some(seven as fn() -> i64)
         } else {
-            both(Some(seven as fn() -> i64), Some(eight))
+            Some(eight)
         })
         .is_some()
-    )
-}
-
-fn before_a_parameter(first_slot: Option<fn() -> i64>, last_slot: Option<fn() -> i64>) {
-    let slots: std::collections::HashMap<i64, Option<fn() -> i64>> = {
-        let mut map = std::collections::HashMap::new();
-        map.insert(0, first_slot);
-        map.insert(1, Some(Some(eight as fn() -> i64)).unwrap_or(last_slot));
-        map.insert(2, Some(nine));
-        map
-    };
-    println!("{}", crate::rt::length(slots.len()))
-}
-
-fn in_one_branch(is_first: bool) {
-    println!(
-        "{}",
-        both(
-            if is_first {
-                eight as fn() -> i64
-            } else {
-                println!("second");
-                eight
-            },
-            seven
-        )()
     )
 }
 
@@ -224,15 +113,8 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     after_an_element_without_a_function();
-    after_an_argument_without_a_function();
     after_an_element_that_leaves_the_argument_open();
-    in_the_first_closure();
-    after_a_call_without_a_function();
-    beside_a_receiver_without_a_function();
-    beside_another_type_parameter();
-    beside_a_branch_from_elsewhere(None);
-    before_a_parameter(None, None);
-    in_one_branch(true)
+    in_the_first_branch_of_a_declared_option()
 }
 
 mod rt {
@@ -410,4 +292,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_in_each_argument.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#/0#%.'##23#%0'(#()#(3'$%$%#($'&#()#*3'$%$%#*$'&#()#,2'$%$%#,$'&#(+#0;'$%$%#0$'&#(+#5;'$%$%#5$'&#),#<,'##.2#<1'##.4#<0###(5#<&'$%$%#;$'&#(,#A5'$%$%#A$'&#(,#F$='##(.#F$<'$%$%#F$$'*#BF$#I$G$'##H$L$#I$L$'##4M$#I$9'$#G$[$#J$M$'##B\$#J$G$'##C%W%#J$Z$'##^$X%#J$T$'$$40#J$9'$'00#I$4'%*,(#I$/'#,()#I$&'(#48#K$9'$#48#L$:'##>R$#L$E$'##9S$#L$?'##Z$M%#L$R$'##U$N%#L$L$'$$40#L$9'$'00#K$4'%*,(#K$/'#,()#K$&')#?D$#M$>'##F$J$#M$@'%#89#M$E$'$#8<#N$?'##BV$#N$J$'##=W$#N$D$'##^$Q%#N$W$'##Y$R%#N$Q$'$$84#N$>'&,00#M$4'%/,(#M$/'#1()#M$&'(#48#O$9'$#48#P$:'##>R$#P$E$'##9S$#P$?'##Z$N%#P$R$'##U$O%#P$L$'##4P%#P$9'$#9>#Q$?'$$40#Q$9'$(00#O$4'%+,(#O$/'#-()#O$&'$R$$%#H$$'*#9=#T$?'##4>#T$9'$#49#U$:'##:>#U$@'##H$L$#W$D$'$#=Q$#W$O$'##8R$#W$I$'$#=Q$#W$\$'$$84#W$V$'#&H$5#W$C$'#&C$6#W$='#&@6#V$;'$'40#U$9'$*00#T$4'%-,(#T$/'#/()#T$&'$1$%#S$$'*#4@#Z$9'$#G$[$#[$M$'##B\$#[$G$'##C%H%#[$Z$'##^$I%#[$T$'$$40#[$9'$'00#Z$4'%*,(#Z$/'#,()#Z$&'&#C$G$#\$9'##N$R$#\$E$'##S$G%#\$J$'##I%N%#\$P$'##N$O%#\$D$'##I$P%#\$>'##>Q%#\$4'$$,(#\$/'#&()#\$&'(#48#]$9'$#7;#^$A'##7=#^$@'##@A#^$G$###7A#^$='$#=Q$#_$A'##8R$#_$;'%#=B#`$A'##8C$#`$;'%(40#^$9'$+00#]$4'%.,(#]$/'#0()#]$&'$@$%#Y$$'(#C$W$#C%9'##Y$]$#D%:'##a$U%#D%F$'##^$U%#D%?'##Z%[%#D%T$'##W%[%#D%M$'##Y$\%#D%9'##>]%#C%4'$$,(#C%/'#&()#C%&'&#C$W$#E%9'##Y$]$#E%@'##a$F%#E%L$'##^$F%#E%E$'##H%L%#E%S$'##Y$M%#E%?'##>N%#E%4'$$,(#E%/'#&()#E%&'$,$%#b$$'*#4;#H%:'##4=#H%9'$#48#I%:'##>R$#I%E$'##9S$#I%?'##Z$N%#I%R$'##U$O%#I%L$'$$40#I%9'$'00#H%4'%*,(#H%/'#,()#H%&'$.$%#G%$'(#C$W$#L%9'##Y$]$#L%J$'##H%M%#L%O$###Y$N%#L%?'##>O%#L%4'$$,(#L%/'#&()#L%&'$($%#K%$'*#59#O%?'##;?#O%D$###4@#O%9'$#:>#P%E$'##5?#P%?'##AE$#P%K$###4F$#P%9'$#4:#Q%:'##;?#Q%A'##D$H$#R%C$'##N$b$#R%N$'##I$C%#R%H$'##J%O%#R%[$'##E%P%#R%U$'##D$Q%#R%B'##AQ%#R%;'$$40#Q%9'$(00#O%4'%+,(#O%/'#-()#O%&'$/$%#N%$'(#04#U%A###0>#U%:'$#04#V%8'%#04#W%9'##:N$#W%D$'##5O$#W%>'##V$[$#W%Q$'##Q$\$#W%K$'##0]$#W%8'$',.#U%6#%),(#U%/'#+()#U%&'$-$%#T%$'(#78#[%<'##:D$#[%>'$#78#[%I$'##D$X$#\%S$'##?Y$#\%M$'##:Z$#\%G$'##E%N%#\%[$###:O%#\%<'$#78#]%<'##?C$#^%B'##:D$#^%<'%)I%)#[%2'$#I$N$#_%6'##7U$#_%1'##(V$#_%('$,$%#Y%$'(#,0#b%1'$#3;#b%:'$#4H$#b%A'%#4F$#b%K$'$#49#b%^$'$(01#b%6'%$0,#C&6'#+,-#b%0'$,,(#b%/'#.()#b%&'$0$%#a%$'(#(K$#F&''##(M$#F&&'$#(L$#G&''##(N$#G&&'$#(V$#H&''##(X$#H&&'$#(<#I&''##(>#I&&'$#(G$#J&''##(I$#J&&'$#(L$#K&''##(N$#K&&'$#(E$#L&''##(G$#L&&'$#(F$#M&''##G$K$#M&F$'##(L$#M&&'$#(:#N&''##;?#N&:'##AE$#N&?'##(F$#N&&'$#(5#O&''##6:#O&5'##(;#O&&'$0$%#E&$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_in_each_argument.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#/0#%.'##23#%0'(#$0#(.'$#-6#),'(#()#,3'$%$%#,$'&#()#.3'$%$%#.$'&#()#02'$%$%#0$'&#(,#5='$%$%#5$'*#BF$#8G$'##H$L$#8L$'##4M$#89'$#G$[$#9M$'##B\$#9G$'##C%W%#9Z$'##^$X%#9T$'$$40#99'$'00#84'%*,(#8/'#,()#8&')#?D$#:>'##T$X$#;L$'##Z$^$#;Q$'##F$_$#;>'%#89#<>'$#K$_$#=R$'##F$`$#=L$'##G%[%#=_$'##b$\%#=Y$'$$84#=>'&,00#:4'%/,(#:/'#1()#:&'$=$%#7$'*#4@#@9'$#G$[$#AM$'##B\$#AG$'##C%H%#AZ$'##^$I%#AT$'$$40#A9'$'00#@4'%*,(#@/'#,()#@&'(#48#B9'$#7;#C$A'##7=#C$@'##@A#C$G$###7A#C$='$#=Q$#D$A'##8R$#D$;'%#=B#E$A'##8C$#E$;'%(40#C$9'$+00#B4'%.,(#B/'#0()#B&'$<$%#?$')#C$G$#H$L$'##C$I$#H$K$'##L$M$#H$R$###C$M$#H$H$'$#9M$#I$L$'##4N$#I$F$'%#9>#J$L$'##4?#J$F$'$'@1#H$D$'#'52#H$9'$(00#H$4'%+,(#H$/'#-()#H$&'&#,7#K$7'##;?#K$K$'##;A#K$J$'##D$E$#K$Q$###;E$#K$G$'$#5I$#L$K$'##0J$#L$E$'%#5:#M$K$'##0;#M$E$'$'8-#K$C$'$(,,#K$6#$),(#K$/'#+()#K$&'$8$%#G$$'(#(K$#P$''##(M$#P$&'$#(V$#Q$''##(X$#Q$&'$#(P$#R$''##(R$#R$&'$)$%#O$$"; }

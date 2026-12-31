@@ -59,12 +59,6 @@
 (defn of-each-map-in-a-vec ()
   (println (len (vec (hash-map "a" seven) (hash-map "a" eight)))))
 
-(defn of-each-closure-that-a-call-runs ()
-  (println (len (vec (some seven)
-                     (unwrap-or-else none
-                       (fn ()
-                         (if (> (nine) 7) (some eight) none)))))))
-
 (defn of-a-map-that-a-let-types ()
   (let ((actions (hash-map int (fn () int))) (hash-map 1 seven))
     (println (len actions))))
@@ -91,12 +85,6 @@
              (some eight)))
     (println (len slots))))
 
-(defn returned-by-a-closure ()
-  (println ((reduce (range 0 2) nine
-              (fn (held turn) seven)))
-           ((unwrap-or-else (some nine)
-              (fn () (println "none") seven)))))
-
 (defn main ()
   (of-one-function)
   (of-one-template)
@@ -105,9 +93,7 @@
   (of-each-form)
   (of-each-branch)
   (of-each-map-in-a-vec)
-  (of-each-closure-that-a-call-runs)
   (of-a-map-that-a-let-types)
   (of-a-vec-that-a-call-borrows)
   (already-typed)
-  (typed-by-the-let)
-  (returned-by-a-closure))
+  (typed-by-the-let))

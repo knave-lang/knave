@@ -25,12 +25,6 @@
     (some seven)
     (some eight)))
 
-(defn of-each-branch-of-a-receiver ()
-  (unwrap-or (some (if (> (seven) 7)
-                     (some seven)
-                     (some eight)))
-             none))
-
 (defn of-the-first-function-beside-a-branch ()
   (crate/packed seven
                 (if (> (seven) 7) eight seven)))
@@ -44,6 +38,5 @@
            (len (of-the-first-element-in-a-result))
            (len (vec (of-the-first-label-in-a-result)))
            (some? (of-the-first-branch-in-a-result))
-           (some? (of-each-branch-of-a-receiver))
            (len (vec (of-the-first-function-beside-a-branch)))
            (some? (left-to-rust))))

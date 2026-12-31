@@ -6,24 +6,6 @@
 
 (defn eight () 8)
 
-(defn nine () 9)
-
-(type both (where (a) (fn (a a) a)))
-
-(defn both (one other) one)
-
-(type made
-  (where (a) (fn ((fn () a) a) a)))
-
-(defn made (make other) (make))
-
-(type joined
-  (where (a b)
-    (fn (a (fn () b)) (pair a b))))
-
-(defn joined (one make)
-  (pair one (make)))
-
 (defn in-a-payload ()
   (let (crates (vec (crate/packed none none)
                     (crate/packed (some seven) (some eight))))
@@ -37,33 +19,4 @@
                           2
                           (crate/packed (some seven) (some eight))))))
 
-(defn in-a-call ()
-  (println (len (vec none
-                     (both (some eight) (some nine)))))
-  (println (len (hash-map 1 none 2
-                          (both (some eight) (some nine)))))
-  (println (len (vec none
-                     (both none
-                           (both (some eight) (some nine)))))))
-
-(defn in-a-closure ()
-  (println (len (vec seven
-                     (made (fn () eight) (fn () 2)))))
-  (println (len (vec seven (made (fn () eight) seven))))
-  (println (some? (unwrap-or-else none
-                    (fn ()
-                      (if (> (nine) 7)
-                        (some seven)
-                        (some eight)))))))
-
-(defn beside-another-type-parameter ()
-  (let ((slots (pair (fn () int) (option (fn () int)))) (joined nine
-                                                          (fn () (some seven))))
-    (println ((first slots))
-             (some? (second slots)))))
-
-(defn main ()
-  (beside-another-type-parameter)
-  (in-a-payload)
-  (in-a-call)
-  (in-a-closure))
+(defn main () (in-a-payload))

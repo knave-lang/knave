@@ -8,6 +8,24 @@
 
 (defn nine () 9)
 
+(defenum (crate a)
+  (packed a a)
+  empty)
+
+(defstruct attempt
+  :outcome (result (fn () int) int))
+
+(type show-outcome
+  (fn ((result (fn () int) int)) unit))
+
+(defn show-outcome (outcome)
+  (println (ok? outcome)))
+
+(type applied
+  (where (a b) (fn (a (fn (a) b)) b)))
+
+(defn applied (one change) (change one))
+
 (type total
   (fn ((vec (fn () int))) int))
 
@@ -36,12 +54,75 @@
   (println (:size (->shelf (let (actions (vec eight seven)) actions)
                            1))))
 
+(defn in-a-let-that-gives-its-name-and-a-type ()
+  (println (ok? (:outcome (->attempt (let (outcome (ok eight)) outcome)))))
+  (show-outcome (let (outcome (ok eight)) outcome))
+  (println
+    (len (vec (let ((slot (option (fn () int))) (let (chosen (if (= (seven) 7)
+                                                               (some eight)
+                                                               (some nine)))
+                                                  chosen))
+                slot)
+              (some seven)))))
+
+(defn in-a-result-that-a-let-types (first?)
+  (let (outcome (if first? (ok seven) (ok eight)))
+    outcome))
+
 (defn in-a-closure-beside-a-typed-argument ()
   (let ((slot (option (fn () int))) (made (fn () (some nine)) none))
     (println (some? slot)))
   (show-slot (made (fn () (some nine)) none))
   (println (:size (->shelf (made (fn () (some seven)) none)
                            1))))
+
+(defn in-a-closure-after-an-element ()
+  (println (len (vec nine (applied 1 (fn (turn) seven)))))
+  (println (len (vec nine
+                     (applied 1 (fn (turn) seven))
+                     eight))))
+
+(defn in-a-call-that-gives-its-argument ()
+  (println (len (vec seven (identity nine))))
+  (println (len (vec nine (identity seven) (identity eight))))
+  (println (len (vec (vec nine (identity seven)))))
+  (println (len (vec seven (-> nine identity)))))
+
+(defn in-a-closure-that-gives-its-held-value ()
+  (println (len (reduce (range 0 2) (vec)
+                  (fn (held turn)
+                    (if (> turn 0)
+                      (vec (some eight) (some nine))
+                      held)))))
+  (println (some? (reduce (range 0 2) none
+                    (fn (held turn)
+                      (if (> turn 0)
+                        (some (crate/packed seven nine))
+                        held)))))
+  (println (some? (reduce (range 0 2) none
+                    (fn (held turn)
+                      (if (> turn 0)
+                        (if (> turn 1) (some eight) (some nine))
+                        held)))))
+  (println (len (vec (reduce (range 0 2) crate/empty
+                       (fn (held turn)
+                         (if (> turn 0) (crate/packed eight nine) held)))
+                     (crate/packed nine seven)))))
+
+(defn in-a-closure-of-a-result ()
+  (reduce (range 0 2) none
+    (fn (held turn)
+      (some (crate/packed (vec (fn () 3) nine)
+                          (vec eight eight))))))
+
+(defn in-each-exit-of-a-loop ()
+  (let (packed (loop (turn 0)
+                 (if (> turn 1)
+                   (crate/packed (if (> turn 2) seven eight) nine)
+                   (if (= turn 7)
+                     (crate/packed seven eight)
+                     (recur (+ turn 1))))))
+    (println (len (vec packed)))))
 
 (defn in-a-result ()
   (later (vec eight seven)
@@ -65,16 +146,18 @@
                                       (fn () (println "none") (some eight))))
     (println (some? slot))))
 
-(defn beside-a-method-that-needs-it ()
-  (let ((slot (option (fn () int))) (unwrap-or-else none
-                                      (fn () (println "none") (some eight))))
-    (println (some? slot))))
-
 (defn main ()
   (in-a-let-that-gives-its-name)
+  (in-a-let-that-gives-its-name-and-a-type)
+  (let ((outcome (result (fn () int) int)) (in-a-result-that-a-let-types true))
+    (println (ok? outcome)))
   (in-a-closure-beside-a-typed-argument)
+  (in-a-closure-after-an-element)
+  (in-a-call-that-gives-its-argument)
+  (in-a-closure-that-gives-its-held-value)
+  (println (some? (in-a-closure-of-a-result)))
+  (in-each-exit-of-a-loop)
   (println (len (in-a-result)))
   (after-a-closure-that-writes-the-type)
   (beside-a-written-template)
-  (behind-a-typed-receiver none)
-  (beside-a-method-that-needs-it))
+  (behind-a-typed-receiver none))

@@ -2,107 +2,46 @@
   (packed a a)
   empty)
 
+(defenum (wrap a)
+  (held (option a))
+  unheld)
+
 (defn seven () 7)
 
 (defn eight () 8)
 
 (defn nine () 9)
 
-(type both (where (a) (fn (a a) a)))
+(type same-option
+  (where (a) (fn ((option a)) (option a))))
 
-(defn both (one other) one)
-
-(type later
-  (where (a) (fn (a (fn () a)) a)))
-
-(defn later (one make) one)
-
-(type joined
-  (where (a b)
-    (fn (a (fn () b)) (pair a b))))
-
-(defn joined (one make)
-  (pair one (make)))
-
-(type no-slot
-  (where (a) (fn () (option a))))
-
-(defn no-slot () none)
-
-(type made
-  (where (a) (fn ((fn () a) a) a)))
-
-(defn made (make other) (make))
+(defn same-option (slot) slot)
 
 (defn after-an-element-without-a-function ()
   (println (len (vec (crate/packed none none)
                      (crate/packed (some seven) (some eight)))))
-  (println (len (vec none
-                     (both (some eight) (some nine)))))
-  (println (len (hash-map 1 none 2
-                          (both (some eight) (some nine)))))
-  (println (len (vec none
-                     (both (some seven) (some seven))
-                     (some eight)))))
-
-(defn after-an-argument-without-a-function ()
-  (println (len (vec (some none)
-                     (later none
-                       (fn ()
-                         (some (both (some seven) (some eight)))))))))
+  (println (len (hash-map 1
+                          (crate/packed none none)
+                          2
+                          (crate/packed (some seven) (some eight))))))
 
 (defn after-an-element-that-leaves-the-argument-open ()
   (println (len (vec crate/empty
                      (crate/packed (some seven) (some eight)))))
-  (println (len (vec none (some (both seven eight)))))
   (println (len (vec none
                      (if (> (nine) 7)
                        (some seven)
                        (some eight))))))
 
-(defn in-the-first-closure ()
-  (println (len (vec seven
-                     (made (fn () eight) (fn () 2)))))
-  (println (len (vec seven (made (fn () eight) nine)))))
-
-(defn after-a-call-without-a-function ()
-  (println (len (vec (no-slot)
-                     (both (some seven) (some eight))))))
-
-(defn beside-a-receiver-without-a-function ()
-  (println (len (vec seven (unwrap-or none eight)))))
-
-(defn beside-another-type-parameter ()
-  (println (len (vec (pair none none)
-                     (pair (some nine) none)
-                     (joined none
-                       (fn () (both (some seven) (some eight))))))))
-
-(defn beside-a-branch-from-elsewhere ((slot (option (fn () int))))
-  (println (some? (if (some? slot)
-                    slot
-                    (both (some seven) (some eight))))))
-
-(defn before-a-parameter ((first-slot (option (fn () int)))
-                          (last-slot (option (fn () int))))
-  (let (slots (hash-map 0 first-slot 1
-                        (unwrap-or (some (some eight)) last-slot)
-                        2
-                        (some nine)))
-    (println (len slots))))
-
-(defn in-one-branch (first?)
-  (println ((both (if first? eight (do (println "second") eight))
-                  seven))))
+(defn in-the-first-branch-of-a-declared-option ()
+  (println (len (vec (wrap/held (if (> (nine) 7)
+                                  (some seven)
+                                  (some eight))))))
+  (println (some? (same-option (if (> (nine) 7)
+                                 (some seven)
+                                 (some eight))))))
 
 (defn main ()
   (after-an-element-without-a-function)
-  (after-an-argument-without-a-function)
   (after-an-element-that-leaves-the-argument-open)
-  (in-the-first-closure)
-  (after-a-call-without-a-function)
-  (beside-a-receiver-without-a-function)
-  (beside-another-type-parameter)
-  (beside-a-branch-from-elsewhere none)
-  (before-a-parameter none none)
-  (in-one-branch true))
+  (in-the-first-branch-of-a-declared-option))

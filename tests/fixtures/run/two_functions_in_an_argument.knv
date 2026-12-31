@@ -1,0 +1,19 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(type count-slots
+  (where (a) (fn ((ref (vec a))) int)))
+
+(defn count-slots (slots) (len slots))
+
+(type same-option
+  (where (a) (fn ((option a)) (option a))))
+
+(defn same-option (slot) slot)
+
+(defn main ()
+  (println (count-slots (vec (some seven) (some eight))))
+  (println ((unwrap (same-option (if (= (seven) 7)
+                                   (some seven)
+                                   (some eight)))))))

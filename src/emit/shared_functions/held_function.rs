@@ -10,20 +10,16 @@ pub(super) struct HeldFunction {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum HeldForm {
     Item,
-    ItemTypedByArguments,
+    InsertedItem,
     Pointer,
 }
 
 impl From<FunctionSource> for HeldFunction {
     fn from(source: FunctionSource) -> Self {
-        let form = match source {
-            FunctionSource::ParameterType => HeldForm::Pointer,
-            _ => HeldForm::Item,
-        };
         Self {
             place: Vec::new(),
             source,
-            form,
+            form: HeldForm::Item,
         }
     }
 }
@@ -36,13 +32,13 @@ impl HeldFunction {
         }
     }
 
-    pub(super) fn typed_by_arguments(self) -> Self {
+    pub(super) fn inserted(self) -> Self {
         match self.form {
             HeldForm::Item => Self {
-                form: HeldForm::ItemTypedByArguments,
+                form: HeldForm::InsertedItem,
                 ..self
             },
-            HeldForm::ItemTypedByArguments | HeldForm::Pointer => self,
+            HeldForm::InsertedItem | HeldForm::Pointer => self,
         }
     }
 

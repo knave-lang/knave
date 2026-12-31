@@ -81,8 +81,8 @@ impl HeldFunctions {
         }
     }
 
-    pub(super) fn typed_by_arguments(self) -> Self {
-        self.map(HeldFunction::typed_by_arguments)
+    pub(super) fn inserted(self) -> Self {
+        self.map(HeldFunction::inserted)
     }
 
     fn map(self, change: impl Fn(HeldFunction) -> HeldFunction) -> Self {

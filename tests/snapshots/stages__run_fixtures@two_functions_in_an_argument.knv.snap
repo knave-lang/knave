@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_functions_in_an_argument.knv
+---
+2
+7

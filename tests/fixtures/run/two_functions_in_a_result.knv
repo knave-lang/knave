@@ -42,10 +42,6 @@
   (vec (crate/packed (some seven) (some seven))
        (crate/packed (some eight) none)))
 
-(defn of-a-receiver (first?)
-  (unwrap-or (some (if first? (some seven) (some eight)))
-             none))
-
 (defn of-a-box ()
   (nest/held (vec seven)
              (box (nest/held (vec eight) (box nest/bare)))))
@@ -66,8 +62,6 @@
   (match (of-a-payload-after-a-vec-of-two)
     ((crate/packed f g) (println (len f) (len g)))
     (crate/empty (println 0)))
-  (println ((unwrap (of-a-receiver true)))
-           ((unwrap (of-a-receiver false))))
   (match (of-a-box)
     ((nest/held held _) (println (len held)))
     (nest/bare (println 0))))

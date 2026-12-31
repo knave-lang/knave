@@ -1,11 +1,14 @@
 mod argument_places;
 mod branch_places;
+mod call_places;
+mod declared_call;
 
 pub(super) use argument_places::ArgumentPlaces;
 pub(super) use branch_places::BranchPlaces;
+pub(super) use call_places::CallPlaces;
 
 use super::expectation::Expectation;
-use crate::emit::shared_functions::{FunctionPlaces, HeldFunctions, PartPlaces};
+use crate::emit::shared_functions::{FunctionPlaces, HeldFunctions};
 use crate::types::Type;
 
 #[derive(Clone, Default)]
@@ -41,6 +44,23 @@ impl ExpectedPlaces {
         Self::default()
     }
 
+    fn of_pointers_at(places: &[Vec<usize>]) -> Self {
+        let mut expected = Self::unknown();
+        for place in places {
+            expected.expect(place, Expectation::Pointer);
+        }
+        expected
+    }
+
+    fn undecided_at(mut self, undecided: FunctionPlaces) -> Self {
+        self.undecided.extend(undecided);
+        self
+    }
+
+    fn are_unknown(&self) -> bool {
+        self.places.is_empty() && self.undecided.is_empty()
+    }
+
     pub(super) fn of_opaque_result(definition: &Type) -> Self {
         let mut places = Self::unknown();
         if let Type::Function(_, parameters, result) = definition {
@@ -73,7 +93,7 @@ impl ExpectedPlaces {
         }
     }
 
-    pub(super) fn cast_only_first_items_of(mut self, held: Option<&HeldFunctions>) -> Self {
+    fn cast_only_first_items_of(mut self, held: Option<&HeldFunctions>) -> Self {
         self.retain_casts(|place| held.is_some_and(|held| held.places().begin_as_item_at(place)));
         self
     }
@@ -121,27 +141,9 @@ impl ExpectedPlaces {
         })
     }
 
-    pub(super) fn within_part(&self, part: &PartPlaces) -> Self {
-        let mut written = self.clone();
-        for expected in &mut written.places {
-            if part.are_written_by_a_parameter(&expected.place) {
-                expected.expectation = Expectation::Pointer;
-            }
-        }
-        let mut within_part = written.moved(|place| part.within_part(place));
-        for known in part.known() {
-            within_part.expect(known, Expectation::Pointer);
-        }
-        within_part
-    }
-
-    pub(super) fn before_a_binding(&self) -> Self {
+    fn before_inserts(&self) -> Self {
         let typed_from_within =
-            (self.places.iter()).filter(|expected| match expected.expectation {
-                Expectation::Cast => true,
-                Expectation::Pointer => !expected.place.is_empty(),
-                Expectation::Fixed => false,
-            });
+            (self.places.iter()).filter(|expected| expected.expectation != Expectation::Fixed);
         let places = typed_from_within.map(|expected| ExpectedPlace {
             place: expected.place.clone(),
             expectation: Expectation::Cast,
@@ -150,27 +152,6 @@ impl ExpectedPlaces {
             places: places.collect(),
             undecided: FunctionPlaces::default(),
         }
-    }
-
-    fn over(&self, learned: &Self) -> Self {
-        let mut joined = self.clone();
-        let uncovered =
-            (learned.places.iter()).filter(|expected| self.covering(&expected.place).is_none());
-        joined.places.extend(uncovered.cloned());
-        joined.undecided.extend(learned.undecided.clone());
-        joined
-    }
-
-    fn take_pointers_at(&mut self, generic: &[usize], passed: &Self) {
-        for expected in &passed.places {
-            let is_pointer = expected.expectation == Expectation::Pointer;
-            if is_pointer && expected.place.starts_with(generic) {
-                self.expect(&expected.place, Expectation::Pointer);
-            }
-        }
-        let under_generic = |place: &[usize]| place.starts_with(generic).then(|| place.to_vec());
-        let undecided = (passed.undecided).moved(|place| Vec::from_iter(under_generic(place)));
-        self.undecided.extend(undecided);
     }
 
     fn moved(&self, moved_places: impl Fn(&[usize]) -> Vec<Vec<usize>>) -> Self {

@@ -4,9 +4,9 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use super::expansion_limit::ExpansionLimit;
-use super::failed_definition::DeclaredName;
 use super::macro_call_lookup::MacroCallLookup;
 use super::problems::ExpandProblems;
+use super::state::DeclaredName;
 use super::{Expander, macro_trial::MacroTrial};
 use crate::core::{BindingId, BindingKind, Declaration, ModuleDefinitions, ModulePath, Namespace};
 use crate::diagnostic::Diagnostic;
@@ -224,7 +224,8 @@ impl ExpansionCallbacks for Expander<'_> {
     fn declare_definition(&mut self, name: Form, declaration: Declaration) {
         let running = self.context.running_calls.introduction();
         let introduction = running.expect("macro code runs inside a macro call");
-        self.declared_definitions
+        self.failed
+            .declared
             .push(DeclaredName::new(name, declaration, introduction));
     }
 

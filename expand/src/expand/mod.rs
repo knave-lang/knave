@@ -15,7 +15,6 @@ mod context;
 mod conversion_problems;
 mod declared_rows;
 mod declared_trait;
-mod def_parts;
 mod defining_call;
 mod docstring_notes;
 mod documented_terms;
@@ -94,7 +93,6 @@ mod program_entry;
 mod recorded_inputs;
 mod recovered_errors;
 mod recur_check;
-mod rejected_definitions;
 mod rest_of_body;
 mod result_printer;
 mod returned_arguments;
@@ -156,7 +154,6 @@ use budget_arena::BudgetArena;
 pub use classified_form::ClassifiedForm;
 use docstring_notes::DocstringNotes;
 use documented_terms::DocumentedTerms;
-use duplicate_definitions::DuplicateDefinitions;
 use evaluated_forms::EvaluatedForms;
 pub use expansion_work::ExpansionWork;
 #[cfg(test)]
@@ -193,7 +190,7 @@ pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
 pub use shadowed_names::ShadowedNames;
-use state::ExpansionContext;
+use state::{ExpansionContext, FailedDefinitions};
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
@@ -282,9 +279,7 @@ pub struct Expander<'s> {
     evaluated_forms: EvaluatedForms,
     recorded_inputs: RecordedInputs,
     known_templates: rust_form::KnownTemplates,
-    declared_definitions: Vec<failed_definition::DeclaredName>,
-    rejected_definitions: rejected_definitions::RejectedDefinitions,
-    duplicate_definitions: DuplicateDefinitions,
+    failed: FailedDefinitions,
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -357,9 +352,7 @@ impl<'s> Expander<'s> {
             evaluated_forms: EvaluatedForms::default(),
             recorded_inputs: RecordedInputs::default(),
             known_templates: Default::default(),
-            declared_definitions: Vec::new(),
-            rejected_definitions: Default::default(),
-            duplicate_definitions: DuplicateDefinitions::default(),
+            failed: FailedDefinitions::default(),
         }
     }
 
@@ -459,7 +452,7 @@ impl<'s> Expander<'s> {
         since: NotesCheckpoint,
     ) -> DocumentedTerms<'_> {
         let noted = self.noted_terms(module, since);
-        DocumentedTerms::new(self.bindings(), &self.duplicate_definitions, noted)
+        DocumentedTerms::new(self.bindings(), &self.failed.duplicates, noted)
     }
 
     fn bindings(&self) -> Bindings<'_> {

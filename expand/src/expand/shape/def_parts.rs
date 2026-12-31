@@ -1,13 +1,13 @@
-use super::binder_form::BinderForm;
+use crate::expand::binder_form::BinderForm;
 use crate::reader::Form;
 
-pub(super) struct DefParts<'form> {
-    pub(super) binder: &'form Form,
-    pub(super) value: Option<&'form Form>,
+pub(in crate::expand) struct DefParts<'form> {
+    pub(in crate::expand) binder: &'form Form,
+    pub(in crate::expand) value: Option<&'form Form>,
 }
 
 impl<'form> DefParts<'form> {
-    pub(super) fn of(form: &'form Form) -> Option<Self> {
+    pub(in crate::expand) fn of(form: &'form Form) -> Option<Self> {
         let (binder, value) = match form.as_list()? {
             [_, binder] => (binder, None),
             [_, binder, value, ..] => (binder, Some(value)),
@@ -17,7 +17,7 @@ impl<'form> DefParts<'form> {
         Some(Self { binder, value })
     }
 
-    pub(super) fn names_binder(&self, binder: &Form) -> bool {
+    pub(in crate::expand) fn names_binder(&self, binder: &Form) -> bool {
         BinderForm::of(self.binder).name.as_symbol() == BinderForm::of(binder).name.as_symbol()
     }
 }

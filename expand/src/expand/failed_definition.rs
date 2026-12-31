@@ -1,35 +1,14 @@
 use super::Expander;
 use super::context::DefinitionContext;
 use super::rest_of_body::RestOfBody;
+use super::state::DeclaredName;
 use crate::core::{
     Binder, BindingId, BindingKind, BodyItem, Declaration, Expr, ExprKind, Leaf, ModuleId,
     Namespace,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, Symbol};
-use crate::scope::{Phase, Scope};
-
-pub(super) struct DeclaredName {
-    name: Form,
-    declaration: Declaration,
-    introduction: Scope,
-}
-
-impl DeclaredName {
-    pub(super) fn new(name: Form, declaration: Declaration, introduction: Scope) -> Self {
-        Self {
-            name,
-            declaration,
-            introduction,
-        }
-    }
-
-    fn binder(&self) -> Form {
-        let mut binder = self.name.clone();
-        binder.flip_scope(self.introduction);
-        binder
-    }
-}
+use crate::scope::Phase;
 
 impl Expander<'_> {
     const FAILED_IMPORT_DECLARATIONS: [Declaration; 2] = [Declaration::Macro, Declaration::Type];
@@ -40,7 +19,7 @@ impl Expander<'_> {
         call: Form,
         context: &mut DefinitionContext,
     ) -> Result<Form, Diagnostic> {
-        self.declared_definitions.clear();
+        self.failed.declared.clear();
         let expansion = self.apply_macro(definer, call, Some(context));
         if expansion.is_err() {
             self.bind_failed_names(context);
@@ -185,10 +164,11 @@ impl Expander<'_> {
     }
 
     fn declared_value_names(&self) -> Vec<(Form, Declaration)> {
-        self.declared_definitions
+        self.failed
+            .declared
             .iter()
-            .filter(|declared| declared.declaration.namespace() == Namespace::Value)
-            .map(|declared| (declared.binder(), declared.declaration))
+            .map(DeclaredName::definition)
+            .filter(|(_, declaration)| declaration.namespace() == Namespace::Value)
             .collect()
     }
 
@@ -197,11 +177,11 @@ impl Expander<'_> {
             .context
             .module
             .expect("a top-level call expands inside a module");
-        let declared = std::mem::take(&mut self.declared_definitions);
-        for name in &declared {
-            self.bind_failed_name(&name.binder(), name.declaration, module, context);
+        let declared = std::mem::take(&mut self.failed.declared);
+        for (binder, declaration) in declared.iter().map(DeclaredName::definition) {
+            self.bind_failed_name(&binder, declaration, module, context);
         }
-        self.declared_definitions = declared;
+        self.failed.declared = declared;
     }
 
     fn bind_failed_name(
@@ -236,9 +216,7 @@ mod tests {
     use crate::core::ModulePath;
     use crate::expand::FixtureRuntime;
     use crate::modules::ModuleSources;
-    use crate::reader::FormKind;
-    use crate::scope::{ScopeKind, ScopeSet, Scopes};
-    use crate::source::{SourceId, SourceMap, Span};
+    use crate::source::SourceMap;
 
     struct ModulesFixture {
         sources: SourceMap,
@@ -266,9 +244,10 @@ mod tests {
             }
             FailureRecord {
                 declared: expander
-                    .declared_definitions
+                    .failed
+                    .declared
                     .iter()
-                    .map(|declared| declared.name.to_string())
+                    .map(|declared| declared.definition().0.to_string())
                     .collect(),
                 has_failed_definitions: expander.tables.globals.has_failed_definitions(),
             }
@@ -278,45 +257,6 @@ mod tests {
     struct FailureRecord {
         declared: Vec<String>,
         has_failed_definitions: bool,
-    }
-
-    struct DeclaredFixture {
-        introduction: Scope,
-    }
-
-    impl DeclaredFixture {
-        fn new() -> Self {
-            Self {
-                introduction: Scopes::default().fresh(ScopeKind::Introduction),
-            }
-        }
-
-        fn name(&self, scopes: &[Scope]) -> Form {
-            let mut set = ScopeSet::default();
-            scopes.iter().for_each(|scope| set.add(*scope));
-            let symbol = Symbol::with_scopes("area", set);
-            Form::new(FormKind::Symbol(symbol), Span::new(SourceId::new(0), 0..4))
-        }
-
-        fn binder_carries_the_introduction(&self, name: Form) -> bool {
-            let binder = DeclaredName::new(name, Declaration::Value, self.introduction).binder();
-            let symbol = binder.as_symbol().expect("the binder is a name");
-            symbol.scopes().contains(self.introduction)
-        }
-    }
-
-    #[test]
-    fn a_name_the_call_was_given_loses_the_introduction() {
-        let fixture = DeclaredFixture::new();
-        let given = fixture.name(&[fixture.introduction]);
-        assert!(!fixture.binder_carries_the_introduction(given));
-    }
-
-    #[test]
-    fn a_name_the_macro_wrote_gains_the_introduction() {
-        let fixture = DeclaredFixture::new();
-        let written = fixture.name(&[]);
-        assert!(fixture.binder_carries_the_introduction(written));
     }
 
     #[test]

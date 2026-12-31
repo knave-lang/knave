@@ -4,10 +4,9 @@ use std::borrow::Cow;
 
 use super::Expander;
 use super::context::DefinitionContext;
-use super::def_parts::DefParts;
 use super::macro_call_lookup::MacroCallLookup;
 use super::rest_of_body::RestOfBody;
-use super::shape::Shape;
+use super::shape::{DefParts, Shape};
 use crate::core::{
     BindingKind, Block, BodyItem, Control, ControlForm, DefinitionForm, Expr, ExprKind,
     ExpressionForm, KernelForm, Namespace,
@@ -42,11 +41,11 @@ impl Expander<'_> {
     ) -> Result<Vec<BodyItem>, Diagnostic> {
         let mut items = Vec::new();
         while let Some(form) = rest_of_body.next() {
-            let enclosing = self.rejected_definitions.open();
+            let enclosing = self.failed.rejected.open();
             let item = self.with_fresh_type_note(|expander| {
                 expander.lower_body_item(form, rest_of_body, context)
             });
-            let rejected = self.rejected_definitions.close(enclosing);
+            let rejected = self.failed.rejected.close(enclosing);
             items.extend(item?);
             items.extend(self.bind_rejected_definitions(rejected, rest_of_body, context));
         }
@@ -60,7 +59,7 @@ impl Expander<'_> {
         context: &mut DefinitionContext,
     ) -> Result<Vec<BodyItem>, Diagnostic> {
         let span = form.span();
-        self.declared_definitions.clear();
+        self.failed.declared.clear();
         match self.expand_body_head(form, context) {
             Ok(form) => Ok(vec![self.lower_body_form(&form, rest_of_body, context)?]),
             Err(diagnostic) => {

@@ -192,7 +192,7 @@ impl Expander<'_> {
 
     fn remember_duplicate_definition(&mut self, symbol: &Symbol, binding: BindingId) {
         if let Some(module) = self.definition_module(binding) {
-            self.duplicate_definitions.remember(module, symbol);
+            self.failed.duplicates.remember(module, symbol);
         }
     }
 

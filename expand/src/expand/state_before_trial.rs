@@ -9,7 +9,7 @@ use super::globals::GlobalTable;
 use super::macro_call::MacroTable;
 use super::module_notes::NotesCheckpoint;
 use super::names::NameContext;
-use super::rejected_definitions::RejectedDefinitions;
+use super::state::RejectedDefinitions;
 use crate::scope::RecordingMark;
 use modules_before_trial::ModulesBeforeTrial;
 use origins_before_trial::OriginsBeforeTrial;
@@ -59,7 +59,7 @@ impl StateBeforeTrial {
     fn with(lowering: LoweringBeforeTrial, expander: &Expander<'_>) -> Self {
         Self {
             problems: ProblemsBeforeTrial::of(expander),
-            rejected_definitions: expander.rejected_definitions.clone(),
+            rejected_definitions: expander.failed.rejected.clone(),
             notes: expander.tables.module_notes.log().checkpoint(),
             name_context: expander.name_context.clone(),
             lowering,
@@ -69,7 +69,7 @@ impl StateBeforeTrial {
     pub(super) fn restore(self, expander: &mut Expander<'_>) {
         self.problems.restore(expander);
         expander.tables.module_notes.roll_back(self.notes);
-        expander.rejected_definitions = self.rejected_definitions;
+        expander.failed.rejected = self.rejected_definitions;
         expander.name_context = self.name_context;
         self.lowering.restore(expander);
     }

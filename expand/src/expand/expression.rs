@@ -348,7 +348,7 @@ impl Expander<'_> {
             )),
             KernelForm::Macro => Err(ExpandProblems::macro_outside_def(span)),
             KernelForm::Definition(_) => {
-                self.rejected_definitions.record_rejected(kernel, form);
+                self.failed.rejected.record_rejected(kernel, form);
                 Err(self.misplaced_definition(kernel, span))
             }
         };

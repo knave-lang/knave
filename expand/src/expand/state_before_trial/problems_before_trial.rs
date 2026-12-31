@@ -13,15 +13,13 @@ impl ProblemsBeforeTrial {
         Self {
             problems: expander.problems.mark(),
             recovered: expander.recovered.mark(),
-            declared_definitions: expander.declared_definitions.len(),
+            declared_definitions: expander.failed.declared.len(),
         }
     }
 
     pub(in crate::expand) fn restore(self, expander: &mut Expander<'_>) {
         expander.problems.roll_back(self.problems);
         expander.recovered.roll_back(self.recovered);
-        expander
-            .declared_definitions
-            .truncate(self.declared_definitions);
+        expander.failed.declared.truncate(self.declared_definitions);
     }
 }

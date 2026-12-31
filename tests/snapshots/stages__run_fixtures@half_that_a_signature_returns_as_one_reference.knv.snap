@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_that_a_signature_returns_as_one_reference.knv
+---
+leaf
+leaf
+leaf
+leaf
+leaf

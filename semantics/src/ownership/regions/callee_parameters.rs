@@ -38,6 +38,10 @@ impl CalleeParameters {
             })
     }
 
+    pub(super) fn shares(&self, position: usize) -> bool {
+        Self::marks(&self.sharing, position)
+    }
+
     fn joined(&self, other: &Self) -> Self {
         Self::new(
             Self::either(&self.sharing, &other.sharing),

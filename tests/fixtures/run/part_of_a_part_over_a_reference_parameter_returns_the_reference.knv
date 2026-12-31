@@ -1,0 +1,114 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn field-of-a-field-of-string ((name (ref string)))
+  (local years (vec 1998 2003))
+  (:left (:left (->sides :left (->sides :left (ref name) :right (ref years))
+                         :right 1))))
+
+(defn field-of-a-field-of-str ((name (ref str)))
+  (local years (vec 1998 2003))
+  (:left (:left (->sides :left (->sides :left (ref name) :right (ref years))
+                         :right 1))))
+
+(defn three-structs-of-string ((name (ref string)))
+  (:left (:left (:left (->sides :left (->sides :left (->sides :left (ref name)
+                                                              :right 1)
+                                               :right 2)
+                                :right 3)))))
+
+(defn three-structs-of-str ((name (ref str)))
+  (:left (:left (:left (->sides :left (->sides :left (->sides :left (ref name)
+                                                              :right 1)
+                                               :right 2)
+                                :right 3)))))
+
+(defn local-outer-struct-of-string ((name (ref string)))
+  (local entry
+    (->sides :left (->sides :left (ref name) :right 1) :right 2))
+  (:left (:left entry)))
+
+(defn local-outer-struct-of-str ((name (ref str)))
+  (local entry
+    (->sides :left (->sides :left (ref name) :right 1) :right 2))
+  (:left (:left entry)))
+
+(defn local-inner-struct-of-string ((name (ref string)))
+  (local inner (->sides :left (ref name) :right 1))
+  (:left (:left (->sides :left inner :right 2))))
+
+(defn local-inner-struct-of-str ((name (ref str)))
+  (local inner (->sides :left (ref name) :right 1))
+  (:left (:left (->sides :left inner :right 2))))
+
+(defn right-inner-field-of-string ((name (ref string)))
+  (:right (:left (->sides :left (->sides :left 1 :right (ref name)) :right 2))))
+
+(defn right-inner-field-of-str ((name (ref str)))
+  (:right (:left (->sides :left (->sides :left 1 :right (ref name)) :right 2))))
+
+(defn field-in-each-branch-of-string ((name (ref string)))
+  (if (> (len name) 9)
+    (:left (:left (->sides :left (->sides :left (ref name) :right 1) :right 2)))
+    (:left (:left (->sides :left (->sides :left (ref name) :right 3)
+                           :right 4)))))
+
+(defn field-in-each-branch-of-str ((name (ref str)))
+  (if (> (len name) 9)
+    (:left (:left (->sides :left (->sides :left (ref name) :right 1) :right 2)))
+    (:left (:left (->sides :left (->sides :left (ref name) :right 3)
+                           :right 4)))))
+
+(defn field-in-a-pair-of-string ((name (ref string)))
+  (first (pair (:left (:left (->sides :left (->sides :left (ref name) :right 1)
+                                      :right 2)))
+               3)))
+
+(defn field-in-a-pair-of-str ((name (ref str)))
+  (first (pair (:left (:left (->sides :left (->sides :left (ref name) :right 1)
+                                      :right 2)))
+               3)))
+
+(defn half-of-a-field-of-string ((name (ref string)))
+  (first (:left (->sides :left (pair (ref name) 1) :right 2))))
+
+(defn half-of-a-field-of-str ((name (ref str)))
+  (first (:left (->sides :left (pair (ref name) 1) :right 2))))
+
+(defn half-of-a-half-of-string ((name (ref string)))
+  (first (first (pair (pair (ref name) 1) 2))))
+
+(defn field-of-a-half-of-string ((name (ref string)))
+  (:left (first (pair (->sides :left (ref name) :right 1) 2))))
+
+(defn field-of-a-field-of-an-owned-name (name)
+  (local years (vec 1998 2003))
+  (:left (:left (->sides :left (->sides :left (ref name) :right (ref years))
+                         :right 1))))
+
+(defn half-of-a-field-of-an-owned-name (name)
+  (first (:left (->sides :left (pair (ref name) 1) :right 2))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (println (field-of-a-field-of-string (ref text)))
+  (println (field-of-a-field-of-str "stem"))
+  (println (three-structs-of-string (ref text)))
+  (println (three-structs-of-str "stem"))
+  (println (local-outer-struct-of-string (ref text)))
+  (println (local-outer-struct-of-str "stem"))
+  (println (local-inner-struct-of-string (ref text)))
+  (println (local-inner-struct-of-str "stem"))
+  (println (right-inner-field-of-string (ref text)))
+  (println (right-inner-field-of-str "stem"))
+  (println (field-in-each-branch-of-string (ref text)))
+  (println (field-in-each-branch-of-str "stem"))
+  (println (field-in-a-pair-of-string (ref text)))
+  (println (field-in-a-pair-of-str "stem"))
+  (println (half-of-a-field-of-string (ref text)))
+  (println (half-of-a-field-of-str "stem"))
+  (println (half-of-a-half-of-string (ref text)))
+  (println (field-of-a-half-of-string (ref text)))
+  (println (field-of-a-field-of-an-owned-name (str "root")))
+  (println (half-of-a-field-of-an-owned-name (str "root"))))

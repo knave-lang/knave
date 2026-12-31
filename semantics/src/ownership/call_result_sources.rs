@@ -6,7 +6,7 @@ use super::loans::{BodyWalk, DividedValues, KeptReads, LoanRules, PassedFlows};
 use super::result_source::{KeptArgument, ResultSource};
 use super::result_ties::ResultTies;
 use crate::core::EarlyDrops;
-use crate::types::{PassedCall, TypedExpr, TypedProgram};
+use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct CallResultSources<'p> {
     program: &'p TypedProgram,
@@ -34,8 +34,7 @@ impl<'p> CallResultSources<'p> {
         let read_as = &call.ty;
         let call = PassedCall::of(call)?;
         let ties = self.rules.ties().of(call)?;
-        let result = call.callee.ty.function_result().unwrap_or(read_as);
-        let wanted = &CoercedReferences::between(result, read_as).behind(wanted);
+        let wanted = &Self::wanted_of_the_callee(call, read_as, wanted);
         let flows = PassedFlows::of(call, &BodyWalk::new(&self.rules));
         let templates = &self.program.templates.borrows;
         let is_a_template = templates.read_template(call.callee, false, |_, _| true);
@@ -60,6 +59,35 @@ impl<'p> CallResultSources<'p> {
             })
             .collect();
         Some(sources)
+    }
+
+    pub fn closure_results<'e>(
+        &self,
+        call: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Vec<(&'e TypedExpr, WantedSlots)> {
+        let Some(passed) = PassedCall::of(call) else {
+            return Vec::new();
+        };
+        let wanted = Self::wanted_of_the_callee(passed, &call.ty, wanted);
+        (PassedFlows::of(passed, &BodyWalk::new(&self.rules)).into_iter())
+            .flat_map(|flows| flows.wanted_of_closures(&wanted))
+            .filter_map(
+                |(position, wanted)| match &passed.arguments.get(position)?.value.kind {
+                    TypedExprKind::Fn(closure) => Some((closure.body.tail()?, wanted)),
+                    _ => None,
+                },
+            )
+            .collect()
+    }
+
+    fn wanted_of_the_callee(
+        call: PassedCall<'_>,
+        read_as: &Type,
+        wanted: &WantedSlots,
+    ) -> WantedSlots {
+        let result = call.callee.ty.function_result().unwrap_or(read_as);
+        CoercedReferences::between(result, read_as).behind(wanted)
     }
 
     pub fn dropped_early<'e>(&self, call: &'e TypedExpr) -> Vec<ResultSource<'e>> {

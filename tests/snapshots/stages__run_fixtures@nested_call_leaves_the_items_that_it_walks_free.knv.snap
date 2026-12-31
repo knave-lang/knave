@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/nested_call_leaves_the_items_that_it_walks_free.knv
+---
+leaf
+leaf
+leaf
+leaf
+leaf
+leaf
+leaf
+leaf
+leaf

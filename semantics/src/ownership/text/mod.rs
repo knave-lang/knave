@@ -43,6 +43,7 @@ mod node_id;
 mod node_partition;
 mod parameter_pins;
 mod parameter_rule;
+mod parts;
 mod path_slots;
 mod pattern_flows;
 mod place_writes;

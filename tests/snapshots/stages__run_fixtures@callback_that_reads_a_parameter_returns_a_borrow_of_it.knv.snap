@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/callback_that_reads_a_parameter_returns_a_borrow_of_it.knv
+---
+1
+leaf
+2
+stem
+3
+root
+4
+bark
+5
+twig
+6
+cone
+7
+seed
+vine
+9
+leaf
+leaf
+fern
+10
+fern
+11
+reed
+12
+sage
+13
+1
+14
+dune

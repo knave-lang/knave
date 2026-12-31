@@ -1,0 +1,20 @@
+(defn kept-start ((name (ref string))
+                  (items (ref (vec string)))
+                  (years (ref (vec i64))))
+  (if (> (len items) 9)
+    name
+    (first (unwrap (last (collect (map (iter years)
+                                    (fn (i)
+                                      (pair
+                                        (reduce (iter items) name
+                                          (fn (start item)
+                                            (if (> (len item) 5) start name)))
+                                        i)))))))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (local years (vec 1 2))
+  (println (let (spare (vec (str "stem")))
+             (kept-start (ref text)
+                         (ref spare)
+                         (ref years)))))

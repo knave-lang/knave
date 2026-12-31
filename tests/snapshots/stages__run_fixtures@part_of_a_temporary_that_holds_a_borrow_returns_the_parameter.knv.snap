@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/part_of_a_temporary_that_holds_a_borrow_returns_the_parameter.knv
+---
+leaf
+stem
+root
+seed
+bark

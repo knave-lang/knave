@@ -18,6 +18,7 @@ pub enum SlotOwner {
     Argument(Span),
     Query(Span),
     CallResult(Span),
+    PairPart(Span),
     Written(Span),
 }
 

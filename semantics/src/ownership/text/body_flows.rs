@@ -7,6 +7,7 @@ use super::closure_slots::{ClosureSlots, ClosureUse};
 use super::construction_flows::ConstructionFlows;
 use super::global_reads::GlobalReads;
 use super::parameter_pins::ParameterPins;
+use super::parts::{PartFlows, PartReads};
 use super::path_slots::PathSlots;
 use super::pattern_flows::PatternFlows;
 use super::place_writes::PlaceWrites;
@@ -25,7 +26,7 @@ use super::walk_context::WalkContext;
 use crate::core::{BindingId, FieldLabel, Literal, ReferenceKind};
 use crate::types::{
     AccessPath, PassedCall, TryErrorConversion, Type, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr, WrappedFunction,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
 pub struct BodyFlows<'b, 'p> {
@@ -34,6 +35,7 @@ pub struct BodyFlows<'b, 'p> {
     function: BindingId,
     owners: BindingOwners,
     returns: ReturnTargets,
+    part_reads: PartReads,
 }
 
 impl<'b, 'p> BodyFlows<'b, 'p> {
@@ -49,21 +51,17 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
             function,
             owners: BindingOwners::default(),
             returns,
+            part_reads: PartReads::default(),
         }
     }
 
-    pub fn walk(mut self, lambda: &TypedLambda) {
+    pub fn walk(mut self, lambda: &TypedLambda) -> PartFlows {
         for parameter in &lambda.params {
             self.owners.add_parameter(parameter.binding);
             let owner = SlotOwner::Parameter(parameter.binding);
             self.listing.list(&owner, &parameter.ty);
-            if !self
-                .context
-                .scope()
-                .program()
-                .names()
-                .is_generated(self.function)
-            {
+            let names = self.context.scope().program().names();
+            if !names.is_generated(self.function) {
                 ParameterPins::new(&mut self.context).pin_written(owner, parameter);
             }
         }
@@ -71,8 +69,11 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         let result = self.returns.function().clone();
         if TextPositions::holds_text(&result.ty) {
             self.listing.list(&result.owner, &result.ty);
-            self.context.receive(&Slot::from(result.owner), &value);
+            self.context
+                .receive(&Slot::from(result.owner.clone()), &value);
         }
+        (self.part_reads).add_a_result(&result.ty, &mut self.context);
+        self.part_reads.into_flows()
     }
 
     pub fn walk_value(mut self, expr: &TypedExpr) {
@@ -143,7 +144,12 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
             TypedExprKind::Assign(assignment) => {
                 AssignmentFlows::new(&mut self.context, expr, assignment).value(&values)
             }
-            _ => self.called(expr, callee, &values),
+            _ => {
+                let result = self.called(expr, callee, &values);
+                let passed = (arguments, values.as_slice());
+                (self.part_reads).add_a_call((expr, &result), passed, &mut self.context);
+                result
+            }
         }
     }
 
@@ -191,7 +197,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         closure_use: ClosureUse,
     ) -> TextValue {
         if let Some(wrapped) = &lambda.wraps {
-            return self.wrapped_function(wrapped, expr);
+            return GlobalReads::of_wrapped(wrapped, expr.span, &mut self.context);
         }
         let slots = ClosureSlots::new(lambda, expr, closure_use);
         slots.list(self.listing);
@@ -203,15 +209,6 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         let body = self.block(&lambda.body);
         self.returns.leave();
         slots.close(&mut self.context, &body)
-    }
-
-    fn wrapped_function(&mut self, wrapped: &WrappedFunction, wrapper: &TypedExpr) -> TextValue {
-        let function = TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(wrapped.binding, wrapped.selected)),
-            ty: wrapped.ty.clone(),
-            span: wrapper.span,
-        };
-        GlobalReads::new(&mut self.context, &function).value(wrapped.binding)
     }
 
     fn recur<'e>(&mut self, arguments: impl Iterator<Item = &'e TypedExpr>) -> TextValue {
@@ -278,8 +275,8 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
                 self.fields(*binding, fields, expr)
             }
             TypedStructExpr::Field(owner, label) => {
-                self.value(owner);
-                ConstructionFlows::new(&mut self.context, expr).field_read(&owner.ty, label)
+                let value = self.value(owner);
+                (self.part_reads).read(expr, (&value, &owner.ty, label), &mut self.context)
             }
         }
     }

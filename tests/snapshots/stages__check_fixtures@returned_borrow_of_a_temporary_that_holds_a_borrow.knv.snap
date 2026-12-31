@@ -1,0 +1,128 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:11:7
+   |
+11 |     (at (collect (map (iter years)
+   |  _______^
+12 | |                  (fn (year) (ref name))))
+   | |_________________________________________^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:16:17
+   |
+16 |   (unwrap (last (vec (ref name)))))
+   |                 ^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:19:20
+   |
+19 |   (match (pair (at (vec (ref name)) 0) 1)
+   |                    ^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:24:19
+   |
+24 |          item (at (vec (ref name)) 0))
+   |                   ^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:30:26
+   |
+30 |   (let (item (fn (i) (at (vec (ref name)) i)))
+   |                          ^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:34:11
+   |
+34 |   (:items (->view :text (as-str name) :items (vec 1 2))))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:37:14
+   |
+37 |   (at (:left (->sides :left (vec (ref name)) :right 1))
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:41:7
+   |
+41 |     (at (if (> count 1)
+   |  _______^
+42 | |         (vec (ref name))
+43 | |         (vec (ref name) (ref name)))
+   | |____________________________________^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:48:15
+   |
+48 |     (pair (at (vec (deref spare)) 0) 1))
+   |               ^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:54:19
+   |
+54 |   (if (> count 1) (:left entry) spare))
+   |                   ^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:63:3
+   |
+63 |   (:left entry))
+   |   ^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:67:15
+   |
+67 |   (match (ref (pair (ref name) (ref count)))
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_that_holds_a_borrow.knv:72:17
+   |
+72 |     (match (:left (->sides :left (pair (ref name) 1)
+   |  _________________^
+73 | |                          :right (ref count)))
+   | |____________________________________________^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

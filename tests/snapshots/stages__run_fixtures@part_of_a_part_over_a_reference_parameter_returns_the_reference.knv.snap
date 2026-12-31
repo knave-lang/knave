@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/part_of_a_part_over_a_reference_parameter_returns_the_reference.knv
+---
+leaf
+stem
+leaf
+stem
+leaf
+stem
+leaf
+stem
+leaf
+stem
+leaf
+stem
+leaf
+stem
+leaf
+stem
+leaf
+leaf
+root
+root

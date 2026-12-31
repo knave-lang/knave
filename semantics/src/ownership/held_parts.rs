@@ -5,7 +5,7 @@ use super::loan_slots::{
 };
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    FieldOrder, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    FieldOrder, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct HeldParts<'p> {
@@ -79,14 +79,26 @@ impl<'p> HeldParts<'p> {
     pub fn of_the_match(
         &self,
         taken: TakenPart,
-        binder: &TypedExpr,
+        name: &TypedExpr,
         wanted: &WantedSlots,
     ) -> WantedSlots {
-        let TypedExprKind::Leaf(TypedLeaf::Local(binder)) = binder.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = name.kind else {
             return WantedSlots::all();
         };
         let patterns = PatternLinks::new(self.fields.parts().program(), &self.fields);
-        wanted.reaching(&patterns.to_binder(taken, binder))
+        (Self::coerced_by_the_name(taken, (binding, &name.ty)).behind(wanted))
+            .reaching(&patterns.to_binder(taken, binding))
+    }
+
+    fn coerced_by_the_name(
+        taken: TakenPart,
+        (binding, read_as): (BindingId, &Type),
+    ) -> CoercedReferences {
+        (taken.pattern.binders().into_iter())
+            .find(|binder| binder.binding == binding)
+            .map_or(CoercedReferences::NONE, |binder| {
+                CoercedReferences::between(&binder.ty, read_as)
+            })
     }
 
     fn behind_the_read(
@@ -127,13 +139,13 @@ impl<'p> HeldParts<'p> {
         wanted: &WantedSlots,
     ) -> WantedSlots {
         let stored = match self.fields.added_reference(read) {
-            AddedReference::None => wanted.clone(),
+            AddedReference::None => self.fields.coerced_references(read).behind(wanted),
             AddedReference::ToTheField => wanted.of_the_referent(),
             AddedReference::ToACopy => wanted.reaching(&SlotMove::INTO_A_REFERENCE.into()),
         };
         let moves = self.fields.moves_of(TracedPart::FieldOf(&owner.ty, label));
-        let stored_references = self.fields.stored_references(owner).len();
-        CoercedReferences::from(stored_references).behind(&stored.reaching(moves.read()))
+        let crossed = owner.ty.depth_of_references_and_muts();
+        CoercedReferences::from(crossed).behind(&stored.reaching(moves.read()))
     }
 
     fn of_the_children(holder: &TypedExpr) -> Vec<WantedPart<'_>> {

@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_read_through_a_reference_in_a_temporary_returns_the_parameter.knv
+---
+ann
+bob
+cat
+dan
+eve
+fay
+gus
+hal

@@ -283,21 +283,8 @@ impl OwnershipProblems {
     }
 
     pub fn local_borrow(borrowed: Span, dropped: &DroppedValue) -> Diagnostic {
-        Self::returned_local_borrow(borrowed, dropped).with_help(match dropped {
-            DroppedValue::Local(_) | DroppedValue::BlockLocal(_) => {
-                "return an owned value with `(clone ...)`, or borrow from a parameter"
-            }
-            DroppedValue::Temporary(_) => {
-                "return an owned value, or borrow from a parameter or a top-level `def`"
-            }
-            DroppedValue::InlinedTemplate(_) => "return an owned value, or borrow from a parameter",
-            DroppedValue::FunctionParameter(_) => {
-                "return an owned value with `(clone ...)`, or give this parameter a borrowed type"
-            }
-            DroppedValue::ClosureParameter(_) => {
-                "return an owned value with `(clone ...)`, or capture the value instead of passing it"
-            }
-        })
+        Self::returned_local_borrow(borrowed, dropped)
+            .with_help(DroppedValueProblems::help(dropped))
     }
 
     pub fn stored_local_borrow(

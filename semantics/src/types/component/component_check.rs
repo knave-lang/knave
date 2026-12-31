@@ -1,5 +1,5 @@
 use super::member_preparation::MemberPreparation;
-use super::{ComponentContext, ComponentGeneralization, ComponentSignatures};
+use super::{ComponentContext, ComponentGeneralization, ComponentSignatures, SettledResult};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::access::{
@@ -54,7 +54,7 @@ where
         self.open_component();
         let mut typed = self.infer_members(&inferred, &signatures);
         self.close_open_collections();
-        self.settle_borrows(&mut typed);
+        self.settle_results(&mut typed, &signatures);
         self.generalize(&typed, &signatures);
         let mut results = self.finish_members(typed, &signatures);
         self.context.group_recording().record(&results);
@@ -128,12 +128,17 @@ where
         self.context.report_all(failed_writes);
     }
 
-    fn settle_borrows(&mut self, typed: &mut [InferredMember]) {
+    fn settle_results(&mut self, typed: &mut [InferredMember], signatures: &ComponentSignatures) {
         let decided = self.decide_pending_borrows();
         self.context.session().reopened_positions().close();
         for member in typed {
             decided.patch(&mut member.value);
-            self.borrow_viewed_result(member);
+            let binding = member.definition.binding;
+            let mut result = SettledResult::new(self.context, binding, &mut member.value);
+            result.borrow_a_view();
+            if signatures.get(binding).is_none() {
+                result.return_a_stored_reference();
+            }
         }
     }
 
@@ -148,20 +153,6 @@ where
             })
         };
         DecidedBorrows::new(pending.iter().map(decide).enumerate().collect())
-    }
-
-    fn borrow_viewed_result(&mut self, member: &mut InferredMember) {
-        let resolved = self.context.session().resolve(&member.value.ty);
-        let Type::Function(kind, parameters, result) = resolved else {
-            return;
-        };
-        if !result.is_held_as_view() {
-            return;
-        }
-        let borrowed = Type::Function(kind, parameters, Box::new(Type::shared(*result)));
-        member.value.ty = borrowed.clone();
-        let component = &mut self.context.schemes_mut().component;
-        component.expect(member.definition.binding, borrowed);
     }
 
     fn generalize(&mut self, typed: &[InferredMember], signatures: &ComponentSignatures) {

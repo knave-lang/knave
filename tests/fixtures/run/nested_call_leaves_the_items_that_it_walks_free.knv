@@ -1,0 +1,143 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn start-of ((start (ref string))
+                (item (ref string)))
+  (if (> (len item) 9) start start))
+
+(defn start-of-a-reduce ((name (ref string))
+                         (items (ref (vec string))))
+  (if (> (len items) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair
+                                        (reduce items name
+                                          (fn (start item)
+                                            (if (> (len item) 5) start name)))
+                                        i)))))))))
+
+(defn half-of-a-nested-pair ((name (ref string))
+                             (items (ref (vec string))))
+  (if (> (len items) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair (first (unwrap
+                                                     (last (collect (map (iter items)
+                                                                         (fn (item)
+                                                                           (pair
+                                                                             name
+                                                                             item)))))))
+                                            i)))))))))
+
+(defn field-of-a-nested-struct ((name (ref string))
+                                (items (ref (vec string))))
+  (if (> (len items) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair (:left (unwrap
+                                                     (last (collect
+                                                             (map (iter items)
+                                                               (fn (item)
+                                                                 (->sides
+                                                                   :left name
+                                                                   :right (len item))))))))
+                                            i)))))))))
+
+(defn reduce-in-a-named-closure ((name (ref string))
+                                 (items (ref (vec string))))
+  (if (> (len items) 9)
+    name
+    (let (chosen (fn (i)
+                   (reduce items name
+                     (fn (start item)
+                       (if (> (len item) 5) start name)))))
+      (first (unwrap (last (collect (map (iter (vec 1 2))
+                                      (fn (i) (pair (chosen i) i))))))))))
+
+(defn half-of-a-reduced-pair ((name (ref string))
+                              (items (ref (vec string))))
+  (if (> (len items) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair
+                                        (first
+                                          (reduce items (pair name (at items 0))
+                                            (fn (halves item)
+                                              (pair (first halves) item))))
+                                        i)))))))))
+
+(defn reduce-with-a-named-function ((name (ref string))
+                                    (items (ref (vec string))))
+  (if (> (len items) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair (reduce items name start-of)
+                                            i)))))))))
+
+(defn reduce-with-a-local-closure ((name (ref string))
+                                   (items (ref (vec string))))
+  (if (> (len items) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair (let (step (fn (start item) start))
+                                              (reduce items name step))
+                                            i)))))))))
+
+(defn half-of-filtered-items ((name (ref string))
+                              (items (ref (vec string))))
+  (if (> (len items) 9)
+    name
+    (first (unwrap
+             (last (collect
+                     (map (iter (vec 1 2))
+                       (fn (i)
+                         (pair (first (unwrap
+                                        (last
+                                          (collect
+                                            (map (filter (iter items)
+                                                   (fn (item) (> (len item) 0)))
+                                                 (fn (item)
+                                                   (pair name (len item))))))))
+                               i)))))))))
+
+(defn half-of-an-item ((name (ref string))
+                       (items (ref (vec string))))
+  (if (> (len items) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair (first
+                                              (reduce
+                                                (iter (vec (pair name
+                                                                 (at items 0))))
+                                                (pair name (at items 0))
+                                                (fn (start item) (deref item))))
+                                            i)))))))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (println (let (spare (vec (str "stem") (str "root")))
+             (start-of-a-reduce (ref text) (ref spare))))
+  (println (let (spare (vec (str "stem") (str "root")))
+             (half-of-a-nested-pair (ref text) (ref spare))))
+  (println (let (spare (vec (str "stem") (str "root")))
+             (field-of-a-nested-struct (ref text) (ref spare))))
+  (println (let (spare (vec (str "stem") (str "root")))
+             (reduce-in-a-named-closure (ref text) (ref spare))))
+  (println (let (spare (vec (str "stem") (str "root")))
+             (half-of-a-reduced-pair (ref text) (ref spare))))
+  (println (let (spare (vec (str "stem") (str "root")))
+             (reduce-with-a-named-function (ref text) (ref spare))))
+  (println (let (spare (vec (str "stem") (str "root")))
+             (reduce-with-a-local-closure (ref text) (ref spare))))
+  (println (let (spare (vec (str "stem") (str "root")))
+             (half-of-filtered-items (ref text) (ref spare))))
+  (println (let (spare (vec (str "stem") (str "root")))
+             (half-of-an-item (ref text) (ref spare)))))

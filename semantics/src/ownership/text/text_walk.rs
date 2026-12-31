@@ -4,6 +4,7 @@ use super::flow_graph::FlowGraph;
 use super::flow_origin::FlowOrigin;
 use super::function_boundaries::FunctionBoundaries;
 use super::need::Need;
+use super::parts::{PartFlows, ReturnedParts};
 use super::reaching_text::ReachingText;
 use super::representation::Representation;
 use super::slot::Slot;
@@ -26,6 +27,7 @@ pub struct TextWalk<'w, 'p> {
     graph: FlowGraph,
     listing: SlotListing,
     lent_parameters: Option<&'w FxHashSet<BindingId>>,
+    part_flows: PartFlows,
 }
 
 impl<'w, 'p> TextWalk<'w, 'p> {
@@ -35,10 +37,12 @@ impl<'w, 'p> TextWalk<'w, 'p> {
             graph: FlowGraph::default(),
             listing: SlotListing::default(),
             lent_parameters: None,
+            part_flows: PartFlows::default(),
         };
         for module in program.written_modules() {
             walk.walk_module(module);
         }
+        ReturnedParts::pour(&walk.part_flows, &mut walk.graph);
         (walk.graph, walk.listing)
     }
 
@@ -48,6 +52,7 @@ impl<'w, 'p> TextWalk<'w, 'p> {
             graph: FlowGraph::default(),
             listing: SlotListing::default(),
             lent_parameters: None,
+            part_flows: PartFlows::default(),
         };
         for module in program.written_modules() {
             walk.list_types(module);
@@ -66,8 +71,10 @@ impl<'w, 'p> TextWalk<'w, 'p> {
             graph: self.graph.clone(),
             listing: SlotListing::default(),
             lent_parameters: Some(lent_parameters),
+            part_flows: self.part_flows.clone(),
         };
         walk.walk_function(definition.binding, lambda);
+        ReturnedParts::pour(&walk.part_flows, &mut walk.graph);
         FunctionBoundaries::new(self.program, definition, lambda).seed(&mut walk.graph);
         walk.graph
     }
@@ -135,8 +142,12 @@ impl<'w, 'p> TextWalk<'w, 'p> {
             .into_iter()
             .filter(TextPosition::is_written_reference);
         for position in views {
-            self.graph
-                .require(Slot::new(field.clone(), position.path), Need::View);
+            let slot = Slot::new(field.clone(), position.path);
+            if position.written == Representation::Lent {
+                self.part_flows
+                    .add_a_lent_field(self.graph.node(slot.clone()));
+            }
+            self.graph.require(slot, Need::View);
         }
     }
 
@@ -164,7 +175,8 @@ impl<'w, 'p> TextWalk<'w, 'p> {
         let scope =
             WalkScope::new(self.program, origin).beside_lent_parameters(self.lent_parameters);
         let context = WalkContext::new(scope, &mut self.graph);
-        BodyFlows::new(context, &mut self.listing, binding).walk(lambda);
+        let part_flows = BodyFlows::new(context, &mut self.listing, binding).walk(lambda);
+        self.part_flows.extend(part_flows);
         self.share_trait_method(binding, lambda);
         if self.program.written().has_receiver(binding) {
             self.keep_receiver(lambda);

@@ -54,6 +54,24 @@ It also follows each loan that reaches the result, as `check` tracks loans: a fi
 
 A field that holds a reference, such as a `str` field, gives back that reference and borrows nothing of the struct, and a value bound by a `match` over a borrowed parameter borrows through it.
 
+A field of a type parameter that a struct fills with a reference gives back that reference too.
+
+So with `(defstruct (sides left right) :left left :right right)`, a function that returns `(:left entry)` for a local `entry` bound to `(->sides :left (ref name) :right (ref years))` returns the borrow of `name`.
+
+In a function with no `type` signature, that holds where the result is the read itself, a `let` name of it, or the same read in every branch of an `if` or a `match`.
+
+It holds too where the read is of a pair or a struct that the function builds around it, so `(first (pair (:left entry) 1))` returns the borrow of `name`.
+
+It holds at any depth, where each read takes a part of a pair or a struct that the function builds in place or binds to a `let` name. So `(first (:left (->sides :left (pair (ref name) 1) :right 1)))` returns the borrow of `name`.
+
+A `(ref name)` whose `name` holds a shared borrow follows the same rule: with `(name (ref string))`, `(first (pair (ref name) (ref years)))` returns the borrow that `name` holds.
+
+Anywhere else in such a function, returning a borrow of a name that holds a borrow is the error at the `ref`, as in `(pair (ref name) 1)`, in a pair that a `match` takes apart, or in a part of a struct that an `if`, a `loop` or an `assoc` gives. A field read that reaches the result of a `match` over the pair is the error at the read.
+
+rustc still reports one such borrow, in a pair that a local closure returns, as in `(first (g 1))` with `g` bound to `(fn (i) (pair (ref name) 1))` (rm-bc5c).
+
+A `type` signature decides how many references the result has. When it leaves out the reference that the read or the `ref` adds, the function runs: `(first (pair (:left entry) 1))` runs with the result `(ref 'a string)`, and is the error with the result `(ref 'a (ref 'a string))`.
+
 A program function's result borrows each argument whose parameter its result borrows, so with `(defn title-of (b) (:title b))`, returning `(title-of u)` for a local `u` is the error.
 
 A temporary that a call borrows is the error too: with `(defn lines-of (o) (:lines o))`, a function that returns `(lines-of (->order :id 7 :lines (vec 3 4)))` is the error at the `->order`.
@@ -65,6 +83,20 @@ The check does not cover on its own a closure that the compiler emits as a Rust 
 A call of a closure or a trait method creates a temporary, so `(tidy (as-str (label-of tag)))` is the error when the method `label-of` returns owned text.
 
 A callback's result is part of the call's result when the callee's type gives both the same type parameter, or when the callback returns a type with no type parameter that the callee's type ties to the result. The result type of `map-some` names the type that its callback returns, so `(map-some value (fn (n) (tidy (as-str (str n)))))` is the error at the `str`.
+
+A function that returns a part of an item that the callback of a `map` builds borrows, of the names that the callback reads, only those that the part borrows.
+
+So a function that returns `(first (unwrap (last (collect (map (iter items) (fn (i) (pair name other)))))))` borrows `name` and not `other`, and its caller can drop `other` before the result.
+
+The function also borrows `items` when `items` is a parameter, even though the part holds none of them. That is true only of the collection that a call in the function's own body walks.
+
+The compiler ties nothing that a call inside the callback walks or returns, when that call takes a callback or calls a local closure.
+
+So take a function that returns `name` in one branch, and in the other a part that the callback `(fn (i) (pair (reduce words name (fn (start word) start)) i))` builds. It borrows `name` and not `words`, and its caller can drop `words` before the result.
+
+When the returned part borrows a parameter only through such a call, and nothing else in the function returns that parameter, rustc reports a missing lifetime. The function above is that error without its first branch. It is also that error with `word` in place of `start`, because the part is then an item of `words`.
+
+rustc reports the same for a part that the callback reads with `get` or `iter` out of a vector or a map of pairs, and for a name that takes the part from a `recur`.
 
 A callback can be the name of a function of the program, of the prelude or of a trait, or a name that a `let` binds to one. The call then gives back what a direct call of that function gives back, so `(map-some (some (as-str (str n))) trim)` is the error, as it is with `(fn (x) (trim x))`. `(map-some (some (as-str (str n))) len)` runs, because `len` returns no borrow.
 
@@ -92,7 +124,17 @@ A call of a function with type parameters, or of a prelude template, that return
 
 `(max (:make c) (:make d))` has the type `string`, but the Rust that it emits is a reference to one of the two fields. In a function with no type parameter, `(tidy (as-str (max (:make c) (:make d))))` is the error, because the signature does not tie the result to `c` and `d`. In a closure or a function with type parameters, the check reports nothing.
 
-It reports only a temporary that Rust cannot promote, because a part of it is a local or runs code, and only one that holds no borrow, so `(text-of (->view :text name))` runs when `text-of` returns the `str` field.
+It reports only a temporary that Rust cannot promote, because a part of it is a local or runs code.
+
+A temporary that holds a borrow is the error only where the result borrows the temporary itself.
+
+So `(at (vec (ref name)) 0)` is the error at the `vec`, because `at` returns a borrow of the item.
+
+`(deref (at (vec (ref name)) 0))` runs, and so does `(text-of (->view :text name))` when `text-of` returns the `str` field.
+
+A field read through a reference that the temporary holds borrows what that reference points at. So `(:name (at (vec (ref user)) 0))` runs.
+
+The check follows such a temporary in every function and closure, also through a `match` and a `loop`.
 
 A call of a `rust` template is such a temporary only when the root of its text builds a value: a call, a method call, a macro, a cast, a tuple, an array or an operator other than `*`, also in parentheses.
 
@@ -108,7 +150,7 @@ rustc still reports these returned borrows of a temporary:
 - one that a callback reads from a parameter whose type the callee writes as a reference, as with the type `(where (b) (fn ((ref str) (fn ((ref str)) b)) b))` (rm-af7e)
 - one of a `let`-bound field, an `assoc` or a `try` (rm-f778), or of a constant that a block computes (rm-e878)
 - one of a field read straight off a call or a built struct (rm-42a4)
-- one inside a pair, a map or another stored value (rm-13d2), or of a struct that holds borrows (rm-bce6)
+- one inside a pair, a map or another stored value (rm-13d2)
 - one of a field of a value that a template builds, as `{0}.clone().name` does (rm-63e4)
 - one that an iterator holds (rm-b87d)
 - one that a `recur` passes to a loop name that the function returns (rm-3d6a)

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::callbacks::CallbackTables;
 use super::callee_visit::CalleeVisit;
 use super::definition_stores::DefinitionStores;
 use super::region_rules::RegionRules;
@@ -31,6 +32,10 @@ impl RegionRules for KeptBorrowRules<'_> {
 
     fn stores_of(&self, definition: BindingId) -> Rc<DefinitionStores> {
         self.rules.stores_of(definition)
+    }
+
+    fn callback_tables(&self) -> &CallbackTables<'_> {
+        self.rules.callback_tables()
     }
 
     fn is_parameter_of_a_value(&self, parameter: BindingId) -> bool {

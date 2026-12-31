@@ -7,6 +7,7 @@ pub enum DroppedValue {
     InlinedTemplate(Span),
     FunctionParameter(Span),
     ClosureParameter(Span),
+    HeldReference(Span),
 }
 
 impl DroppedValue {
@@ -17,7 +18,8 @@ impl DroppedValue {
             | Self::Temporary(span)
             | Self::InlinedTemplate(span)
             | Self::FunctionParameter(span)
-            | Self::ClosureParameter(span) => *span,
+            | Self::ClosureParameter(span)
+            | Self::HeldReference(span) => *span,
         }
     }
 

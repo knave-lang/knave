@@ -77,6 +77,7 @@ impl<'g> EscapingParameters<'g> {
                         | SlotOwner::Query(_)
                         | SlotOwner::Argument(_)
                         | SlotOwner::CallResult(_)
+                        | SlotOwner::PairPart(_)
                         | SlotOwner::Written(_)
                 )
         })

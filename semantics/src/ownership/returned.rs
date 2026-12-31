@@ -1,10 +1,14 @@
 mod calls;
+mod dropped_names;
 mod flows;
+mod lent_to_result;
 mod local_borrow_in_run;
 mod local_borrows_in_run;
 mod nested_lambdas;
 mod returned_problems;
 mod returned_temporaries;
+mod returned_value;
+mod temporary_holders;
 mod values;
 mod walks;
 

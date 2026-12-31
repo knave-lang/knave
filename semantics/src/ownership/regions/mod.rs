@@ -3,6 +3,7 @@ mod body_flows;
 mod borrow_reach;
 mod borrowing_closure;
 mod borrowing_closure_search;
+mod callbacks;
 mod callee_parameters;
 mod callee_visit;
 #[cfg(test)]
@@ -16,6 +17,7 @@ mod definition_stores;
 mod definition_uses;
 mod elision_search;
 mod escaping_borrows;
+mod flows;
 mod function_lending;
 mod function_uses;
 mod iterator_callees;

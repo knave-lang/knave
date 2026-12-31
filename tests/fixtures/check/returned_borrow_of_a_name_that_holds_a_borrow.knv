@@ -1,0 +1,56 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn inside-a-pair ((name (ref string)))
+  (pair (ref name) 1))
+
+(defn matched ((name (ref string)))
+  (local years (vec 1998 2003))
+  (match (pair (ref name) (ref years))
+    ((pair item count) item)))
+
+(defn matched-behind-a-reference ((name (ref string)))
+  (match (ref (pair (:right (->sides :left 1 :right (ref name)))
+                    1))
+    ((pair item count) item)))
+
+(defn half-of-a-mapped-struct ((name (ref string)))
+  (:left (unwrap (last (collect (map (iter (vec 1998 2003))
+                                  (fn (year)
+                                    (->sides :left (ref name)
+                                             :right year))))))))
+
+(defn parameter-of-a-closure (name)
+  (let (halves (fn ((item (ref string)))
+                 (pair (ref item) 1)))
+    (println (first (halves (ref name))))))
+
+(defn field-of-a-loop-value (name)
+  (loop (count 0
+         entry (->sides :left name :right 1))
+    (if (> count 2)
+      (:left entry)
+      (recur (+ count 1) entry))))
+
+(defn name-that-a-loop-carries ((name (ref string)))
+  (loop (count 0
+         held name)
+    (if (> count 2)
+      (match (pair (ref held) count)
+        ((pair item index) item))
+      (recur (+ count 1) held))))
+
+(defn borrow-of-a-half ((name (ref string)))
+  (ref (:left (->sides :left (ref name) :right 1))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (println (first (inside-a-pair (ref text))))
+  (println (matched (ref text)))
+  (println (matched-behind-a-reference (ref text)))
+  (println (half-of-a-mapped-struct (ref text)))
+  (parameter-of-a-closure (str "root"))
+  (println (field-of-a-loop-value (str "bark")))
+  (println (name-that-a-loop-carries (ref text)))
+  (println (borrow-of-a-half (ref text))))

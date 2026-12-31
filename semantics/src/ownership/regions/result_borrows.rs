@@ -4,6 +4,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::body_flows::BodyFlows;
+use super::callbacks::CallbackTables;
 use super::callee_parameters::{CalleeParameters, OpenCallees};
 use super::callee_visit::CalleeVisit;
 use super::definition_stores::DefinitionStores;
@@ -26,6 +27,7 @@ pub(super) struct ResultBorrows<'a> {
     remembered_stores: RememberedStores,
     no_stores: Rc<DefinitionStores>,
     value_parameters: ValueParameters<'a>,
+    callback_tables: CallbackTables<'a>,
 }
 
 impl<'a> ResultBorrows<'a> {
@@ -38,6 +40,7 @@ impl<'a> ResultBorrows<'a> {
             remembered_stores: RememberedStores::default(),
             no_stores: Rc::default(),
             value_parameters: ValueParameters::new(program, definitions),
+            callback_tables: CallbackTables::new(program, definitions),
         }
     }
 
@@ -195,6 +198,10 @@ impl RegionRules for ResultBorrows<'_> {
 
     fn stores_of(&self, definition: BindingId) -> Rc<DefinitionStores> {
         self.definition_stores(definition)
+    }
+
+    fn callback_tables(&self) -> &CallbackTables<'_> {
+        &self.callback_tables
     }
 
     fn is_parameter_of_a_value(&self, parameter: BindingId) -> bool {

@@ -1,3 +1,5 @@
+use super::coercions::Coercions;
+use super::expectation::SharedLayers;
 use super::passing::{PassingFacts, PassingTables};
 use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
@@ -31,6 +33,20 @@ impl<'a> ExpectedBorrow<'a> {
         FittedBorrow::CopiedOut(Self::copied_out(value, expected))
     }
 
+    pub(super) fn fit_behind_every_layer(&self, value: TypedExpr, inferred: &Type) -> FittedBorrow {
+        if !value.ty.is_reference() || !inferred.is_reference() {
+            return self.fit(value, inferred);
+        }
+        let expected = self.unifier.resolve(inferred);
+        let found = self.unifier.resolve(&value.ty);
+        let is_deeper = found.reference_depth() > expected.reference_depth() + 1;
+        if is_deeper && SharedLayers::of(&found).cover(&expected) {
+            FittedBorrow::Coerced(Self::coerced(value, expected))
+        } else {
+            self.fit(value, inferred)
+        }
+    }
+
     fn borrows(&self, value: &TypedExpr, expected: &Type) -> bool {
         matches!(
             self.unifier.resolve(&value.ty),
@@ -62,7 +78,12 @@ pub(super) enum FittedBorrow {
 }
 
 impl FittedBorrow {
-    pub(super) fn coerced_local(&self) -> Option<BindingId> {
+    pub(super) fn recorded_in(self, coercions: &mut Coercions) -> TypedExpr {
+        coercions.record_local(self.coerced_local());
+        self.into_value()
+    }
+
+    fn coerced_local(&self) -> Option<BindingId> {
         match self {
             FittedBorrow::Coerced(value) => match value.kind {
                 TypedExprKind::Leaf(TypedLeaf::Local(local)) => Some(local),
@@ -72,7 +93,7 @@ impl FittedBorrow {
         }
     }
 
-    pub(super) fn into_value(self) -> TypedExpr {
+    fn into_value(self) -> TypedExpr {
         match self {
             FittedBorrow::AsWritten(value)
             | FittedBorrow::Coerced(value)

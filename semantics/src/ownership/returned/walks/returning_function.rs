@@ -1,4 +1,4 @@
-use crate::types::{TypedDefinition, TypedExpr, TypedLambda};
+use crate::types::{Type, TypedDefinition, TypedExpr, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub struct ReturningFunction<'p> {
@@ -28,6 +28,10 @@ impl<'p> ReturningFunction<'p> {
 
     pub fn result(&self) -> Option<&'p TypedExpr> {
         self.lambda.body.tail()
+    }
+
+    pub fn written_result(&self) -> Option<&'p Type> {
+        self.definition?.scheme.body.function_result()
     }
 
     pub fn is_a_definition_of_one_type(&self) -> bool {

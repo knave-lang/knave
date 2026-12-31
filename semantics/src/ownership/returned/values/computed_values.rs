@@ -50,7 +50,12 @@ impl<'p, R: RunningCallees> ComputedValues<'p, R> {
     }
 
     fn is_part_computed(&self, part: &TypedExpr) -> bool {
-        matches!(part.kind, TypedExprKind::Leaf(TypedLeaf::Local(_))) || self.is_computed(part)
+        match &part.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(_)) => true,
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.is_part_computed(owner),
+            TypedExprKind::Borrow(_, lent) => lent.place_root().is_some() || self.is_computed(lent),
+            _ => self.is_computed(part),
+        }
     }
 
     fn is_call_computed(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> bool {

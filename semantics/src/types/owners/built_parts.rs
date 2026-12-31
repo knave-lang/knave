@@ -83,7 +83,7 @@ impl<'p> BuiltParts<'p> {
         callee: &TypedExpr,
         arguments: &'e [TypedArgument],
     ) -> Vec<&'e TypedExpr> {
-        let Some((parameters, type_arguments)) = Self::instantiated_type(callee) else {
+        let Some((parameters, type_arguments)) = Self::built_type(&callee.ty) else {
             return Vec::new();
         };
         arguments
@@ -92,16 +92,6 @@ impl<'p> BuiltParts<'p> {
             .filter(|(_, parameter)| type_arguments.contains(parameter))
             .map(|(argument, _)| &argument.value)
             .collect()
-    }
-
-    fn instantiated_type(callee: &TypedExpr) -> Option<(&[Type], &[Type])> {
-        let Type::Function(_, parameters, result) = &callee.ty else {
-            return None;
-        };
-        let Type::Named(_, type_arguments) = result.as_ref() else {
-            return None;
-        };
-        Some((parameters, type_arguments))
     }
 
     fn placed_payload<'e>(
@@ -121,18 +111,23 @@ impl<'p> BuiltParts<'p> {
         variant: BindingId,
         position: usize,
     ) -> Option<usize> {
-        let (parameters, type_arguments) = self.built_type(callee)?;
-        let built = type_arguments.get(self.cases.type_parameter_of(variant, position)?)?;
-        Self::only_parameter_of(parameters, built)
-    }
-
-    fn built_type(&self, callee: &TypedExpr) -> Option<(&'p [Type], &'p [Type])> {
         let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return None;
         };
-        let Type::Function(_, parameters, result) =
-            &self.definitions.definition(function)?.scheme.body
-        else {
+        let function = &self.definitions.definition(function)?.scheme.body;
+        Self::argument_built_into(function, self.cases.type_parameter_of(variant, position)?)
+    }
+
+    pub(in crate::types) fn argument_built_into(
+        function: &Type,
+        type_parameter: usize,
+    ) -> Option<usize> {
+        let (parameters, type_arguments) = Self::built_type(function)?;
+        Self::only_parameter_of(parameters, type_arguments.get(type_parameter)?)
+    }
+
+    fn built_type(function: &Type) -> Option<(&[Type], &[Type])> {
+        let Type::Function(_, parameters, result) = function else {
             return None;
         };
         let Type::Named(_, type_arguments) = result.as_ref() else {

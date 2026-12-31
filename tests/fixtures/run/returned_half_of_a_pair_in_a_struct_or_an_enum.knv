@@ -1,0 +1,62 @@
+(defstruct (view 'a)
+  :text (ref 'a string))
+
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defenum (label 'a)
+  (shown (ref 'a string))
+  hidden)
+
+(defn view-of (text) (->view :text text))
+
+(defn built (name)
+  (local years (vec 1 2))
+  (->view :text (first (pair (ref name) (ref years)))))
+
+(defn read-from-a-call (name)
+  (local years (vec 1 2))
+  (:text (view-of (first (pair (ref name) (ref years))))))
+
+(defn nested (name)
+  (local years (vec 1 2))
+  (->sides :left 1
+           :right (->sides :left (second (pair (ref years) (ref name)))
+                           :right 2)))
+
+(defn label-of (text) (label/shown text))
+
+(defn labeled (name)
+  (local years (vec 1 2))
+  (label-of (first (pair (ref name) (ref years)))))
+
+(defn optional ((text (ref string)))
+  (some text))
+
+(defn read-from-an-option (name)
+  (local years (vec 1 2))
+  (unwrap (optional (first (pair (ref name) (ref years))))))
+
+(defn paired (text count) (pair text count))
+
+(defn read-from-a-pair (name)
+  (local years (vec 1 2))
+  (first (paired (first (pair (ref name) (ref years)))
+                 1)))
+
+(defn print-built (name)
+  (local kept
+    (->view :text (first (pair (ref name) 1))))
+  (println (:text kept)))
+
+(defn main ()
+  (println (read-from-an-option (str "option")))
+  (println (read-from-a-pair (str "pair")))
+  (print-built (str "printed"))
+  (match (labeled (str "labeled"))
+    ((label/shown text) (println text))
+    (label/hidden (println "hidden")))
+  (println (:text (built (str "built"))))
+  (println (read-from-a-call (str "read")))
+  (println (:left (:right (nested (str "nested"))))))

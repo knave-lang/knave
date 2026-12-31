@@ -1,0 +1,15 @@
+(defn kept-half ((name (ref string))
+                 (other (ref string))
+                 (years (ref (vec i64))))
+  (if (> (len other) 9)
+    name
+    (first (unwrap (last (collect (map (iter years)
+                                    (fn (i) (pair name other)))))))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (local years (vec 1 2))
+  (println (let (spare (str "stem"))
+             (kept-half (ref text)
+                        (ref spare)
+                        (ref years)))))

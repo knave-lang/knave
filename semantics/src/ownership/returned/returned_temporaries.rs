@@ -1,11 +1,12 @@
 use rustc_hash::FxHashSet;
 
 use super::calls::ReturnedCalls;
+use super::lent_to_result::LentToResult;
 use super::nested_lambdas::NestedLambdas;
+use super::temporary_holders::TemporaryHolders;
 use super::values::{DirectLoans, ReturnedValues};
 use super::walks::{DirectWalk, ReturnedWalk, ReturningFunction};
 use crate::diagnostic::Diagnostics;
-use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::parameter_owner::ParameterOwner;
 use crate::ownership::problems::OwnershipProblems;
 use crate::types::{DefinitionTable, ProgramDefinitions, TypedDefinition, TypedExpr, TypedProgram};
@@ -15,6 +16,7 @@ pub struct ReturnedTemporaries<'p> {
     calls: ReturnedCalls<'p>,
     values: ReturnedValues<'p>,
     direct: DirectLoans<'p>,
+    holders: TemporaryHolders<'p>,
 }
 
 impl<'p> ReturnedTemporaries<'p> {
@@ -34,6 +36,7 @@ impl<'p> ReturnedTemporaries<'p> {
             calls: ReturnedCalls::new(program, definitions),
             values: ReturnedValues::new(program, definitions),
             direct: DirectLoans::new(program, definitions),
+            holders: TemporaryHolders::new(program, definitions),
         }
     }
 
@@ -43,11 +46,9 @@ impl<'p> ReturnedTemporaries<'p> {
             .judged_of_user()
             .filter(|definition| self.is_emitted(definition))
             .flat_map(|definition| self.functions_in(definition))
-            .flat_map(|function| self.temporaries_of(function))
-            .map(|temporary| temporary.span)
-            .filter(|temporary| reported.insert(*temporary))
-            .map(DroppedValue::Temporary)
-            .map(|dropped| OwnershipProblems::local_borrow(dropped.span(), &dropped))
+            .flat_map(|function| self.lent_to_the_result_of(function))
+            .filter(|lent| reported.insert(lent.borrow))
+            .map(|lent| OwnershipProblems::local_borrow(lent.borrow, &lent.dropped))
             .collect()
     }
 
@@ -63,6 +64,13 @@ impl<'p> ReturnedTemporaries<'p> {
         .map(|(closure, _)| ReturningFunction::closure(closure));
         (ReturningFunction::of_definition(definition).into_iter())
             .chain(closures)
+            .collect()
+    }
+
+    fn lent_to_the_result_of(&self, function: ReturningFunction<'p>) -> Vec<LentToResult> {
+        (self.temporaries_of(function).into_iter())
+            .map(LentToResult::temporary)
+            .chain(self.holders.lent_to_the_result_of(function))
             .collect()
     }
 

@@ -1,0 +1,104 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(def before
+  (rust "{{ let _ = {1}; {0} }}"
+    (where (a b) (fn (a b) a))))
+
+(defn half-of-a-looked-up-pair ((name (ref string))
+                                (other (ref string)))
+  (if (> (len other) 9)
+    name
+    (first (unwrap (last (collect
+                           (map (iter (vec 1 2))
+                             (fn (i)
+                               (pair (first (unwrap (get (vec (pair name other))
+                                                         0)))
+                                     i)))))))))
+
+(defn half-of-a-pair-in-a-map ((name (ref string))
+                               (other (ref string)))
+  (if (> (len other) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair (first (unwrap (get (sorted-map 1
+                                                                            (pair
+                                                                              name
+                                                                              other))
+                                                                1)))
+                                            i)))))))))
+
+(defn value-under-a-key ((name (ref string))
+                         (other (ref string)))
+  (if (> (len other) 9)
+    name
+    (first (unwrap (last (collect
+                           (map (iter (vec 1 2))
+                             (fn (i)
+                               (pair (deref (unwrap (get (sorted-map other name)
+                                                         other)))
+                                     i)))))))))
+
+(defn half-of-a-pair-that-an-iterator-gives ((name (ref string))
+                                             (other (ref string)))
+  (if (> (len other) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair (first (unwrap (last (collect
+                                                                   (iter (vec (pair
+                                                                                name
+                                                                                other)))))))
+                                            i)))))))))
+
+(defn field-that-an-update-replaces ((name (ref string))
+                                     (other (ref string)))
+  (if (> (len other) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair (:left (assoc (->sides :left other
+                                                                   :right other)
+                                                          :left name))
+                                            i)))))))))
+
+(defn start-of-a-loop ((name (ref string))
+                       (other (ref string)))
+  (if (> (len other) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i)
+                                      (pair (loop (index 0
+                                                   kept name
+                                                   spare other)
+                                              (if (> index 1)
+                                                kept
+                                                (recur (+ index 1) kept spare)))
+                                            i)))))))))
+
+(defn name-beside-an-unread-argument ((name (ref string))
+                                      (other (ref string)))
+  (if (> (len other) 9)
+    name
+    (first (unwrap (last (collect (map (iter (vec 1 2))
+                                    (fn (i) (pair (before name other) i)))))))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (println (let (spare (str "stem"))
+             (half-of-a-looked-up-pair (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (half-of-a-pair-in-a-map (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (value-under-a-key (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (half-of-a-pair-that-an-iterator-gives (ref text)
+                                                    (ref spare))))
+  (println (let (spare (str "stem"))
+             (field-that-an-update-replaces (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (start-of-a-loop (ref text) (ref spare))))
+  (println (let (spare (str "stem"))
+             (name-beside-an-unread-argument (ref text) (ref spare)))))

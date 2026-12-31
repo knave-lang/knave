@@ -1,0 +1,52 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(type first-half
+  (where ('a)
+    (fn ((ref 'a string)) (ref 'a string))))
+
+(defn first-half (name)
+  (local entry (->sides :left name :right 1))
+  (first (pair (:left entry) 1)))
+
+(type second-half
+  (where ('a)
+    (fn ((ref 'a string)) (ref 'a string))))
+
+(defn second-half (name)
+  (local entry (->sides :left name :right 1))
+  (second (pair 1 (:left entry))))
+
+(type matched-half
+  (where ('a)
+    (fn ((ref 'a string)) (ref 'a string))))
+
+(defn matched-half (name)
+  (local entry (->sides :left name :right 1))
+  (match (pair (:left entry) 1)
+    ((pair left right) left)))
+
+(type built-in-place
+  (where ('a)
+    (fn ((ref 'a string)) (ref 'a string))))
+
+(defn built-in-place (name)
+  (first (pair (:left (->sides :left name :right 1)) 1)))
+
+(type beside-a-borrow-of-a-local
+  (where ('a)
+    (fn ((ref 'a string)) (ref 'a string))))
+
+(defn beside-a-borrow-of-a-local (name)
+  (local years (vec 1998 2003))
+  (local entry (->sides :left name :right (ref years)))
+  (first (pair (:left entry) 1)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (println (first-half (ref text)))
+  (println (second-half (ref text)))
+  (println (matched-half (ref text)))
+  (println (built-in-place (ref text)))
+  (println (beside-a-borrow-of-a-local (ref text))))

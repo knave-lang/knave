@@ -45,8 +45,13 @@ impl<C: RecordAccess + FactAccess + SubstitutionAccess> ExpectedBorrows for C {
     fn fit_borrow(&mut self, value: TypedExpr, expected: &Type) -> TypedExpr {
         let fitted =
             ExpectedBorrow::new(self.passing_tables(), self.unifier()).fit(value, expected);
-        (self.records_mut().coercions).record_local(fitted.coerced_local());
-        fitted.into_value()
+        fitted.recorded_in(&mut self.records_mut().coercions)
+    }
+
+    fn fit_result_of_an_earlier_round(&mut self, value: TypedExpr, expected: &Type) -> TypedExpr {
+        let fitted = ExpectedBorrow::new(self.passing_tables(), self.unifier())
+            .fit_behind_every_layer(value, expected);
+        fitted.recorded_in(&mut self.records_mut().coercions)
     }
 }
 

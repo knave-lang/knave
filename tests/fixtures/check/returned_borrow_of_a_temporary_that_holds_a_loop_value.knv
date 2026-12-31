@@ -1,0 +1,11 @@
+(defn half-of-a-loop-value-behind-a-reference (name)
+  (local count (vec 1))
+  (first (ref (pair (loop (turn 0
+                           text name)
+                      (if (> turn 2)
+                        text
+                        (recur (+ turn 1) text)))
+                    (ref count)))))
+
+(defn main ()
+  (println (half-of-a-loop-value-behind-a-reference (str "hazel"))))

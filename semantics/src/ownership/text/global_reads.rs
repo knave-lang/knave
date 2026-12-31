@@ -10,7 +10,8 @@ use super::text_value::TextValue;
 use super::transfer::Transfer;
 use super::walk_context::WalkContext;
 use crate::core::BindingId;
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::source::Span;
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, WrappedFunction};
 
 pub struct GlobalReads<'c, 'w, 'p> {
     context: &'c mut WalkContext<'w, 'p>,
@@ -20,6 +21,19 @@ pub struct GlobalReads<'c, 'w, 'p> {
 impl<'c, 'w, 'p> GlobalReads<'c, 'w, 'p> {
     pub fn new(context: &'c mut WalkContext<'w, 'p>, expr: &'c TypedExpr) -> Self {
         Self { context, expr }
+    }
+
+    pub fn of_wrapped(
+        wrapped: &WrappedFunction,
+        wrapper: Span,
+        context: &mut WalkContext<'_, '_>,
+    ) -> TextValue {
+        let function = TypedExpr {
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(wrapped.binding, wrapped.selected)),
+            ty: wrapped.ty.clone(),
+            span: wrapper,
+        };
+        GlobalReads::new(context, &function).value(wrapped.binding)
     }
 
     pub fn value(self, binding: BindingId) -> TextValue {

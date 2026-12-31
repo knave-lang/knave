@@ -1,0 +1,6 @@
+(use code empty? list)
+
+(def lists-a-boolean-value
+  (macro (form) (list (empty? form))))
+
+(lists-a-boolean-value)

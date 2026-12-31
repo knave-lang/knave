@@ -1,0 +1,7 @@
+(use code list)
+
+(def either-flag
+  (macro (form)
+    (list (quote if) true false true)))
+
+(defn main () (println (either-flag)))

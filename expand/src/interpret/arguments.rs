@@ -60,10 +60,11 @@ impl<'m> Arguments<'m> {
     pub fn code(&self, index: usize) -> Result<Value, Diagnostic> {
         let value = self.value(index);
         if value.is_code() {
-            Ok(value.clone())
-        } else {
-            Err(self.wrong(index, "code"))
+            return Ok(value.clone());
         }
+        let form = value.as_form().cloned();
+        form.map(Value::Form)
+            .ok_or_else(|| self.wrong(index, "code"))
     }
 
     pub fn form(&self, index: usize) -> Result<Form, Diagnostic> {
@@ -165,17 +166,15 @@ impl<'m> Arguments<'m> {
     }
 
     pub fn boolean(&self, index: usize) -> Result<bool, Diagnostic> {
-        match self.values[index] {
-            Value::Bool(value) => Ok(value),
-            _ => Err(self.wrong(index, "a boolean")),
-        }
+        self.values[index]
+            .as_boolean()
+            .ok_or_else(|| self.wrong(index, "a boolean"))
     }
 
     fn atom(&self, index: usize, expected: &str) -> Result<&Form, Diagnostic> {
         match &self.values[index] {
-            Value::Form(form) => Ok(form),
             Value::List(_) => Err(self.wrong(index, expected)),
-            _ => Err(self.wrong(index, "code")),
+            value => value.as_form().ok_or_else(|| self.wrong(index, "code")),
         }
     }
 

@@ -1,0 +1,3 @@
+(use code list)
+
+(defn main () (list true))

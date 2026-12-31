@@ -141,7 +141,7 @@ fn a_macro_is_defined_in_the_module_that_writes_it() {
 
 #[test]
 fn well_typed_macro_code_checks() {
-    const ACCEPTED: [&str; 29] = [
+    const ACCEPTED: [&str; 30] = [
         "(def literals (fn (form) (list \"text\" 1 1.5 true (quote name) form)))",
         "(def text-or-form (fn (form) (if (empty? form) \"none\" form)))",
         "(def form-or-text (fn (form) (if (empty? form) form \"none\")))",
@@ -193,6 +193,13 @@ fn well_typed_macro_code_checks() {
          (def discarded-report (fn (form) (do (reported form) form)))",
         "(def always-failing (macro (form) (fail \"none\" form)))",
         "(def discarded-function (fn (form) (do fail form)))",
+        "(def first-of-list (fn (value) (first (list value))))
+         (def called (fn (function value) (function value)))
+         (def from-branch (fn (form) (list (if (empty? form) true false))))
+         (def from-do (fn () (list (do true))))
+         (def from-let (fn () (let (value true) (list value))))
+         (def from-helper (fn () (first-of-list false)))
+         (def through-a-value (fn () (called first true)))",
     ];
     let problems: String = ACCEPTED.map(MacroCodeSource::problems_of).concat();
     assert!(problems.is_empty(), "{problems}");

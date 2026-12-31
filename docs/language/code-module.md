@@ -194,7 +194,11 @@ No program can write `form` or `never` as a type. A program can give its own typ
 
 `(quote x)` and `(template x)` are `form`s.
 
-In macro code, a string, number or boolean literal is a `form` where a `form` is expected. Elsewhere it has the type that it has in a program. A built-in that takes code, such as `list`, still refuses a boolean when the macro runs.
+In macro code, a string, number or boolean literal is a `form` where a `form` is expected. Elsewhere it has the type that it has in a program.
+
+**A written `true` or `false` that reaches a built-in that takes code is the symbol.** So `(list true)` gives the list `(true)`. The literal MAY pass through a `let`, an `if` or a function first. A boolean that macro code computes, such as `(empty? form)`, is no `form`, and a built-in that takes code refuses it.
+
+**`value-eq` also compares two booleans while macros run without a type check.** So `(value-eq (empty? form) false)` compares the two values.
 
 Some built-ins take optional arguments or any number of arguments, such as `fail` and `list`. A direct call of one takes the type that fits its arguments. A built-in passed as an argument takes the number of parameters that the call expects. Anywhere else, such as in a `def` or a `local`, a built-in takes only its required arguments.
 

@@ -12,11 +12,12 @@ use crate::core::{BindingArena, BindingId, BindingKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::{MacroCallLookup, RuleEntry, RuleGlobal};
 use crate::interpret::{
-    DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter, ModuleNotes,
-    ModuleQueries, NameComparison, SourceQueries, StepBudget, Value, Warnings,
+    BooleanSymbols, DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter,
+    ModuleNotes, ModuleQueries, NameComparison, SourceQueries, StepBudget, Value, Warnings,
 };
 use crate::modules::ProjectFolder;
 use crate::reader::{Form, LiteralForms, Symbol};
+use crate::scope::ScopeSet;
 use crate::source::{SourceKind, SourceMap, Span};
 
 pub struct RuleHost<'h> {
@@ -24,6 +25,7 @@ pub struct RuleHost<'h> {
     program: ProgramFacts<'h>,
     values: FxHashMap<BindingId, Value>,
     warnings: Diagnostics,
+    boolean_symbols: BooleanSymbols,
 }
 
 pub struct ProgramFacts<'h> {
@@ -40,6 +42,7 @@ impl<'h> RuleHost<'h> {
             program,
             values: FxHashMap::default(),
             warnings: Diagnostics::default(),
+            boolean_symbols: BooleanSymbols::new(&ScopeSet::default()),
         }
     }
 
@@ -92,7 +95,7 @@ impl<'h> RuleHost<'h> {
         let kept = self.entry_value(RuleEntry::Kept, span)?;
         let answer =
             Interpreter::new(self, span, budget).call(&kept, vec![Value::Form(binder)], span)?;
-        Ok(matches!(answer, Value::Bool(true)))
+        Ok(answer.as_boolean() == Some(true))
     }
 
     fn entry_value(&mut self, entry: RuleEntry, span: Span) -> Result<Value, Diagnostic> {
@@ -157,6 +160,10 @@ impl GlobalValues for RuleHost<'_> {
             Some(value) => Ok(value.clone()),
             None => self.evaluate(binding, span),
         }
+    }
+
+    fn boolean_symbols(&self) -> &BooleanSymbols {
+        &self.boolean_symbols
     }
 }
 

@@ -72,7 +72,7 @@ impl<'a> InstantiatedCopies<'a> {
         let Type::Generic(generic) = part else {
             return None;
         };
-        if self.instantiations().is_undecided(*generic) {
+        if self.instantiations().leave_undecided(part) {
             return Some(true);
         }
         let instance = self.instantiations().type_of(*generic)?;

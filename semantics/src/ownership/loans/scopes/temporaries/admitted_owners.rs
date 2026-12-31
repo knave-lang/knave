@@ -5,8 +5,8 @@ use crate::types::{PassedCall, TypedExpr};
 pub enum AdmittedOwners<'r> {
     Every,
     OfAMatch {
-        owners: MatchedOwners<'r>,
-        calls: CallArguments<'r>,
+        owners: &'r MatchedOwners<'r>,
+        calls: &'r CallArguments<'r>,
     },
 }
 

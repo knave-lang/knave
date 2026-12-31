@@ -73,14 +73,14 @@ impl<'w, 'c> TypeTextWriter<'w, 'c> {
                 .into_iter()
                 .map(|param| self.with_named_bounds(param))
                 .collect(),
-            body: self.state.unifier.resolve(operand),
+            body: self.state.unifier.substitution().resolve(operand),
         }
     }
 
     fn open_vars(&mut self, operand: &Type, span: Span) -> Vec<TypeVar> {
         let mut open_vars = Vec::new();
         for var in self.vars_with_their_bounds(operand) {
-            match self.state.unifier.literal_kind(var) {
+            match self.state.unifier.substitution().literal_kind(var) {
                 Some(literal) => Generalization::new(self.state.unifier, self.state.generics, span)
                     .default_literal(var, literal),
                 None => open_vars.push(var),
@@ -140,7 +140,7 @@ impl<'w, 'c> TypeTextWriter<'w, 'c> {
             bound.argument = bound
                 .argument
                 .as_ref()
-                .map(|argument| self.state.unifier.resolve(argument));
+                .map(|argument| self.state.unifier.substitution().resolve(argument));
         }
         param
     }

@@ -246,13 +246,13 @@ impl TypeFitting for MatchFixture {
 
 impl UnknownResolution for MatchFixture {
     fn resolve(&self, value: &Type) -> Type {
-        self.unifier.resolve(value)
+        self.unifier.substitution().resolve(value)
     }
 }
 
 impl ShallowResolution for MatchFixture {
     fn shallow(&self, value: &Type) -> Type {
-        self.unifier.shallow(value)
+        self.unifier.substitution().shallow(value)
     }
 }
 
@@ -264,7 +264,7 @@ impl TypeUnification for MatchFixture {
 
 impl LiteralChecks for MatchFixture {
     fn is_literal(&self, value: &Type) -> bool {
-        matches!(value, Type::Var(var) if self.unifier.literal_kind(*var).is_some())
+        matches!(value, Type::Var(var) if self.unifier.substitution().literal_kind(*var).is_some())
     }
 }
 

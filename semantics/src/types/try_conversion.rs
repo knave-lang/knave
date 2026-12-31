@@ -37,7 +37,7 @@ impl<'a> TryConversion<'a> {
         returns: &Type,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        let returns = self.unifier.resolve(returns);
+        let returns = self.unifier.substitution().resolve(returns);
         let Some(target) = TrySource::of(&returns, self.tables.declarations.types()) else {
             return Err(self.target_problem(source, &returns, span));
         };

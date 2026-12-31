@@ -36,8 +36,8 @@ impl<'a> VectorParameters<'a> {
     }
 
     pub(super) fn may_be_a_vector(&self, ty: &Type) -> bool {
-        match self.unifier.resolve(ty) {
-            Type::Var(open) => self.unifier.literal_kind(open).is_none(),
+        match self.unifier.substitution().resolve(ty) {
+            Type::Var(open) => self.unifier.substitution().literal_kind(open).is_none(),
             Type::Generic(generic) => !self.generics.origins().is_literal(generic),
             Type::Named(binding, _) => self.rust_types.is_vector(binding),
             _ => false,
@@ -138,7 +138,7 @@ mod tests {
     #[test]
     fn a_type_variable_may_be_a_vector() {
         let mut unifier = Unifier::default();
-        let open = unifier.fresh();
+        let open = unifier.variables().fresh();
         let vectors = OpenTypesFixture::new(unifier);
         assert!(vectors.may_be_a_vector(&open));
         assert!(!vectors.may_be_a_vector(&Type::bool()));
@@ -147,7 +147,7 @@ mod tests {
     #[test]
     fn the_open_type_of_a_number_literal_is_no_vector() {
         let mut unifier = Unifier::default();
-        let literal = unifier.fresh_literal(LiteralKind::Integer);
+        let literal = unifier.variables().fresh_literal(LiteralKind::Integer);
         assert!(!OpenTypesFixture::new(unifier).may_be_a_vector(&literal));
     }
 

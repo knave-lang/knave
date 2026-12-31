@@ -55,6 +55,7 @@ impl<'a> VariableLinking<'a> {
     fn linked_vars(&self, var: TypeVar, vars: &[TypeVar]) -> Vec<TypeVar> {
         let arguments = TraitArguments::of(self.traits);
         self.unifier
+            .substitution()
             .bounds(var)
             .iter()
             .filter(|bound| arguments.links(bound.binding))
@@ -62,7 +63,7 @@ impl<'a> VariableLinking<'a> {
                 let argument = bound
                     .argument
                     .as_ref()
-                    .map(|argument| self.unifier.shallow(argument));
+                    .map(|argument| self.unifier.substitution().shallow(argument));
                 match argument {
                     Some(Type::Var(other)) if other != var && vars.contains(&other) => Some(other),
                     _ => None,

@@ -97,7 +97,7 @@ impl ImplAbsorption {
         uses.iter().any(|pending| {
             pending.bound.binding == implementation.trait_binding
                 && (implementation.implementor)
-                    .shares_head_with(&unifier.resolve(&pending.implementor))
+                    .shares_head_with(&unifier.substitution().resolve(&pending.implementor))
         })
     }
 }

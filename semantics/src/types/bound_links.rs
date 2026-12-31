@@ -94,7 +94,7 @@ mod tests {
         }
 
         fn var(&mut self) -> TypeVar {
-            let Type::Var(var) = self.unifier.fresh() else {
+            let Type::Var(var) = self.unifier.variables().fresh() else {
                 unreachable!("a fresh type is a variable");
             };
             var
@@ -108,13 +108,17 @@ mod tests {
             let read = self.var();
             let mut bound = Bound::with_argument(Self::HAS_NAME, Type::Var(read));
             bound.origins.add(BoundOrigin::InferredRead(origin));
-            self.unifier.add_bound(owner, bound);
+            self.unifier.variables().state_mut(owner).bounds.add(bound);
             read
         }
 
         fn contains(&mut self, implementor: TypeVar, item: TypeVar) {
             let bound = Bound::with_argument(Self::CONTAINS, Type::Var(item));
-            self.unifier.add_bound(implementor, bound);
+            self.unifier
+                .variables()
+                .state_mut(implementor)
+                .bounds
+                .add(bound);
         }
 
         fn reaches(&self, from: TypeVar, to: TypeVar) -> bool {
@@ -151,7 +155,11 @@ mod tests {
         let mut linked = LinkedReads::default();
         let owner = linked.var();
         let read = linked.read_of(owner);
-        (linked.unifier).bind(owner, Type::Primitive(PrimitiveType::I64));
+        (linked.unifier)
+            .variables()
+            .state_mut(owner)
+            .link
+            .bind(Type::Primitive(PrimitiveType::I64));
         assert_eq!(linked.reads_of(read), [LinkedReads::read()]);
     }
 
@@ -194,7 +202,11 @@ mod tests {
         let mut linked = LinkedReads::default();
         let (part, owner, item) = (linked.var(), linked.var(), linked.var());
         linked.contains(owner, item);
-        (linked.unifier).bind(owner, Type::shared(Type::Var(part)));
+        (linked.unifier)
+            .variables()
+            .state_mut(owner)
+            .link
+            .bind(Type::shared(Type::Var(part)));
         assert!(linked.reaches(part, item));
     }
 

@@ -57,7 +57,7 @@ impl<'a> SharedVariableGroup<'a> {
             let value = &arguments[position].value;
             WrittenArgument {
                 position,
-                resolved: self.unifier.resolve(&value.ty),
+                resolved: self.unifier.substitution().resolve(&value.ty),
                 depth: places.reference_depth_as_written(value),
             }
         });
@@ -99,11 +99,14 @@ impl<'a> SharedVariableGroup<'a> {
         for member in self.group.members() {
             let first = self
                 .unifier
+                .substitution()
                 .resolve(&arguments[member.positions[0]].value.ty);
-            let agrees = member
-                .positions
-                .iter()
-                .all(|position| self.unifier.resolve(&arguments[*position].value.ty) == first);
+            let agrees = member.positions.iter().all(|position| {
+                self.unifier
+                    .substitution()
+                    .resolve(&arguments[*position].value.ty)
+                    == first
+            });
             if !agrees {
                 return None;
             }
@@ -128,6 +131,7 @@ impl<'a> SharedVariableGroup<'a> {
         self.group.members().iter().all(|member| {
             let implementor = &assignment[&member.var];
             self.unifier
+                .substitution()
                 .bounds(member.var)
                 .iter()
                 .all(|bound| self.bound_holds(bound, implementor, assignment))
@@ -157,7 +161,7 @@ impl<'a> SharedVariableGroup<'a> {
 
     fn copies_out(&self, referent: &Type) -> bool {
         match referent {
-            Type::Var(literal) => self.unifier.literal_kind(*literal).is_some(),
+            Type::Var(literal) => self.unifier.substitution().literal_kind(*literal).is_some(),
             _ => {
                 self.tables.copy_rules().is_small_copy(referent)
                     && !self.group_fails_bounds(referent)
@@ -171,6 +175,7 @@ impl<'a> SharedVariableGroup<'a> {
             .collect();
         self.group.members().iter().any(|member| {
             self.unifier
+                .substitution()
                 .bounds(member.var)
                 .iter()
                 .any(|bound| !self.bound_holds(bound, referent, &assignment))
@@ -285,7 +290,10 @@ mod tests {
     fn an_unknown_type_is_not_assigned_as_written() {
         let mut fixture = PassingFixture::new();
         let group = fixture.shared_group(&[0, 1]);
-        let (first, second) = (fixture.unifier().fresh(), fixture.unifier().fresh());
+        let (first, second) = (
+            fixture.unifier().variables().fresh(),
+            fixture.unifier().variables().fresh(),
+        );
         let arguments = [
             fixture.argument(fixture.local(first)),
             fixture.argument(fixture.local(second)),
@@ -321,7 +329,7 @@ mod tests {
     fn an_unknown_referent_leaves_the_group_to_each_member() {
         let mut fixture = PassingFixture::new();
         let group = fixture.shared_group(&[0, 0]);
-        let unknown = fixture.unifier().fresh();
+        let unknown = fixture.unifier().variables().fresh();
         let arguments = [
             fixture.argument(fixture.local(unknown.clone())),
             fixture.argument(fixture.local(unknown)),
@@ -346,7 +354,7 @@ mod tests {
     fn a_copy_value_at_another_depth_keeps_an_unknown_beside_it_together() {
         let mut fixture = PassingFixture::new();
         let group = fixture.shared_group(&[0, 0]);
-        let unknown = fixture.unifier().fresh();
+        let unknown = fixture.unifier().variables().fresh();
         let arguments = [
             fixture.argument(fixture.local(unknown)),
             fixture.argument(fixture.written_borrow(PassingFixture::int())),

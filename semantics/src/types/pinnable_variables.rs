@@ -29,7 +29,7 @@ impl<'a> PinnableVariables<'a> {
     }
 
     fn pinnable_parameter_vars(&self, parameter: &Type) -> Vec<TypeVar> {
-        match self.unifier.shallow(parameter) {
+        match self.unifier.substitution().shallow(parameter) {
             Type::Var(var) => vec![var],
             function @ Type::Function(..) => self.variables().free_in(&function),
             _ => Vec::new(),
@@ -51,10 +51,12 @@ impl<'a> PinnableVariables<'a> {
     fn result_vars(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
         members
             .iter()
-            .filter_map(|(_, value)| match self.unifier.resolve(&value.ty) {
-                Type::Function(_, _, result) => Some(result),
-                _ => None,
-            })
+            .filter_map(
+                |(_, value)| match self.unifier.substitution().resolve(&value.ty) {
+                    Type::Function(_, _, result) => Some(result),
+                    _ => None,
+                },
+            )
             .flat_map(|result| self.variables().free_in(&result))
             .collect()
     }

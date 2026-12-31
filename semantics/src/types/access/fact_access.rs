@@ -222,7 +222,7 @@ impl<'a> MovedFieldBase<'a> {
         self.base.field_place().is_some_and(|place| {
             place.reads_field()
                 && !matches!(
-                    self.unifier.shallow(place.root_type),
+                    self.unifier.substitution().shallow(place.root_type),
                     Type::Ref(..) | Type::Mut(..)
                 )
         })

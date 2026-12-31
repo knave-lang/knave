@@ -26,7 +26,9 @@ impl TypeArities {
     }
 
     pub(super) fn fresh_arguments(&self, owner: BindingId, unifier: &mut Unifier) -> Vec<Type> {
-        (0..self.arity(owner)).map(|_| unifier.fresh()).collect()
+        (0..self.arity(owner))
+            .map(|_| unifier.variables().fresh())
+            .collect()
     }
 
     pub(super) fn arity(&self, binding: BindingId) -> usize {

@@ -40,7 +40,7 @@ impl<'a> ArgumentPassing<'a> {
         parameter: &Type,
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
-        let parameter = self.unifier.shallow(parameter);
+        let parameter = self.unifier.substitution().shallow(parameter);
         let argument = self.slice_argument(&parameter, &value.ty, value.span);
         if self.facts().passes_as_written(value) {
             return self
@@ -97,8 +97,8 @@ impl<'a> ArgumentPassing<'a> {
         if !self.may_collapse(parameter) || self.facts().passes_as_written(value) {
             return None;
         }
-        let parameter = self.unifier.resolve(parameter);
-        let argument = self.unifier.resolve(&value.ty);
+        let parameter = self.unifier.substitution().resolve(parameter);
+        let argument = self.unifier.substitution().resolve(&value.ty);
         let Type::Var(variable) = parameter.innermost_referent() else {
             return None;
         };
@@ -122,7 +122,7 @@ impl<'a> ArgumentPassing<'a> {
         parameter: &Type,
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
-        let borrowed = Type::shared(self.unifier.resolve(&value.ty));
+        let borrowed = Type::shared(self.unifier.substitution().resolve(&value.ty));
         self.rules()
             .fit(parameter, &borrowed, value.span)
             .map(|()| Borrow::Shared)
@@ -134,7 +134,7 @@ impl<'a> ArgumentPassing<'a> {
         value: &TypedExpr,
         layers: usize,
     ) -> Result<Borrow, Diagnostic> {
-        let argument = self.unifier.resolve(&value.ty);
+        let argument = self.unifier.substitution().resolve(&value.ty);
         let view = BorrowRules::without_references(&argument, layers);
         let borrow = match layers {
             0 => Borrow::None,
@@ -172,7 +172,8 @@ impl<'a> ArgumentPassing<'a> {
     }
 
     fn takes_the_reference_whole(&self, referent: &Type, argument: &Type) -> bool {
-        matches!(argument, Type::Var(_)) && self.unifier.shallow(referent).is_reference()
+        matches!(argument, Type::Var(_))
+            && self.unifier.substitution().shallow(referent).is_reference()
     }
 
     fn pass_mut_argument(
@@ -203,7 +204,7 @@ impl<'a> ArgumentPassing<'a> {
     }
 
     fn slice_argument(&mut self, parameter: &Type, argument: &Type, span: Span) -> Type {
-        let found = self.unifier.resolve(argument);
+        let found = self.unifier.substitution().resolve(argument);
         match (parameter, &found) {
             (Type::Ref(_, expected), Type::Ref(_, referent)) => {
                 Type::shared(self.vector_before_slice(expected, referent, span))
@@ -216,7 +217,7 @@ impl<'a> ArgumentPassing<'a> {
     }
 
     fn vector_before_slice(&mut self, expected: &Type, found: &Type, span: Span) -> Type {
-        let Type::Named(slice, _) = self.unifier.shallow(expected) else {
+        let Type::Named(slice, _) = self.unifier.substitution().shallow(expected) else {
             return found.clone();
         };
         let Type::Var(_) = found else {
@@ -234,12 +235,12 @@ impl<'a> ArgumentPassing<'a> {
         else {
             return found.clone();
         };
-        let element = self.unifier.fresh();
+        let element = self.unifier.variables().fresh();
         match self
             .unifier
             .unify(found, &Type::Named(vector, vec![element]), span)
         {
-            Ok(()) => self.unifier.resolve(found),
+            Ok(()) => self.unifier.substitution().resolve(found),
             Err(_) => found.clone(),
         }
     }
@@ -254,14 +255,17 @@ impl<'a> ArgumentPassing<'a> {
     }
 
     fn may_collapse(&self, parameter: &Type) -> bool {
-        matches!(self.unifier.shallow(parameter), Type::Ref(..))
+        matches!(
+            self.unifier.substitution().shallow(parameter),
+            Type::Ref(..)
+        )
     }
 
     fn dereference_result_unknown(&self, value: &TypedExpr) -> bool {
         value.kind.is_dereference()
             && self
                 .facts()
-                .referent_unknown(&self.unifier.resolve(&value.ty))
+                .referent_unknown(&self.unifier.substitution().resolve(&value.ty))
     }
 
     pub(in crate::types) fn written_receiver(&mut self) -> WrittenReceiver<'_> {
@@ -286,8 +290,8 @@ mod tests {
     #[test]
     fn an_unknown_referent_defers_its_borrow() {
         let mut fixture = PassingFixture::new();
-        let parameter = fixture.unifier().fresh();
-        let open = fixture.unifier().fresh();
+        let parameter = fixture.unifier().variables().fresh();
+        let open = fixture.unifier().variables().fresh();
         let value = fixture.call_result(Type::shared(open));
         let passed = fixture.argument_passing().pass_argument(&parameter, &value);
         assert_eq!(passed.expect("the argument passes"), Borrow::Pending(0));
@@ -307,22 +311,25 @@ mod tests {
     fn an_unknown_value_takes_a_reference_to_a_reference_parameter_as_written() {
         let mut fixture = PassingFixture::new();
         let parameter = Type::shared(Type::shared(PassingFixture::int()));
-        let open = fixture.unifier().fresh();
+        let open = fixture.unifier().variables().fresh();
         let value = fixture.call_result(open.clone());
         let passed = fixture.argument_passing().pass_argument(&parameter, &value);
         assert_eq!(passed.expect("the argument passes"), Borrow::None);
-        assert_eq!(fixture.unifier().resolve(&open), parameter);
+        assert_eq!(fixture.unifier().substitution().resolve(&open), parameter);
     }
 
     #[test]
     fn an_unknown_value_passes_borrowed_to_a_ref_parameter() {
         let mut fixture = PassingFixture::new();
         let parameter = Type::shared(PassingFixture::int());
-        let open = fixture.unifier().fresh();
+        let open = fixture.unifier().variables().fresh();
         let value = fixture.call_result(open.clone());
         let passed = fixture.argument_passing().pass_argument(&parameter, &value);
         assert_eq!(passed.expect("the argument passes"), Borrow::Shared);
-        assert_eq!(fixture.unifier().resolve(&open), PassingFixture::int());
+        assert_eq!(
+            fixture.unifier().substitution().resolve(&open),
+            PassingFixture::int()
+        );
     }
 
     #[test]

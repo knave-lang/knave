@@ -62,7 +62,7 @@ impl<'a> OpenItemExplanation<'a> {
         obligation: &Obligation,
         parameters: &GeneralizedParameters<'m>,
     ) -> Option<OpenItem<'m>> {
-        let subject = self.unifier.resolve(&obligation.implementor);
+        let subject = self.unifier.substitution().resolve(&obligation.implementor);
         if subject.has_vars() {
             return None;
         }
@@ -71,7 +71,7 @@ impl<'a> OpenItemExplanation<'a> {
             variable,
             parameter: parameters.holding(variable, self.unifier)?,
             subject,
-            bound: self.unifier.resolve_bound(&obligation.bound),
+            bound: self.unifier.substitution().resolve_bound(&obligation.bound),
         })
     }
 
@@ -98,10 +98,10 @@ impl<'a> OpenItemExplanation<'a> {
 
     fn parameter_type(&self, item: &OpenItem<'_>, row: &FittingRow<'_>) -> Option<PastedType> {
         let argument = item.bound.argument.as_ref()?;
-        let row_argument = self.unifier.resolve(&row.argument);
+        let row_argument = self.unifier.substitution().resolve(&row.argument);
         let part = Self::part_at(item.variable, argument, &row_argument)?;
         let replacement = FxHashMap::from_iter([(item.variable, part)]);
-        let parameter = self.unifier.resolve(&item.parameter.ty);
+        let parameter = self.unifier.substitution().resolve(&item.parameter.ty);
         Some(TypePaster::paste_as_code(
             &self.sources.display,
             &parameter.substitute_vars(&replacement),

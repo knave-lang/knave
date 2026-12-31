@@ -1,6 +1,5 @@
 use super::literal_demand::LiteralDemand;
 use super::variable_state::VariableState;
-use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::{Type, TypeVar};
 
 #[derive(Default)]
@@ -13,9 +12,9 @@ impl VariableTable {
         self.add(VariableState::default())
     }
 
-    pub(in crate::types) fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
+    pub(in crate::types) fn fresh_literal(&mut self, literal: impl Into<LiteralDemand>) -> Type {
         self.add(VariableState {
-            literal: LiteralDemand::Literal(kind),
+            literal: literal.into(),
             ..VariableState::default()
         })
     }

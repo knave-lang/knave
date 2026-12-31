@@ -32,8 +32,12 @@ impl<'a> VariantCandidates<'a> {
         hint: Option<&Expectation>,
     ) -> VariantSite {
         let info = self.variant_info(binding);
-        let expected =
-            hint.map(|hint| (self.unifier.shallow(hint.expected), hint.extent_of_parts()));
+        let expected = hint.map(|hint| {
+            (
+                self.unifier.substitution().shallow(hint.expected),
+                hint.extent_of_parts(),
+            )
+        });
         let types = self.tables.declarations.types();
         let declared = DeclaredPartTypes::new(types).of_payload(info.owner, info.index);
         let (type_arguments, written) = match expected {
@@ -63,7 +67,7 @@ impl<'a> VariantCandidates<'a> {
         short: &ShortPattern<'_>,
         matched: &Type,
     ) -> Result<VariantTarget, Diagnostic> {
-        if let Type::Named(owner, arguments) = self.unifier.shallow(matched) {
+        if let Type::Named(owner, arguments) = self.unifier.substitution().shallow(matched) {
             let named = short
                 .candidates
                 .iter()
@@ -79,7 +83,7 @@ impl<'a> VariantCandidates<'a> {
                 return target;
             }
         }
-        let binding = if matches!(self.unifier.shallow(matched), Type::Var(_)) {
+        let binding = if matches!(self.unifier.substitution().shallow(matched), Type::Var(_)) {
             self.unique_candidate(short.candidates, short.span)?
         } else {
             self.candidates_by_owner(short.candidates)[0]

@@ -57,7 +57,7 @@ impl FieldFixture {
     pub(in crate::types) fn open() -> Self {
         let mut unifier = Unifier::default();
         Self {
-            owner: unifier.fresh(),
+            owner: unifier.variables().fresh(),
             unifier,
             ..Self::of(Type::unit())
         }

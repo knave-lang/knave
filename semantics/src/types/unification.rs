@@ -5,7 +5,6 @@ use super::display::TypeDisplay;
 use super::expectation::Expectation;
 use super::literal_defaults::LiteralDefaults;
 use super::problems::{MismatchContext, TypeProblems};
-use super::result_reopening::ResultReopening;
 use super::spelled_apart::SpelledApart;
 use super::text_meet::TextMeet;
 use super::ty::{Type, TypeVar};
@@ -71,7 +70,10 @@ impl<'a> Unification<'a> {
     }
 
     pub(super) fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
-        match (self.unifier.resolve(expected), self.unifier.resolve(found)) {
+        match (
+            self.unifier.substitution().resolve(expected),
+            self.unifier.substitution().resolve(found),
+        ) {
             (Type::Ref(_, shared), Type::Ref(_, owned)) => {
                 ViewCoercion::new(&shared, &owned).views_string()
                     || self.coerces(&shared, &owned, span)
@@ -109,10 +111,13 @@ impl<'a> Unification<'a> {
 
     fn describe_in(&self, display: TypeDisplay<'_>, described: &Type) -> String {
         match described {
-            Type::Var(var) if let Some(result) = self.unifier.defaulted_result(*var) => {
+            Type::Var(var)
+                if let Some(result) =
+                    self.unifier.substitution().literal(*var).defaulted_result() =>
+            {
                 format!("`{}`", display.show(&Type::Primitive(result.default)))
             }
-            Type::Var(var) => (self.unifier.literal_kind(*var))
+            Type::Var(var) => (self.unifier.substitution().literal_kind(*var))
                 .map_or("`_`", LiteralKind::described)
                 .to_string(),
             other => format!("`{}`", display.show(&self.with_defaulted_results(other))),
@@ -127,7 +132,7 @@ impl<'a> Unification<'a> {
 
     fn collect_defaulted_results(&self, shown: &Type, defaults: &mut FxHashMap<TypeVar, Type>) {
         if let Type::Var(var) = shown
-            && let Some(result) = self.unifier.defaulted_result(*var)
+            && let Some(result) = self.unifier.substitution().literal(*var).defaulted_result()
         {
             defaults.insert(*var, Type::Primitive(result.default));
         }
@@ -146,8 +151,9 @@ impl<'a> Unification<'a> {
     }
 
     fn explained_mismatch(&self, expectation: Expectation, found: &Type, span: Span) -> Diagnostic {
-        let expected = self.unifier.resolve(expectation.expected);
-        let function = self.failed_defaulted_result(&expected, &self.unifier.resolve(found));
+        let expected = self.unifier.substitution().resolve(expectation.expected);
+        let function =
+            self.failed_defaulted_result(&expected, &self.unifier.substitution().resolve(found));
         let diagnostic = self.mismatch(expectation, found, span);
         (self.literal_defaults).explain_result_default(function, diagnostic)
     }
@@ -188,13 +194,17 @@ impl<'a> Unification<'a> {
     }
 
     fn refused_by(&self, var: TypeVar, other: &Type) -> Option<BindingId> {
-        let result = self.unifier.defaulted_result(var)?;
+        let result = self
+            .unifier
+            .substitution()
+            .literal(var)
+            .defaulted_result()?;
         (*other != Type::Primitive(result.default)).then_some(result.function)
     }
 
     fn mismatch(&self, expectation: Expectation, found: &Type, span: Span) -> Diagnostic {
-        let expected = self.unifier.resolve(expectation.expected);
-        let found = self.unifier.resolve(found);
+        let expected = self.unifier.substitution().resolve(expectation.expected);
+        let found = self.unifier.substitution().resolve(found);
         match &expected {
             Type::Generic(_) => TypeProblems::generic_mismatch(
                 &self.display.show(&expected),
@@ -285,6 +295,10 @@ mod tests {
                 .expect(Expectation::plain(expected), found, span)
         }
 
+        fn resolved(&self, value: &Type) -> Type {
+            self.unifier.substitution().resolve(value)
+        }
+
         fn mismatch_label(&mut self, expected: &Type, found: &Type) -> String {
             let diagnostic = self.expect(expected, found).expect_err("the types differ");
             diagnostic.primary().message().to_string()
@@ -371,61 +385,52 @@ mod tests {
     #[test]
     fn a_fit_carries_on_past_text_whose_layers_differ() {
         let mut fixture = UnificationFixture::new();
-        let result = fixture.unifier.fresh();
+        let result = fixture.unifier.variables().fresh();
         let expected = UnificationFixture::function(UnificationFixture::view(), result.clone());
         let found = UnificationFixture::function(
             UnificationFixture::view_of_a_view(),
             UnificationFixture::integer(),
         );
         assert!(fixture.expect(&expected, &found).is_err());
-        assert_eq!(
-            fixture.unifier.resolve(&result),
-            UnificationFixture::integer()
-        );
+        assert_eq!(fixture.resolved(&result), UnificationFixture::integer());
     }
 
     #[test]
     fn text_behind_a_settled_variable_carries_its_layers() {
         let mut fixture = UnificationFixture::new();
-        let settled = fixture.unifier.fresh();
+        let settled = fixture.unifier.variables().fresh();
         assert!(fixture.unify_exactly(&settled, &UnificationFixture::text()));
-        let result = fixture.unifier.fresh();
+        let result = fixture.unifier.variables().fresh();
         let expected = UnificationFixture::function(Type::shared(settled), result.clone());
         let found = UnificationFixture::function(
             UnificationFixture::view_of_a_view(),
             UnificationFixture::integer(),
         );
         assert!(fixture.expect(&expected, &found).is_err());
-        assert_eq!(
-            fixture.unifier.resolve(&result),
-            UnificationFixture::integer()
-        );
+        assert_eq!(fixture.resolved(&result), UnificationFixture::integer());
     }
 
     #[test]
     fn a_view_of_a_variable_settled_to_a_view_counts_both_layers() {
         let mut fixture = UnificationFixture::new();
-        let settled = fixture.unifier.fresh();
+        let settled = fixture.unifier.variables().fresh();
         assert!(fixture.unify_exactly(&settled, &UnificationFixture::view()));
-        let result = fixture.unifier.fresh();
+        let result = fixture.unifier.variables().fresh();
         let expected = UnificationFixture::function(Type::shared(settled), result.clone());
         let found =
             UnificationFixture::function(UnificationFixture::text(), UnificationFixture::integer());
         assert!(fixture.expect(&expected, &found).is_err());
-        assert_eq!(
-            fixture.unifier.resolve(&result),
-            UnificationFixture::integer()
-        );
+        assert_eq!(fixture.resolved(&result), UnificationFixture::integer());
     }
 
     #[test]
     fn an_open_variable_behind_a_view_settles_to_the_rest_of_the_text() {
         let mut fixture = UnificationFixture::new();
-        let open = fixture.unifier.fresh();
+        let open = fixture.unifier.variables().fresh();
         let view_of_open = Type::shared(open.clone());
         let view_of_a_view = UnificationFixture::view_of_a_view();
         assert!(fixture.expect(&view_of_open, &view_of_a_view).is_ok());
-        assert_eq!(fixture.unifier.resolve(&open), UnificationFixture::view());
+        assert_eq!(fixture.resolved(&open), UnificationFixture::view());
     }
 
     #[test]
@@ -463,14 +468,11 @@ mod tests {
     #[test]
     fn a_mutable_borrow_fits_a_shared_one_and_settles_its_referent() {
         let mut fixture = UnificationFixture::new();
-        let referent = fixture.unifier.fresh();
+        let referent = fixture.unifier.variables().fresh();
         let shared = Type::shared(referent.clone());
         let mutable = Type::mutable(UnificationFixture::integer());
         assert!(fixture.expect(&shared, &mutable).is_ok());
-        assert_eq!(
-            fixture.unifier.resolve(&referent),
-            UnificationFixture::integer()
-        );
+        assert_eq!(fixture.resolved(&referent), UnificationFixture::integer());
     }
 
     #[test]
@@ -518,7 +520,7 @@ mod tests {
     #[test]
     fn a_mismatch_names_what_a_variable_has_settled_to() {
         let mut fixture = UnificationFixture::new();
-        let settled = fixture.unifier.fresh();
+        let settled = fixture.unifier.variables().fresh();
         fixture
             .expect(&settled, &UnificationFixture::integer())
             .expect("an open variable fits");
@@ -550,7 +552,7 @@ mod tests {
     #[test]
     fn a_type_that_would_contain_itself_is_reported_as_infinite() {
         let mut fixture = UnificationFixture::new();
-        let open = fixture.unifier.fresh();
+        let open = fixture.unifier.variables().fresh();
         let diagnostic = fixture
             .expect(&open, &Type::shared(open.clone()))
             .expect_err("the type contains itself");
@@ -560,21 +562,21 @@ mod tests {
     #[test]
     fn an_open_integer_literal_is_described_as_an_integer() {
         let mut fixture = UnificationFixture::new();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let literal = (fixture.unifier.variables()).fresh_literal(LiteralKind::Integer);
         assert_eq!(fixture.describe(&literal), "an integer");
     }
 
     #[test]
     fn an_open_float_literal_is_described_as_a_float() {
         let mut fixture = UnificationFixture::new();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Float);
+        let literal = (fixture.unifier.variables()).fresh_literal(LiteralKind::Float);
         assert_eq!(fixture.describe(&literal), "a float");
     }
 
     #[test]
     fn an_unknown_type_is_described_as_an_underscore() {
         let mut fixture = UnificationFixture::new();
-        let unknown = fixture.unifier.fresh();
+        let unknown = fixture.unifier.variables().fresh();
         assert_eq!(fixture.describe(&unknown), "`_`");
     }
 
@@ -634,7 +636,7 @@ mod tests {
                 Box::new(Type::Primitive(PrimitiveType::I64)),
             );
             let Type::Function(_, _, result) =
-                self.unifier.reopen_defaulted_result(returning_int, zero)
+                ResultReopening::new(self.unifier.variables()).reopen(returning_int, zero)
             else {
                 panic!("a function type stays a function type");
             };
@@ -704,7 +706,7 @@ mod tests {
     fn a_float_literal_meeting_a_reopened_result_gets_the_help() {
         let mut fixture = ReopenedResultFixture::new();
         let reopened = fixture.reopened_zero();
-        let float = fixture.unifier.fresh_literal(LiteralKind::Float);
+        let float = (fixture.unifier.variables()).fresh_literal(LiteralKind::Float);
         let mismatch = fixture.mismatch(&float, &reopened);
         assert_eq!(mismatch.helps().len(), 1);
     }

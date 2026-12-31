@@ -486,7 +486,10 @@ mod tests {
     #[test]
     fn a_literal_copies_out_of_a_borrowed_small_value() {
         let mut fixture = MatchFixture::default();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let literal = fixture
+            .unifier
+            .variables()
+            .fresh_literal(LiteralKind::Integer);
         let arms = vec![
             (PatternKind::Wildcard, Type::shared(MatchFixture::integer())),
             (PatternKind::Wildcard, literal),
@@ -501,8 +504,11 @@ mod tests {
     #[test]
     fn a_literal_copies_out_of_a_borrowed_unknown_as_the_literal() {
         let mut fixture = MatchFixture::default();
-        let unknown = fixture.unifier.fresh();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let unknown = fixture.unifier.variables().fresh();
+        let literal = fixture
+            .unifier
+            .variables()
+            .fresh_literal(LiteralKind::Integer);
         let arms = vec![
             (PatternKind::Wildcard, Type::shared(unknown)),
             (PatternKind::Wildcard, literal),
@@ -517,7 +523,10 @@ mod tests {
     #[test]
     fn a_literal_does_not_copy_out_of_a_borrowed_large_value() {
         let mut fixture = MatchFixture::default();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let literal = fixture
+            .unifier
+            .variables()
+            .fresh_literal(LiteralKind::Integer);
         let borrowed = Type::shared(MatchFixture::text());
         let arms = vec![
             (PatternKind::Wildcard, borrowed.clone()),
@@ -530,7 +539,10 @@ mod tests {
     #[test]
     fn a_literal_does_not_copy_out_of_a_borrowed_generic_that_is_no_small_copy() {
         let mut fixture = MatchFixture::default();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let literal = fixture
+            .unifier
+            .variables()
+            .fresh_literal(LiteralKind::Integer);
         let borrowed = Type::shared(Type::Generic(GenericId::new(0)));
         let arms = vec![
             (PatternKind::Wildcard, borrowed.clone()),
@@ -543,7 +555,7 @@ mod tests {
     #[test]
     fn an_unknown_matched_type_takes_the_enum_of_a_variant_arm() {
         let mut fixture = MatchFixture::default();
-        let unknown = fixture.unifier.fresh();
+        let unknown = fixture.unifier.variables().fresh();
         let arms = vec![(MatchFixture::variant(CIRCLE), Type::bool())];
         fixture.type_match(unknown.clone(), arms).unwrap();
         assert_eq!(fixture.resolve(&unknown), Type::Named(SHAPE, Vec::new()));
@@ -553,7 +565,7 @@ mod tests {
     #[test]
     fn a_borrowed_unknown_takes_the_enum_of_a_variant_arm() {
         let mut fixture = MatchFixture::default();
-        let unknown = fixture.unifier.fresh();
+        let unknown = fixture.unifier.variables().fresh();
         let arms = vec![(MatchFixture::variant(CIRCLE), Type::bool())];
         fixture
             .type_match(Type::shared(unknown.clone()), arms)
@@ -564,7 +576,7 @@ mod tests {
     #[test]
     fn a_short_variant_arm_names_the_enum_of_its_candidate() {
         let mut fixture = MatchFixture::default();
-        let unknown = fixture.unifier.fresh();
+        let unknown = fixture.unifier.variables().fresh();
         let arms = vec![(MatchFixture::short("Red", vec![RED]), Type::bool())];
         fixture.type_match(unknown.clone(), arms).unwrap();
         assert_eq!(fixture.resolve(&unknown), Type::Named(COLOR, Vec::new()));
@@ -573,7 +585,7 @@ mod tests {
     #[test]
     fn a_bare_name_arm_names_the_enum_of_its_candidate() {
         let mut fixture = MatchFixture::default();
-        let unknown = fixture.unifier.fresh();
+        let unknown = fixture.unifier.variables().fresh();
         let arms = vec![(MatchFixture::bare(vec![CIRCLE]), Type::bool())];
         fixture.type_match(unknown.clone(), arms).unwrap();
         assert_eq!(fixture.resolve(&unknown), Type::Named(SHAPE, Vec::new()));
@@ -582,7 +594,7 @@ mod tests {
     #[test]
     fn candidates_of_one_enum_name_it_once() {
         let mut fixture = MatchFixture::default();
-        let unknown = fixture.unifier.fresh();
+        let unknown = fixture.unifier.variables().fresh();
         let arms = vec![(
             MatchFixture::short("Dot", vec![CIRCLE, SQUARE]),
             Type::bool(),
@@ -594,7 +606,7 @@ mod tests {
     #[test]
     fn the_enum_is_the_one_that_every_variant_arm_fits() {
         let mut fixture = MatchFixture::default();
-        let unknown = fixture.unifier.fresh();
+        let unknown = fixture.unifier.variables().fresh();
         let arms = vec![
             (MatchFixture::short("Red", vec![RED]), Type::bool()),
             (MatchFixture::short("Dot", vec![CIRCLE, RED]), Type::bool()),
@@ -606,7 +618,7 @@ mod tests {
     #[test]
     fn variant_arms_of_no_common_enum_leave_the_matched_type_unknown() {
         let mut fixture = MatchFixture::default();
-        let unknown = fixture.unifier.fresh();
+        let unknown = fixture.unifier.variables().fresh();
         let arms = vec![
             (MatchFixture::variant(CIRCLE), Type::bool()),
             (MatchFixture::short("Red", vec![RED]), Type::bool()),
@@ -618,7 +630,7 @@ mod tests {
     #[test]
     fn arms_without_variants_leave_the_matched_type_unknown() {
         let mut fixture = MatchFixture::default();
-        let unknown = fixture.unifier.fresh();
+        let unknown = fixture.unifier.variables().fresh();
         let arms = vec![(PatternKind::Wildcard, Type::bool())];
         fixture.type_match(unknown.clone(), arms).unwrap();
         assert_eq!(fixture.resolve(&unknown), unknown);
@@ -635,7 +647,7 @@ mod tests {
     #[test]
     fn variant_arms_that_fit_two_enums_are_ambiguous_at_the_first() {
         let mut fixture = MatchFixture::default();
-        let unknown = fixture.unifier.fresh();
+        let unknown = fixture.unifier.variables().fresh();
         let dot = || MatchFixture::short("Dot", vec![CIRCLE, RED]);
         let arms = vec![(dot(), Type::bool()), (dot(), Type::bool())];
         let Err(found) = fixture.type_match(unknown, arms) else {

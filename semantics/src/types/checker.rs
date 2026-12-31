@@ -125,7 +125,7 @@ impl TypeChecker {
     }
 
     fn clause_check(&mut self) -> ClauseCheck<'_> {
-        let open = self.unifier.fresh();
+        let open = self.unifier.variables().fresh();
         let chooser_bounds = ChooserBounds::new(&self.declarations, open);
         ClauseCheck::new(&self.declarations, chooser_bounds, self.display())
     }

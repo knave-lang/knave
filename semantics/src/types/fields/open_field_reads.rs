@@ -67,7 +67,7 @@ impl<'c> OpenFieldReads<'c> {
     }
 
     fn open_owner(&self, owner: &Type, label: &FieldLabel) -> Option<TypeVar> {
-        match self.unifier.shallow(owner) {
+        match self.unifier.substitution().shallow(owner) {
             Type::Ref(_, inner) | Type::Mut(_, inner) => self.open_owner(&inner, label),
             Type::Var(var) if self.is_open(var, label) => Some(var),
             _ => None,
@@ -76,7 +76,7 @@ impl<'c> OpenFieldReads<'c> {
 
     fn is_open(&self, owner: TypeVar, label: &FieldLabel) -> bool {
         let pinned = self.pinned_owner(label.span).is_some();
-        self.unifier.literal_kind(owner).is_none() && !pinned
+        self.unifier.substitution().literal_kind(owner).is_none() && !pinned
     }
 
     fn pinned_owner(&self, read: Span) -> Option<PinnedStruct> {
@@ -88,17 +88,18 @@ impl<'c> OpenFieldReads<'c> {
 
     fn open(&mut self, owner: TypeVar, binding: BindingId, label: &FieldLabel) -> Type {
         let read = label.span;
-        let known = (self.unifier.bounds(owner).iter()).find(|bound| bound.binding == binding);
+        let known = (self.unifier.substitution().bounds(owner).iter())
+            .find(|bound| bound.binding == binding);
         if let Some(argument) = known.and_then(|bound| bound.argument.clone()) {
             return argument;
         }
         let (argument, origin) = match self.reads.settled(read) {
             Some(SettledRead::Read(settled)) => (settled.clone(), InferredRead::settled(read)),
-            _ => (self.unifier.fresh(), InferredRead::open(read)),
+            _ => (self.unifier.variables().fresh(), InferredRead::open(read)),
         };
         let mut bound = Bound::with_argument(binding, argument.clone());
         bound.origins.add(BoundOrigin::InferredRead(origin));
-        self.unifier.add_bound(owner, bound);
+        self.unifier.variables().state_mut(owner).bounds.add(bound);
         let opened = OpenedRead {
             owner,
             read: argument.clone(),

@@ -1,11 +1,32 @@
-use super::ty::{Type, TypeVar};
-use super::unifier::DefaultedResult;
+use super::ty::Type;
+use super::unifier::{DefaultedResult, LiteralDemand, LiteralKind, VariableTable};
 use crate::core::BindingId;
 
-pub(super) trait ResultReopening {
-    fn reopen_defaulted_result(&mut self, function_type: Type, function: BindingId) -> Type;
+pub(super) struct ResultReopening<'v> {
+    variables: &'v mut VariableTable,
+}
 
-    fn note_defaulted_result(&mut self, var: TypeVar, result: DefaultedResult);
+impl<'v> ResultReopening<'v> {
+    pub(super) fn new(variables: &'v mut VariableTable) -> Self {
+        Self { variables }
+    }
 
-    fn defaulted_result(&self, var: TypeVar) -> Option<DefaultedResult>;
+    pub(super) fn reopen(&mut self, function_type: Type, function: BindingId) -> Type {
+        let Type::Function(kind, parameters, mut result) = function_type else {
+            return function_type;
+        };
+        if let Some(reopened) = self.reopened(&result, function) {
+            *result = reopened;
+        }
+        Type::Function(kind, parameters, result)
+    }
+
+    fn reopened(&mut self, result: &Type, function: BindingId) -> Option<Type> {
+        let Type::Primitive(default) = *result else {
+            return None;
+        };
+        LiteralKind::defaulting_to(default)?;
+        let result = DefaultedResult { function, default };
+        Some(self.variables.fresh_literal(LiteralDemand::Result(result)))
+    }
 }

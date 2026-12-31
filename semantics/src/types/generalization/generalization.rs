@@ -60,7 +60,7 @@ impl<'a> Generalization<'a> {
         if !self.variables().is_unbound(var) {
             return None;
         }
-        let literal = self.unifier.literal_kind(var);
+        let literal = self.unifier.substitution().literal_kind(var);
         if let Some(literal) = literal
             && rules.defaults_literal(var)
         {

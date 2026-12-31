@@ -28,7 +28,7 @@ impl<'c> OpenCall<'c> {
     pub(super) fn new(declarations: &'c Declarations, scheme: &Scheme, span: Span) -> Self {
         let mut unifier = Unifier::from(Rc::clone(declarations.traits().table.projections()));
         let solved = (scheme.params.iter())
-            .map(|param| (param.id, unifier.fresh()))
+            .map(|param| (param.id, unifier.variables().fresh()))
             .collect();
         Self {
             declarations,
@@ -44,16 +44,24 @@ impl<'c> OpenCall<'c> {
     pub(super) fn choosing(mut self, chooser: &GenericParam, target: &Type) -> Self {
         if let Type::Var(chosen) = self.solved[&chooser.id] {
             for bound in &chooser.bounds {
-                (self.unifier).add_bound(chosen, bound.substituted(&self.solved));
+                (self.unifier)
+                    .variables()
+                    .state_mut(chosen)
+                    .bounds
+                    .add(bound.substituted(&self.solved));
             }
-            self.unifier.bind(chosen, target.clone());
+            self.unifier
+                .variables()
+                .state_mut(chosen)
+                .link
+                .bind(target.clone());
             self.required = self.requirements(chosen, target);
         }
         self
     }
 
     fn requirements(&self, chosen: TypeVar, target: &Type) -> Rc<[Requirement]> {
-        (self.unifier.bounds(chosen).iter())
+        (self.unifier.substitution().bounds(chosen).iter())
             .map(|bound| Requirement {
                 bound: bound.clone(),
                 implementor: target.clone(),
@@ -97,8 +105,8 @@ impl<'c> OpenCall<'c> {
     }
 
     fn resolved_may_meet(&mut self, bound: &Bound, implementor: &Type) -> bool {
-        let bound = self.unifier.resolve_bound(bound);
-        let implementor = self.unifier.resolve(implementor);
+        let bound = self.unifier.substitution().resolve_bound(bound);
+        let implementor = self.unifier.substitution().resolve(implementor);
         self.may_meet(&bound, &implementor)
     }
 

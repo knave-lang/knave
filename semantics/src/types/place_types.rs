@@ -41,13 +41,13 @@ impl<'a> PlaceTypes<'a> {
         }
         let owner = Self::field_owner(value).map(|(owner, _)| owner);
         self.borrowed_behind(declared, owner, |ty| {
-            self.unifier.resolve(ty).is_reference()
+            self.unifier.substitution().resolve(ty).is_reference()
         })
     }
 
     pub(super) fn reference_depth_as_written(&self, value: &TypedExpr) -> usize {
         let place = self.read(value);
-        let written = self.unifier.resolve(&place);
+        let written = self.unifier.substitution().resolve(&place);
         if self.declarations.is_held_as_view(&written) {
             return Self::VIEWED_VALUE_DEPTH;
         }

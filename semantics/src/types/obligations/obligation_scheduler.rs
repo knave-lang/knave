@@ -49,9 +49,9 @@ impl<'u> ObligationScheduler<'u> {
     }
 
     fn with_queue<T>(self, work: impl FnOnce(&Self, &mut ObligationQueue) -> T) -> T {
-        let mut queue = std::mem::take(self.unifier.obligations());
+        let mut queue = std::mem::take(self.unifier.postponed().obligations());
         let outcome = work(&self, &mut queue);
-        *self.unifier.obligations() = queue;
+        *self.unifier.postponed().obligations() = queue;
         outcome
     }
 
@@ -79,7 +79,7 @@ impl<'u> ObligationScheduler<'u> {
         (self.free_variables(obligation).into_iter())
             .map(|var| OpenVariable {
                 var,
-                literal: self.unifier.literal_kind(var),
+                literal: self.unifier.substitution().literal_kind(var),
             })
             .collect()
     }
@@ -120,7 +120,7 @@ mod tests {
 
         fn with_an_open_obligation_of_each_component() -> Self {
             let mut fixture = Self::new();
-            let open = fixture.unifier.fresh();
+            let open = fixture.unifier.variables().fresh();
             fixture.set_aside(&open, &Type::unit());
             fixture.defer(Self::OF_THIS_COMPONENT, &open, &Type::unit());
             fixture
@@ -132,7 +132,7 @@ mod tests {
         }
 
         fn defer(&mut self, required: BindingId, argument: &Type, implementor: &Type) {
-            self.unifier.obligations().defer(Obligation {
+            self.unifier.postponed().obligations().defer(Obligation {
                 bound: Bound::with_argument(required, argument.clone()),
                 implementor: implementor.clone(),
                 site: ObligationSite {
@@ -191,18 +191,34 @@ mod tests {
     fn an_adoption_makes_an_obligation_of_an_earlier_component_worth_a_retry() {
         let mut fixture = ComponentFixture::with_an_open_obligation_of_each_component();
         fixture.due(ObligationPass::Deferring);
-        assert!(!fixture.unifier.obligations().another_pass_can_progress());
-        fixture.unifier.obligations().expect_progress_on_undecided();
-        assert!(fixture.unifier.obligations().another_pass_can_progress());
+        assert!(
+            !fixture
+                .unifier
+                .postponed()
+                .obligations()
+                .another_pass_can_progress()
+        );
+        fixture
+            .unifier
+            .postponed()
+            .obligations()
+            .expect_progress_on_undecided();
+        assert!(
+            fixture
+                .unifier
+                .postponed()
+                .obligations()
+                .another_pass_can_progress()
+        );
     }
 
     #[test]
     fn a_linked_pass_takes_the_obligations_that_reach_an_open_variable() {
         let mut fixture = ComponentFixture::new();
         let (open, between, apart) = (
-            fixture.unifier.fresh(),
-            fixture.unifier.fresh(),
-            fixture.unifier.fresh(),
+            fixture.unifier.variables().fresh(),
+            fixture.unifier.variables().fresh(),
+            fixture.unifier.variables().fresh(),
         );
         fixture.defer(ComponentFixture::REACHING, &between, &Type::unit());
         fixture.defer(ComponentFixture::REACHING, &open, &between);
@@ -218,11 +234,26 @@ mod tests {
     #[test]
     fn a_linked_pass_that_leaves_an_obligation_unlinked_allows_no_further_pass() {
         let mut fixture = ComponentFixture::new();
-        let (open, apart) = (fixture.unifier.fresh(), fixture.unifier.fresh());
+        let (open, apart) = (
+            fixture.unifier.variables().fresh(),
+            fixture.unifier.variables().fresh(),
+        );
         fixture.defer(ComponentFixture::APART, &apart, &Type::unit());
-        assert!(fixture.unifier.obligations().another_pass_can_progress());
+        assert!(
+            fixture
+                .unifier
+                .postponed()
+                .obligations()
+                .another_pass_can_progress()
+        );
         assert!(fixture.linked_to(&open).is_empty());
-        assert!(!fixture.unifier.obligations().another_pass_can_progress());
+        assert!(
+            !fixture
+                .unifier
+                .postponed()
+                .obligations()
+                .another_pass_can_progress()
+        );
         assert_eq!(
             fixture.due(ObligationPass::Final),
             [ComponentFixture::APART]
@@ -232,7 +263,10 @@ mod tests {
     #[test]
     fn an_obligation_waits_while_its_variables_stay_as_they_were() {
         let mut fixture = ComponentFixture::new();
-        let (argument, unrelated) = (fixture.unifier.fresh(), fixture.unifier.fresh());
+        let (argument, unrelated) = (
+            fixture.unifier.variables().fresh(),
+            fixture.unifier.variables().fresh(),
+        );
         fixture.set_aside(&argument, &Type::unit());
         fixture.unify(&unrelated, &Type::unit());
         assert!(!fixture.retries_the_set_aside());
@@ -241,7 +275,7 @@ mod tests {
     #[test]
     fn an_obligation_whose_argument_took_a_type_is_retried() {
         let mut fixture = ComponentFixture::new();
-        let argument = fixture.unifier.fresh();
+        let argument = fixture.unifier.variables().fresh();
         fixture.set_aside(&argument, &Type::unit());
         fixture.unify(&argument, &Type::unit());
         assert!(fixture.retries_the_set_aside());
@@ -250,7 +284,7 @@ mod tests {
     #[test]
     fn an_obligation_whose_implementor_took_a_type_is_retried() {
         let mut fixture = ComponentFixture::new();
-        let implementor = fixture.unifier.fresh();
+        let implementor = fixture.unifier.variables().fresh();
         fixture.set_aside(&Type::unit(), &implementor);
         fixture.unify(&implementor, &Type::unit());
         assert!(fixture.retries_the_set_aside());
@@ -259,18 +293,21 @@ mod tests {
     #[test]
     fn an_obligation_whose_variable_became_a_literal_is_retried() {
         let mut fixture = ComponentFixture::new();
-        let argument = fixture.unifier.fresh();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let argument = fixture.unifier.variables().fresh();
+        let literal = fixture
+            .unifier
+            .variables()
+            .fresh_literal(LiteralKind::Integer);
         fixture.set_aside(&argument, &Type::unit());
         fixture.unify(&literal, &argument);
-        assert_eq!(fixture.unifier.shallow(&argument), argument);
+        assert_eq!(fixture.unifier.substitution().shallow(&argument), argument);
         assert!(fixture.retries_the_set_aside());
     }
 
     #[test]
     fn a_type_settled_before_the_component_closed_causes_no_retry() {
         let mut fixture = ComponentFixture::new();
-        let argument = fixture.unifier.fresh();
+        let argument = fixture.unifier.variables().fresh();
         fixture.unify(&argument, &Type::unit());
         fixture.set_aside(&argument, &Type::unit());
         assert!(!fixture.retries_the_set_aside());

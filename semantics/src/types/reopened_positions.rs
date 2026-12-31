@@ -54,7 +54,7 @@ impl<'a> ReopenedPositions<'a> {
         if !self.borrows_copy_value(&pinned) {
             return pinned;
         }
-        let variable = self.unifier.fresh();
+        let variable = self.unifier.variables().fresh();
         self.deferred.reopened_positions.push(ReopenedPosition {
             variable: variable.clone(),
             pinned,
@@ -64,7 +64,7 @@ impl<'a> ReopenedPositions<'a> {
     }
 
     fn pinned_part_left_open(&self, reopened: &ReopenedPosition) -> Option<Type> {
-        match self.unifier.resolve(&reopened.variable) {
+        match self.unifier.substitution().resolve(&reopened.variable) {
             Type::Var(_) => Some(reopened.pinned.referent().clone()),
             borrow @ Type::Ref(..) if borrow.has_vars() => Some(reopened.pinned.clone()),
             _ => None,
@@ -101,7 +101,7 @@ mod tests {
         assert_eq!(fixture.deferred().reopened_positions.len(), 1);
         fixture.reopened_positions().close();
         assert_eq!(
-            fixture.unifier().resolve(&parameters[0]),
+            fixture.unifier().substitution().resolve(&parameters[0]),
             PassingFixture::int()
         );
     }
@@ -129,7 +129,10 @@ mod tests {
                 .unify(&result, &PassingFixture::int(), PassingFixture::span());
         assert!(given.is_ok());
         fixture.reopened_positions().close();
-        assert_eq!(fixture.unifier().resolve(&result), PassingFixture::int());
+        assert_eq!(
+            fixture.unifier().substitution().resolve(&result),
+            PassingFixture::int()
+        );
     }
 
     #[test]
@@ -142,6 +145,6 @@ mod tests {
             .unify(&result, &read, PassingFixture::span());
         assert!(given.is_ok());
         fixture.reopened_positions().close();
-        assert_eq!(fixture.unifier().resolve(&result), read);
+        assert_eq!(fixture.unifier().substitution().resolve(&result), read);
     }
 }

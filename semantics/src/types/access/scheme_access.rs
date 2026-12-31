@@ -95,8 +95,7 @@ where
         if !literal_defaults.defaults_result_of(binding) {
             return instantiated;
         }
-        self.unifier_mut()
-            .reopen_defaulted_result(instantiated, binding)
+        ResultReopening::new(self.unifier_mut().variables()).reopen(instantiated, binding)
     }
 }
 

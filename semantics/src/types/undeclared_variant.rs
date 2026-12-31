@@ -18,7 +18,9 @@ impl UndeclaredVariant {
 
 impl VariantShape for UndeclaredVariant {
     fn storage(&self, _: &[Type], unifier: &mut Unifier) -> Vec<Type> {
-        (0..self.arity).map(|_| unifier.fresh()).collect()
+        (0..self.arity)
+            .map(|_| unifier.variables().fresh())
+            .collect()
     }
 
     fn pattern_fields(&self) -> PatternFields<'_> {

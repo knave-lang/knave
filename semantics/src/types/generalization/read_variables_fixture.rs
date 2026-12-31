@@ -28,14 +28,14 @@ impl ReadVariablesFixture {
     }
 
     pub(super) fn fresh_var(&mut self) -> TypeVar {
-        let Type::Var(var) = self.unifier.fresh() else {
+        let Type::Var(var) = self.unifier.variables().fresh() else {
             unreachable!("a fresh type is a variable");
         };
         var
     }
 
     pub(super) fn add_bound(&mut self, var: TypeVar, bound: Bound) {
-        self.unifier.add_bound(var, bound);
+        self.unifier.variables().state_mut(var).bounds.add(bound);
     }
 
     pub(super) fn declare(&mut self, name: &str, bounds: Vec<Bound>) -> GenericParam {

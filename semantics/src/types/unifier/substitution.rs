@@ -1,4 +1,4 @@
-use super::defaulted_result::DefaultedResult;
+use super::literal_demand::LiteralDemand;
 use super::variable_table::VariableTable;
 use crate::types::literal_kind::LiteralKind;
 use crate::types::ty::{Bound, Type, TypeVar};
@@ -55,11 +55,11 @@ impl<'v> Substitution<'v> {
     }
 
     pub(in crate::types) fn literal_kind(self, var: TypeVar) -> Option<LiteralKind> {
-        self.variables.state(var).literal.kind()
+        self.literal(var).kind()
     }
 
-    pub(in crate::types) fn defaulted_result(self, var: TypeVar) -> Option<DefaultedResult> {
-        self.variables.state(var).literal.defaulted_result()
+    pub(in crate::types) fn literal(self, var: TypeVar) -> LiteralDemand {
+        self.variables.state(var).literal
     }
 
     fn resolve_all(self, values: &[Type]) -> Vec<Type> {

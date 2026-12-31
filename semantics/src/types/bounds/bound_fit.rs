@@ -15,7 +15,7 @@ impl<'a> BoundFit<'a> {
     }
 
     pub(in crate::types) fn misses_a_bound(&self, var: TypeVar, value: &Type) -> bool {
-        self.unifier.bounds(var).iter().any(|bound| {
+        self.unifier.substitution().bounds(var).iter().any(|bound| {
             !self
                 .traits
                 .satisfies(bound, value, &DeclaredGenericBounds::new(self.unifier))
@@ -33,6 +33,7 @@ impl<'a> BoundFit<'a> {
 
     fn selects_every_bound(&self, var: TypeVar, value: &Type) -> bool {
         self.unifier
+            .substitution()
             .bounds(var)
             .iter()
             .all(|bound| self.selects_bound(bound, value))
@@ -76,10 +77,14 @@ mod tests {
 
         fn misses_the_bound_on_a_generic_bounded_by(&mut self, bounds: Vec<Bound>) -> bool {
             self.unifier.register_generic(self.generic, bounds);
-            let Type::Var(var) = self.unifier.fresh() else {
+            let Type::Var(var) = self.unifier.variables().fresh() else {
                 panic!("a fresh type is a variable");
             };
-            self.unifier.add_bound(var, self.bound.clone());
+            self.unifier
+                .variables()
+                .state_mut(var)
+                .bounds
+                .add(self.bound.clone());
             BoundFit::new(&self.unifier, &self.traits)
                 .misses_a_bound(var, &Type::Generic(self.generic))
         }

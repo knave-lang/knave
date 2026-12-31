@@ -15,8 +15,13 @@ impl<'s, 'c> OpenLiterals<'s, 'c> {
 
     pub(in crate::types) fn holds_open_literal(&self, value: &Type) -> bool {
         match value {
-            Type::Var(_) => match self.state.unifier.shallow(value) {
-                Type::Var(last) => self.state.unifier.literal_kind(last).is_some(),
+            Type::Var(_) => match self.state.unifier.substitution().shallow(value) {
+                Type::Var(last) => self
+                    .state
+                    .unifier
+                    .substitution()
+                    .literal_kind(last)
+                    .is_some(),
                 bound => self.holds_open_literal(&bound),
             },
             Type::Named(_, parts) | Type::Function(_, parts, _) => {
@@ -29,7 +34,7 @@ impl<'s, 'c> OpenLiterals<'s, 'c> {
 
     pub(in crate::types) fn default_literals(&mut self, ty: &Type, span: Span) {
         for var in TypeVariables::new(self.state.unifier).free_in(ty) {
-            if let Some(kind) = self.state.unifier.literal_kind(var) {
+            if let Some(kind) = self.state.unifier.substitution().literal_kind(var) {
                 self.default_literal(var, kind, span);
             }
         }

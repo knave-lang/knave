@@ -19,8 +19,8 @@ impl SetAsideFacts {
     pub(super) fn take(checker: &mut TypeChecker) -> Self {
         Self {
             diagnostics: mem::take(&mut checker.reports.diagnostics),
-            obligations: mem::take(checker.unifier.obligations()),
-            equalities: mem::take(checker.unifier.deferred_equalities()),
+            obligations: mem::take(checker.unifier.postponed().obligations()),
+            equalities: mem::take(checker.unifier.postponed().equalities()),
             outcomes: checker.schemes.outcomes.clone(),
             growth_requests: Self::growth_requests(checker),
         }
@@ -33,8 +33,8 @@ impl SetAsideFacts {
 
     pub(super) fn restore(self, checker: &mut TypeChecker, members: &[&Definition]) {
         checker.reports.diagnostics = self.diagnostics;
-        *checker.unifier.obligations() = self.obligations;
-        *checker.unifier.deferred_equalities() = self.equalities;
+        *checker.unifier.postponed().obligations() = self.obligations;
+        *checker.unifier.postponed().equalities() = self.equalities;
         checker.schemes.outcomes = self.outcomes;
         for member in members {
             Self::forget_body(checker, member);

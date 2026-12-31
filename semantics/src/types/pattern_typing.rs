@@ -159,12 +159,12 @@ impl<'a> PatternTyping<'a> {
             ..
         } = pattern;
         let matched = value.matched();
-        if let Type::Named(owner, _) = self.unifier.shallow(matched)
+        if let Type::Named(owner, _) = self.unifier.substitution().shallow(matched)
             && self.tables.declarations.types().enums.get(owner).is_some()
         {
             return Ok(self.find_nullary_variant(owner, name, candidates));
         }
-        if !matches!(self.unifier.shallow(matched), Type::Var(_)) {
+        if !matches!(self.unifier.substitution().shallow(matched), Type::Var(_)) {
             return Ok(None);
         }
         let variants = self.variant_candidates();
@@ -207,7 +207,7 @@ impl<'a> PatternTyping<'a> {
         span: Span,
     ) -> Result<TypedPatternKind, Diagnostic> {
         let literal_type = LiteralValue::new(literal, span).literal_type(self);
-        let matched = self.unifier.resolve(value.matched());
+        let matched = self.unifier.substitution().resolve(value.matched());
         if matches!(literal, Literal::String(_)) && Self::is_string_position(&matched) {
             return Ok(TypedPatternKind::Literal(literal.clone(), matched));
         }
@@ -219,7 +219,7 @@ impl<'a> PatternTyping<'a> {
             .expect(Expectation::plain(compared), &literal_type, span)?;
         Ok(TypedPatternKind::Literal(
             literal.clone(),
-            self.unifier.resolve(&literal_type),
+            self.unifier.substitution().resolve(&literal_type),
         ))
     }
 
@@ -236,7 +236,7 @@ impl<'a> PatternTyping<'a> {
         value: MatchedValue<'_>,
         span: Span,
     ) -> TypedPatternKind {
-        let resolved_position = self.unifier.resolve(value.expected());
+        let resolved_position = self.unifier.substitution().resolve(value.expected());
         let ty = value.binder_type(resolved_position);
         (self.locals).bind(binding, ty.clone(), WrittenExtent::Nowhere);
         TypedPatternKind::Bind(TypedBinder::new(binding, ty, span))
@@ -371,7 +371,7 @@ impl<'a> PatternTyping<'a> {
         owner: BindingId,
         span: Span,
     ) -> Result<Vec<Type>, Diagnostic> {
-        match self.unifier.shallow(&matched) {
+        match self.unifier.substitution().shallow(&matched) {
             Type::Named(binding, arguments) if binding == owner => Ok(arguments),
             Type::Var(_) => {
                 let arguments = self.fresh_arguments(owner);
@@ -404,7 +404,7 @@ impl<'a> PatternTyping<'a> {
 
 impl LiteralUnknowns for PatternTyping<'_> {
     fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
-        self.unifier.fresh_literal(kind)
+        self.unifier.variables().fresh_literal(kind)
     }
 }
 
@@ -492,11 +492,11 @@ mod tests {
         }
 
         fn open_type(&mut self) -> Type {
-            self.passing.unifier().fresh()
+            self.passing.unifier().variables().fresh()
         }
 
         fn resolved(&mut self, ty: &Type) -> Type {
-            self.passing.unifier().resolve(ty)
+            self.passing.unifier().substitution().resolve(ty)
         }
 
         fn light(&self) -> Type {

@@ -34,7 +34,7 @@ impl<'c> MeetableBounds<'c> {
     pub(super) fn opened(&mut self, params: &[GenericParam]) -> FxHashMap<GenericId, Type> {
         params
             .iter()
-            .map(|param| (param.id, self.unifier.fresh()))
+            .map(|param| (param.id, self.unifier.variables().fresh()))
             .collect()
     }
 
@@ -75,7 +75,7 @@ impl<'c> MeetableBounds<'c> {
         let fresh: FxHashMap<TypeVar, Type> = TypeVariables::new(&self.unifier)
             .free_in_each(wanted.iter().chain([implementor]))
             .into_iter()
-            .map(|var| (var, self.unifier.fresh()))
+            .map(|var| (var, self.unifier.variables().fresh()))
             .collect();
         (
             wanted.map(|wanted| wanted.substitute_vars(&fresh)),
@@ -89,10 +89,14 @@ impl<'c> MeetableBounds<'c> {
         row_parameters: &FxHashMap<GenericId, Type>,
     ) -> bool {
         row.scheme.params.iter().all(|param| {
-            let implementor = self.unifier.resolve(&row_parameters[&param.id]);
+            let implementor = self
+                .unifier
+                .substitution()
+                .resolve(&row_parameters[&param.id]);
             param.bounds.iter().all(|bound| {
                 let required = self
                     .unifier
+                    .substitution()
                     .resolve_bound(&bound.substituted(row_parameters));
                 self.may_meet(&required, &implementor)
             })

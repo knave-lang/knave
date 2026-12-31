@@ -43,12 +43,12 @@ impl<'c> RowSettlement<'c> {
 
     fn opens_an_item_of_a_known_implementor(&self, bound: &Bound, implementor: &Type) -> bool {
         OpenItemSearch::new(self.unifier).variable(bound).is_some()
-            && self.admits_only_literals(&self.unifier.resolve(implementor))
+            && self.admits_only_literals(&self.unifier.substitution().resolve(implementor))
     }
 
     fn opens_only_literals(&self, bound: &Bound) -> bool {
         bound.argument.as_ref().is_some_and(|argument| {
-            let resolved = self.unifier.resolve(argument);
+            let resolved = self.unifier.substitution().resolve(argument);
             resolved.has_vars() && self.admits_only_literals(&resolved)
         })
     }
@@ -58,7 +58,7 @@ impl<'c> RowSettlement<'c> {
     }
 
     fn at_defaults(&self, value: &Type) -> Type {
-        let resolved = self.unifier.resolve(value);
+        let resolved = self.unifier.substitution().resolve(value);
         let mut defaults = FxHashMap::default();
         self.collect_defaults(&resolved, &mut defaults);
         resolved.substitute_vars(&defaults)
@@ -66,7 +66,7 @@ impl<'c> RowSettlement<'c> {
 
     fn collect_defaults(&self, value: &Type, defaults: &mut FxHashMap<TypeVar, Type>) {
         if let Type::Var(var) = value
-            && let Some(literal) = self.unifier.literal_kind(*var)
+            && let Some(literal) = self.unifier.substitution().literal_kind(*var)
         {
             defaults.insert(*var, literal.default_type());
         }
@@ -77,7 +77,7 @@ impl<'c> RowSettlement<'c> {
 
     fn admits_only_literals(&self, value: &Type) -> bool {
         match value {
-            Type::Var(var) => self.unifier.literal_kind(*var).is_some(),
+            Type::Var(var) => self.unifier.substitution().literal_kind(*var).is_some(),
             _ => value
                 .parts()
                 .into_iter()
@@ -171,7 +171,10 @@ mod tests {
     #[test]
     fn a_literal_takes_the_type_of_the_one_fitting_row() {
         let mut fixture = RowSettlementFixture::new();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let literal = fixture
+            .unifier
+            .variables()
+            .fresh_literal(LiteralKind::Integer);
         assert_eq!(
             fixture.settled(PrimitiveType::I64, literal),
             Some(Type::Primitive(PrimitiveType::U8))
@@ -181,7 +184,7 @@ mod tests {
     #[test]
     fn a_variable_at_a_known_implementor_takes_the_type_of_the_one_fitting_row() {
         let mut fixture = RowSettlementFixture::new();
-        let open = fixture.unifier.fresh();
+        let open = fixture.unifier.variables().fresh();
         assert_eq!(
             fixture.settled(PrimitiveType::I64, open),
             Some(Type::Primitive(PrimitiveType::U8))
@@ -191,21 +194,27 @@ mod tests {
     #[test]
     fn a_variable_that_two_rows_fit_stays_open() {
         let mut fixture = RowSettlementFixture::new();
-        let open = fixture.unifier.fresh();
+        let open = fixture.unifier.variables().fresh();
         assert_eq!(fixture.settled(PrimitiveType::I32, open), None);
     }
 
     #[test]
     fn a_variable_at_an_open_implementor_stays_open() {
         let mut fixture = RowSettlementFixture::new();
-        let (implementor, open) = (fixture.unifier.fresh(), fixture.unifier.fresh());
+        let (implementor, open) = (
+            fixture.unifier.variables().fresh(),
+            fixture.unifier.variables().fresh(),
+        );
         assert_eq!(fixture.settled_at(&implementor, open), None);
     }
 
     #[test]
     fn a_literal_inside_the_argument_takes_its_part_of_the_row() {
         let mut fixture = RowSettlementFixture::new();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let literal = fixture
+            .unifier
+            .variables()
+            .fresh_literal(LiteralKind::Integer);
         let list = Type::Named(fixture.list, vec![literal]);
         assert_eq!(
             fixture.settled(PrimitiveType::U16, list),

@@ -17,12 +17,15 @@ impl<'u> CopyRequirement<'u> {
     }
 
     pub(super) fn require(&mut self, value: &Type, origins: BoundOrigins) {
-        let Type::Var(var) = self.unifier.shallow(value) else {
+        let Type::Var(var) = self.unifier.substitution().shallow(value) else {
             return;
         };
         if let Some(copy) = self.copy_trait {
             self.unifier
-                .add_bound(var, Bound::plain(copy).from_origins(origins));
+                .variables()
+                .state_mut(var)
+                .bounds
+                .add(Bound::plain(copy).from_origins(origins));
         }
     }
 }
@@ -36,7 +39,7 @@ mod tests {
     #[test]
     fn a_variable_gets_the_copy_bound() {
         let mut fixture = PassingFixture::new();
-        let open = fixture.unifier().fresh();
+        let open = fixture.unifier().variables().fresh();
         fixture
             .copy_requirement()
             .require(&open, BoundOrigins::none());
@@ -47,6 +50,7 @@ mod tests {
         assert!(
             fixture
                 .unifier()
+                .substitution()
                 .bounds(var)
                 .iter()
                 .any(|bound| bound.binding == copy)

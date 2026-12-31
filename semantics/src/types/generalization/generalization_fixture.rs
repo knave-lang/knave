@@ -37,15 +37,15 @@ impl GeneralizationFixture {
     }
 
     pub(in crate::types) fn var(&mut self) -> TypeVar {
-        Self::var_of(self.unifier.fresh())
+        Self::var_of(self.unifier.variables().fresh())
     }
 
     pub(in crate::types) fn literal_var(&mut self) -> TypeVar {
-        Self::var_of(self.unifier.fresh_literal(LiteralKind::Integer))
+        Self::var_of(self.unifier.variables().fresh_literal(LiteralKind::Integer))
     }
 
     pub(in crate::types) fn bind(&mut self, var: TypeVar, value: Type) {
-        self.unifier.bind(var, value);
+        self.unifier.variables().state_mut(var).link.bind(value);
     }
 
     pub(in crate::types) fn bound_by(
@@ -59,7 +59,7 @@ impl GeneralizationFixture {
             Some(argument) => Bound::with_argument(binding, argument),
             None => Bound::plain(binding),
         };
-        self.unifier.add_bound(var, bound);
+        self.unifier.variables().state_mut(var).bounds.add(bound);
     }
 
     pub(in crate::types) fn bound_of(&self, trait_name: &str, argument: Option<Type>) -> Bound {
@@ -71,7 +71,7 @@ impl GeneralizationFixture {
     }
 
     pub(in crate::types) fn resolve(&self, var: TypeVar) -> Type {
-        self.unifier.resolve(&Type::Var(var))
+        self.unifier.substitution().resolve(&Type::Var(var))
     }
 
     pub(in crate::types) fn generic_of(&self, var: TypeVar) -> Option<&GenericParam> {

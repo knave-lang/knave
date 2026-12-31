@@ -52,8 +52,9 @@ impl<'a> SharedMemberPassing<'a> {
         let TypedExprKind::Borrow(ReferenceKind::Shared, place) = &value.kind else {
             return None;
         };
-        (self.callee.borrows_at(position) && !self.unifier.shallow(shared).is_reference())
-            .then_some(place)
+        (self.callee.borrows_at(position)
+            && !self.unifier.substitution().shallow(shared).is_reference())
+        .then_some(place)
     }
 
     pub(in crate::types) fn dereference_where_rust_borrows(
@@ -82,8 +83,8 @@ impl<'a> SharedMemberPassing<'a> {
     }
 
     fn open_literal_kind(&self, value: &Type) -> Option<LiteralKind> {
-        match self.unifier.shallow(value) {
-            Type::Var(var) => self.unifier.literal_kind(var),
+        match self.unifier.substitution().shallow(value) {
+            Type::Var(var) => self.unifier.substitution().literal_kind(var),
             _ => None,
         }
     }
@@ -98,9 +99,9 @@ impl<'a> SharedMemberPassing<'a> {
     }
 
     fn referent_takes_literal(&self, kind: LiteralKind, value: &Type) -> bool {
-        let resolved = self.unifier.resolve(value);
+        let resolved = self.unifier.substitution().resolve(value);
         match resolved.innermost_referent() {
-            Type::Var(var) => self.unifier.literal_kind(*var).is_some(),
+            Type::Var(var) => self.unifier.substitution().literal_kind(*var).is_some(),
             referent => kind.accepts(referent),
         }
     }
@@ -120,7 +121,7 @@ mod tests {
             fixture.argument(fixture.local(literal)),
             fixture.argument(fixture.local(PassingFixture::int())),
         ];
-        let shared = fixture.unifier().fresh();
+        let shared = fixture.unifier().variables().fresh();
         let order = fixture
             .shared_member_passing(None)
             .order(&group, &shared, &arguments);
@@ -136,7 +137,7 @@ mod tests {
             fixture.argument(fixture.local(literal)),
             fixture.argument(fixture.local(PassingFixture::string())),
         ];
-        let shared = fixture.unifier().fresh();
+        let shared = fixture.unifier().variables().fresh();
         let order = fixture
             .shared_member_passing(None)
             .order(&group, &shared, &arguments);
@@ -152,7 +153,7 @@ mod tests {
             fixture.argument(fixture.local(PassingFixture::string())),
             fixture.argument(fixture.written_borrow(PassingFixture::string())),
         ];
-        let shared = fixture.unifier().fresh();
+        let shared = fixture.unifier().variables().fresh();
         let order =
             (fixture.shared_member_passing(Some(&callee))).order(&group, &shared, &arguments);
         assert_eq!(order, vec![1, 0]);
@@ -163,7 +164,7 @@ mod tests {
         let mut fixture = PassingFixture::new();
         let callee = PassingFixture::template_call(PassingFixture::BORROWING_SECOND);
         let value = fixture.written_borrow(PassingFixture::string());
-        let shared = fixture.unifier().fresh();
+        let shared = fixture.unifier().variables().fresh();
         let place =
             (fixture.shared_member_passing(Some(&callee))).template_place(1, &shared, &value);
         assert_eq!(
@@ -177,7 +178,7 @@ mod tests {
         let mut fixture = PassingFixture::new();
         let callee = PassingFixture::template_call(PassingFixture::BORROWING_SECOND);
         let value = fixture.written_borrow(PassingFixture::string());
-        let shared = fixture.unifier().fresh();
+        let shared = fixture.unifier().variables().fresh();
         let place =
             (fixture.shared_member_passing(Some(&callee))).template_place(0, &shared, &value);
         assert!(place.is_none());

@@ -34,7 +34,7 @@ impl BodyHeldTypes {
     }
 
     pub(super) fn call_holds(&self, callee: &TypedExpr, held: &Type, unifier: &Unifier) -> bool {
-        let callee_type = unifier.resolve(&callee.ty);
+        let callee_type = unifier.substitution().resolve(&callee.ty);
         if callee_type.holds_outside_references(held) {
             return true;
         }
@@ -56,7 +56,7 @@ impl BodyHeldTypes {
     fn may_take_a_view(signature: &Type, unifier: &Unifier) -> bool {
         let parameters = signature.parameters().unwrap_or_default();
         parameters.iter().any(|parameter| {
-            let parameter = unifier.resolve(parameter);
+            let parameter = unifier.substitution().resolve(parameter);
             parameter.is_reference()
                 && matches!(
                     parameter.innermost_referent(),
@@ -72,15 +72,15 @@ impl BodyHeldTypes {
 
 impl CalleeHeldTypes for CheckedCallees<'_> {
     fn read(&self, global_type: &Type) -> Type {
-        self.unifier.resolve(global_type)
+        self.unifier.substitution().resolve(global_type)
     }
 
     fn recorded(&self, callee: BindingId) -> Option<RecordedHeld> {
         let recorded = self.functions.get(&callee)?;
         Some(RecordedHeld {
-            signature: self.unifier.resolve(&recorded.signature),
+            signature: self.unifier.substitution().resolve(&recorded.signature),
             held: (recorded.held.iter())
-                .map(|held| self.unifier.resolve(held))
+                .map(|held| self.unifier.substitution().resolve(held))
                 .collect(),
         })
     }
@@ -114,7 +114,7 @@ mod tests {
 
         fn new() -> Self {
             let mut unifier = Unifier::default();
-            let variable = unifier.fresh();
+            let variable = unifier.variables().fresh();
             Self {
                 held: BodyHeldTypes::default(),
                 unifier,

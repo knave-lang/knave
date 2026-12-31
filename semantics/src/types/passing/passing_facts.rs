@@ -21,19 +21,19 @@ impl<'a> PassingFacts<'a> {
     pub(in crate::types) fn referent_unknown(&self, argument: &Type) -> bool {
         matches!(
             argument.innermost_referent(),
-            Type::Var(var) if self.unifier.literal_kind(*var).is_none()
+            Type::Var(var) if self.unifier.substitution().literal_kind(*var).is_none()
         )
     }
 
     pub(in crate::types) fn holds_copy_value(&self, referent: &Type) -> bool {
         match referent {
-            Type::Var(var) => self.unifier.literal_kind(*var).is_some(),
+            Type::Var(var) => self.unifier.substitution().literal_kind(*var).is_some(),
             _ => self.tables.copy_rules().is_small_copy(referent),
         }
     }
 
     pub(in crate::types) fn allows_only_copy_values(&self, var: TypeVar) -> bool {
-        self.unifier.bounds(var).iter().any(|bound| {
+        self.unifier.substitution().bounds(var).iter().any(|bound| {
             self.tables
                 .copy_rules()
                 .bound_allows_only_copy_values(bound.binding)
@@ -75,7 +75,7 @@ impl<'a> PassingFacts<'a> {
     }
 
     fn may_hold_borrow(&self, value: &Type) -> bool {
-        let result = self.unifier.resolve(value);
+        let result = self.unifier.substitution().resolve(value);
         result.is_reference() || self.referent_unknown(&result)
     }
 
@@ -94,7 +94,7 @@ mod tests {
     #[test]
     fn a_borrow_of_an_open_variable_has_an_unknown_referent() {
         let mut fixture = PassingFixture::new();
-        let open = Type::shared(fixture.unifier().fresh());
+        let open = Type::shared(fixture.unifier().variables().fresh());
         assert!(fixture.facts().referent_unknown(&open));
     }
 
@@ -126,12 +126,17 @@ mod tests {
     #[test]
     fn a_number_bound_allows_only_copy_values() {
         let mut fixture = PassingFixture::new();
-        let Type::Var(var) = fixture.unifier().fresh() else {
+        let Type::Var(var) = fixture.unifier().variables().fresh() else {
             unreachable!("fresh makes a variable")
         };
         assert!(!fixture.facts().allows_only_copy_values(var));
         let number = Bound::plain(fixture.trait_named("number"));
-        fixture.unifier().add_bound(var, number);
+        fixture
+            .unifier()
+            .variables()
+            .state_mut(var)
+            .bounds
+            .add(number);
         assert!(fixture.facts().allows_only_copy_values(var));
     }
 

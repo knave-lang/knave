@@ -42,10 +42,12 @@ impl SharedVariables {
     ) -> Self {
         let whole: Vec<Option<TypeVar>> = parameters
             .iter()
-            .map(|parameter| match unifier.shallow(parameter) {
-                Type::Var(var) => Some(var),
-                _ => None,
-            })
+            .map(
+                |parameter| match unifier.substitution().shallow(parameter) {
+                    Type::Var(var) => Some(var),
+                    _ => None,
+                },
+            )
             .collect();
         let mut links = Self::links(&whole, unifier, traits);
         let mut groups: Vec<SharedGroup> = Vec::new();
@@ -65,11 +67,11 @@ impl SharedVariables {
         let mut links = VariableLinks::default();
         let arguments = TraitArguments::of(traits);
         for var in whole.iter().flatten() {
-            for bound in unifier.bounds(*var) {
+            for bound in unifier.substitution().bounds(*var) {
                 let argument = bound
                     .argument
                     .as_ref()
-                    .map(|argument| unifier.shallow(argument));
+                    .map(|argument| unifier.substitution().shallow(argument));
                 if let Some(Type::Var(linked)) = argument
                     && arguments.links(bound.binding)
                 {

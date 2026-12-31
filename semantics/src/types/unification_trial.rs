@@ -3,7 +3,6 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::projection::ProjectionTable;
-use super::result_reopening::ResultReopening;
 use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
@@ -26,7 +25,7 @@ impl<'u> UnificationTrial<'u> {
         let mut copy = Unifier::from(Rc::clone(self.projections));
         let copied_variables = self.copy_variables([left, right], &mut copy);
         let copied = |side| {
-            let resolved: Type = self.unifier.resolve(side);
+            let resolved: Type = self.unifier.substitution().resolve(side);
             resolved.substitute_vars(&copied_variables)
         };
         copy.unify(&copied(left), &copied(right), span).is_ok()
@@ -40,14 +39,8 @@ impl<'u> UnificationTrial<'u> {
     }
 
     fn copy_variable(&self, var: TypeVar, copy: &mut Unifier) -> Type {
-        let copied = match self.unifier.literal_kind(var) {
-            Some(kind) => copy.fresh_literal(kind),
-            None => copy.fresh(),
-        };
-        if let (Type::Var(copied), Some(result)) = (&copied, self.unifier.defaulted_result(var)) {
-            copy.note_defaulted_result(*copied, result);
-        }
-        copied
+        let literal = self.unifier.substitution().literal(var);
+        copy.variables().fresh_literal(literal)
     }
 }
 
@@ -59,9 +52,8 @@ mod tests {
     use crate::core::{BindingId, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::projection::ProjectionTable;
-    use crate::types::result_reopening::ResultReopening;
     use crate::types::ty::Type;
-    use crate::types::unifier::{DefaultedResult, LiteralKind, Unifier};
+    use crate::types::unifier::{DefaultedResult, LiteralDemand, LiteralKind, Unifier};
 
     #[derive(Default)]
     struct TrialFixture {
@@ -84,40 +76,40 @@ mod tests {
         }
 
         fn defaulted_result(&mut self) -> Type {
-            let result = self.unifier.fresh_literal(LiteralKind::Integer);
-            if let Type::Var(var) = result {
-                let defaulted = DefaultedResult {
-                    function: Self::COUNT,
-                    default: PrimitiveType::I64,
-                };
-                self.unifier.note_defaulted_result(var, defaulted);
-            }
-            result
+            let defaulted = DefaultedResult {
+                function: Self::COUNT,
+                default: PrimitiveType::I64,
+            };
+            let demand = LiteralDemand::Result(defaulted);
+            self.unifier.variables().fresh_literal(demand)
         }
     }
 
     #[test]
     fn a_refused_trial_binds_no_variable() {
         let mut fixture = TrialFixture::default();
-        let open = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let open = fixture
+            .unifier
+            .variables()
+            .fresh_literal(LiteralKind::Integer);
         let left = TrialFixture::pair(open.clone(), Type::bool());
         let right = TrialFixture::pair(TrialFixture::BYTE, Type::unit());
         assert!(!fixture.accepts(&left, &right));
-        assert!(fixture.unifier.resolve(&open) == open);
+        assert!(fixture.unifier.substitution().resolve(&open) == open);
     }
 
     #[test]
     fn an_accepted_trial_binds_no_variable() {
         let mut fixture = TrialFixture::default();
-        let open = fixture.unifier.fresh();
+        let open = fixture.unifier.variables().fresh();
         assert!(fixture.accepts(&open, &Type::bool()));
-        assert!(fixture.unifier.resolve(&open) == open);
+        assert!(fixture.unifier.substitution().resolve(&open) == open);
     }
 
     #[test]
     fn one_variable_takes_one_type_in_a_trial() {
         let mut fixture = TrialFixture::default();
-        let open = fixture.unifier.fresh();
+        let open = fixture.unifier.variables().fresh();
         let left = TrialFixture::pair(open.clone(), open);
         let right = TrialFixture::pair(Type::bool(), Type::unit());
         assert!(!fixture.accepts(&left, &right));
@@ -126,7 +118,10 @@ mod tests {
     #[test]
     fn a_literal_stays_a_number_in_a_trial() {
         let mut fixture = TrialFixture::default();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let literal = fixture
+            .unifier
+            .variables()
+            .fresh_literal(LiteralKind::Integer);
         assert!(fixture.accepts(&literal, &TrialFixture::BYTE));
         assert!(!fixture.accepts(&literal, &Type::bool()));
     }

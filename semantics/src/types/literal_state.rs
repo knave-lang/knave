@@ -53,7 +53,11 @@ impl LiteralState {
         assumption: CollectionAssumption,
         unifier: &Unifier,
     ) {
-        let referent = unifier.resolve(&target.ty).referent().clone();
+        let referent = unifier
+            .substitution()
+            .resolve(&target.ty)
+            .referent()
+            .clone();
         if matches!(referent, Type::Var(_)) {
             self.assumed_collections.assume(target, assumption);
         }
@@ -125,7 +129,7 @@ mod tests {
         }
 
         fn open_items(&mut self) -> TypedExpr {
-            let open = self.unifier.fresh();
+            let open = self.unifier.variables().fresh();
             self.items_of(open)
         }
 

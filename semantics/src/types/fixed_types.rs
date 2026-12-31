@@ -60,7 +60,7 @@ impl<'u> FixedTypes<'u> {
     }
 
     fn resolve(&self, ty: &mut Type) {
-        *ty = self.unifier.resolve(ty);
+        *ty = self.unifier.substitution().resolve(ty);
     }
 }
 
@@ -101,7 +101,7 @@ mod tests {
 
         fn new() -> Self {
             let mut unifier = Unifier::default();
-            let Type::Var(item) = unifier.fresh() else {
+            let Type::Var(item) = unifier.variables().fresh() else {
                 unreachable!("fresh makes a variable")
             };
             Self {
@@ -112,7 +112,11 @@ mod tests {
         }
 
         fn fix_item(&mut self) {
-            self.unifier.bind(self.item, Self::fixed());
+            self.unifier
+                .variables()
+                .state_mut(self.item)
+                .link
+                .bind(Self::fixed());
         }
 
         fn open_function(&self) -> Type {

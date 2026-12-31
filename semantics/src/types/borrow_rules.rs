@@ -45,7 +45,7 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
             (Type::Ref(_, _) | Type::Mut(_, _), Type::Ref(_, _) | Type::Mut(_, _))
                 if self.collapses(parameter, argument) =>
             {
-                let parameter = self.unifier.resolve(parameter);
+                let parameter = self.unifier.substitution().resolve(parameter);
                 let extra = Self::layer_depth(argument) - Self::layer_depth(&parameter);
                 let stripped = Self::without_layers(argument, extra);
                 self.fit(&parameter, &stripped, span)
@@ -79,7 +79,7 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
     }
 
     fn collapses(&self, parameter: &Type, argument: &Type) -> bool {
-        let parameter = self.unifier.resolve(parameter);
+        let parameter = self.unifier.substitution().resolve(parameter);
         let Some(extra) = Self::layer_depth(argument).checked_sub(Self::layer_depth(&parameter))
         else {
             return false;
@@ -126,7 +126,7 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
         if self
             .tables
             .copy_rules()
-            .is_small_copy(&self.unifier.resolve(referent))
+            .is_small_copy(&self.unifier.substitution().resolve(referent))
         {
             Borrow::Deref(levels)
         } else {
@@ -166,7 +166,7 @@ impl<'s, 'a> BorrowRules<'s, 'a> {
     }
 
     fn dereferences(&self, var: TypeVar, reference: &Type, referent: &Type) -> bool {
-        let fails_traits = self.unifier.literal_kind(var).is_some()
+        let fails_traits = self.unifier.substitution().literal_kind(var).is_some()
             || self.bound_fit().misses_a_bound(var, reference);
         fails_traits && self.facts().holds_copy_value(referent)
     }
@@ -329,11 +329,11 @@ mod tests {
     #[test]
     fn a_text_parameter_borrows_an_open_value() {
         let mut fixture = PassingFixture::new();
-        let open = fixture.unifier().fresh();
+        let open = fixture.unifier().variables().fresh();
         let passed =
             (fixture.rules()).pass_types(&PassingFixture::str(), &open, PassingFixture::span());
         assert_eq!(passed.expect("the types fit"), Borrow::None);
-        let resolved = fixture.unifier().resolve(&open);
+        let resolved = fixture.unifier().substitution().resolve(&open);
         assert_eq!(resolved, Type::shared(PassingFixture::str()));
     }
 

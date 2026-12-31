@@ -101,7 +101,7 @@ impl<'c> FieldBounds<'c> {
     }
 
     fn generic_owner(&self, owner: &Type) -> Option<GenericId> {
-        match self.unifier.shallow(owner) {
+        match self.unifier.substitution().shallow(owner) {
             Type::Ref(_, inner) | Type::Mut(_, inner) => self.generic_owner(&inner),
             Type::Generic(generic) => Some(generic),
             _ => None,

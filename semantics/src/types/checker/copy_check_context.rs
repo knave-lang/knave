@@ -27,7 +27,7 @@ impl CopyCheckContext for TypeChecker {
     }
 
     fn pin_copy(&mut self, copy: BindingId, planned: &PlannedCopy) {
-        let starting = planned.starting_type(|| self.unifier.fresh());
+        let starting = planned.starting_type(|| self.unifier.variables().fresh());
         self.schemes.schemes.pin(copy, starting);
     }
 
@@ -69,9 +69,9 @@ impl<'c> IsolatedCheck<'c> {
         let reported = checker.reports.diagnostics.len();
         let warned = checker.reports.warnings.len();
         let waiting = std::mem::take(&mut started.waiting);
-        let outer = std::mem::replace(checker.unifier.obligations(), waiting);
+        let outer = std::mem::replace(checker.unifier.postponed().obligations(), waiting);
         check(checker, &mut started.typed);
-        started.waiting = std::mem::replace(checker.unifier.obligations(), outer);
+        started.waiting = std::mem::replace(checker.unifier.postponed().obligations(), outer);
         checker.reports.warnings.split_off(warned);
         (started.problems).extend(checker.reports.diagnostics.split_off(reported));
     }

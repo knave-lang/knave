@@ -40,7 +40,7 @@ impl<'r> ReadVariables<'r> {
         }
         let mut position = 0;
         while let Some(var) = vars.get(position).copied() {
-            let bounds = self.unifier.bounds(var);
+            let bounds = self.unifier.substitution().bounds(var);
             for found in self.reads(bounds).flat_map(|read| variables.free_in(read)) {
                 if !vars.contains(&found) {
                     vars.push(found);
@@ -60,7 +60,7 @@ impl<'r> ReadVariables<'r> {
             .and_then(|id| self.generics.param(id))
         {
             for read in self.reads(&param.bounds) {
-                mentioned.collect(&self.unifier.resolve(read));
+                mentioned.collect(&self.unifier.substitution().resolve(read));
             }
             position += 1;
         }

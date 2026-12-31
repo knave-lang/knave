@@ -65,7 +65,7 @@ impl<'u> FieldReadSelection<'u> {
         let Some(expected) = bound
             .argument
             .as_ref()
-            .map(|argument| self.unifier.resolve(argument))
+            .map(|argument| self.unifier.substitution().resolve(argument))
         else {
             return Some(read);
         };

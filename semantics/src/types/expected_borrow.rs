@@ -18,7 +18,7 @@ impl<'a> ExpectedBorrow<'a> {
         if PassingFacts::new(self.tables, self.unifier).passes_as_written(&value) {
             return FittedBorrow::AsWritten(value);
         }
-        let expected = self.unifier.resolve(expected);
+        let expected = self.unifier.substitution().resolve(expected);
         if !self.borrows(&value, &expected) {
             return FittedBorrow::AsWritten(value);
         }
@@ -33,7 +33,7 @@ impl<'a> ExpectedBorrow<'a> {
 
     fn borrows(&self, value: &TypedExpr, expected: &Type) -> bool {
         matches!(
-            self.unifier.resolve(&value.ty),
+            self.unifier.substitution().resolve(&value.ty),
             Type::Ref(_, referent) if *referent == *expected
         )
     }

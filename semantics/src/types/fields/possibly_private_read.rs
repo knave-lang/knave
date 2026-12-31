@@ -29,7 +29,7 @@ impl PossiblyPrivateRead {
     }
 
     pub(in crate::types) fn resolved(self, unifier: &Unifier) -> Self {
-        let owner = Unborrowed::of(&unifier.resolve(&self.owner)).clone();
+        let owner = Unborrowed::of(&unifier.substitution().resolve(&self.owner)).clone();
         Self { owner, ..self }
     }
 

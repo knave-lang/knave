@@ -53,12 +53,12 @@ impl<'a> WrittenReceiver<'a> {
         let TypedExprKind::Borrow(ReferenceKind::Shared, written) = &value.kind else {
             return None;
         };
-        let reference = self.unifier.resolve(&written.ty);
+        let reference = self.unifier.substitution().resolve(&written.ty);
         matches!(reference, Type::Ref(..)).then_some(reference)
     }
 
     fn receiver_variable(&self, parameter: &Type) -> Option<TypeVar> {
-        let Type::Ref(_, receiver) = self.unifier.shallow(parameter) else {
+        let Type::Ref(_, receiver) = self.unifier.substitution().shallow(parameter) else {
             return None;
         };
         match *receiver {

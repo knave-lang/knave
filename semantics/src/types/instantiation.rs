@@ -52,7 +52,10 @@ impl<'a> Instantiation<'a> {
                 let bounds = param.bounds.iter().chain(implied.of(param.id));
                 for bound in bounds {
                     self.unifier
-                        .add_bound(*var, bound.substituted(&replacements));
+                        .variables()
+                        .state_mut(*var)
+                        .bounds
+                        .add(bound.substituted(&replacements));
                 }
             }
         }
@@ -67,13 +70,13 @@ impl<'a> Instantiation<'a> {
     }
 
     pub(super) fn fresh(&mut self) -> Type {
-        self.unifier.fresh()
+        self.unifier.variables().fresh()
     }
 
     fn fresh_instance(&mut self, literal: Option<LiteralKind>) -> Type {
         match literal {
-            Some(literal) => self.unifier.fresh_literal(literal),
-            None => self.unifier.fresh(),
+            Some(literal) => self.unifier.variables().fresh_literal(literal),
+            None => self.unifier.variables().fresh(),
         }
     }
 }
@@ -129,7 +132,7 @@ mod tests {
         let mut fixture = InstantiationFixture::new();
         let var = fixture.instance();
         assert_eq!(
-            fixture.unifier.bounds(var),
+            fixture.unifier.substitution().bounds(var),
             [Bound::plain(InstantiationFixture::DISPLAY)]
         );
     }
@@ -144,6 +147,7 @@ mod tests {
         assert!(
             fixture
                 .unifier
+                .substitution()
                 .bounds(var)
                 .contains(&Bound::plain(InstantiationFixture::DEBUG))
         );
@@ -158,7 +162,7 @@ mod tests {
             .mark_literal(fixture.param.id, LiteralKind::Integer);
         let var = fixture.instance();
         assert_eq!(
-            fixture.unifier.literal_kind(var),
+            fixture.unifier.substitution().literal_kind(var),
             Some(LiteralKind::Integer)
         );
     }
@@ -167,7 +171,7 @@ mod tests {
     fn a_plain_generic_instantiates_as_a_plain_variable() {
         let mut fixture = InstantiationFixture::new();
         let var = fixture.instance();
-        assert_eq!(fixture.unifier.literal_kind(var), None);
+        assert_eq!(fixture.unifier.substitution().literal_kind(var), None);
     }
 
     #[test]

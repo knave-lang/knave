@@ -91,11 +91,11 @@ impl GenericBoundFixture {
     }
 
     pub(in crate::types) fn var(&mut self) -> Type {
-        self.unifier.fresh()
+        self.unifier.variables().fresh()
     }
 
     pub(in crate::types) fn resolve(&self, ty: &Type) -> Type {
-        self.unifier.resolve(ty)
+        self.unifier.substitution().resolve(ty)
     }
 
     pub(in crate::types) fn int() -> Type {

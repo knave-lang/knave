@@ -18,10 +18,12 @@ impl<'a> ReferentTraits<'a> {
     pub(in crate::types) fn has_every_bound_of(&self, variable: TypeVar, referent: &Type) -> bool {
         let referent_for_receiver = self.referent_for_receiver(variable, referent);
         self.unifier
+            .substitution()
             .bounds(variable)
             .iter()
             .map(|bound| {
                 self.unifier
+                    .substitution()
                     .resolve_bound(bound)
                     .substituted_vars(&referent_for_receiver)
             })
@@ -33,7 +35,7 @@ impl<'a> ReferentTraits<'a> {
         variable: TypeVar,
         referent: &Type,
     ) -> FxHashMap<TypeVar, Type> {
-        match self.unifier.shallow(&Type::Var(variable)) {
+        match self.unifier.substitution().shallow(&Type::Var(variable)) {
             Type::Var(last) => FxHashMap::from_iter([(last, self.literal_defaulted(referent))]),
             _ => FxHashMap::default(),
         }
@@ -41,7 +43,7 @@ impl<'a> ReferentTraits<'a> {
 
     fn literal_defaulted(&self, referent: &Type) -> Type {
         let literal = match referent {
-            Type::Var(variable) => self.unifier.literal_kind(*variable),
+            Type::Var(variable) => self.unifier.substitution().literal_kind(*variable),
             _ => None,
         };
         literal.map_or_else(|| referent.clone(), Self::default_type_of)
@@ -70,6 +72,7 @@ impl CandidateAnswer for ReferentTraits<'_> {
             ),
             Type::Var(variable) => self
                 .unifier
+                .substitution()
                 .literal_kind(*variable)
                 .map(|literal| self.literal_has(literal, required)),
             _ => None,

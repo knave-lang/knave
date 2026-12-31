@@ -210,11 +210,11 @@ impl<'c> Finalizer<'c> {
         for var in TypeVariables::new(self.state.unifier).free_in(ty) {
             self.default_var(var, site, ty);
         }
-        *ty = self.state.unifier.resolve(ty);
+        *ty = self.state.unifier.substitution().resolve(ty);
     }
 
     fn default_var(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
-        match self.state.unifier.literal_kind(var) {
+        match self.state.unifier.substitution().literal_kind(var) {
             Some(kind) => (self.open_literals()).default_literal(var, kind, site.span()),
             None => self.report_unresolved(var, site, ty),
         }
@@ -234,7 +234,7 @@ impl<'c> Finalizer<'c> {
     fn missing_annotation(&self, site: OpenSite, ty: &Type) -> Diagnostic {
         match site {
             OpenSite::WrittenValue(span) => {
-                let open = self.state.unifier.resolve(ty);
+                let open = self.state.unifier.substitution().resolve(ty);
                 let open_type =
                     SuggestedType::of(&self.sources.display(self.state.generics), &open);
                 TypeProblems::cannot_infer_value(&open_type, span)

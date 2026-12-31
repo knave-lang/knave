@@ -98,7 +98,7 @@ impl ObligationSolverFixture {
     }
 
     pub(in crate::types) fn var(&mut self) -> Type {
-        self.unifier.fresh()
+        self.unifier.variables().fresh()
     }
 
     pub(in crate::types) fn bind(&mut self, var: &Type, value: Type) {
@@ -110,7 +110,7 @@ impl ObligationSolverFixture {
         let Type::Var(var) = var else {
             panic!("bounds_of takes a variable")
         };
-        self.unifier.bounds(*var).to_vec()
+        self.unifier.substitution().bounds(*var).to_vec()
     }
 
     pub(in crate::types) fn unbounded_generic(&mut self) -> Type {
@@ -128,7 +128,7 @@ impl ObligationSolverFixture {
     }
 
     pub(in crate::types) fn deferred_count(&mut self) -> usize {
-        self.unifier.obligations().take().len()
+        self.unifier.postponed().obligations().take().len()
     }
 
     pub(in crate::types) fn structural_argument(events: &[SolverEvent]) -> Option<Type> {

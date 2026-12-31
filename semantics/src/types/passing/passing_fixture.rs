@@ -123,11 +123,11 @@ impl PassingFixture {
         bound: Bound,
         argument: &Type,
     ) -> Borrow {
-        let parameter = self.unifier.fresh();
+        let parameter = self.unifier.variables().fresh();
         let Type::Var(var) = parameter else {
             unreachable!("fresh makes a variable")
         };
-        self.unifier.add_bound(var, bound);
+        self.unifier.variables().state_mut(var).bounds.add(bound);
         self.passed(&parameter, argument)
     }
 
@@ -183,7 +183,7 @@ impl PassingFixture {
     }
 
     pub(in crate::types) fn literal(&mut self) -> Type {
-        self.unifier.fresh_literal(LiteralKind::Integer)
+        self.unifier.variables().fresh_literal(LiteralKind::Integer)
     }
 
     pub(in crate::types) fn local(&self, ty: Type) -> TypedExpr {
@@ -294,7 +294,11 @@ impl PassingFixture {
         depths: &[usize],
     ) -> ReferenceDepth {
         let group = self.shared_group(&vec![0; depths.len()]);
-        self.unifier.add_bound(group.root(), bound);
+        self.unifier
+            .variables()
+            .state_mut(group.root())
+            .bounds
+            .add(bound);
         self.target_of_group(None, &group, referent, depths)
     }
 
@@ -349,7 +353,7 @@ impl PassingFixture {
     }
 
     fn fresh_var(&mut self) -> crate::types::ty::TypeVar {
-        let Type::Var(var) = self.unifier.fresh() else {
+        let Type::Var(var) = self.unifier.variables().fresh() else {
             unreachable!("fresh makes a variable")
         };
         var

@@ -11,13 +11,18 @@ impl<'u> OpenItemSearch<'u> {
     }
 
     pub(in crate::types) fn variable(&self, bound: &Bound) -> Option<TypeVar> {
-        let argument = self.unifier.resolve(bound.argument.as_ref()?);
+        let argument = self
+            .unifier
+            .substitution()
+            .resolve(bound.argument.as_ref()?);
         self.open_variable(&argument)
     }
 
     fn open_variable(&self, value: &Type) -> Option<TypeVar> {
         match value {
-            Type::Var(var) if self.unifier.literal_kind(*var).is_none() => Some(*var),
+            Type::Var(var) if self.unifier.substitution().literal_kind(*var).is_none() => {
+                Some(*var)
+            }
             _ => (value.parts().into_iter()).find_map(|part| self.open_variable(part)),
         }
     }
@@ -60,7 +65,7 @@ mod tests {
     #[test]
     fn a_variable_inside_the_argument_is_the_open_item() {
         let mut fixture = SearchFixture::new();
-        let open = fixture.unifier.fresh();
+        let open = fixture.unifier.variables().fresh();
         let list = Type::Named(SearchFixture::LIST, vec![open.clone()]);
         assert_eq!(fixture.found(list), Some(SearchFixture::variable(&open)));
     }
@@ -68,7 +73,10 @@ mod tests {
     #[test]
     fn a_literal_is_no_open_item() {
         let mut fixture = SearchFixture::new();
-        let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        let literal = fixture
+            .unifier
+            .variables()
+            .fresh_literal(LiteralKind::Integer);
         assert_eq!(fixture.found(literal), None);
     }
 

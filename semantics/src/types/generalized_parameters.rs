@@ -30,7 +30,7 @@ impl<'m> GeneralizedParameters<'m> {
     fn find_holders(&self, unifier: &Unifier) -> FxHashMap<TypeVar, &'m TypedBinder> {
         let binders: Vec<(&'m TypedBinder, Type)> = self
             .binders()
-            .map(|binder| (binder, unifier.resolve(&binder.ty)))
+            .map(|binder| (binder, unifier.substitution().resolve(&binder.ty)))
             .collect();
         (self.variables.iter())
             .filter_map(|variable| {

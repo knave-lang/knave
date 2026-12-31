@@ -22,8 +22,8 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
     }
 
     pub(super) fn decide(&mut self, pending: &PendingBorrow) -> Result<Borrow, Diagnostic> {
-        let argument = self.unifier.resolve(&pending.argument);
-        let parameter = self.unifier.shallow(&Type::Var(pending.var));
+        let argument = self.unifier.substitution().resolve(&pending.argument);
+        let parameter = self.unifier.substitution().shallow(&Type::Var(pending.var));
         if let Type::Var(var) = parameter
             && self.facts().referent_unknown(&argument)
             && self.needs_value(var)
@@ -65,8 +65,8 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
     ) -> Result<Borrow, Diagnostic> {
         let referent = passed.argument.innermost_referent();
         self.rules().fit(view, referent, span)?;
-        let argument = self.unifier.resolve(passed.argument);
-        let parameter = self.unifier.resolve(passed.parameter);
+        let argument = self.unifier.substitution().resolve(passed.argument);
+        let parameter = self.unifier.substitution().resolve(passed.parameter);
         let extra = argument
             .reference_depth()
             .saturating_sub(parameter.reference_depth());
@@ -77,7 +77,7 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
     }
 
     fn borrowed_view(&self, borrowed: &Type) -> Option<Type> {
-        let view = self.unifier.resolve(borrowed);
+        let view = self.unifier.substitution().resolve(borrowed);
         match &view {
             Type::Ref(_, referent) if self.tables.declared_types().is_held_as_view(referent) => {
                 Some(view)
@@ -101,7 +101,8 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
     }
 
     fn needs_value(&self, var: TypeVar) -> bool {
-        self.unifier.literal_kind(var).is_some() || self.facts().allows_only_copy_values(var)
+        self.unifier.substitution().literal_kind(var).is_some()
+            || self.facts().allows_only_copy_values(var)
     }
 
     fn rules(&mut self) -> BorrowRules<'_, 'a> {
@@ -123,7 +124,7 @@ mod tests {
     fn a_literal_parameter_takes_an_unknown_referent_by_value() {
         let mut fixture = PassingFixture::new();
         let parameter = fixture.literal();
-        let argument = Type::shared(fixture.unifier().fresh());
+        let argument = Type::shared(fixture.unifier().variables().fresh());
         let decided = fixture
             .argument_passing()
             .decide(&PassingFixture::pending_borrow(&parameter, argument));
@@ -133,7 +134,7 @@ mod tests {
     #[test]
     fn the_parameter_type_itself_passes_as_is() {
         let mut fixture = PassingFixture::new();
-        let parameter = fixture.unifier().fresh();
+        let parameter = fixture.unifier().variables().fresh();
         let decided = fixture
             .argument_passing()
             .decide(&PassingFixture::pending_borrow(
@@ -144,19 +145,22 @@ mod tests {
         let Type::Var(var) = parameter else {
             unreachable!("fresh makes a variable")
         };
-        assert!(fixture.unifier().bounds(var).is_empty());
+        assert!(fixture.unifier().substitution().bounds(var).is_empty());
     }
 
     #[test]
     fn a_str_view_parameter_collapses_a_known_referent() {
         let mut fixture = PassingFixture::new();
-        let parameter = fixture.unifier().fresh();
+        let parameter = fixture.unifier().variables().fresh();
         let Type::Var(var) = parameter else {
             unreachable!("fresh makes a variable")
         };
         fixture
             .unifier()
-            .bind(var, Type::shared(PassingFixture::str()));
+            .variables()
+            .state_mut(var)
+            .link
+            .bind(Type::shared(PassingFixture::str()));
         let argument = Type::shared(Type::shared(PassingFixture::str()));
         let decided = fixture
             .argument_passing()
@@ -167,7 +171,7 @@ mod tests {
     #[test]
     fn a_borrow_of_the_parameter_type_copies_it() {
         let mut fixture = PassingFixture::new();
-        let parameter = fixture.unifier().fresh();
+        let parameter = fixture.unifier().variables().fresh();
         let argument = Type::shared(parameter.clone());
         let decided = fixture
             .argument_passing()
@@ -180,6 +184,7 @@ mod tests {
         assert!(
             fixture
                 .unifier()
+                .substitution()
                 .bounds(var)
                 .iter()
                 .any(|bound| bound.binding == copy)
@@ -189,19 +194,19 @@ mod tests {
     #[test]
     fn a_str_view_parameter_takes_an_unknown_referent_as_a_view() {
         let mut fixture = PassingFixture::new();
-        let parameter = fixture.unifier().fresh();
+        let parameter = fixture.unifier().variables().fresh();
         let view = Type::shared(PassingFixture::str());
         let Type::Var(var) = parameter else {
             unreachable!("fresh makes a variable")
         };
-        fixture.unifier().bind(var, view);
-        let referent = fixture.unifier().fresh();
+        fixture.unifier().variables().state_mut(var).link.bind(view);
+        let referent = fixture.unifier().variables().fresh();
         let argument = Type::shared(Type::shared(referent.clone()));
         let decided = fixture
             .argument_passing()
             .decide(&PassingFixture::pending_borrow(&Type::Var(var), argument));
         assert_eq!(decided.expect("the borrow is decided"), Borrow::Deref(2));
         let view = Type::shared(PassingFixture::str());
-        assert_eq!(fixture.unifier().resolve(&referent), view);
+        assert_eq!(fixture.unifier().substitution().resolve(&referent), view);
     }
 }

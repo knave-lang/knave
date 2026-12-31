@@ -34,7 +34,7 @@ impl<'a> StringViews<'a> {
     }
 
     fn is_string_view(&self, value: &Type) -> bool {
-        match self.unifier.resolve(value) {
+        match self.unifier.substitution().resolve(value) {
             Type::Ref(_, view) => ViewCoercion::new(&view, &Self::owned_string()).views_string(),
             _ => false,
         }
@@ -45,7 +45,7 @@ impl<'a> StringViews<'a> {
             return false;
         };
         let borrowed = self.places.read(place);
-        self.unifier.resolve(&borrowed) == Self::owned_string()
+        self.unifier.substitution().resolve(&borrowed) == Self::owned_string()
     }
 
     fn owned_string() -> Type {
@@ -53,7 +53,10 @@ impl<'a> StringViews<'a> {
     }
 
     pub(super) fn closure_result_needs_view(&self, result: &Type, found: &Type) -> bool {
-        match (self.unifier.resolve(result), self.unifier.resolve(found)) {
+        match (
+            self.unifier.substitution().resolve(result),
+            self.unifier.substitution().resolve(found),
+        ) {
             (Type::Ref(_, view), Type::Ref(_, owned)) => {
                 ViewCoercion::new(&view, &owned).views_string()
             }

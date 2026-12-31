@@ -50,18 +50,18 @@ impl<'a> OpenCollections<'a> {
     pub(in crate::types) fn unsettled(self) -> UnsettledCollections {
         let generics = std::mem::take(&mut self.deferred.unsettled_collections)
             .into_iter()
-            .filter_map(
-                |(collection, span)| match self.unifier.resolve(&collection) {
+            .filter_map(|(collection, span)| {
+                match self.unifier.substitution().resolve(&collection) {
                     Type::Generic(generic) => Some((generic, span)),
                     _ => None,
-                },
-            )
+                }
+            })
             .collect();
         UnsettledCollections { generics }
     }
 
     fn close_write(&mut self, open: &OpenWrite) -> Result<(), Diagnostic> {
-        let resolved = self.unifier.resolve(&open.collection);
+        let resolved = self.unifier.substitution().resolve(&open.collection);
         if matches!(resolved, Type::Var(_)) {
             self.deferred
                 .unsettled_collections

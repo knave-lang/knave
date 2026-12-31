@@ -175,20 +175,20 @@ mod tests {
     fn a_probe_leaves_the_obligations_of_other_components_waiting() {
         CandidateFixture::new(CandidateFixture::CHANGED_VECTOR).with_candidate(
             |checker, candidate| {
-                let waiting = checker.unifier.obligations();
+                let waiting = checker.unifier.postponed().obligations();
                 waiting.defer(CandidateFixture::unrelated_obligation());
                 BodyProbe::new(checker, &[candidate]).fails_undeclared(candidate);
-                assert_eq!(checker.unifier.obligations().take().len(), 1);
+                assert_eq!(checker.unifier.postponed().obligations().take().len(), 1);
             },
         );
     }
     #[test]
     fn an_equality_of_another_component_fails_no_probe_and_stays_waiting() {
         CandidateFixture::new(CandidateFixture::HELD_COPY).with_candidate(|checker, candidate| {
-            let waiting = checker.unifier.deferred_equalities();
+            let waiting = checker.unifier.postponed().equalities();
             waiting.push(CandidateFixture::mismatched_equality());
             assert!(!BodyProbe::new(checker, &[candidate]).fails_undeclared(candidate));
-            assert_eq!(checker.unifier.deferred_equalities().len(), 1);
+            assert_eq!(checker.unifier.postponed().equalities().len(), 1);
         });
     }
 
@@ -197,7 +197,7 @@ mod tests {
         CandidateFixture::new(CandidateFixture::OPEN_PROJECTION).with_candidate(
             |checker, candidate| {
                 assert!(BodyProbe::new(checker, &[candidate]).fails_undeclared(candidate));
-                assert!(checker.unifier.deferred_equalities().is_empty());
+                assert!(checker.unifier.postponed().equalities().is_empty());
             },
         );
     }

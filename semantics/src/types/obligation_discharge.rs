@@ -135,7 +135,7 @@ where
         let read =
             (bound.argument.as_ref()).filter(|_| FieldReadSelection::reads_field(table, &bound));
         let taken = sources.signature_names.of(generic);
-        let missing = (read.map(|read| sources.unifier.resolve(read)))
+        let missing = (read.map(|read| sources.unifier.substitution().resolve(read)))
             .map(|read| MissingRead::of(&read, &sources.display, &taken));
         let problems = FieldBoundProblems::new(trait_name, &generic_name, span);
         let diagnostic = match missing {
@@ -186,7 +186,7 @@ where
     }
 
     fn obligations(&mut self) -> &mut ObligationQueue {
-        self.unifier_mut().obligations()
+        self.unifier_mut().postponed().obligations()
     }
 
     fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
@@ -244,7 +244,7 @@ where
 
 impl<C: FormContext> DischargeRechecks for C {
     fn take_deferred_equalities(&mut self) -> Vec<DeferredEquality> {
-        std::mem::take(self.unifier_mut().deferred_equalities())
+        std::mem::take(self.unifier_mut().postponed().equalities())
     }
 
     fn plain_mismatch(&mut self, expected: &Type, found: &Type, span: Span) -> Diagnostic {

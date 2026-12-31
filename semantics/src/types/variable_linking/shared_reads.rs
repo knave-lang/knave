@@ -43,7 +43,7 @@ impl<'a> SharedReads<'a> {
     }
 
     fn field_reads(&self, owner: TypeVar) -> Vec<(BindingId, Type)> {
-        (self.unifier.bounds(owner).iter())
+        (self.unifier.substitution().bounds(owner).iter())
             .filter(|bound| FieldReadSelection::reads_field(self.traits, bound))
             .filter_map(|bound| Some((bound.binding, bound.argument.clone()?)))
             .collect()
@@ -57,10 +57,13 @@ impl<'a> SharedReads<'a> {
     }
 
     fn may_be_one_type(&self, left: &Type, right: &Type) -> bool {
-        match (self.unifier.shallow(left), self.unifier.shallow(right)) {
+        match (
+            self.unifier.substitution().shallow(left),
+            self.unifier.substitution().shallow(right),
+        ) {
             (Type::Var(_), Type::Var(_)) => true,
             (Type::Var(var), value) | (value, Type::Var(var)) => {
-                self.may_meet_bounds(var, &self.unifier.resolve(&value))
+                self.may_meet_bounds(var, &self.unifier.substitution().resolve(&value))
             }
             (left, right) => (left.parts().iter().zip(right.parts()))
                 .all(|(left, right)| self.may_be_one_type(left, right)),
@@ -68,11 +71,11 @@ impl<'a> SharedReads<'a> {
     }
 
     fn may_meet_bounds(&self, var: TypeVar, value: &Type) -> bool {
-        (self.unifier.bounds(var).iter())
+        (self.unifier.substitution().bounds(var).iter())
             .all(|bound| (self.traits).satisfies(bound, value, &OpenAnswer::new(|_| None)))
     }
 
     fn is_one_type(&self, left: &Type, right: &Type) -> bool {
-        self.unifier.resolve(left) == self.unifier.resolve(right)
+        self.unifier.substitution().resolve(left) == self.unifier.substitution().resolve(right)
     }
 }

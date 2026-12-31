@@ -20,7 +20,7 @@ impl<'a> EntrySuccess<'a> {
     }
 
     fn open_result_success(&self, function: &Type) -> Option<Type> {
-        let Type::Function(_, _, result) = self.unifier.resolve(function) else {
+        let Type::Function(_, _, result) = self.unifier.substitution().resolve(function) else {
             return None;
         };
         let Type::Named(binding, arguments) = *result else {
@@ -29,8 +29,9 @@ impl<'a> EntrySuccess<'a> {
         let [success, _] = arguments.as_slice() else {
             return None;
         };
-        let success = self.unifier.shallow(success);
-        let open = matches!(success, Type::Var(var) if self.unifier.bounds(var).is_empty());
+        let success = self.unifier.substitution().shallow(success);
+        let open =
+            matches!(success, Type::Var(var) if self.unifier.substitution().bounds(var).is_empty());
         (open && self.enums.get(binding)?.is_result_shaped()).then_some(success)
     }
 }

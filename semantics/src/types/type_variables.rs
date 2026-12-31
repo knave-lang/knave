@@ -15,7 +15,7 @@ impl<'a> TypeVariables<'a> {
 
     pub(super) fn free_in(&self, value: &Type) -> Vec<TypeVar> {
         let mut vars = Vec::new();
-        Self::collect(&self.unifier.resolve(value), &mut vars);
+        Self::collect(&self.unifier.substitution().resolve(value), &mut vars);
         vars
     }
 
@@ -38,15 +38,15 @@ impl<'a> TypeVariables<'a> {
     }
 
     pub(super) fn is_unbound(&self, var: TypeVar) -> bool {
-        matches!(self.unifier.shallow(&Type::Var(var)), Type::Var(current) if current == var)
+        matches!(self.unifier.substitution().shallow(&Type::Var(var)), Type::Var(current) if current == var)
     }
 
     pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
         let mut bounds: Vec<Bound> = Vec::new();
-        for bound in self.unifier.bounds(var) {
+        for bound in self.unifier.substitution().bounds(var) {
             let bound = match &bound.argument {
                 Some(argument) => {
-                    let argument = self.unifier.resolve(argument);
+                    let argument = self.unifier.substitution().resolve(argument);
                     if argument == Type::Var(var) {
                         Bound::plain(bound.binding)
                     } else {

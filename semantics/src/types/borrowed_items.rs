@@ -103,7 +103,9 @@ impl<'a> BorrowedItemsHelp<'a> {
         position: usize,
         found: &Type,
     ) -> Option<PastedType> {
-        let Type::Function(kind, mut parameters, result) = self.unifier.resolve(&callee.ty) else {
+        let Type::Function(kind, mut parameters, result) =
+            self.unifier.substitution().resolve(&callee.ty)
+        else {
             return None;
         };
         let parameter = parameters.get(position)?;
@@ -142,7 +144,7 @@ impl<'a> BorrowedItemsHelp<'a> {
     }
 
     fn yields_borrowed(&self, found: &Type, item: &Type) -> bool {
-        let found = self.unifier.resolve(found);
+        let found = self.unifier.substitution().resolve(found);
         matches!(self.yielded_item(&found), Some(Type::Ref(_, borrowed)) if **borrowed == *item)
     }
 

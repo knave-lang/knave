@@ -35,25 +35,25 @@ pub(in crate::types) trait SubstitutionAccess {
 
 impl<C: SubstitutionAccess> Unknowns for C {
     fn fresh(&mut self) -> Type {
-        self.unifier_mut().fresh()
+        self.unifier_mut().variables().fresh()
     }
 }
 
 impl<C: SubstitutionAccess> LiteralUnknowns for C {
     fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
-        self.unifier_mut().fresh_literal(kind)
+        self.unifier_mut().variables().fresh_literal(kind)
     }
 }
 
 impl<C: SubstitutionAccess> UnknownResolution for C {
     fn resolve(&self, value: &Type) -> Type {
-        self.unifier().resolve(value)
+        self.unifier().substitution().resolve(value)
     }
 }
 
 impl<C: SubstitutionAccess> ShallowResolution for C {
     fn shallow(&self, value: &Type) -> Type {
-        self.unifier().shallow(value)
+        self.unifier().substitution().shallow(value)
     }
 }
 
@@ -71,7 +71,7 @@ impl<C: SubstitutionAccess> LiteralChecks for C {
 
 impl<C: SubstitutionAccess> LiteralKinds for C {
     fn literal_kind(&self, var: TypeVar) -> Option<LiteralKind> {
-        self.unifier().literal_kind(var)
+        self.unifier().substitution().literal_kind(var)
     }
 }
 

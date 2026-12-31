@@ -38,7 +38,11 @@ impl<'a> GenericDeclarations<'a> {
     ) -> GenericParam {
         let param = self.declare(name, bounds);
         self.registry.origins_mut().mark_inferred(param.id);
-        self.unifier.bind(var, Type::Generic(param.id));
+        self.unifier
+            .variables()
+            .state_mut(var)
+            .link
+            .bind(Type::Generic(param.id));
         param
     }
 
@@ -49,7 +53,7 @@ impl<'a> GenericDeclarations<'a> {
     }
 
     pub(in crate::types) fn fresh_variable(&mut self) -> Type {
-        self.unifier.fresh()
+        self.unifier.variables().fresh()
     }
 
     pub(in crate::types) fn failed_scheme(&mut self) -> Scheme {
@@ -118,12 +122,12 @@ mod tests {
     #[test]
     fn a_generalized_variable_resolves_to_its_generic() {
         let mut fixture = DeclarationsFixture::new();
-        let Type::Var(var) = fixture.unifier.fresh() else {
+        let Type::Var(var) = fixture.unifier.variables().fresh() else {
             unreachable!("fresh returns a variable")
         };
         let param = fixture.declarations().generalize(var, "a", Vec::new());
         assert_eq!(
-            fixture.unifier.resolve(&Type::Var(var)),
+            fixture.unifier.substitution().resolve(&Type::Var(var)),
             Type::Generic(param.id)
         );
     }

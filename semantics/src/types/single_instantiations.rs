@@ -43,7 +43,10 @@ impl SingleInstantiations {
     }
 
     pub fn leave_undecided(&self, ty: &Type) -> bool {
-        (self.undecided.iter()).any(|generic| ty.mentions(*generic))
+        match ty {
+            Type::Generic(generic) => self.undecided.contains(generic),
+            _ => (ty.parts().into_iter()).any(|part| self.leave_undecided(part)),
+        }
     }
 }
 
@@ -52,15 +55,18 @@ mod tests {
     use rustc_hash::{FxHashMap, FxHashSet};
 
     use super::SingleInstantiations;
-    use crate::types::{GenericId, Type};
+    use crate::types::{GenericId, Lifetime, Type};
 
     #[test]
     fn only_a_type_that_mentions_an_undecided_variable_is_left_undecided() {
         let [undecided, other] = [0, 1].map(GenericId::new);
         let instantiations =
             SingleInstantiations::new(FxHashMap::default(), FxHashSet::from_iter([undecided]));
-        let left = [undecided, other]
-            .map(|generic| instantiations.leave_undecided(&Type::Generic(generic)));
-        assert_eq!(left, [true, false]);
+        let left = [undecided, other].map(|generic| {
+            let variable = Type::Generic(generic);
+            let reference = Type::Ref(Lifetime::Elided, Box::new(variable.clone()));
+            [variable, reference].map(|ty| instantiations.leave_undecided(&ty))
+        });
+        assert_eq!(left, [[true, true], [false, false]]);
     }
 }

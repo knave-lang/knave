@@ -6,14 +6,15 @@ input_file: tests/fixtures/emit/match_of_a_lent_text_parameter.knv
 fn is_ripe(colour: &str) -> bool {
     match colour {
         "red" => true,
-        _ => false,
+        _ => colour == "plum",
     }
 }
 
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    println!("{}", is_ripe(&"red".to_string()))
+    let colour = "red".to_string();
+    println!("{}", is_ripe(&colour))
 }
 
 mod rt {
@@ -175,4 +176,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/match_of_a_lent_text_parameter.knv"]; const ENCODED: &'static str = r"'$#.4#(-'$#59#(;'$#16#(D$'$&()#(&'$($%#'$'(#7>#+0'##@Q$#+='##?Q$#+8'##7R$#+/'##(S$#+&'$'$%#*$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/match_of_a_lent_text_parameter.knv"]; const ENCODED: &'static str = r"'$#.4#(-'$#59#)/'$#17#*.'##;A#*5###1A#*+'$&()#(&'$($%#'$'(#5F$#-4'$#7>#.0'##?F$#.8'##7G$#./'##(H$#.&'$($%#,$"; }

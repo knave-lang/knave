@@ -87,17 +87,6 @@ fn label_title(text: &str) -> &str {
     last_title_label(&first_label, &last_label, 1)
 }
 
-fn first_of(items: &[i64]) -> &i64 {
-    &items[0]
-}
-
-fn through_a_block(items: &Vec<i64>) -> &i64 {
-    first_of({
-        println!("first");
-        items
-    })
-}
-
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
@@ -112,8 +101,7 @@ fn main() {
         first_tag(&make_dog("rex", Vec::new()))
     );
     let short = make_film("a".to_string(), 1);
-    println!("{}{}", last_title_film(&short, &short, 1), label_title("c"));
-    println!("{}", through_a_block(&vec![6_i64, 7_i64]))
+    println!("{}{}", last_title_film(&short, &short, 1), label_title("c"))
 }
 
 mod field_traits {
@@ -152,13 +140,13 @@ mod field_traits {
 
 impl<'a> field_traits::HasName for Cat<'a> {
     fn name(&self) -> &str {
-        &self.name
+        self.name
     }
 }
 
 impl<'a> field_traits::HasName for Dog<'a> {
     fn name(&self) -> &str {
-        &self.name
+        self.name
     }
 }
 
@@ -333,4 +321,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/text_fields_read_by_shared_functions.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#.:#&,''#.2#%&'##48#&&'##(:#$$'$%$%#$$'&#$2#(/'$#.5#),'$#.:#*,''#.2#)&'##48#*&'##(:#($'$%$%#($'&#$/#,/'$#/5#--'$#.1#.,''#/4#-&'##6:#.&'##(<#,$'$%$%#,$'&#$4#0/'$#/6#1-'$#.1#2,''#05#1&'##7;#2&'##(=#0$'$%$%#0$'&#9\$#51'##(]$#5&'$%$%#4$''$(,#88#$%(,#81'##7>#91##%(?#8&'$'$%#7$''#;D$#</'##,E$#<&'$#/4#=-'##89#=3###/9#=*'$#7B#>(###7K$#>('%#AF$#?4'##H$M$#?C$'##P$Q$#?I$$##H$Q$#?@''-$%#;$'+#;D$#</'##,E$#<&'$#/4#=-'##89#=3###/9#=*'$#7B#>('%#AF$#?4'##H$M$#?C$'##P$Q$#?I$$##H$Q$#?@''1$%#;$'&#:D$#B9'##E$I$#BB'##K$L$#BG$'##:M$#B9'$#9C$#C$8'##D$H$#C$A'##J$K$#C$F$'##9L$#C$8'$#(8#D$''##:E$#D$2'##9E$#D$2'##H$R$#D$>'##G$R$#D$>'##T$U$#D$I$'##(V$#D$&'$'$%#A$'&#).#F$?)##(1#F$;'$%$%#F$$'&#(0#I$''$#,=#I$4'$#,1#I$F$'$&1)#I$0'#&(*#I$&'$($%#H$$'*#,1#L$0'##3;#L$6'##<A#L$='##H$K$#L$H$'##C$L$#L$C$'##3M$#L$6'##2M$#L$6'##,N$#L$/'$#,1#M$0'##3;#M$6'##<A#M$='##C$M$#M$C$'##3N$#M$6'##2N$#M$6'$$,(#M$/'#'()#L$&'&#,5#N$0'##7?#N$:'##@E$#N$A'##L$O$#N$L$'##G$P$#N$G$'##7Q$#N$:'##6Q$#N$:'##,R$#N$/'$#,5#O$0'##7?#O$:'##@E$#O$A'##G$Q$#O$G$'##7R$#O$:'##6R$#O$:'$$,(#O$/'#'()#N$&'$#4=#P$3'##>M$#P$;'##O$P$#P$E$'##4Q$#P$3'$#9H$#Q$0'##J$O$#Q$;'##I$O$#Q$;'##R$W$#Q$A'##Q$W$#Q$A'##Y$Z$#Q$G$'##9[$#Q$/'##]$H%#Q$K$'##I%L%#Q$W$'##]$M%#Q$J$'##(N%#Q$&'$#7F$#R$0'##M$R$#R$E$'##T$Y$#R$G$'##H$Z$#R$@'##G$Z$#R$@'##7[$#R$/'##(\$#R$&'$3$%#K$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/text_fields_read_by_shared_functions.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#.:#&,''#.2#%&'##48#&&'##(:#$$'$%$%#$$'&#$2#(/'$#.5#),'$#.:#*,''#.2#)&'##48#*&'##(:#($'$%$%#($'&#$/#,/'$#/5#--'$#.1#.,''#/4#-&'##6:#.&'##(<#,$'$%$%#,$'&#$4#0/'$#/6#1-'$#.1#2,''#05#1&'##7;#2&'##(=#0$'$%$%#0$'&#9\$#51'##(]$#5&'$%$%#4$''$(,#88#$%(,#81'##7>#91##%(?#8&'$'$%#7$''#;D$#</'##,E$#<&'$#/4#=-'##89#=3###/9#=*'$#7B#>(###7K$#>('%#AF$#?4'##H$M$#?C$'##P$Q$#?I$$##H$Q$#?@''-$%#;$'+#;D$#</'##,E$#<&'$#/4#=-'##89#=3###/9#=*'$#7B#>('%#AF$#?4'##H$M$#?C$'##P$Q$#?I$$##H$Q$#?@''1$%#;$'&#:D$#B9'##E$I$#BB'##K$L$#BG$'##:M$#B9'$#9C$#C$8'##D$H$#C$A'##J$K$#C$F$'##9L$#C$8'$#(8#D$''##:E$#D$2'##9E$#D$2'##H$R$#D$>'##G$R$#D$>'##T$U$#D$I$'##(V$#D$&'$'$%#A$'*#,1#G$0'##3;#G$6'##<A#G$='##H$K$#G$H$'##C$L$#G$C$'##3M$#G$6'##2M$#G$6'##,N$#G$/'$#,1#H$0'##3;#H$6'##<A#H$='##C$M$#H$C$'##3N$#H$6'##2N$#H$6'$$,(#H$/'#'()#G$&'&#,5#I$0'##7?#I$:'##@E$#I$A'##L$O$#I$L$'##G$P$#I$G$'##7Q$#I$:'##6Q$#I$:'##,R$#I$/'$#,5#J$0'##7?#J$:'##@E$#J$A'##G$Q$#J$G$'##7R$#J$:'##6R$#J$:'$$,(#J$/'#'()#I$&'$#4=#K$3'##>M$#K$;'##O$P$#K$E$'##4Q$#K$3'$#9H$#L$0'##J$O$#L$;'##I$O$#L$;'##R$W$#L$A'##Q$W$#L$A'##Y$Z$#L$G$'##9[$#L$/'##]$H%#L$K$'##I%L%#L$W$'##]$M%#L$J$'##(N%#L$&'$2$%#F$$"; }

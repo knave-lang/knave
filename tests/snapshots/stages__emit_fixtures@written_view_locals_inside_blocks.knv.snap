@@ -3,10 +3,16 @@ source: tests/stages.rs
 expression: reports.report(path)
 input_file: tests/fixtures/emit/written_view_locals_inside_blocks.knv
 ---
+fn names_in(line: &str) -> Vec<String> {
+    line.split(" ")
+        .map(|argument_0: &str| argument_0.to_string())
+        .collect::<Vec<_>>()
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    let names = vec!["Ana".to_string(), "Bo".to_string()];
+    let names = names_in("Ana Bo");
     let picked = match crate::rt::length(names.len()) {
         0 => None,
         _ => {
@@ -201,4 +207,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/written_view_locals_inside_blocks.knv"]; const ENCODED: &'static str = r"'&#9J$#&-'##L$\$#&9'##4]$#&('$#M$R$#(4'##;Y$#(/'$#15#)-'%#M$R$#+?%##M$U$#+;###M$`$#+3'$#49#,6###4@#,1###4T$#,1'%#49#-8###4A#-1###4U$#-1'$'J$1#+/'$#05#.-'%-5)#(('%#F$K$#23###F$S$#2,###F$G%#2,'$#;@#3>'##K$Q$#3D$###;R$#33'##,S$#3*'$&4)#0('$#(-#4''##(/#4&'$#7=#5:'##H$N$#5A###7O$#5/'##(P$#5&'$8$%#$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/written_view_locals_inside_blocks.knv"]; const ENCODED: &'static str = r"'$#(,#%@'##36#%F$#$$(,#%4'##1Z$#%K$#$%(,#%/##%(@#%&'$'$%#$$'(#4<#(4'##=E$#(='##4F$#(3'$#M$R$#*4'##;Y$#*/'$#15#+-'%#M$R$#-?%##M$U$#-;###M$`$#-3'$#49#.6###4@#.1###4T$#.1'%#49#/8###4A#/1###4U$#/1'$'J$1#-/'$#05#0-'%-5)#*('%#F$K$#43###F$S$#4,###F$G%#4,'$#;@#5>'##K$Q$#5D$###;R$#53'##,S$#5*'$&4)#2('$#(-#6''##(/#6&'$#7=#7:'##H$N$#7A###7O$#7/'##(P$#7&'$8$%#'$"; }

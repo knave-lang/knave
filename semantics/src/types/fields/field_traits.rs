@@ -29,6 +29,16 @@ impl FieldTraitPlan {
     pub fn first_owner(&self) -> Option<BindingId> {
         self.owners().next()
     }
+
+    fn settle_text(&mut self, settled: impl Fn(&Type) -> Type) {
+        if self.kind == ReadKind::BorrowOfStruct
+            && let Type::Ref(_, field) = &self.read
+            && let Type::Ref(..) = settled(field)
+        {
+            self.kind = ReadKind::StoredBorrow;
+        }
+        self.read = settled(&self.read);
+    }
 }
 
 impl FieldTraits {
@@ -61,7 +71,7 @@ impl FieldTraits {
         for (binding, plan) in &mut self.plans {
             let field = self.bindings.field_of(*binding);
             if let (Some(owner), Some(field)) = (plan.first_owner(), field) {
-                plan.read = settled(owner, field, &plan.read);
+                plan.settle_text(|ty| settled(owner, field, ty));
             }
         }
     }

@@ -1,6 +1,8 @@
+(defn names-in (line)
+  (collect (map (split (ref line) " ") str)))
+
 (defn main ()
-  (local names
-    (vec (str "Ana") (str "Bo")))
+  (local names (names-in (str "Ana Bo")))
   (local picked
     (match (len (ref names))
       (0 none)

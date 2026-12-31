@@ -2,7 +2,10 @@
   (where ('a) (fn ((ref 'a string)) bool)))
 
 (defn is-ripe (colour)
-  (match colour ("red" true) (_ false)))
+  (match colour
+    ("red" true)
+    (_ (= colour "plum"))))
 
 (defn main ()
-  (println (is-ripe (ref (str "red")))))
+  (local colour (str "red"))
+  (println (is-ripe (ref colour))))

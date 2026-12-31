@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/block_lends_elements_to_a_shared_function.knv
+---
+first
+6

@@ -1,0 +1,7 @@
+(defn first-of (items) (at items 0))
+
+(defn through-a-block (items)
+  (first-of (do (println "first") items)))
+
+(defn main ()
+  (println (through-a-block (vec 6 7))))

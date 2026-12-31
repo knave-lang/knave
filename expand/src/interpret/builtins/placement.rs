@@ -86,6 +86,25 @@ mod tests {
     }
 
     #[test]
+    fn a_pinned_form_keeps_its_kind_and_takes_the_pinned_place() {
+        let moved = BuiltinFixture::symbol("moved");
+        let place = Value::Form(Form::new(
+            FormKind::Symbol(Symbol::new("here")),
+            PlacementFixture::place(),
+        ));
+        let arguments = BuiltinFixture::arguments(&[place, moved], 10);
+        let Ok(Value::Form(form)) = PlacementOperations::new(&arguments).pinned_at() else {
+            panic!("pinned-at returns a form");
+        };
+        let place = PlacementFixture::place();
+        assert_eq!(form.to_string(), "moved");
+        assert_eq!(
+            form.span(),
+            Span::new(place.source().pinned(), place.range())
+        );
+    }
+
+    #[test]
     fn a_located_form_takes_the_place_without_a_running_call() {
         assert_eq!(PlacementFixture::located(None), PlacementFixture::place());
     }

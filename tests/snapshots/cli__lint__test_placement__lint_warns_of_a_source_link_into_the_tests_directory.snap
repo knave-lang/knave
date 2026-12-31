@@ -2,7 +2,7 @@
 source: tests/cli/lint/test_placement.rs
 expression: lint.assert_exit_code(1).stderr()
 ---
-warning[L0810]: test `counts` lies outside `tests/`
+error[L0810]: test `counts` lies outside `tests/`
  --> src/borrowed.knv:3:10
   |
 3 | (deftest counts

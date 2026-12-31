@@ -158,6 +158,23 @@ mod tests {
     }
 
     #[test]
+    fn a_compile_time_type_is_copy_though_no_trait_lists_it() {
+        let fixture = CopyTraitFixture::new();
+        for compile_time in [
+            Type::Primitive(PrimitiveType::Form),
+            Type::Primitive(PrimitiveType::Never),
+        ] {
+            let rules = fixture.rules();
+            assert!(rules.is_copy(&compile_time));
+            let mut some_instance = [compile_time, Type::bool()]
+                .into_iter()
+                .map(|value| (rules.path_rules()).hold_for_some_instance_when(&value, |_| None));
+            assert_eq!(some_instance.next(), Some(true));
+            assert_eq!(some_instance.next(), Some(false));
+        }
+    }
+
+    #[test]
     fn a_parameter_keeps_the_first_use_that_copies_it_again() {
         let parameter = BindingId::from_index(0);
         let second_use = Span::new(SourceId::new(0), 10..11);

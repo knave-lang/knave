@@ -40,8 +40,7 @@ impl<'s> AgreedWarnings<'s> {
     fn view(&self, program: &ProgramWarnings<'_>) -> ProgramView {
         ProgramView {
             files: self.files_of(program.program),
-            rendered: program
-                .warnings
+            rendered: (&program.warnings)
                 .into_iter()
                 .map(|warning| self.render(warning))
                 .collect(),

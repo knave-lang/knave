@@ -33,7 +33,7 @@ impl ChangedLines {
         Ok(Self::parse(&String::from_utf8_lossy(&output.stdout)))
     }
 
-    pub fn parse(diff: &str) -> Self {
+    fn parse(diff: &str) -> Self {
         let mut spans: BTreeMap<String, Vec<LineSpan>> = BTreeMap::new();
         let mut file = None;
         for line in diff.lines() {

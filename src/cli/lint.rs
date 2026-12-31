@@ -33,12 +33,15 @@ impl LintCommand {
         ProjectOutput::reroute(terminal);
         let probe_mode = self.arguments.probe_mode();
         let (loaded, scope) = self.loaded(terminal)?;
+        let warned = self.arguments.warned_lints();
+        terminal
+            .configure(|settings| settings.leveling_lints(|levels| levels.treating_warned(warned)));
         let linted = LintedPrograms::checked(terminal, loaded, &scope);
         let failure = linted.failure();
         let warnings = linted.warnings(terminal, probe_mode)?;
         let report = terminal.source_report();
         let shown = scope.kept(report.sources(), warnings);
-        let printed = report.lints().print(&shown).passed();
+        let printed = report.lints().print(shown).passed();
         failure.map_or(printed, Err)
     }
 

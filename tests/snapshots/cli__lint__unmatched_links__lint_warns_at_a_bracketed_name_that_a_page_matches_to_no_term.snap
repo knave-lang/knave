@@ -2,7 +2,7 @@
 source: tests/cli/lint/unmatched_links.rs
 expression: lint.assert_exit_code(1).stderr()
 ---
-warning[L0802]: `zzqx` names no term that this page can link to
+error[L0802]: `zzqx` names no term that this page can link to
  --> src/a.knv:3:31
   |
 3 |   (module "Parses text, unlike [zzqx].")
@@ -19,7 +19,7 @@ warning[L0802]: `zzqx` names no term that this page can link to
   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
   = note: run `knave doc L0802` for an explanation
 
-warning[L0802]: `a(b` names no term that this page can link to
+error[L0802]: `a(b` names no term that this page can link to
   --> src/a.knv:6:3
    |
  6 | /   "Reads the [optoin] from `text`.
@@ -40,7 +40,7 @@ warning[L0802]: `a(b` names no term that this page can link to
    = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
    = note: run `knave doc L0802` for an explanation
 
-warning[L0802]: `42` names no term that this page can link to
+error[L0802]: `42` names no term that this page can link to
   --> src/a.knv:6:3
    |
  6 | /   "Reads the [optoin] from `text`.
@@ -61,7 +61,7 @@ warning[L0802]: `42` names no term that this page can link to
    = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
    = note: run `knave doc L0802` for an explanation
 
-warning[L0802]: `)x` names no term that this page can link to
+error[L0802]: `)x` names no term that this page can link to
   --> src/a.knv:6:3
    |
  6 | /   "Reads the [optoin] from `text`.
@@ -82,7 +82,7 @@ warning[L0802]: `)x` names no term that this page can link to
    = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
    = note: run `knave doc L0802` for an explanation
 
-warning[L0802]: `optoin` names no term that this page can link to
+error[L0802]: `optoin` names no term that this page can link to
  --> src/a.knv:6:15
   |
 6 |     "Reads the [optoin] from `text`.
@@ -103,7 +103,7 @@ help: a term with a similar name exists
   |
   = note: run `knave doc L0802` for an explanation
 
-warning[L0802]: `helpr` names no term that this page can link to
+error[L0802]: `helpr` names no term that this page can link to
   --> src/a.knv:10:24
    |
 10 |     Also [42], [)x] and [helpr]."
@@ -120,7 +120,7 @@ warning[L0802]: `helpr` names no term that this page can link to
    = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
    = note: run `knave doc L0802` for an explanation
 
-warning[L0802]: `parze` names no term that this page can link to
+error[L0802]: `parze` names no term that this page can link to
   --> src/a.knv:15:16
    |
 15 |     Counts like [parze]."
@@ -141,7 +141,7 @@ help: a term with a similar name exists
    |
    = note: run `knave doc L0802` for an explanation
 
-warning[L0807]: `helper` is never used
+error[L0807]: `helper` is never used
   --> src/a.knv:18:7
    |
 18 | (defn helper () 2)

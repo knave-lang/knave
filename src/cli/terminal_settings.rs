@@ -36,11 +36,11 @@ impl TerminalSettings {
         }
     }
 
-    pub fn leveling_lints_by(&self, levels: LintLevels) -> Self {
+    pub fn leveling_lints(&self, change: impl FnOnce(&LintLevels) -> LintLevels) -> Self {
         Self {
             diagnostics: Rc::clone(&self.diagnostics),
             interruption: self.interruption.clone(),
-            lint_levels: levels,
+            lint_levels: change(&self.lint_levels),
         }
     }
 

@@ -5,10 +5,10 @@ use crate::support::programs::UNUSED_BINDING;
 use crate::support::sandbox::Sandbox;
 
 #[test]
-fn lint_fails_on_a_lint_with_no_level() {
+fn lint_fails_on_a_lint_at_its_default_deny() {
     let (code, stderr) = LintsFixture::lint(None);
     assert_eq!(code, Some(1), "{stderr}");
-    assert!(stderr.contains("warning[L0801]"), "{stderr}");
+    assert!(stderr.contains("error[L0801]"), "{stderr}");
 }
 
 #[test]
@@ -33,10 +33,38 @@ fn lint_fails_on_a_denied_lint_and_prints_it_as_an_error() {
 }
 
 #[test]
-fn lint_fails_on_an_unreachable_arm_with_no_level() {
+fn lint_denying_warnings_fails_on_a_warned_lint_and_prints_it_as_an_error() {
+    let (code, stderr) = LintsFixture::lint_denying_warnings(Some("warn"));
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(stderr.contains("error[L0801]"), "{stderr}");
+    assert!(!stderr.contains("warning["), "{stderr}");
+}
+
+#[test]
+fn lint_denying_warnings_passes_on_an_allowed_lint_and_prints_nothing() {
+    let (code, stderr) = LintsFixture::lint_denying_warnings(Some("allow"));
+    assert_eq!((code, stderr.as_str()), (Some(0), ""));
+}
+
+#[test]
+fn lint_denying_warnings_fails_on_a_denied_lint() {
+    let (code, stderr) = LintsFixture::lint_denying_warnings(Some("deny"));
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(stderr.contains("error[L0801]"), "{stderr}");
+}
+
+#[test]
+fn lint_denying_warnings_fails_on_a_lint_at_its_default_deny() {
+    let (code, stderr) = LintsFixture::lint_denying_warnings(None);
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(stderr.contains("error[L0801]"), "{stderr}");
+}
+
+#[test]
+fn lint_fails_on_an_unreachable_arm_at_its_default_deny() {
     let (code, stderr) = LintsFixture::lint_of_an_unreachable_arm(None);
     assert_eq!(code, Some(1), "{stderr}");
-    assert!(stderr.contains("warning[L0803]"), "{stderr}");
+    assert!(stderr.contains("error[L0803]"), "{stderr}");
 }
 
 #[test]
@@ -75,9 +103,5 @@ fn lint_ignores_the_lints_section_of_a_library() {
         .with_file("helping/src/lib.knv", "(export help)\n\n(defn help () 1)\n");
     let lint = sandbox.compiler_in("app", &["lint"]);
     assert_eq!(lint.output.status.code(), Some(1), "{}", lint.stderr());
-    assert!(
-        lint.stderr().contains("warning[L0801]"),
-        "{}",
-        lint.stderr()
-    );
+    assert!(lint.stderr().contains("error[L0801]"), "{}", lint.stderr());
 }

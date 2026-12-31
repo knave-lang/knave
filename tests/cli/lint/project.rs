@@ -24,7 +24,7 @@ fn lint_exits_one_on_a_lint_that_the_task_tree_prints() {
         .with_file("tasks/chores.knv", TASK_WITH_A_PLACEHOLDER_LINK);
     let lint = sandbox.compiler(&["lint"]);
     let stderr = lint.assert_exit_code(1).stderr();
-    assert!(stderr.contains("warning[L0802]"), "{stderr}");
+    assert!(stderr.contains("error[L0802]"), "{stderr}");
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn lint_prints_the_tasks_diagnostics_beside_a_missing_export() {
     )
     .compiler(&["lint"]);
     let stderr = lint.assert_exit_code(1).stderr();
-    let codes = ["error[L0367]", "warning[L0801]"];
+    let codes = ["error[L0367]", "error[L0801]"];
     assert_eq!(
         codes.map(|code| stderr.contains(code)),
         [true, true],

@@ -44,7 +44,7 @@ impl<'r> FolderLint<'r> {
         Ok(names
             .into_iter()
             .map(|name| (Self::code_of(&name), name))
-            .filter(|(code, _)| lints.level_of(code) != Some(LintLevel::Allow))
+            .filter(|(code, _)| lints.level_of(code) != LintLevel::Allow)
             .map(|(code, name)| ProjectRule {
                 name,
                 threshold: lints.threshold_of(&code),
@@ -101,7 +101,7 @@ mod tests {
             Self {
                 rules: RuleProgram::of_built_prelude(),
                 terminal: Terminal::new(
-                    TerminalSettings::reporting_to(output).leveling_lints_by(levels),
+                    TerminalSettings::reporting_to(output).leveling_lints(|_| levels),
                 ),
             }
         }

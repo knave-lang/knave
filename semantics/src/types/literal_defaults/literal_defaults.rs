@@ -102,6 +102,7 @@ impl<'a> ProgramUses<'a> {
             result,
             uses: LiteralUses::new(entry, self.typed, self.display),
             typed: self.typed,
+            display: self.display,
         })
     }
 }
@@ -113,6 +114,7 @@ struct LiteralSignature<'a> {
     result: &'a Type,
     uses: LiteralUses<'a>,
     typed: &'a TypedProgram,
+    display: &'a TypeDisplay<'a>,
 }
 
 impl LiteralSignature<'_> {
@@ -128,7 +130,7 @@ impl LiteralSignature<'_> {
         let binder = self.lambda.params.get(position)?;
         Some(LiteralDefault {
             parameter: self.name_of(binder.binding),
-            default: Self::default_name(literal),
+            default: self.default_name(literal),
             calls: self.uses.shown_of_kind(generic, UseKind::Call),
             values: self.uses.shown_of_kind(generic, UseKind::Value),
         })
@@ -140,7 +142,7 @@ impl LiteralSignature<'_> {
             (self.parameters.iter()).any(|parameter| parameter.mentions(generic));
         (!follows_parameter).then(|| ResultLiteralDefault {
             function: self.name_of(self.definition.binding),
-            default: Self::default_name(literal),
+            default: self.default_name(literal),
             use_types: self.uses.shown(generic),
         })
     }
@@ -153,8 +155,8 @@ impl LiteralSignature<'_> {
         (self.uses.disagree(*generic)).then_some((*generic, literal))
     }
 
-    fn default_name(literal: LiteralKind) -> String {
-        literal.default_type().names().shown().to_string()
+    fn default_name(&self, literal: LiteralKind) -> String {
+        self.display.show(&literal.default_type())
     }
 
     fn name_of(&self, binding: BindingId) -> String {

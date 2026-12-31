@@ -1,5 +1,7 @@
 use std::process::Output;
 
+use knave_agree::ErrorHeading;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RunOutcome {
     Accepted,
@@ -9,7 +11,7 @@ pub enum RunOutcome {
 
 impl RunOutcome {
     const REPORTED_PROBLEMS_EXIT_CODE: i32 = 1;
-    const ERROR_HEADINGS: [&'static str; 2] = ["error", "note: error"];
+    const NOTE: &'static str = "note: ";
 
     pub fn of(output: &Output) -> Self {
         match output.status.code() {
@@ -23,11 +25,16 @@ impl RunOutcome {
     }
 
     fn reports_error(stderr: &[u8]) -> bool {
-        String::from_utf8_lossy(stderr).lines().any(|line| {
-            Self::ERROR_HEADINGS
-                .iter()
-                .any(|heading| line.starts_with(heading))
-        })
+        String::from_utf8_lossy(stderr)
+            .lines()
+            .any(Self::heads_a_program_error)
+    }
+
+    fn heads_a_program_error(line: &str) -> bool {
+        match line.strip_prefix(Self::NOTE) {
+            Some(noted) => ErrorHeading::read(noted).is_some(),
+            None => ErrorHeading::read(line).is_some_and(|heading| heading.refuses_the_program()),
+        }
     }
 }
 
@@ -48,6 +55,15 @@ mod tests {
 
         const UNUSED_IMPORT: &'static str = "\
 warning[L0808]: `len` is imported but never used
+ --> macro_heavy.knv:1:31
+  |
+1 | (use code concat empty? first len list number-add rest
+  |                               ^^^ never used
+  |
+  = help: remove `len` from this `use`
+";
+        const DENIED_UNUSED_IMPORT: &'static str = "\
+error[L0808]: `len` is imported but never used
  --> macro_heavy.knv:1:31
   |
 1 | (use code concat empty? first len list number-add rest
@@ -125,6 +141,17 @@ note: error[L0325]: macro code built a list nested too deeply
     }
 
     #[test]
+    fn a_run_that_notes_an_error_without_a_code_is_rejected() {
+        assert!(matches!(
+            RunOutcomeFixture::reporting(
+                RunOutcomeFixture::EXITED_WITH_REPORTED_PROBLEMS,
+                "note: error: the rule stopped\n"
+            ),
+            RunOutcome::Rejected
+        ));
+    }
+
+    #[test]
     fn a_run_that_fails_on_warnings_alone_is_accepted() {
         assert!(matches!(
             RunOutcomeFixture::reporting(
@@ -132,6 +159,33 @@ note: error[L0325]: macro code built a list nested too deeply
                 RunOutcomeFixture::UNUSED_IMPORT
             ),
             RunOutcome::Accepted
+        ));
+    }
+
+    #[test]
+    fn a_run_that_fails_on_denied_lints_alone_is_accepted() {
+        assert!(matches!(
+            RunOutcomeFixture::reporting(
+                RunOutcomeFixture::EXITED_WITH_REPORTED_PROBLEMS,
+                RunOutcomeFixture::DENIED_UNUSED_IMPORT
+            ),
+            RunOutcome::Accepted
+        ));
+    }
+
+    #[test]
+    fn a_run_that_reports_a_program_error_beside_a_denied_lint_is_rejected() {
+        let denied_and_failed = format!(
+            "{}{}",
+            RunOutcomeFixture::DENIED_UNUSED_IMPORT,
+            RunOutcomeFixture::UNKNOWN_NAME
+        );
+        assert!(matches!(
+            RunOutcomeFixture::reporting(
+                RunOutcomeFixture::EXITED_WITH_REPORTED_PROBLEMS,
+                &denied_and_failed
+            ),
+            RunOutcome::Rejected
         ));
     }
 

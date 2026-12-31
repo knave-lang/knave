@@ -1,7 +1,6 @@
 use super::{ExpressionForm, LiteralUnknowns};
-use crate::core::{Literal, PrimitiveType};
+use crate::core::Literal;
 use crate::diagnostic::Diagnostic;
-use crate::reader::NumberValue;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
 use crate::types::ty::Type;
@@ -19,13 +18,17 @@ impl<'e> LiteralValue<'e> {
     }
 
     pub(in crate::types) fn literal_type<C: LiteralUnknowns>(&self, context: &mut C) -> Type {
-        match self.literal {
-            Literal::String(_) => Type::str_ref(),
-            Literal::Bool(_) => Type::Primitive(PrimitiveType::Bool),
-            Literal::Number(number) => match number.value() {
-                NumberValue::Integer(_) => context.fresh_literal(LiteralKind::Integer),
-                NumberValue::Float(_) => context.fresh_literal(LiteralKind::Float),
-            },
+        match LiteralKind::of(self.literal) {
+            number @ (LiteralKind::Integer | LiteralKind::Float) => context.fresh_literal(number),
+            fixed @ (LiteralKind::Text | LiteralKind::Boolean) => fixed.default_type(),
+        }
+    }
+
+    pub(in crate::types) fn typed(&self, ty: Type) -> TypedExpr {
+        TypedExpr {
+            kind: TypedExprKind::Leaf(TypedLeaf::Literal(self.literal.clone())),
+            ty,
+            span: self.span,
         }
     }
 }
@@ -36,11 +39,7 @@ impl<C: LiteralUnknowns> ExpressionForm<C> for LiteralValue<'_> {
         context: &mut C,
         _hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
-        Ok(TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Literal(self.literal.clone())),
-            ty: self.literal_type(context),
-            span: self.span,
-        })
+        Ok(self.typed(self.literal_type(context)))
     }
 }
 

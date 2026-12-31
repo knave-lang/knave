@@ -129,8 +129,10 @@ impl<'n> NameHomes<'n> {
             }
             TypedExprKind::Control(TypedControl::Match(matched)) => {
                 self.matched(matched, statement);
-                for arm in &matched.arms {
-                    self.arm(arm, self.reaching(value, statement));
+                let around = self.reaching(value, statement);
+                match matched.sole_sure_arm(self.program) {
+                    Some(arm) => self.inside(&arm.body, around, Self::tail),
+                    None => (matched.arms.iter()).for_each(|arm| self.arm(arm, around)),
                 }
             }
             _ => self.children(value, statement),

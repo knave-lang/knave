@@ -76,6 +76,25 @@
         (q (println q))))
     (println "e")))
 
+(defn in-a-literal-that-ends-a-sure-match ()
+  (match (str "one")
+    (one ((fn (q) (println one q))
+          (match (str "tt")
+            (y (shown (as-str y)))))))
+  (println "end"))
+
+(defn in-a-loop-that-ends-a-sure-match ()
+  (local show
+    (fn ()
+      (match (str "one")
+        (one (loop (i 0
+                    q (match (str "tt")
+                        (y (shown (as-str y)))))
+               (if (< i 1)
+                 (recur (+ i 1) q)
+                 (println one q)))))))
+  (show))
+
 (defn into-a-vector ()
   (local seen (vec "a"))
   (push! seen
@@ -103,5 +122,7 @@
   (in-a-closure)
   (in-the-body-of-a-called-literal)
   (in-a-branch-of-the-last-if 2)
+  (in-a-literal-that-ends-a-sure-match)
+  (in-a-loop-that-ends-a-sure-match)
   (into-a-vector)
   (into-the-next-turn))

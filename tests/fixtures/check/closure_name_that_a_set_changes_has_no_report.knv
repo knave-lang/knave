@@ -1,0 +1,21 @@
+(defn call-twice (f) (+ (f) (f)))
+
+(defn set-after-a-move ()
+  (local v (vec 1 2))
+  (local size (fn () (len v)))
+  (local again size)
+  (println (size))
+  (local taken (fn () v))
+  (println (len (taken)))
+  (set! size again)
+  (println (size)))
+
+(defn set-between-two-calls (q)
+  (local x (fn () (call-twice q)))
+  (println (x))
+  (set! x (fn () 1))
+  (println (x)))
+
+(defn main ()
+  (set-after-a-move)
+  (set-between-two-calls (fn () 3)))

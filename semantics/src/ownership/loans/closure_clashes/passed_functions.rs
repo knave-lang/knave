@@ -37,6 +37,7 @@ impl<'s, 'p> PassedFunctions<'s, 'p> {
             (self.searched.path.values.iter()).filter_map(|value| self.kept_by_a_method(value));
         let again = (self.searched.named())
             .filter(|(_, closure)| self.moved_by(closure).is_some())
+            .filter(|(name, _)| !self.searched.gives_a_new_closure_to(*name))
             .filter_map(|(name, _)| self.called_again(name));
         kept.chain(again).collect()
     }

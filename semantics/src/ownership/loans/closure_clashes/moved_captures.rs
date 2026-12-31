@@ -1,6 +1,7 @@
 use super::lent_places::LentPlaces;
 use super::searched_function::SearchedFunction;
 use super::straight_path::StraightPath;
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::ownership::loans::access::Move;
 use crate::ownership::loans::loan_conflict::LoanConflict;
@@ -27,11 +28,11 @@ impl<'p> MovedCaptures<'_, 'p> {
     fn in_block(&self, block: &'p TypedBlock) -> Vec<Diagnostic> {
         (block.items.iter().enumerate())
             .flat_map(|(position, item)| {
-                let later = &block.items[position + 1..];
+                let from_the_move = &block.items[position..];
                 (StraightPath::through(item.expr()).values.into_iter())
                     .filter_map(TypedExpr::lambda_value)
                     .filter_map(Self::returned_capture)
-                    .filter_map(move |moved| self.clash(&moved, later))
+                    .filter_map(move |moved| self.clash(&moved, from_the_move))
             })
             .collect()
     }
@@ -44,17 +45,25 @@ impl<'p> MovedCaptures<'_, 'p> {
             .then(|| PlaceAccess::new(place, &Move, returned.span))
     }
 
-    fn clash(&self, moved: &PlaceAccess, later: &[TypedBodyItem]) -> Option<Diagnostic> {
-        (later.iter())
+    fn clash(&self, moved: &PlaceAccess, from_the_move: &[TypedBodyItem]) -> Option<Diagnostic> {
+        (from_the_move.iter().skip(1))
             .flat_map(|item| LentPlaces::uses_in(item.expr()))
             .find_map(|used| {
                 let holder = used.access().place().root();
-                let closure = self.0.closure_named(holder)?;
+                let closure = (self.0.closure_named(holder))
+                    .filter(|_| !Self::is_bound_in(from_the_move, holder))?;
                 (self.0.places.owned_by(&self.0.binders(), closure).iter()).find_map(|lent| {
                     let conflict = LoanConflict::found(moved, lent, LoanHolder::Value(holder))?;
                     let conflict = conflict.used_later_at(Some(used.lent().span()));
                     Some(conflict.diagnostic(&self.0.program.bindings))
                 })
             })
+    }
+
+    fn is_bound_in(items: &[TypedBodyItem], local: BindingId) -> bool {
+        items.iter().any(|item| {
+            matches!(item, TypedBodyItem::Let(binder, _) if binder.binding == local)
+                || (item.expr().let_bindings()).any(|(binder, _)| binder.binding == local)
+        })
     }
 }

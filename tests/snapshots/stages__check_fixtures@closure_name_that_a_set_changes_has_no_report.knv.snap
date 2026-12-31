@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/closure_name_that_a_set_changes_has_no_report.knv
+---
+(type call-twice (fn ((fn () int)) int))
+(type set-after-a-move (fn () unit))
+(type set-between-two-calls (fn ((fn () int)) unit))
+(type main (fn () unit))

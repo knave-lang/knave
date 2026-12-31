@@ -4,6 +4,7 @@ use super::lent_places::LentPlaces;
 use super::plain_forms::PlainForms;
 use super::straight_path::StraightPath;
 use crate::core::BindingId;
+use crate::ownership::whole_value_changes::WholeValueChanges;
 use crate::types::{TypedBinder, TypedExpr, TypedLambda, TypedProgram};
 
 pub struct SearchedFunction<'s, 'p> {
@@ -39,7 +40,11 @@ impl<'s, 'p> SearchedFunction<'s, 'p> {
 
     pub fn closure_named(&self, local: BindingId) -> Option<&'p TypedLambda> {
         let (_, closure) = self.named().find(|(name, _)| *name == local)?;
-        Some(closure)
+        (!self.gives_a_new_closure_to(local)).then_some(closure)
+    }
+
+    pub fn gives_a_new_closure_to(&self, local: BindingId) -> bool {
+        WholeValueChanges::site(self.lambda, local).is_some()
     }
 
     pub fn named(&self) -> impl Iterator<Item = (BindingId, &'p TypedLambda)> {

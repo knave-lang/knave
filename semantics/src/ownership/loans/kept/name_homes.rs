@@ -123,7 +123,7 @@ impl<'n> NameHomes<'n> {
 
     fn value(&mut self, value: &TypedExpr, statement: Option<DeclaringStatement>) {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => self.closure(lambda),
+            TypedExprKind::Fn(_) => {}
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 self.inside(block, self.reaching(value, statement), Self::tail);
             }

@@ -156,6 +156,35 @@
                  (y (shown (as-str y))))
           (q (println q)))))))
 
+(defn in-an-arm-of-a-function-that-repeats (n)
+  (match (> n 0)
+    (true (in-an-arm-of-a-function-that-repeats (- n 1)))
+    (false (do
+             (local kept
+               (match (str "repeated arm")
+                 (y (shown (as-str y)))))
+             (println kept)))))
+
+(defn in-a-closure-that-repeats ()
+  (local count-down
+    (fn (n)
+      (if (> n 0)
+        (recur (- n 1))
+        (do
+          (println "last")
+          (match (match (str "repeated closure")
+                   (y (shown (as-str y))))
+            (q (println q)))))))
+  (count-down 2))
+
+(defn counter ((s (ref str)))
+  (fn (n) (+ n (len s))))
+
+(defn in-the-called-value ()
+  (println ((counter (match (str "called")
+                       (y (shown (as-str y)))))
+            1)))
+
 (defn main ()
   (in-a-first-value-of-a-loop)
   (in-a-local-from-a-loop)
@@ -172,4 +201,7 @@
   (as-the-only-form-of-a-closure)
   (println (before-a-result))
   (matched-in-a-turn)
-  (matched-in-the-last-turn))
+  (matched-in-the-last-turn)
+  (in-an-arm-of-a-function-that-repeats 2)
+  (in-a-closure-that-repeats)
+  (in-the-called-value))

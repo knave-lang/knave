@@ -1,9 +1,8 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: reports.report(path)
 input_file: tests/fixtures/run/later_argument_uses_no_place_that_a_mut_argument_gives_back.knv
 ---
-chosen
 said 2
 2
 said 3
@@ -12,10 +11,8 @@ said 1
 1
 said 1
 1
-grown
 said 1
 1
-grown
 said 1
-14
-10 4 2 2
+15
+10 5 2 2

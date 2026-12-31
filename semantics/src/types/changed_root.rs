@@ -16,8 +16,10 @@ impl ChangedRoot {
         Self::takes_mutably(argument, parameter).then(|| Self::loaned_place(&argument.value))
     }
 
-    pub fn place_of_new_loan(argument: &TypedArgument) -> Option<&TypedExpr> {
-        Self::takes_new_loan(argument).then(|| Self::loaned_place(&argument.value))
+    pub fn of_new_loan(argument: &TypedArgument) -> Option<BindingId> {
+        Self::takes_new_loan(argument)
+            .then(|| Self::loaned_place(&argument.value).place_root())
+            .flatten()
     }
 
     pub fn reborrow_kind(parameter: Option<&Type>) -> ReferenceKind {

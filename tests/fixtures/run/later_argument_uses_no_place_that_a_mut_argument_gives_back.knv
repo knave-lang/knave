@@ -16,7 +16,6 @@
     (mut (vec int))))
 
 (defn grown! (xs item)
-  (println "grown")
   (push! xs item)
   xs)
 
@@ -35,9 +34,7 @@
 (defn use-another-parameter! (w k u)
   (local v (vec 1))
   (fill! (mut v)
-         (if (> (len u) 5)
-           k
-           (do (println "chosen") w))
+         (if (> (len u) 5) k (do (push! k 1) w))
          (said (+ (len v) (len u)))))
 
 (type use-another-field!

@@ -192,21 +192,11 @@ A call that mutably borrows a variable evaluates its other arguments first.
 
 A borrow has no side effect, so the observable order stays the same.
 
-A computed `mut` argument, such as `(tapped! (mut ys) 1)`, is one of those other arguments, so `(fill! (mut xs) (tapped! (mut ys) 1) (said (len xs)))` runs `tapped!` before `said`.
+A computed `mut` argument, such as `(tapped! (mut ys) 1)`, stays in the call. If a later argument uses the place of a `mut` argument, that later argument runs before the computed one.
 
-A computed `mut` argument stays in the call unless a `let` keeps the order or rustc would surely refuse it there.
+So `(fill! (mut xs) (tapped! (mut ys) 1) (said (len xs)))` runs `said` before `tapped!`, even when `said` can observe what `tapped!` does. Item rm-4fc5 holds the change that runs such a call from left to right.
 
-rustc refuses it when a call or a borrow in it uses a place that overlaps one that an earlier argument lends as `mut`: the same place, a part of it, or the whole that holds it.
-
-So `(fill! (mut xs) (tapped! (mut ys) (len xs)) 4)` emits a `let` for `tapped(..)`, while `(tapped! (mut (:b d)) 1)` after `(mut (:a d))` stays in the call.
-
-A use inside an `if`, a `match`, a `do`, a closure or a Rust template of the program is not sure, so the argument stays in the call and rustc can refuse it.
-
-A computed `mut` argument also stays in the call if its result may borrow what the text of a Rust template of the program makes or owns, such as `vec![{0}].as_mut()`. A `let` would drop that value before the call, so the later arguments run first.
-
-In a `let`, a temporary that the result does not borrow ends with the argument. `(fill! (mut xs) (hold! (mut ys) (ref (->lease :of (ref zs)))) (grow! (mut zs)))` drops the lease before `grow!` runs if the type of `hold!` ties its result to `ys` alone. A temporary that the result borrows lasts until the call ends.
-
-If a branch of the argument gives back a `mut` parameter, the `let` has the type `&mut _`, so rustc borrows the parameter again and the function can still use it after the call.
+To choose the order until then, put the later argument in a `local` before the call.
 
 Every other borrow that a parameter's type takes, including one that a computed argument returns, begins where its argument stands and lasts until the call, so a later argument that changes its place, or reads the place of a `mut` one, is `L0518`: `(str s (bump! s))`.
 

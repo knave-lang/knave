@@ -19,8 +19,6 @@ pub trait CallTies {
 
     fn lends_a_written_mut_at_the_call(&self, callee: &TypedExpr, position: usize) -> bool;
 
-    fn is_a_written_template(&self, callee: &TypedExpr) -> bool;
-
     fn emitted_order(&self, call: PassedCall<'_>) -> Vec<usize>;
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult;
@@ -49,10 +47,6 @@ impl<T: CallTies> CallTies for Rc<T> {
 
     fn lends_a_written_mut_at_the_call(&self, callee: &TypedExpr, position: usize) -> bool {
         (self.as_ref()).lends_a_written_mut_at_the_call(callee, position)
-    }
-
-    fn is_a_written_template(&self, callee: &TypedExpr) -> bool {
-        self.as_ref().is_a_written_template(callee)
     }
 
     fn emitted_order(&self, call: PassedCall<'_>) -> Vec<usize> {

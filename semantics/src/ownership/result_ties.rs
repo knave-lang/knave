@@ -79,13 +79,8 @@ impl CallTies for ResultTies<'_> {
             .lends_a_written_mut_at_the_call(position)
     }
 
-    fn is_a_written_template(&self, callee: &TypedExpr) -> bool {
-        DeclaredCallee::new(self.program, callee, self.callees.definition(callee))
-            .is_a_written_template()
-    }
-
     fn emitted_order(&self, call: PassedCall<'_>) -> Vec<usize> {
-        self.order.positions(call, self)
+        self.order.positions(call)
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {

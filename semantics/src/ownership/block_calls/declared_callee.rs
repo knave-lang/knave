@@ -1,5 +1,5 @@
 use super::trait_method_callee::TraitMethodCallee;
-use crate::core::{BindingId, TextOrigin};
+use crate::core::BindingId;
 use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct DeclaredCallee<'c, 'p> {
@@ -26,16 +26,6 @@ impl<'c, 'p> DeclaredCallee<'c, 'p> {
             return self.is_receiver(method, position);
         }
         !self.program.templates.borrows.is_template(self.callee) || self.takes_a_mut(position)
-    }
-
-    pub fn is_a_written_template(&self) -> bool {
-        let value = (self.definition).map_or(self.callee, |definition| &definition.value);
-        TraitMethodCallee::method(self.program, self.callee).is_none()
-            && matches!(
-                &value.kind,
-                TypedExprKind::Leaf(TypedLeaf::Rust(template))
-                    if template.origin == TextOrigin::Written
-            )
     }
 
     fn is_receiver(&self, method: BindingId, position: usize) -> bool {

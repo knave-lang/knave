@@ -3,20 +3,14 @@ use std::cell::OnceCell;
 use rustc_hash::FxHashSet;
 
 use super::call_form::CallForm;
-use super::local_declarations::LocalDeclarations;
-use super::placement::{ArgumentPlacement, CallScope};
+use super::conflicting_arguments::ConflictingArguments;
+use super::definition_locals::DefinitionLocals;
 use crate::core::BindingId;
-use crate::ownership::call_ties::CallTies;
 use crate::types::{PassedCall, ProgramDefinitions, TypedProgram};
 
 pub struct EmittedOrder<'p> {
     program: &'p TypedProgram,
     mutable_locals: OnceCell<FxHashSet<BindingId>>,
-}
-
-struct OrderedScope<'o, 'p> {
-    order: &'o EmittedOrder<'p>,
-    ties: &'o dyn CallTies,
 }
 
 impl<'p> EmittedOrder<'p> {
@@ -27,28 +21,26 @@ impl<'p> EmittedOrder<'p> {
         }
     }
 
-    pub fn positions(&self, call: PassedCall<'_>, ties: &dyn CallTies) -> Vec<usize> {
+    pub fn positions(&self, call: PassedCall<'_>) -> Vec<usize> {
         let written = 0..call.arguments.len();
-        let Some(placements) = self.placements(call, ties) else {
+        let Some(last) = self.last_bound_first(call) else {
             return written.collect();
         };
-        let (passed, bound): (Vec<usize>, Vec<usize>) = written
-            .partition(|position| matches!(placements[*position], ArgumentPlacement::InTheCall));
+        let conflicts = ConflictingArguments::of(call);
+        let (bound, passed): (Vec<usize>, Vec<usize>) =
+            written.partition(|position| conflicts.binds_first(*position, last));
         [bound, passed].concat()
     }
 
-    fn placements(
-        &self,
-        call: PassedCall<'_>,
-        ties: &dyn CallTies,
-    ) -> Option<Vec<ArgumentPlacement>> {
+    fn last_bound_first(&self, call: PassedCall<'_>) -> Option<usize> {
         let templates = &self.program.templates.borrows;
-        let scope = OrderedScope { order: self, ties };
-        let form = CallForm::of(&scope, call, |callee| {
-            templates.is_template(callee).then_some(())
-        });
+        let form = CallForm::of(
+            (self.program, call),
+            |callee| templates.is_template(callee).then_some(()),
+            |local| self.mutable_locals().contains(&local),
+        );
         match form {
-            CallForm::BlockOfArguments(placements) => Some(placements),
+            CallForm::BlockOfArguments { last } => Some(last),
             _ => None,
         }
     }
@@ -56,24 +48,10 @@ impl<'p> EmittedOrder<'p> {
     fn mutable_locals(&self) -> &FxHashSet<BindingId> {
         self.mutable_locals.get_or_init(|| {
             (ProgramDefinitions::new(self.program).iter())
-                .map(|definition| LocalDeclarations::of(self.program, &definition.value))
-                .flat_map(LocalDeclarations::into_mutable)
+                .map(|definition| DefinitionLocals::of(self.program, &definition.value))
+                .flat_map(FxHashSet::from)
                 .collect()
         })
-    }
-}
-
-impl<'p> CallScope<'p> for OrderedScope<'_, 'p> {
-    fn program(&self) -> &'p TypedProgram {
-        self.order.program
-    }
-
-    fn is_mutable(&self, local: BindingId) -> bool {
-        self.order.mutable_locals().contains(&local)
-    }
-
-    fn ties(&self) -> &dyn CallTies {
-        self.ties
     }
 }
 
@@ -81,7 +59,6 @@ impl<'p> CallScope<'p> for OrderedScope<'_, 'p> {
 mod tests {
     use super::EmittedOrder;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::result_ties::ResultTies;
     use crate::types::PassedCall;
 
     struct OrderedCall;
@@ -112,8 +89,7 @@ mod tests {
         fn positions(call: &str) -> Vec<usize> {
             let source = LambdaSource::new(Self::PROGRAM);
             let call = PassedCall::of(source.bound(call)).expect("the value is a call");
-            let program = source.program();
-            EmittedOrder::new(program).positions(call, &ResultTies::new(program))
+            EmittedOrder::new(source.program()).positions(call)
         }
     }
 

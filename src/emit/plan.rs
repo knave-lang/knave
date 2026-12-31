@@ -76,7 +76,7 @@ impl<'p> EmitPlan<'p> {
             items: PlannedItems::default(),
             module_index: ModuleIndex::new(program),
             emitted_modules: FxHashSet::default(),
-            traits: PlannedTraits::new(program),
+            traits: PlannedTraits::new(program, &[]),
             templates: PlanTemplates::default(),
         };
         plan.entry.name_body(plan.choose_main_body_name());
@@ -85,8 +85,8 @@ impl<'p> EmitPlan<'p> {
             .group_by_module(program.ownership.field_copies.placed());
         let declarations = ModuleDeclarations::new(program, plan.items.by_module());
         plan.emitted_modules = declarations.walked_modules();
-        let bodies = declarations.bodies();
-        plan.record_trait_uses(bodies);
+        let bodies = plan.definitions.of_bodies(declarations.bodies());
+        plan.traits = PlannedTraits::new(program, &bodies);
         Ok(plan)
     }
 
@@ -168,14 +168,6 @@ impl<'p> EmitPlan<'p> {
 
     pub(super) fn traits(&self) -> &PlannedTraits<'p> {
         &self.traits
-    }
-
-    fn record_trait_uses(&mut self, bodies: Vec<(ModuleId, BindingId)>) {
-        for (module, body) in bodies {
-            if let Some(definition) = self.definition(body) {
-                self.traits.add_body(module, definition);
-            }
-        }
     }
 
     fn module_segments(&self, module: ModuleId) -> Vec<String> {

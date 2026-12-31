@@ -14,18 +14,20 @@ pub struct PlannedTraits<'p> {
 }
 
 impl<'p> PlannedTraits<'p> {
-    pub(in crate::emit) fn new(program: &'p TypedProgram) -> Self {
+    pub(in crate::emit) fn new(
+        program: &'p TypedProgram,
+        bodies: &[(ModuleId, &'p TypedDefinition)],
+    ) -> Self {
+        let mut scopes = TraitScopes::new(program);
+        for (module, body) in bodies {
+            scopes.record_uses(*module, &body.value);
+        }
         Self {
             program,
-            scopes: TraitScopes::new(program),
-            bodies: Vec::new(),
+            scopes,
+            bodies: bodies.iter().map(|(_, body)| *body).collect(),
             renamed_methods: OnceCell::new(),
         }
-    }
-
-    pub(in crate::emit) fn add_body(&mut self, module: ModuleId, body: &'p TypedDefinition) {
-        self.scopes.record_uses(module, &body.value);
-        self.bodies.push(body);
     }
 
     pub(in crate::emit) fn scope(&self, module: ModuleId) -> TraitScope<'_> {
@@ -87,7 +89,7 @@ mod tests {
         }
 
         fn new_names(&self) -> Vec<String> {
-            let traits = PlannedTraits::new(self.source.program());
+            let traits = PlannedTraits::new(self.source.program(), &[]);
             let renamed = traits.method_names().renamed();
             let mut names: Vec<String> = renamed.map(|(name, _)| name.to_string()).collect();
             names.sort();
@@ -95,7 +97,7 @@ mod tests {
         }
 
         fn renames_the_method(&self) -> bool {
-            let traits = PlannedTraits::new(self.source.program());
+            let traits = PlannedTraits::new(self.source.program(), &[]);
             traits.method_names().renamed().next().is_some()
         }
     }

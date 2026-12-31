@@ -8,6 +8,17 @@
 
 (defn apply-to-seven (change) (change 7))
 
+(type apply-last
+  (where (a) (fn (a (fn (a) a)) a)))
+
+(defn apply-last (item change) (change item))
+
+(type apply-port (fn ((fn () int)) int))
+
+(defn apply-port (made) (made))
+
+(defn port () 80)
+
 (defn step (x) (+ x 1))
 
 (defn back (x) (- x 1))
@@ -37,9 +48,15 @@
   (println (apply-to step (len "fig")))
   (println (apply-to (if (> (len "fig") 1) step back)
                      (len "fig")))
+  (println (apply-last (len "fig") step))
   (println (apply-to-seven step))
   (println ((step-chosen) 3))
   (println (later-of later (len "fig")))
   (meet later (len "fig"))
+  (println (port)
+           (the u16 (port))
+           (apply-port port))
+  (let (held (some port))
+    (println (some? (ref held))))
   (let (held (some step))
     (println (some? (ref held)))))

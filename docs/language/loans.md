@@ -32,6 +32,8 @@ A borrow is a loan of a place: a local and the fields it reads.
 
 A borrow of an element lends the whole collection, and two different fields of one value do not overlap.
 
+An argument that the callee takes by value lends nothing. So `(step! m m)` with `(defn step! (p q) (set! p (keep p)) (prn p q))` runs when every call passes an `int`, and is `L0518` when the calls pass two types, because `q` is then a borrow.
+
 A loan lives wherever a value that holds it is still used, and from the loan to every exit when the function returns it.
 
 While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.

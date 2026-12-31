@@ -29,6 +29,7 @@ mod unwritten_references;
 mod walk_memory;
 mod walk_place;
 
+pub(super) use emitted_parameters::EmittedParameters;
 pub use lent_temporary::LentTemporary;
 pub use lent_value::LentValue;
 pub use reached_value::ReachedValue;

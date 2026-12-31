@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_beside_the_same_value_at_one_type.knv
+---
+(pair 2 2) (pair 1 2)
+(pair 2 2)
+1 1
+1
+true true
+true
+(some 1) (some 1)
+(some 1)
+(pair 1 2) (pair 1 2)
+(pair 1 2)
+(->spot :size 1) (->spot :size 1)
+(->spot :size 1)

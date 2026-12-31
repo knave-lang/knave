@@ -33,6 +33,10 @@ impl<'t> TakenParameter<'t> {
         (self.declared.as_ref()).is_some_and(DeclaredParameter::lends_a_written_mut_at_the_call)
     }
 
+    pub fn takes_a_copy(&self) -> bool {
+        (self.declared.as_ref()).is_some_and(DeclaredParameter::takes_a_copy)
+    }
+
     pub fn references_hidden(&self, passed: usize) -> usize {
         let shown = (self.ty).map_or(passed, Type::depth_of_references_and_muts);
         if passed <= shown {
@@ -55,6 +59,10 @@ impl<'t> From<&'t TypedBinder> for TakenParameter<'t> {
 impl DeclaredParameter<'_> {
     fn lends_a_written_mut_at_the_call(&self) -> bool {
         (self.rules.ties()).lends_a_written_mut_at_the_call(self.site.callee(), self.position)
+    }
+
+    fn takes_a_copy(&self) -> bool {
+        (self.rules.ties()).takes_a_copy(self.site.callee(), self.position)
     }
 
     fn references(&self) -> usize {

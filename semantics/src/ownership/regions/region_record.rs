@@ -1,3 +1,5 @@
+use rustc_hash::FxHashMap;
+
 use super::covered_definition::CoveredDefinition;
 use super::function_lending::FunctionLending;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
@@ -7,8 +9,8 @@ use super::result_borrows::ResultBorrows;
 use super::result_held_parameters::ResultHeldParameters;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, TypedExprKind,
-    TypedLambda, TypedProgram,
+    DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, StoredFlows, Type,
+    TypedExprKind, TypedLambda, TypedProgram,
 };
 
 pub(super) struct RegionRecord<'a> {
@@ -21,6 +23,8 @@ pub(super) struct RegionRecord<'a> {
 }
 
 impl<'a> RegionRecord<'a> {
+    const CROSSED_BY_A_STORED_REFERENCE: usize = 0;
+
     pub(super) fn new(
         program: &'a TypedProgram,
         definitions: &'a DefinitionTable<'a>,
@@ -91,7 +95,19 @@ impl<'a> RegionRecord<'a> {
             stored.looked_up_keys().clone(),
         );
         self.regions
-            .record_store_targets(lambda, stored.crossed_references_by_target());
+            .record_store_targets(lambda, &Self::store_targets(stored, lambda));
+    }
+
+    fn store_targets(stored: &StoredFlows, lambda: &TypedLambda) -> FxHashMap<BindingId, usize> {
+        let mut targets = stored.crossed_references_by_target().clone();
+        for param in &lambda.params {
+            if !matches!(param.ty, Type::Mut(..)) && stored.values().contains(&param.binding) {
+                targets
+                    .entry(param.binding)
+                    .and_modify(|crossed| *crossed = Self::CROSSED_BY_A_STORED_REFERENCE);
+            }
+        }
+        targets
     }
 
     fn lambda(&mut self, lambda: &TypedLambda, flows: LambdaFlows) {

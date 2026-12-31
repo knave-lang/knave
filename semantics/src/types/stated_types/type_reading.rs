@@ -92,7 +92,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
 
     pub(super) fn literals_left_open(mut self, definition: &TypedExpr) -> Vec<Span> {
         self.definition(definition);
-        self.literals.left_open(&mut self.state.open)
+        self.literals.settle_with_defaults(&mut self.state.open)
     }
 
     pub(super) fn type_arguments_fixed_in(

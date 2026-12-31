@@ -25,16 +25,16 @@ impl LiteralHoles {
         hole
     }
 
-    pub(super) fn left_open(self, open: &mut OpenTypes) -> Vec<Span> {
-        let mut left_open = Vec::new();
+    pub(super) fn settle_with_defaults(self, open: &mut OpenTypes) -> Vec<Span> {
+        let mut settled = Vec::new();
         open.links.follow(&mut open.holes);
         for literal in self.open {
             if !open.holes.is_filled(&literal.hole) {
                 open.holes.meet(&literal.hole, &literal.ty);
                 open.links.follow(&mut open.holes);
-                left_open.push(literal.span);
+                settled.push(literal.span);
             }
         }
-        left_open
+        settled
     }
 }

@@ -3,7 +3,8 @@ use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
 use super::passed_holdings::PassedHoldings;
-use super::pending::PendingPoints;
+use super::passing::CallPoints;
+use super::pending::{PendingPoints, PointRange};
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
@@ -88,14 +89,16 @@ impl<'w> ArgumentValues<'w> {
     pub fn pass(
         &self,
         operands: Vec<WalkedPlace>,
-        (builder, point): (&mut BodyBuilder<'_>, PointId),
+        (builder, call): (&mut BodyBuilder<'_>, CallPoints),
     ) -> Vec<PassedHoldings> {
         (self.passings.iter().zip(operands))
             .map(|(passing, operand)| {
-                let passed = passing.pass(operand.held, &mut builder.lender(point));
-                let pending = PendingPoints::until_the_call(operand.end, point);
+                let passed = passing.pass(operand.held, (&mut *builder, call));
+                let pending = PendingPoints::until_the_call(operand.end, call.received());
                 let span = passing.argument().value.span;
                 Self::receive(&passed.received(), pending, (builder, span));
+                let through_the_change = PointRange::at(call.changed());
+                (builder.locals().pending()).carry(&passed.received(), through_the_change);
                 passed
             })
             .collect()

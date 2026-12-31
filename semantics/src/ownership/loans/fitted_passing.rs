@@ -1,9 +1,8 @@
 use super::argument_passing::{PassedArgument, Passing};
 use super::body_builder::BodyBuilder;
-use super::lender::Lender;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
-use super::passing::WrittenBorrow;
+use super::passing::{CallPoints, WrittenBorrow};
 use super::place_holdings::PlaceHoldings;
 use super::point_id::PointId;
 use super::taken_parameter::TakenParameter;
@@ -64,13 +63,26 @@ impl<'w> FittedPassing<'w> {
         claimed
     }
 
-    pub fn pass(&self, held: PlaceHoldings, lender: &mut Lender<'_>) -> PassedHoldings {
+    pub fn pass(
+        &self,
+        held: PlaceHoldings,
+        (builder, call): (&mut BodyBuilder<'_>, CallPoints),
+    ) -> PassedHoldings {
+        let lender = &mut builder.lender(self.lent_at(call));
         let held = match &self.lent_at_the_call {
             Some(written) => written.lent(held, lender).into(),
             None => held,
         };
         let argument = PassedArgument::new(self.argument, self.layers_taken_off, held);
         (self.passing.pass(argument, lender)).moved(&self.onto_the_parameter)
+    }
+
+    fn lent_at(&self, call: CallPoints) -> PointId {
+        if self.is_lent_at_the_call() || self.passing.changes_the_place() {
+            call.changed()
+        } else {
+            call.received()
+        }
     }
 }
 

@@ -14,6 +14,10 @@ use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
 pub trait Passing {
     fn takes_the_place(&self) -> bool;
 
+    fn changes_the_place(&self) -> bool {
+        false
+    }
+
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings;
 }
 
@@ -189,6 +193,10 @@ impl Passing for Lends {
         true
     }
 
+    fn changes_the_place(&self) -> bool {
+        self.kind.is_exclusive()
+    }
+
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
         let (held, lent) = argument.lent(self.kind, lender);
         PassedHoldings::new(held.borrowed(), lent)
@@ -198,6 +206,10 @@ impl Passing for Lends {
 impl Passing for Reborrows {
     fn takes_the_place(&self) -> bool {
         true
+    }
+
+    fn changes_the_place(&self) -> bool {
+        self.lends.changes_the_place()
     }
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {

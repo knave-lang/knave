@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/text_from_a_generic_closure_goes_back_into_its_vector.knv
+---
+1
+3
+3

@@ -38,9 +38,17 @@ When a closure returns another closure, alone or in an `option`, a `pair` or an 
 - With `(local g ((same (fn () (fn () n)))))`, a `set!` of the number `n` runs while `g` is still used. A closure that is not called yet, as in `(local make (same (fn () (fn () n))))`, keeps its loan of `n`.
 - A returned closure that changes `n`, or that also captures a local of a type that is not `copy`, borrows `n` instead, and rustc checks a later `set!` of `n`.
 
+## Replacements and stores
+
+A `set!` of the whole local ends these loans and does not read the old value. With `(local k (same (vec (fn () n))))`, `n` can change both before and after `(set! k (vec))`. A path that skips the `set!` keeps the loan.
+
+A template reads all its arguments before it changes one of them. So `(push! words (run-ref (at k 0)))` can store a text that the closure in `k` returns out of `words`, when nothing uses `k` later.
+
+[loans.md](loans.md) has stricter rules for the loans that a result's type shows, and for a closure that no generic function returns.
+
 ## Values with a destructor
 
-For a generic result, the drop of a value with a `destructor` is no use of what the value borrows. rustc counts the drop at the end of the scope and refuses a change of the source before it with E0502 or E0506. The value can be:
+For a generic result, the drop of a value with a `destructor` is no use of what the value borrows. rustc counts the drop, at the end of the scope or at a whole `set!`, and refuses a change of the source before it with E0502 or E0506. The value can be:
 
 - a struct with a destructor that holds the closure, alone or in an `option` or a `vec`
 - a struct with a destructor that holds a `ref`

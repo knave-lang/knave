@@ -48,6 +48,15 @@ impl KeptBorrows for FollowedBorrows<'_> {
     fn copied_capture_keeps_a_borrow_of(&self, local: &Type) -> bool {
         !self.copy.is_copy(local)
     }
+
+    fn operands_are_read_before_the_change_of(&self, callee: &TypedExpr) -> bool {
+        let templates = &self.program.templates.borrows;
+        templates.read_template(callee, false, |_, _| true)
+    }
+
+    fn a_replacement_reads_the_old_value(&self) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]

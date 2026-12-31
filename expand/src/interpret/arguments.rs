@@ -38,7 +38,7 @@ impl<'m> Arguments<'m> {
         &self.values
     }
 
-    pub fn expect_count_of(&self, signature: BuiltinSignature) -> Result<(), Diagnostic> {
+    pub fn expect_count_of(&self, signature: &BuiltinSignature) -> Result<(), Diagnostic> {
         let given = self.values.len();
         let expected = signature.closest_accepted_count(given);
         if given == expected {

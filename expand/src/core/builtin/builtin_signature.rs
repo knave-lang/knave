@@ -6,39 +6,8 @@ use crate::core::PrimitiveType;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BuiltinSignature {
     parameters: &'static [PrimitiveType],
-    further: FurtherArguments,
+    most_arguments: usize,
     result: PrimitiveType,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum FurtherArguments {
-    None,
-    UpTo(usize),
-    Any,
-}
-
-impl FurtherArguments {
-    fn of(builtin: Builtin) -> Self {
-        match builtin {
-            Builtin::List
-            | Builtin::Concat
-            | Builtin::MakeString
-            | Builtin::MakeSymbol
-            | Builtin::DefinitionSymbol
-            | Builtin::TypeDefinitionSymbol => Self::Any,
-            Builtin::Warn => Self::UpTo(1),
-            Builtin::Fail => Self::UpTo(2),
-            _ => Self::None,
-        }
-    }
-
-    fn taken_of(self, given: usize) -> usize {
-        match self {
-            Self::None => 0,
-            Self::UpTo(most) => given.min(most),
-            Self::Any => given,
-        }
-    }
 }
 
 impl BuiltinSignature {
@@ -47,15 +16,48 @@ impl BuiltinSignature {
     const UNIT: PrimitiveType = PrimitiveType::Unit;
     const NEVER: PrimitiveType = PrimitiveType::Never;
 
-    pub fn of(builtin: Builtin) -> Self {
+    const NO_LIMIT: usize = usize::MAX;
+    const ALL: &'static [Self; Builtin::NAMES.len()] = &Self::in_position_order();
+
+    pub fn of(builtin: Builtin) -> &'static Self {
+        &Self::ALL[builtin.position()]
+    }
+
+    const fn in_position_order() -> [Self; Builtin::NAMES.len()] {
+        let mut signatures = [Self::stated_for(Builtin::First); Builtin::NAMES.len()];
+        let mut position = 0;
+        while position < signatures.len() {
+            let (builtin, _) = Builtin::NAMES[position];
+            signatures[position] = Self::stated_for(builtin);
+            position += 1;
+        }
+        signatures
+    }
+
+    const fn stated_for(builtin: Builtin) -> Self {
+        let parameters = Self::required_parameters(builtin);
         Self {
-            parameters: Self::required_parameters(builtin),
-            further: FurtherArguments::of(builtin),
+            parameters,
+            most_arguments: Self::most_arguments(builtin, parameters.len()),
             result: Self::result_of(builtin),
         }
     }
 
-    fn required_parameters(builtin: Builtin) -> &'static [PrimitiveType] {
+    const fn most_arguments(builtin: Builtin, required: usize) -> usize {
+        match builtin {
+            Builtin::List
+            | Builtin::Concat
+            | Builtin::MakeString
+            | Builtin::MakeSymbol
+            | Builtin::DefinitionSymbol
+            | Builtin::TypeDefinitionSymbol => Self::NO_LIMIT,
+            Builtin::Warn => required + 1,
+            Builtin::Fail => required + 2,
+            _ => required,
+        }
+    }
+
+    const fn required_parameters(builtin: Builtin) -> &'static [PrimitiveType] {
         match builtin {
             Builtin::CurrentModule
             | Builtin::LanguageName
@@ -134,7 +136,7 @@ impl BuiltinSignature {
         }
     }
 
-    fn result_of(builtin: Builtin) -> PrimitiveType {
+    const fn result_of(builtin: Builtin) -> PrimitiveType {
         match builtin {
             Builtin::IsEmpty
             | Builtin::IsSymbol
@@ -222,17 +224,12 @@ impl BuiltinSignature {
         &self,
         argument_count: usize,
     ) -> impl Iterator<Item = PrimitiveType> + use<> {
-        let further = self.further_parameter_count(argument_count);
+        let further = self.closest_accepted_count(argument_count) - self.parameters.len();
         (self.parameters.iter().copied()).chain(iter::repeat_n(Self::FORM, further))
     }
 
     pub fn closest_accepted_count(&self, argument_count: usize) -> usize {
-        self.parameters.len() + self.further_parameter_count(argument_count)
-    }
-
-    fn further_parameter_count(&self, argument_count: usize) -> usize {
-        let beyond_required = argument_count.saturating_sub(self.parameters.len());
-        self.further.taken_of(beyond_required)
+        argument_count.clamp(self.parameters.len(), self.most_arguments)
     }
 }
 

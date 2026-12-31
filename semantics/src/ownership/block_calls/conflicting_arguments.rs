@@ -27,6 +27,10 @@ impl<'a> ConflictingArguments<'a> {
             .max(self.last_changing_a_passed_on_place())
     }
 
+    pub fn binds_in_a_block(&self, position: usize, last: usize) -> bool {
+        !self.takes_mutably(position) && position <= last
+    }
+
     pub fn takes_mutably(&self, position: usize) -> bool {
         ChangedRoot::takes_mutably(&self.arguments[position], self.parameters.get(position))
     }

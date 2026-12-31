@@ -70,9 +70,9 @@ use crate::ownership::{
 use crate::source::Span;
 use crate::types::{
     AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    LentPlaces, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
+    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
@@ -1438,8 +1438,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut statements = Vec::new();
         let mut codes = Vec::new();
         for (position, argument) in arguments.iter().enumerate() {
-            let moves = !conflicts.takes_mutably(position) && position <= last;
-            if !moves {
+            if !conflicts.binds_in_a_block(position, last) {
                 codes.push(self.call_argument(callee, position, argument));
                 continue;
             }
@@ -1528,7 +1527,7 @@ impl<'a> ExpressionEmitter<'a> {
         let roles: Vec<ArgumentRole> = arguments
             .iter()
             .enumerate()
-            .map(|(position, argument)| Self::argument_role(&parsed, position, argument))
+            .map(|(position, argument)| parsed.role_of(position, argument))
             .collect();
         let places: Vec<bool> = roles
             .iter()
@@ -1810,24 +1809,6 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             TypeContext::Known
         }
-    }
-
-    fn argument_role(parsed: &Template, position: usize, argument: &TypedArgument) -> ArgumentRole {
-        if let Some(role) = parsed.written_role(position) {
-            role
-        } else if parsed.indexes(position) {
-            ArgumentRole::IndexReceiver
-        } else if Self::is_mut_place(parsed, position, argument) {
-            ArgumentRole::MutPlace
-        } else if parsed.borrows(position) {
-            ArgumentRole::Borrowed
-        } else {
-            ArgumentRole::Ordinary
-        }
-    }
-
-    fn is_mut_place(parsed: &Template, position: usize, argument: &TypedArgument) -> bool {
-        parsed.dereferences(position) && OwnedPlace::of(argument).is_some()
     }
 
     fn argument(

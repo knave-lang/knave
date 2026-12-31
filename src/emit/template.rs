@@ -35,6 +35,7 @@ use super::receiver_role::ReceiverRole;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
 use crate::core::{Access, Conversion, ParsedTemplate, Piece, PieceLiterals, PlaceholderOrder};
+use crate::types::TypedArgument;
 
 pub struct Template {
     parsed: Rc<ParsedTemplate>,
@@ -59,15 +60,12 @@ impl Template {
         self.parsed.is_path()
     }
 
-    pub fn borrows(&self, argument: usize) -> bool {
-        self.parsed.borrows(argument)
+    pub(super) fn role_of(&self, position: usize, argument: &TypedArgument) -> ArgumentRole {
+        self.written_role(position)
+            .unwrap_or_else(|| ArgumentRole::unwritten(&self.parsed, position, argument))
     }
 
-    pub fn dereferences(&self, argument: usize) -> bool {
-        self.parsed.dereferences(argument)
-    }
-
-    pub(super) fn written_role(&self, argument: usize) -> Option<ArgumentRole> {
+    fn written_role(&self, argument: usize) -> Option<ArgumentRole> {
         let formatted = self.formatted.get_or_init(|| {
             FormatArguments::new(self.parsed.pieces())
                 .formatted()
@@ -86,10 +84,6 @@ impl Template {
 
     pub fn is_binary_operation(&self) -> bool {
         self.binary_operator().is_some()
-    }
-
-    pub fn indexes(&self, argument: usize) -> bool {
-        self.parsed.indexes(argument)
     }
 
     #[cfg(test)]

@@ -82,7 +82,7 @@ A call in place of an `FnOnce` closure in a `pair` moves that part, so a later u
 
 An opaque value is a value of a `deftype` whose Rust text starts with `impl `. A closure given to a `rust` template that returns one borrows its captures, unless the rules below make it a `move` closure. A type with a `yielded` parameter does not need them: its closure is one that the function returns.
 
-The closure takes its captures when all of this holds:
+The closure takes its captures only if all of this holds, and only if the rules for the kind of text, further below, hold too:
 
 - The closure is written as an argument of the template.
 - The call of the template is the result of a `defn`, alone or in an option, or a local that is the result holds it.

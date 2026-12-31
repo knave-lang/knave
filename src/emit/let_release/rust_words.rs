@@ -91,6 +91,8 @@ mod tests {
     fn a_raw_identifier_names_a_local_that_is_a_keyword() {
         assert!(WordFixture::may_name("**r#match", "match"));
         assert!(WordFixture::may_name("**r#match_2", "match"));
+        assert!(WordFixture::may_name("{{ **r#match }}", "match"));
+        assert!(!WordFixture::may_name("{{ **r#match }}", "loop"));
     }
 
     #[test]

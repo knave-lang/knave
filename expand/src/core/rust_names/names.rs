@@ -102,6 +102,11 @@ mod tests {
             ("a::<dyn Fn(b) -> c>::d()", vec!["a", "Fn", "b", "c"]),
             ("a::<(b<c>, e)>::d()", vec!["a", "b", "c", "e"]),
             ("a::<b, { c < e }>::d()", vec!["a", "b", "c", "e"]),
+            ("a::<{ b.c }>::d()", vec!["a", "b"]),
+            (
+                "a::<[b; (c < e) as usize]>::d()",
+                vec!["a", "b", "c", "e", "usize"],
+            ),
             ("a::<b>()", vec![]),
             ("a::b::<c>()", vec!["a"]),
         ] {
@@ -131,6 +136,7 @@ mod tests {
             "x < y && z > ::a::b",
             "1 < y && z > ::a::b",
             "f() < y && z > ::a::b",
+            "f(x < y && z > ::a::b)",
             "x << y > ::a::b",
             "x.await < y && z > ::a::b",
             "r#match < y && z > ::a::b",
@@ -150,6 +156,7 @@ mod tests {
             ("{ use a::{b::c, d::{e, f}, g as h}; i }", vec!["a"]),
             ("{ use {a::b, c}; d }", vec!["a", "c"]),
             ("{ extern crate a as b; c }", vec!["a"]),
+            ("{ pub(crate) struct A; b }", vec![]),
         ] {
             assert_eq!(NamesFixture::paths(text), roots, "{text}");
         }
@@ -181,7 +188,7 @@ mod tests {
         for text in ["a!(x)", "a! (x)", "b::a ! [x]", "a!{x}"] {
             assert_eq!(NamesFixture::macros(text), ["a"], "{text}");
         }
-        for text in ["!(x)", "return !(x)", "a != (x)", "a && !(x)"] {
+        for text in ["!(x)", "return !(x)", "a != (x)", "a && !(x)", "a + (x)"] {
             assert!(NamesFixture::macros(text).is_empty(), "{text}");
         }
     }
@@ -193,6 +200,7 @@ mod tests {
             ("&'x mut dyn a<B = c>", vec!["a", "c"]),
             ("extern \"C\" fn(a) -> b", vec!["a", "b"]),
             ("a<<b as c>::D>", vec!["a", "b", "c"]),
+            ("(a<<b as c>::D>, e)", vec!["a", "b", "c", "e"]),
             ("a: ::b::C", vec!["a", "b"]),
         ] {
             assert_eq!(NamesFixture::types(text), names, "{text}");

@@ -107,14 +107,12 @@ impl<'l, 't> NameReader<'l, 't> {
 
     fn is_in_a_path(&self, position: usize) -> bool {
         self.is_importing
-            || self.before(position) == Some(RustToken::PathSeparator)
             || self.is_separator_at(position + 1)
                 && !self.is_symbol_at(position + 2, Self::TYPE_ARGUMENTS_START)
     }
 
     fn open_block(&mut self, position: usize) {
-        let is_a_tree =
-            self.is_importing && self.before(position) == Some(RustToken::PathSeparator);
+        let is_a_tree = self.before(position) == Some(RustToken::PathSeparator);
         self.groups.open(match is_a_tree {
             true => NameGroup::ImportTree,
             false => NameGroup::Code,

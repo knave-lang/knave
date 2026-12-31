@@ -56,7 +56,10 @@ impl<'k> ClosureValues<'k> {
             }
             TypedExprKind::Try { value, .. } => GivenKinds::always(self.tried_kind(value)),
             TypedExprKind::Leaf(
-                TypedLeaf::Global(_, _) | TypedLeaf::Rust(_) | TypedLeaf::Literal(_),
+                TypedLeaf::Global(_, _)
+                | TypedLeaf::Rust(_)
+                | TypedLeaf::Literal(_)
+                | TypedLeaf::MacroCode(_),
             )
             | TypedExprKind::Variant(..)
             | TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))

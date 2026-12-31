@@ -1,0 +1,29 @@
+(defstruct (tin a)
+  :item a)
+
+(defstruct (tins a)
+  :first a
+  :count int)
+
+(defn set-and-pair! (tin next)
+  (set! (:item tin) next)
+  (pair (:item tin) next))
+
+(defn change-the-text-a-tin-held ()
+  (local text (str "a"))
+  (let (tin (->tin (some (as-str text))))
+    (prn (set-and-pair! tin (some "b"))))
+  (set! text (str "c"))
+  (prn text))
+
+(defn main ()
+  (local next (some "b"))
+  (let (tin (->tin (some "a")))
+    (prn tin)
+    (prn (set-and-pair! tin next))
+    (set! tin (->tin (some "c")))
+    (prn tin))
+  (let (tins (->tins (->tin (some "a")) 1))
+    (prn (set-and-pair! (:first tins) next))
+    (prn (:count tins)))
+  (change-the-text-a-tin-held))

@@ -28,7 +28,7 @@ impl<'n> UnboundName<'n> {
     }
 
     pub(super) fn reported_with_suggestion(&self, expander: &mut Expander<'_>) -> Diagnostic {
-        if expander.name_context.is_on_trial() {
+        if expander.reports.naming.is_on_trial() {
             return self.reported(None);
         }
         let terms = self.foreign_terms(expander);
@@ -58,7 +58,7 @@ impl<'n> UnboundName<'n> {
         SimilarNames::new(
             &expander.modules,
             expander.bindings(),
-            expander.current_module,
+            expander.context.module,
         )
         .closest(self.symbol, self.namespace)
     }
@@ -76,7 +76,7 @@ impl<'n> UnboundName<'n> {
 
     fn macro_code_use(&self, expander: &Expander<'_>) -> Option<WrittenUse> {
         let is_macro_code =
-            expander.phase == Phase::CompileTime && self.namespace == Namespace::Value;
-        is_macro_code.then(|| expander.name_context.use_of(self.symbol, self.span))
+            expander.context.phase == Phase::CompileTime && self.namespace == Namespace::Value;
+        is_macro_code.then(|| expander.reports.naming.use_of(self.symbol, self.span))
     }
 }

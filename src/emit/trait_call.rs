@@ -1,13 +1,16 @@
+mod indexed_element;
+mod trait_receiver;
+
+use self::indexed_element::IndexedElement;
+use self::trait_receiver::{ReceiverSpelling, TraitReceiver};
 use super::argument_list::ArgumentList;
 use super::atomic_code::AtomicCode;
 use super::declared_parameters::DeclaredParameters;
 use super::fragment::{Code, Precedence};
-use super::indexed_element::IndexedElement;
 use super::prefixed_code::PrefixedCode;
 use super::template::ArgumentRole;
 use super::trait_method::TraitMethod;
 use super::trait_paths::TraitPaths;
-use super::trait_receiver::{ReceiverSpelling, TraitReceiver};
 use super::type_context::TypeContext;
 use crate::core::BindingId;
 use crate::types::{ReceiverKind, Type, TypedArgument, TypedExpr, TypedProgram};

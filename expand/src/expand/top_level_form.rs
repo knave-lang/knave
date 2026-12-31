@@ -7,7 +7,7 @@ impl Expander<'_> {
         &mut self,
         expand: impl FnOnce(&mut Self) -> Result<T, Diagnostic>,
     ) -> Result<T, Diagnostic> {
-        let budget = self.form_budgets.open();
+        let budget = self.limits.budgets.open();
         self.within_source_form(budget, expand)
     }
 
@@ -16,9 +16,11 @@ impl Expander<'_> {
         budget: BudgetId,
         expand: impl FnOnce(&mut Self) -> Result<T, Diagnostic>,
     ) -> Result<T, Diagnostic> {
-        let first_recovered = self.recovered.mark();
+        let first_recovered = self.reports.recovered.mark();
         let expanded = self.spending(budget, expand);
-        self.recovered.settle_since(first_recovered, expanded)
+        self.reports
+            .recovered
+            .settle_since(first_recovered, expanded)
     }
 
     pub(super) fn within_source_run(
@@ -26,9 +28,10 @@ impl Expander<'_> {
         budget: BudgetId,
         lower: impl FnOnce(&mut Self) -> Vec<Diagnostic>,
     ) {
-        let first_recovered = self.recovered.mark();
+        let first_recovered = self.reports.recovered.mark();
         let failures = self.spending(budget, lower);
-        self.recovered
+        self.reports
+            .recovered
             .keep_distinct_since(first_recovered, failures);
     }
 
@@ -37,10 +40,10 @@ impl Expander<'_> {
         budget: BudgetId,
         expand: impl FnOnce(&mut Self) -> T,
     ) -> T {
-        let outer = self.form_budgets.spending();
-        self.form_budgets.spend_from(budget);
+        let outer = self.limits.budgets.spending();
+        self.limits.budgets.spend_from(budget);
         let expanded = expand(self);
-        self.form_budgets.spend_from(outer);
+        self.limits.budgets.spend_from(outer);
         expanded
     }
 }

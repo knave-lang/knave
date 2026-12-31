@@ -1,0 +1,11 @@
+(defstruct (tin a)
+  :item a)
+
+(defn fill-and-print! (tin value)
+  (set! (:item tin) value)
+  (prn value)
+  tin)
+
+(defn main ()
+  (let (tin (->tin 1))
+    (prn (fill-and-print! tin 2))))

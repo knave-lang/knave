@@ -1,6 +1,6 @@
 # RFC 0073: the lint exit code and the `lints` section
 
-**Status:** Accepted. The `lints` section is built, and `docs/language.md` (Projects, Lints) states it. Superseded by [RFC 0084](0084-folder-modules-and-lint-defaults.md) for its rule that `knave lint` alone reports a threshold its rule never reads.
+**Status:** Accepted. The `lints` section is built, and `docs/language.md` (Projects, Lints) states it. Superseded by [RFC 0084](0084-folder-modules-and-lint-defaults.md) for its rule that `knave lint` alone reports a threshold its rule never reads. Amended 2026-12-30: the project owner decided that only `knave lint` reports lints, so `deny` no longer fails `check` and `build`. Superseded by [RFC 0095](0095-three-lint-levels.md) for its levels rule: a default that is no level, and no command-line flag. [Lints](../docs/language/lints.md#rules-and-levels) states the rule.
 **Date:** 2026-11-13
 
 ## Problem

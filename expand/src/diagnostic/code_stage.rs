@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::DiagnosticCode;
+use super::{Diagnostic, DiagnosticCode};
 
 pub struct CodeStage {
     member: DiagnosticCode,
@@ -43,6 +43,16 @@ impl CodeStage {
         Self::stage_prefix(code) == Self::stage_prefix(&self.member)
     }
 
+    pub fn number_in_stage(code: &DiagnosticCode) -> usize {
+        code.as_str()[Self::STAGE_PREFIX_LENGTH..]
+            .parse()
+            .expect("a code of the compiler ends in its number within its stage")
+    }
+
+    pub fn reports(&self, diagnostic: &Diagnostic) -> bool {
+        diagnostic.code().is_some_and(|code| self.contains(code))
+    }
+
     fn codes(&self) -> impl Iterator<Item = (String, DiagnosticCode)> {
         DiagnosticCode::named()
             .filter(|(_, code)| self.contains(code))
@@ -69,5 +79,11 @@ mod tests {
         assert!(CodeStage::OWNERSHIP.contains(&DiagnosticCode::from_text("L0518".to_string())));
         assert!(!CodeStage::OWNERSHIP.contains(&DiagnosticCode::MACRO_FAILED));
         assert!(!CodeStage::OWNERSHIP.contains(&DiagnosticCode::from_text("E0502".to_string())));
+    }
+
+    #[test]
+    fn the_number_in_its_stage_ends_a_code() {
+        let code = DiagnosticCode::from_text("L0817".to_string());
+        assert_eq!(CodeStage::number_in_stage(&code), 17);
     }
 }

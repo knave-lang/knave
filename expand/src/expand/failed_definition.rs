@@ -7,29 +7,7 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, Symbol};
-use crate::scope::{Phase, Scope};
-
-pub(super) struct DeclaredName {
-    name: Form,
-    declaration: Declaration,
-    introduction: Scope,
-}
-
-impl DeclaredName {
-    pub(super) fn new(name: Form, declaration: Declaration, introduction: Scope) -> Self {
-        Self {
-            name,
-            declaration,
-            introduction,
-        }
-    }
-
-    fn binder(&self) -> Form {
-        let mut binder = self.name.clone();
-        binder.flip_scope(self.introduction);
-        binder
-    }
-}
+use crate::scope::Phase;
 
 impl Expander<'_> {
     const FAILED_IMPORT_DECLARATIONS: [Declaration; 2] = [Declaration::Macro, Declaration::Type];
@@ -40,7 +18,7 @@ impl Expander<'_> {
         call: Form,
         context: &mut DefinitionContext,
     ) -> Result<Form, Diagnostic> {
-        self.declared_definitions.clear();
+        self.failed.declared.clear();
         let expansion = self.apply_macro(definer, call, Some(context));
         if expansion.is_err() {
             self.bind_failed_names(context);
@@ -62,7 +40,8 @@ impl Expander<'_> {
 
     pub(super) fn bind_failed_call_names(&mut self, call: &Form, context: &DefinitionContext) {
         let module = self
-            .current_module
+            .context
+            .module
             .expect("a top-level call expands inside a module");
         let arguments = call.as_list().into_iter().flatten().skip(1);
         for argument in arguments {
@@ -74,7 +53,8 @@ impl Expander<'_> {
 
     pub(super) fn bind_failed_imports(&mut self, names: &[Form], context: &DefinitionContext) {
         let module = self
-            .current_module
+            .context
+            .module
             .expect("a `use` expands inside a module");
         for name in names {
             for declaration in Self::FAILED_IMPORT_DECLARATIONS {
@@ -183,22 +163,24 @@ impl Expander<'_> {
     }
 
     fn declared_value_names(&self) -> Vec<(Form, Declaration)> {
-        self.declared_definitions
+        self.failed
+            .declared
             .iter()
-            .filter(|declared| declared.declaration.namespace() == Namespace::Value)
-            .map(|declared| (declared.binder(), declared.declaration))
+            .filter(|declared| declared.declaration().namespace() == Namespace::Value)
+            .map(|declared| (declared.binder(), declared.declaration()))
             .collect()
     }
 
     fn bind_failed_names(&mut self, context: &DefinitionContext) {
         let module = self
-            .current_module
+            .context
+            .module
             .expect("a top-level call expands inside a module");
-        let declared = std::mem::take(&mut self.declared_definitions);
+        let declared = std::mem::take(&mut self.failed.declared);
         for name in &declared {
-            self.bind_failed_name(&name.binder(), name.declaration, module, context);
+            self.bind_failed_name(&name.binder(), name.declaration(), module, context);
         }
-        self.declared_definitions = declared;
+        self.failed.declared = declared;
     }
 
     fn bind_failed_name(
@@ -261,9 +243,10 @@ mod tests {
             }
             FailureRecord {
                 declared: expander
-                    .declared_definitions
+                    .failed
+                    .declared
                     .iter()
-                    .map(|declared| declared.name.to_string())
+                    .map(|declared| declared.binder().to_string())
                     .collect(),
                 has_failed_definitions: expander.tables.globals.has_failed_definitions(),
             }

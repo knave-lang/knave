@@ -1,0 +1,33 @@
+(defstruct film
+  :size int
+  :note string
+  :tag str)
+
+(defstruct card
+  :text str)
+
+(defn updated-card-text (film)
+  (:text (if (> (:size film) 5)
+           (->card (:tag film))
+           (update (->card "none")
+                   :text (fn (_) (as-str (:note film)))))))
+
+(defn updated-card-text-of-a-local ()
+  (local film (->film 1 (str "ana") "k"))
+  (updated-card-text film))
+
+(defn last-card (film)
+  (loop (turn 0
+         card (->card (:tag film)))
+    (if (> turn 2)
+      card
+      (recur (+ turn 1)
+             (->card (as-str (:note film)))))))
+
+(defn last-card-of-a-local ()
+  (local film (->film 1 (str "ana") "k"))
+  (last-card film))
+
+(defn main ()
+  (prn (updated-card-text-of-a-local))
+  (prn (last-card-of-a-local)))

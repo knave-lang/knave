@@ -6,6 +6,7 @@ use super::exit_status::ExitStatus;
 use super::exported_task_names::ExportedTaskNames;
 use super::form_block::FormBlock;
 use super::program_file::ProgramFile;
+use super::project_program::ProgramRefusal;
 use super::standard_error::StandardError;
 use super::task_lookup_call::TaskLookupCall;
 use super::task_name::TaskName;
@@ -15,6 +16,7 @@ use crate::core::{Expr, ExprKind, Leaf, Literal, ModulePath};
 use crate::diagnostic::Diagnostics;
 use crate::expand::{ExpansionSession, Program};
 use crate::modules::EmbeddedModules;
+use crate::ownership::EnforcedOwnership;
 use crate::reader::StringLiteral;
 use crate::source::{SourceId, Span};
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
@@ -149,7 +151,7 @@ impl TaskCatalog {
         &self,
         terminal: &mut Terminal,
         names: &[TaskName],
-    ) -> Result<Vec<String>, ExitStatus> {
+    ) -> Result<Vec<String>, ProgramRefusal> {
         let lookups: Vec<String> = names
             .iter()
             .map(|name| format!("(task-signature {})", StringLiteral::quoted(name.as_str())))
@@ -159,7 +161,10 @@ impl TaskCatalog {
             ranges,
         } = FormBlock::of(&lookups);
         let entered = self.entered_program(terminal, &block)?;
-        let typed = terminal.checking().check(&entered.program)?;
+        let typed = terminal
+            .checking()
+            .check_unreported::<EnforcedOwnership>(&entered.program)?;
+        terminal.source_report().print(&typed.warnings).passed()?;
         let texts = Self::texts_by_span(&typed);
         names
             .iter()
@@ -168,7 +173,7 @@ impl TaskCatalog {
                 texts
                     .get(&Span::new(entered.source, range))
                     .cloned()
-                    .ok_or_else(|| Self::report_no_signature(name))
+                    .ok_or_else(|| Self::report_no_signature(name).into())
             })
             .collect()
     }

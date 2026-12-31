@@ -125,9 +125,9 @@
 
 (document (lints)
   "Sets the level of each lint in the project file: `allow` silences it,
-  `warn` prints it without failing `knave lint`, and `deny` prints it as an
-  error in every command. A lint with no level prints, and fails `knave lint`
-  only. A call in a program is an error.
+  `warn` prints it as a warning, and `deny` prints it as an error and fails
+  `knave lint`. A lint that the section leaves out is at its default level. No
+  other command reports a lint. A call in a program is an error.
 
   ```
   (defproject browser

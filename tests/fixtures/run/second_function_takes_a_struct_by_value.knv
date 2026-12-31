@@ -1,0 +1,19 @@
+(defstruct badge
+  :size int)
+
+(defn big? (badge) (> (:size badge) 3))
+
+(defn small? (badge)
+  (< (:size badge) 3))
+
+(defn main ()
+  (let (checks (vec))
+    (push! checks big?)
+    (push! checks small?)
+    (println ((unwrap (pop! checks)) (->badge 5)))
+    (println ((unwrap (pop! checks)) (->badge 5))))
+  (let (check (fn (badge) (= (:size badge) 5)))
+    (println (check (->badge 5)))
+    (set! check
+      (fn (badge) (= (:size badge) 6)))
+    (println (check (->badge 5)))))

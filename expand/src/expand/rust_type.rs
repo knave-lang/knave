@@ -37,7 +37,7 @@ impl Expander<'_> {
         core: &mut CoreModule,
     ) -> Result<(), Diagnostic> {
         let shape = self.definition_shape(DefinitionForm::RustType, form);
-        let stated = StatedClauses::split(&shape, self.current_module, &self.modules)?;
+        let stated = StatedClauses::split(&shape, self.context.module, &self.modules)?;
         let items = stated.items();
         self.reject_misplaced_where(&shape, items)?;
         let body = vec![items[2].clone()];
@@ -172,7 +172,7 @@ impl Expander<'_> {
             .get(1)
             .ok_or_else(|| Self::malformed_rust_clause(shape, clause))?;
         let (drop, items) = DropClause::split(shape, items, Self::RUST_CLAUSE_PARTS)?;
-        let drop = drop.stated_in(self.current_module, &self.modules)?;
+        let drop = drop.stated_in(self.context.module, &self.modules)?;
         let bare = Self::bare_clause(shape, clause, &items[Self::RUST_CLAUSE_PARTS..])?;
         let FormKind::String(text) = path.kind() else {
             return Err(Self::malformed_rust_clause(shape, clause));

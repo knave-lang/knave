@@ -26,10 +26,10 @@ impl From<SourceNumbering> for SourceMap {
 }
 
 impl SourceMap {
-    pub fn add(&mut self, name: impl Into<String>, text: impl Into<String>) -> SourceId {
+    pub fn add(&mut self, name: impl Into<SourceName>, text: impl Into<String>) -> SourceId {
         let id = self.next_id();
         let text: String = text.into();
-        self.slots.push(SourceFile::new(id, name.into(), text))
+        self.slots.push(SourceFile::new(id, name, text))
     }
 
     pub fn add_folder(&mut self, name: impl Into<String>) -> SourceId {

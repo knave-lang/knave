@@ -7,8 +7,8 @@ use super::owned_bindings::OwnedBindings;
 use super::owned_closures::OwnedClosures;
 use crate::core::BindingId;
 use crate::types::{
-    ClosureKind, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedPattern,
-    TypedStructExpr,
+    ArgumentUsage, ClosureKind, ReadUsage, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedPattern, TypedStructExpr,
 };
 
 pub(super) struct BoundClosureKinds<'a> {
@@ -16,15 +16,18 @@ pub(super) struct BoundClosureKinds<'a> {
     once: FxHashSet<BindingId>,
     owned: OwnedBindings<'a>,
     passes: ClosurePasses<'a>,
+    written_arguments: ArgumentUsage<'a>,
 }
 
 impl<'a> BoundClosureKinds<'a> {
     pub(super) fn new(owned: OwnedBindings<'a>, passes: ClosurePasses<'a>) -> Self {
+        let templates = &owned.results().program().templates.borrows;
         Self {
             copied: FxHashSet::default(),
             once: FxHashSet::default(),
             owned,
             passes,
+            written_arguments: ArgumentUsage::new(templates),
         }
     }
 
@@ -51,7 +54,15 @@ impl<'a> BoundClosureKinds<'a> {
         }
     }
 
-    pub(super) fn is_moved_by_call(&self, callee: &TypedExpr) -> bool {
+    pub(super) fn callee_usage(&self, callee: &TypedExpr) -> ReadUsage {
+        if self.is_moved_by_call(callee) {
+            ReadUsage::Move
+        } else {
+            ReadUsage::Borrow
+        }
+    }
+
+    fn is_moved_by_call(&self, callee: &TypedExpr) -> bool {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.is_once(*binding),
             TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
@@ -61,12 +72,20 @@ impl<'a> BoundClosureKinds<'a> {
         }
     }
 
-    pub(super) fn may_lend(
+    pub(super) fn argument_usage(
         &self,
-        argument: &TypedExpr,
         callee: &TypedExpr,
         position: usize,
-    ) -> bool {
+        argument: &TypedArgument,
+    ) -> ReadUsage {
+        if self.may_lend(&argument.value, callee, position) {
+            ReadUsage::Borrow
+        } else {
+            self.written_arguments.of(callee, position, argument)
+        }
+    }
+
+    fn may_lend(&self, argument: &TypedExpr, callee: &TypedExpr, position: usize) -> bool {
         let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = argument.kind else {
             return false;
         };

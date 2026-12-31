@@ -25,7 +25,7 @@ impl<'p> LiteralPrimitives<'p> {
         let instantiations = &self.program.ownership.single_instantiations;
         match instantiations.type_of(generic) {
             Some(Type::Primitive(pinned)) => Some(*pinned),
-            _ => Some(literal.default_type()),
+            _ => literal.default_primitive(),
         }
     }
 }

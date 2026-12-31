@@ -17,7 +17,6 @@ use knave::cli::{FrontEndStack, ReferencePages};
 use knave::core::KernelForm;
 use knave::language::Language;
 use knave::reader::Form;
-use knave_agree::LeftOutFixtures;
 
 use heavy_run::admission::Admission;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
@@ -113,9 +112,7 @@ fn expand_fixtures() {
         SharedOutcomes::of_process().stage_report(path)
     });
     insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
+        insta::assert_snapshot!(reports.report(path));
     });
 }
 
@@ -131,9 +128,7 @@ fn check_fixtures() {
         SharedOutcomes::of_process().stage_report(path)
     });
     insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
+        insta::assert_snapshot!(reports.report(path));
     });
 }
 
@@ -176,9 +171,7 @@ fn emit_fixtures() {
         SharedOutcomes::of_process().stage_report(path)
     });
     insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
+        insta::assert_snapshot!(reports.report(path));
     });
 }
 
@@ -193,9 +186,7 @@ fn run_fixtures() {
     let reports =
         FixtureReports::compute(paths, |path| SharedOutcomes::of_process().run_report(path));
     insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
+        insta::assert_snapshot!(reports.report(path));
     });
 }
 
@@ -213,10 +204,8 @@ fn needless_type_lint_fixtures() {
     let project = ProjectLintFixtures::new();
     let reports = project.reports(fixtures);
     insta::glob!(fixtures, |path| {
-        if project.is_fixture(path)
-            && let Some(report) = reports.report(path)
-        {
-            insta::assert_snapshot!(report);
+        if project.is_fixture(path) {
+            insta::assert_snapshot!(reports.report(path));
         }
     });
 }
@@ -228,10 +217,8 @@ fn needless_derive_lint_fixtures() {
     let project = ProjectLintFixtures::new();
     let reports = project.reports(fixtures);
     insta::glob!(fixtures, |path| {
-        if project.is_fixture(path)
-            && let Some(report) = reports.report(path)
-        {
-            insta::assert_snapshot!(report);
+        if project.is_fixture(path) {
+            insta::assert_snapshot!(reports.report(path));
         }
     });
 }
@@ -379,9 +366,7 @@ fn corpus_fixtures() {
     let reports =
         FixtureReports::compute(paths, |path| SharedOutcomes::of_process().run_report(path));
     insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
+        insta::assert_snapshot!(reports.report(path));
     });
 }
 
@@ -461,7 +446,7 @@ fn interpreted_run_fixtures() {
     let reports = FixtureReports::compute(paths.clone(), move |path| runs.report(path));
     let expected = [InterpretedRuns::AGREES, InterpretedRuns::REFUSED];
     let failures: Vec<String> = (paths.iter())
-        .filter_map(|path| reports.report(path).map(|report| (path, report)))
+        .map(|path| (path, reports.report(path)))
         .filter(|(_, report)| !expected.contains(report))
         .map(|(path, report)| format!("{}: {report}", path.display()))
         .collect();
@@ -614,45 +599,16 @@ fn fixtures_within_their_deadline_keep_their_reports() {
     let reports = FixtureReports::compute_within(SHORT_DEADLINE, vec![path.clone()], |path| {
         path.display().to_string()
     });
-    assert_eq!(reports.report(&path), Some("quick.knv"));
+    assert_eq!(reports.report(&path), "quick.knv");
 }
 
 #[test]
 #[should_panic(expected = "no report for unlisted.knv")]
-fn a_missing_report_that_no_list_leaves_out_fails_naming_the_fixture() {
+fn a_missing_report_fails_naming_the_fixture() {
     let reports = FixtureReports::compute_within(SHORT_DEADLINE, Vec::new(), |path| {
         path.display().to_string()
     });
     reports.report(&PathBuf::from("unlisted.knv"));
-}
-
-#[test]
-fn a_fixture_the_list_leaves_out_has_no_report() {
-    let mut paths = Vec::new();
-    insta::glob!("fixtures/check/*.knv", |path| paths
-        .push(PathBuf::from(path)));
-    let slow = LeftOutFixtures::slow();
-    let left_out: Vec<PathBuf> = paths
-        .iter()
-        .filter(|path| slow.leaves_out(path))
-        .cloned()
-        .collect();
-    let reports = FixtureReports::compute_within(SHORT_DEADLINE, slow.kept(paths), |path| {
-        path.display().to_string()
-    })
-    .leaving_out(slow);
-    for path in &left_out {
-        assert_eq!(reports.report(path), None);
-    }
-}
-
-#[test]
-fn exactly_one_check_fixture_is_left_out_as_slow() {
-    let mut paths = Vec::new();
-    insta::glob!("fixtures/check/*.knv", |path| paths
-        .push(PathBuf::from(path)));
-    let listed = paths.len();
-    assert_eq!(listed - LeftOutFixtures::slow().kept(paths).len(), 1);
 }
 
 #[test]

@@ -84,7 +84,7 @@ impl Expander<'_> {
                 {
                     diagnostic
                         .into_iter()
-                        .for_each(|error| self.problems.report(error));
+                        .for_each(|error| self.reports.problems.report(error));
                     let id = self
                         .modules
                         .find(&loaded)
@@ -92,7 +92,7 @@ impl Expander<'_> {
                     return self.loaded(id, path, span);
                 }
                 let source = self.sources.add(name, text);
-                self.recorded_inputs.note_loaded(source);
+                self.records.inputs.note_loaded(source);
                 Ok(DeepRecursion::guard(|| {
                     self.load_source_module(path.clone(), &[source])
                 }))
@@ -198,10 +198,10 @@ impl Expander<'_> {
                 Ok(Some(bindings)) => imported.push(WrittenName { span, bindings }),
                 Ok(None) => {
                     let missing = self.missing_export(target, path, symbol, span);
-                    self.problems.report(missing);
+                    self.reports.problems.report(missing);
                     self.bind_failed_imports(std::slice::from_ref(name), context);
                 }
-                Err(diagnostic) => self.problems.report(diagnostic),
+                Err(diagnostic) => self.reports.problems.report(diagnostic),
             }
         }
         Ok(imported)
@@ -247,7 +247,7 @@ impl Expander<'_> {
             return;
         }
         let warning = ExpandProblems::library_hides_local_module(written, &local, span);
-        self.problems.report_warning(warning);
+        self.reports.problems.report_warning(warning);
         self.reported_hidden_modules.push(local);
     }
 
@@ -265,12 +265,12 @@ impl Expander<'_> {
             return;
         }
         let warning = ExpandProblems::test_module_hides_source_module(&shadow, span);
-        self.problems.report_warning(warning);
+        self.reports.problems.report_warning(warning);
         self.reported_hidden_modules.push(shadow.hidden);
     }
 
     fn importing_from_prelude(&self) -> bool {
-        self.current_module.is_some_and(|module| {
+        self.context.module.is_some_and(|module| {
             ModuleSources::is_embedded_prelude(self.modules.get(module).path())
         })
     }
@@ -284,7 +284,7 @@ impl Expander<'_> {
     }
 
     fn importing_owner(&self) -> Option<Rc<str>> {
-        let module = self.current_module?;
+        let module = self.context.module?;
         self.text_modules.owner_of(self.modules.get(module).path())
     }
 
@@ -306,7 +306,7 @@ impl Expander<'_> {
         match Reader::new(self.sources.file(source)).read() {
             Ok(forms) => forms,
             Err(diagnostics) => {
-                self.problems.report_all(diagnostics);
+                self.reports.problems.report_all(diagnostics);
                 Vec::new()
             }
         }
@@ -320,7 +320,7 @@ impl Expander<'_> {
         };
         match self.load_module(&ModulePath::new(base_name), span) {
             Ok(base) => self.import_everything(module, base),
-            Err(diagnostic) => self.problems.report(diagnostic),
+            Err(diagnostic) => self.reports.problems.report(diagnostic),
         }
     }
 

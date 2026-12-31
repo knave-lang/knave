@@ -112,7 +112,9 @@ impl<'r> RuleSettingReader<'r> {
     fn refuse_every_threshold(&mut self, span: Span) {
         let level = match self.level {
             LevelPart::Written(level, _) => level,
-            LevelPart::Refused | LevelPart::Unwritten => LintLevel::Warn,
+            LevelPart::Refused | LevelPart::Unwritten => {
+                self.vocabulary.reporting_level_of(self.lint.code)
+            }
         };
         self.problems.push(LintThresholdProblems::taken_by_no_rule(
             span,
@@ -130,7 +132,7 @@ impl<'r> RuleSettingReader<'r> {
         match self.threshold {
             None => written.map(RuleSetting::from),
             Some((threshold, span)) => {
-                let level = self.vocabulary.level_of(self.lint.code, written)?;
+                let level = self.vocabulary.level_of(self.lint.code, written);
                 if level == LintLevel::Allow {
                     self.report_unread(span);
                     return None;
@@ -144,11 +146,12 @@ impl<'r> RuleSettingReader<'r> {
     }
 
     fn report_unread(self, threshold: Span) {
-        let warn = self.vocabulary.word_of(LintLevel::Warn);
+        let reporting = self.vocabulary.reporting_level_of(self.lint.code);
+        let word = self.vocabulary.word_of(reporting);
         let fix = match self.level {
-            LevelPart::Written(_, level) => Suggestion::new(level, warn),
+            LevelPart::Written(_, level) => Suggestion::new(level, word),
             LevelPart::Refused | LevelPart::Unwritten => {
-                Suggestion::new(threshold.start(), format!("{warn} "))
+                Suggestion::new(threshold.start(), format!("{word} "))
             }
         };
         self.problems.push(LintThresholdProblems::unread(

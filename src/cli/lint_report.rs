@@ -26,19 +26,12 @@ impl<'a> LintReport<'a> {
     }
 
     #[must_use]
-    pub fn print(&self, diagnostics: &Diagnostics) -> ExitStatus {
+    pub fn print(&self, diagnostics: Diagnostics) -> ExitStatus {
         let leveled = LeveledDiagnostics::new(diagnostics, self.lint_levels);
-        match self.output.print(self.sources, &leveled.shown()) {
-            ExitStatus::Success if leveled.fails_lint() => ExitStatus::ProgramErrors,
-            printed => printed,
-        }
+        self.output.print(self.sources, &leveled.shown())
     }
 
-    pub fn denied(&self, diagnostics: &Diagnostics) -> Option<Diagnostics> {
-        LeveledDiagnostics::new(diagnostics, self.lint_levels).denied()
-    }
-
-    pub fn level_of(&self, code: &DiagnosticCode) -> Option<LintLevel> {
+    pub fn level_of(&self, code: &DiagnosticCode) -> LintLevel {
         self.lint_levels.level_of(code)
     }
 
@@ -94,9 +87,9 @@ mod tests {
     }
 
     #[test]
-    fn prints_a_lint_with_no_level_as_a_failure_of_knave_lint() {
+    fn prints_a_lint_at_its_default_level_as_a_failure_of_knave_lint() {
         let fixture = LintReportFixture::leveling(&[]);
-        let status = fixture.report().print(&fixture.unused_binding());
+        let status = fixture.report().print(fixture.unused_binding());
         assert_eq!(status, ExitStatus::ProgramErrors);
         assert_eq!(fixture.output.writes(), ["1 diagnostics"]);
     }
@@ -105,23 +98,15 @@ mod tests {
     fn prints_a_warned_lint_as_a_pass_of_knave_lint() {
         let fixture =
             LintReportFixture::leveling(&[(DiagnosticCode::UNUSED_BINDING, LintLevel::Warn)]);
-        let status = fixture.report().print(&fixture.unused_binding());
+        let status = fixture.report().print(fixture.unused_binding());
         assert_eq!(status, ExitStatus::Success);
-    }
-
-    #[test]
-    fn hands_back_a_denied_lint() {
-        let fixture =
-            LintReportFixture::leveling(&[(DiagnosticCode::UNUSED_BINDING, LintLevel::Deny)]);
-        let denied = fixture.report().denied(&fixture.unused_binding());
-        assert_eq!(denied.map(|denied| denied.len()), Some(1));
     }
 
     #[test]
     fn resolves_an_unwritten_needless_type_level_to_allow() {
         let fixture = LintReportFixture::leveling(&[]);
         let level = fixture.report().level_of(&DiagnosticCode::NEEDLESS_TYPE);
-        assert_eq!(level, Some(LintLevel::Allow));
+        assert_eq!(level, LintLevel::Allow);
     }
 
     #[test]
@@ -129,6 +114,6 @@ mod tests {
         let fixture =
             LintReportFixture::leveling(&[(DiagnosticCode::NEEDLESS_TYPE, LintLevel::Warn)]);
         let level = fixture.report().level_of(&DiagnosticCode::NEEDLESS_TYPE);
-        assert_eq!(level, Some(LintLevel::Warn));
+        assert_eq!(level, LintLevel::Warn);
     }
 }

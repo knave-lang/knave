@@ -29,7 +29,7 @@ Each is a small macro of `prelude/syntax` that hands the call, as written, to a 
 
   `define-test` warns when `(project-folders form)` holds `source`, so a file is under `tests/` when the project loads it through `tests/`, also through a symbolic link, one into `tasks/` included.
 
-  The test still expands and checks where it is, and at `allow` and `warn` it still runs.
+  The test still expands and checks where it is, and it still runs, whatever the lint's level.
 
   The lint does not apply outside a project or in a library that a project uses, such as one in a folder of the project that holds its own project file, under `tasks/` too, and no `deftest` in a docstring example is `L0810`.
 

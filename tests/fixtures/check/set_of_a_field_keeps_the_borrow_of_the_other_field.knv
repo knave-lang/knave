@@ -1,0 +1,14 @@
+(defstruct pair
+  :one (vec (ref (vec int)))
+  :two (vec (ref (vec int))))
+
+(defn main ()
+  (local a (vec 1))
+  (local b (vec 2))
+  (local c (vec 3))
+  (local p
+    (->pair :one (vec (ref a))
+            :two (vec (ref b))))
+  (set! (:one p) (vec (ref c)))
+  (push! b 9)
+  (println (len (:two p))))

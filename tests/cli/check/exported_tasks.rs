@@ -1,6 +1,7 @@
 use knave::language::Language;
 
 use crate::support::exporting_project::ExportingProject;
+use crate::support::programs::SECOND_TRAIT_PATH;
 use crate::support::projects::{MISTYPED_TASK, TASK_PROJECT};
 use crate::support::sandbox::Sandbox;
 use crate::support::snapshots::assert_snapshot;
@@ -24,6 +25,23 @@ fn an_exported_name_close_to_a_task_suggests_the_task() {
     )
     .compiler(&["check"]);
     assert_snapshot!(check.assert_exit_code(1).stderr());
+}
+
+#[test]
+fn a_task_warning_prints_beside_a_missing_exported_name() {
+    let stderr = ExportingProject::of(
+        "exported_task_missing_with_warning",
+        "(defproject linter (exported-tasks lnt))\n",
+    )
+    .with_file(
+        "tasks/shows.knv",
+        &format!("{SECOND_TRAIT_PATH}\n(deftask show () (println 1))\n"),
+    )
+    .compiler(&["check"])
+    .assert_exit_code(1)
+    .stderr();
+    assert!(stderr.contains("error[L0367]"), "{stderr}");
+    assert_eq!(stderr.matches("warning[L0217]").count(), 1, "{stderr}");
 }
 
 #[test]

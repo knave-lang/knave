@@ -1,6 +1,7 @@
 (deftype trio (rust "[i64; 3]"))
 
-(def new-trio (rust "[1, 2, 3]" (fn () trio)))
+(def new-trio
+  (rust "[1, 2, 3]" (fn () trio)))
 
 (deftrait each
   (mut! (fn ((mut self)) unit)))

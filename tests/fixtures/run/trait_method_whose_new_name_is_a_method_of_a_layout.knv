@@ -1,6 +1,7 @@
 (deftype layout (rust "std::alloc::Layout"))
 
-(def new-layout (rust "std::alloc::Layout::new::<i64>()" (fn () layout)))
+(def new-layout
+  (rust "std::alloc::Layout::new::<i64>()" (fn () layout)))
 
 (deftrait dangling
   (ptr! (fn ((mut self)) unit)))

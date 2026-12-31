@@ -82,10 +82,10 @@ impl<'p> TypeHoles<'p> {
     fn meet_beneath_pointers(&mut self, left: &Type, right: &Type) {
         match (self.pointed_to(left), self.pointed_to(right)) {
             (Type::Var(left), Type::Var(right)) => self.join(*left, *right),
-            (Type::Var(hole), known) | (known, Type::Var(hole)) => {
-                if !self.names_hole(known, *hole) {
-                    self.fill(*hole, known.clone());
-                }
+            (Type::Var(hole), known) | (known, Type::Var(hole))
+                if !self.names_hole(known, *hole) =>
+            {
+                self.fill(*hole, known.clone());
             }
             (left @ Type::Named(..), right @ Type::Named(..))
             | (left @ Type::Function(..), right @ Type::Function(..)) => {

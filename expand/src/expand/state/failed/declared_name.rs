@@ -21,11 +21,11 @@ impl DeclaredName {
         }
     }
 
-    pub(in crate::expand) fn definition(&self) -> (Form, Declaration) {
-        (self.binder(), self.declaration)
+    pub(in crate::expand) fn declaration(&self) -> Declaration {
+        self.declaration
     }
 
-    fn binder(&self) -> Form {
+    pub(in crate::expand) fn binder(&self) -> Form {
         let mut binder = self.name.clone();
         binder.flip_scope(self.introduction);
         binder

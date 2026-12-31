@@ -1,7 +1,6 @@
 use super::Expander;
 use super::context::DefinitionContext;
 use super::rest_of_body::RestOfBody;
-use super::state::DeclaredName;
 use crate::core::{
     Binder, BindingId, BindingKind, BodyItem, Declaration, Expr, ExprKind, Leaf, ModuleId,
     Namespace,
@@ -167,8 +166,8 @@ impl Expander<'_> {
         self.failed
             .declared
             .iter()
-            .map(DeclaredName::definition)
-            .filter(|(_, declaration)| declaration.namespace() == Namespace::Value)
+            .filter(|declared| declared.declaration().namespace() == Namespace::Value)
+            .map(|declared| (declared.binder(), declared.declaration()))
             .collect()
     }
 
@@ -178,8 +177,8 @@ impl Expander<'_> {
             .module
             .expect("a top-level call expands inside a module");
         let declared = std::mem::take(&mut self.failed.declared);
-        for (binder, declaration) in declared.iter().map(DeclaredName::definition) {
-            self.bind_failed_name(&binder, declaration, module, context);
+        for name in &declared {
+            self.bind_failed_name(&name.binder(), name.declaration(), module, context);
         }
         self.failed.declared = declared;
     }
@@ -247,7 +246,7 @@ mod tests {
                     .failed
                     .declared
                     .iter()
-                    .map(|declared| declared.definition().0.to_string())
+                    .map(|declared| declared.binder().to_string())
                     .collect(),
                 has_failed_definitions: expander.tables.globals.has_failed_definitions(),
             }

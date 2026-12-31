@@ -1,13 +1,13 @@
 use std::rc::Rc;
 
-use super::bound_part::BoundPart;
-use super::map_field::MapField;
-use super::moved_value_problems::CopyBound;
-use super::part_borrow::PartBorrow;
-use super::update_fix::UpdateFix;
-use super::updated_value::UpdatedValue;
 use crate::core::Keyword;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
+use crate::ownership::bound_part::BoundPart;
+use crate::ownership::map_field::MapField;
+use crate::ownership::moved_value_problems::CopyBound;
+use crate::ownership::part_borrow::PartBorrow;
+use crate::ownership::update_fix::UpdateFix;
+use crate::ownership::updated_value::UpdatedValue;
 
 pub struct DestructorMoveProblems;
 

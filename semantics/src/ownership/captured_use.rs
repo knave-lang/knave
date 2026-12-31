@@ -1,10 +1,12 @@
-use super::captured_use_problems::CapturedUseProblems;
 use super::moved_use::MovedUse;
 use super::moved_values::MoveSite;
 use super::mutation::ChangedValues;
 use super::taken_whole::TakenWhole;
 use crate::diagnostic::Diagnostic;
 use crate::types::Type;
+use captured_use_problems::CapturedUseProblems;
+
+mod captured_use_problems;
 
 pub struct CapturedUse<'u> {
     captured: &'u str,

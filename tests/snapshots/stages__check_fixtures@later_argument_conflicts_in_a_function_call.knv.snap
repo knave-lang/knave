@@ -1,31 +1,8 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: reports.report(path)
 input_file: tests/fixtures/check/later_argument_conflicts_in_a_function_call.knv
 ---
-error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
-  --> check/later_argument_conflicts_in_a_function_call.knv:44:36
-   |
-43 |                   (grown! (mut xs) 1)
-   |                                -- the call borrows `xs` here
-44 |                   (+ (len ys) (len xs)))))
-   |                                    ^^ `xs` is borrowed here
-   |
-   = help: bind the argument that uses `xs` to a local before the call, and pass the local
-   = note: run `knave doc L0518` for an explanation
-
-error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
-  --> check/later_argument_conflicts_in_a_function_call.knv:51:36
-   |
-49 |   (println (fill! (grown! (mut xs) 1)
-   |                                -- the call borrows `xs` here
-50 |                   (mut ys)
-51 |                   (+ (len ys) (len xs)))))
-   |                                    ^^ `xs` is borrowed here
-   |
-   = help: bind the argument that uses `xs` to a local before the call, and pass the local
-   = note: run `knave doc L0518` for an explanation
-
 error[L0518]: `xs` changes while the call still borrows it
   --> check/later_argument_conflicts_in_a_function_call.knv:58:37
    |

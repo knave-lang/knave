@@ -8,13 +8,15 @@ type Generics = Vec<usize>;
 pub(super) struct GenericPositions {
     parameters: Vec<Generics>,
     result: Generics,
+    traits_link_generics: bool,
 }
 
 pub(super) trait GivenArguments {
     fn count(&self) -> usize;
     fn read_a_context(&self, position: usize) -> bool;
     fn certainty(&self, position: usize) -> Certainty;
-    fn is_typed(&self, position: usize) -> bool;
+    fn is_a_typed_function(&self, position: usize) -> bool;
+    fn is_a_parameter(&self, position: usize) -> bool;
 }
 
 impl GenericPositions {
@@ -37,6 +39,7 @@ impl GenericPositions {
                 .map(|ty| Self::indexes(generics, |generic| ty.mentions(generic.id)))
                 .collect(),
             result: (0..generics.len()).collect(),
+            traits_link_generics: false,
         }
     }
 
@@ -108,6 +111,7 @@ impl GenericPositions {
         Self {
             parameters: parameters.iter().map(with_links).collect(),
             result: with_links(result),
+            traits_link_generics: links.iter().any(|link| !link.is_empty()),
         }
     }
 
@@ -166,18 +170,27 @@ impl GenericPositions {
         position: usize,
         arguments: &impl GivenArguments,
     ) -> LiteralContext {
+        if self.is_beside_a_parameter(generic, arguments) {
+            return LiteralContext::Known;
+        }
         let is_the_anchor = self.anchor(generic, arguments) == Some(position);
         let is_a_literal = arguments.certainty(position) == Certainty::Literal;
-        if !is_the_anchor || is_a_literal && self.is_beside_a_typed_value(generic, arguments) {
+        if !is_the_anchor || is_a_literal && self.is_beside_a_typed_function(generic, arguments) {
             LiteralContext::Presumed
         } else {
             LiteralContext::Unknown
         }
     }
 
-    fn is_beside_a_typed_value(&self, generic: usize, arguments: &impl GivenArguments) -> bool {
+    fn is_beside_a_parameter(&self, generic: usize, arguments: &impl GivenArguments) -> bool {
+        !self.traits_link_generics
+            && (self.holding(generic, arguments)).any(|position| arguments.is_a_parameter(position))
+    }
+
+    fn is_beside_a_typed_function(&self, generic: usize, arguments: &impl GivenArguments) -> bool {
         self.holding(generic, arguments).any(|position| {
-            arguments.certainty(position) == Certainty::Unfixed && arguments.is_typed(position)
+            arguments.certainty(position) == Certainty::Unfixed
+                && arguments.is_a_typed_function(position)
         })
     }
 

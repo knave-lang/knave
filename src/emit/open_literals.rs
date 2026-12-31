@@ -8,7 +8,7 @@ use super::let_binder::LetBinder;
 use super::rust_fallback::RustFallback;
 use super::type_anchor::TypeAnchor;
 use super::untyped::{
-    GivenValues, LiteralContext, LiteralSuffixes, PassedValues, TemplateLiterals, TypedFunctions,
+    GivenValues, LiteralContext, LiteralSuffixes, PassedValues, TemplateLiterals, TypedValues,
 };
 use crate::core::{BindingId, FieldLabel, Literal};
 use crate::reader::Number;
@@ -31,7 +31,7 @@ impl OpenLiterals {
             callees,
             template_literals: TemplateLiterals::new(program, callees.plan()),
             anchor: TypeAnchor::new(callees),
-            typed_functions: TypedFunctions::beside_literals(value, callees, &no_suffixes),
+            typed_values: TypedValues::beside_literals(value, callees, &no_suffixes),
             binders: LetBinder::new(program, callees.plan()),
             spans: FxHashSet::default(),
             presumed: Vec::new(),
@@ -52,7 +52,7 @@ struct OpenLiteralSearch<'a> {
     callees: &'a GenericCallees<'a>,
     template_literals: TemplateLiterals<'a>,
     anchor: TypeAnchor<'a>,
-    typed_functions: TypedFunctions<'a>,
+    typed_values: TypedValues<'a>,
     binders: LetBinder<'a>,
     spans: FxHashSet<Span>,
     presumed: Vec<Span>,
@@ -154,7 +154,7 @@ impl OpenLiteralSearch<'_> {
         values: &(impl PassedValues + ?Sized),
         context: LiteralContext,
     ) -> Vec<LiteralContext> {
-        let given = GivenValues::new(values, &self.anchor, &self.typed_functions);
+        let given = GivenValues::new(values, &self.anchor, &self.typed_values);
         positions.contexts(&given, context)
     }
 

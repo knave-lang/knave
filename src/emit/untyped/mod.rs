@@ -8,7 +8,7 @@ mod open_parameters;
 mod passed_values;
 mod rust_type_rules;
 mod template_literals;
-mod typed_functions;
+mod typed_values;
 mod untyped_values;
 
 pub(super) use bare_literals::BareLiterals;
@@ -20,4 +20,4 @@ pub(super) use open_functions::{OpenFunction, OpenFunctions};
 pub(super) use open_parameters::OpenParameters;
 pub(super) use passed_values::PassedValues;
 pub(super) use template_literals::TemplateLiterals;
-pub(super) use typed_functions::TypedFunctions;
+pub(super) use typed_values::TypedValues;

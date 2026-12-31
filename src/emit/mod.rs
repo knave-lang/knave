@@ -178,7 +178,7 @@ mod written_types;
 
 pub use runtime::RuntimeModule;
 pub use rust_prelude_methods::RustPreludeMethods;
-pub use trait_names::RustMethodWords;
+pub use trait_names::{RustMethodWords, StandardMacros};
 pub use writer::SpanMap;
 
 use crate::diagnostic::Diagnostics;

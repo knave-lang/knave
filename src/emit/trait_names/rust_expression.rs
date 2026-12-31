@@ -1,65 +1,37 @@
+use super::filled_template::FilledTemplate;
 use super::standard_rust::StandardRust;
-use crate::core::{ParsedTemplate, Piece};
+use crate::core::{ParsedTemplate, RustNames};
 
 pub(super) struct RustExpression {
     text: String,
 }
 
 impl RustExpression {
-    const FILLED_PLACEHOLDER: &'static str = "_";
-    const TURBOFISH_START: &'static str = "::<";
-    const TYPE_ARGUMENTS_START: &'static str = "<";
-    const MACRO_CALL: char = '!';
-    const MACRO_INPUT_STARTS: [char; 3] = ['(', '[', '{'];
-    const IMPORT_KEYWORD: &'static str = "use";
-    const CRATE_KEYWORD: &'static str = "crate";
     const METHOD_DEFINERS: [&'static str; 3] = ["impl", "macro_rules", "trait"];
 
     pub fn of(template: &str) -> Self {
         let template = ParsedTemplate::parse(template).expect("the expansion checked the template");
-        let pieces = template.pieces().iter().map(|piece| match piece {
-            Piece::Literal(text) => text.as_str(),
-            _ => Self::FILLED_PLACEHOLDER,
-        });
-        let text: String = pieces.collect();
         Self {
-            text: text.replace(Self::TURBOFISH_START, Self::TYPE_ARGUMENTS_START),
+            text: FilledTemplate::text(&template),
         }
     }
 
     pub fn is_surely_standard(&self) -> bool {
-        self.surely_defines_no_method()
-            && self.surely_imports_only_the_standard_library()
-            && StandardRust::surely_holds_each_path_of(&self.text)
-            && self.called_macros().all(StandardRust::defines_the_macro)
-    }
-
-    fn surely_defines_no_method(&self) -> bool {
-        !self
-            .words()
-            .any(|word| Self::METHOD_DEFINERS.contains(&word))
-    }
-
-    fn surely_imports_only_the_standard_library(&self) -> bool {
-        let next_words = self.words().skip(1);
-        self.words().zip(next_words).all(|(word, next)| match word {
-            Self::IMPORT_KEYWORD => next == Self::CRATE_KEYWORD || StandardRust::is_a_root(next),
-            Self::CRATE_KEYWORD => StandardRust::is_the_runtime(next),
-            _ => true,
+        RustNames::in_code(&self.text).is_ok_and(|names| {
+            Self::surely_defines_no_method(&names)
+                && Self::surely_names_only_the_standard_library(&names)
         })
     }
 
-    fn called_macros(&self) -> impl Iterator<Item = &str> {
-        (self.text.match_indices(Self::MACRO_CALL))
-            .filter(|(position, call)| {
-                self.text[position + call.len()..].starts_with(Self::MACRO_INPUT_STARTS)
-            })
-            .map(|(position, _)| StandardRust::last_word(&self.text[..position]))
-            .filter(|name| !name.is_empty())
+    fn surely_defines_no_method(names: &RustNames) -> bool {
+        !(Self::METHOD_DEFINERS.iter()).any(|definer| names.include_the_word(definer))
     }
 
-    fn words(&self) -> impl Iterator<Item = &str> {
-        StandardRust::words(&self.text)
+    fn surely_names_only_the_standard_library(names: &RustNames) -> bool {
+        let mut paths = names.in_paths();
+        let mut macros = names.of_called_macros();
+        paths.all(|name| StandardRust::surely_holds(&name))
+            && macros.all(StandardRust::holds_all_code_of_the_macro)
     }
 }
 
@@ -86,6 +58,15 @@ mod tests {
             "{{ use std::fmt::{{self, Write}}; {0} }}",
             "{{ use ::core::fmt::*; {0} }}",
             "{{ use crate::rt::Shown; {0} }}",
+            "{{ use std::{{fmt::Write, io}}; {0} }}",
+            "Vec::<i64>::new()",
+            "std::collections::HashMap::<i64, i64>::new()",
+            "<i64 as Default>::default()",
+            "<Vec<i64> as IntoIterator>::Item::from({0})",
+            "std::mem::size_of::<Parcel>()",
+            "dbg!({0})",
+            "unimplemented!()",
+            "std::thread_local! {{ static HELD: i64 = 1 }}",
         ] {
             assert!(RustExpression::of(text).is_surely_standard(), "{text}");
         }
@@ -107,8 +88,38 @@ mod tests {
             "{{ extern crate finder as std; {0} }}",
             "finder::marked!({0})",
             "marked!({0})",
+            "marked! ({0})",
             "include!(\"marked.rs\")",
+            "include! (\"marked.rs\")",
+            "println!(\"{{}}\", finder::mark({0}))",
+            "println!(\"{{}}\", {{ use finder::Marked; {0} }})",
+            "Vec::<finder::Tag>::new()",
+            "Vec::<Tag>::new()",
+            "<i64 as finder::Marked>::mark({0})",
+            "<i64 as Marked>::mark({0})",
+            "{{ use std::fmt; use finder::Marked; {0} }}",
+            "{{ use {{std::fmt, finder}}; {0} }}",
+            "crate::Marked::mark({0})",
         ] {
+            assert!(!RustExpression::of(text).is_surely_standard(), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_string_and_a_comment_name_no_crate() {
+        for text in [
+            "{0}.expect(\"use a number\")",
+            "{0}.expect(\"no impl\")",
+            "{0}.expect(\"a::b\")",
+            "{0} /* use this */",
+        ] {
+            assert!(RustExpression::of(text).is_surely_standard(), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_template_that_the_lexer_cannot_read_is_not_surely_standard() {
+        for text in ["{0}.expect(\"a", "{0} /* a"] {
             assert!(!RustExpression::of(text).is_surely_standard(), "{text}");
         }
     }

@@ -172,10 +172,14 @@ If the name with the module could still be another method for one of these reaso
 If the program may use a crate, each new name holds the module and ends in a number, as in `main_captures_size_2`, because the compiler does not read the methods of a crate. A program may use a crate in each of these cases:
 
 - The `rust` text of a type or a trait does not surely name the standard library: it holds a path outside `std`, `core`, `alloc` and `crate::rt`, or a name that is not a Rust keyword, a built-in type or a name of Rust's prelude.
-- A `rust` template, one of its clauses or a `text-view` holds such a path, as `"finder::mark({0})"` does, a `use` of anything outside those roots, or a call of a macro that the standard library does not define.
+- A `rust` template, one of its clauses or a `text-view` holds such a path, as `"finder::mark({0})"` does, a `use` of anything outside those roots, a call of a macro that the standard library does not define, or a call of `include!`, which brings in code from another file.
 - A `rust` template defines a trait, an `impl` or a macro, because that Rust may hold a method too.
 
 The rule counts each text of the program, whether or not it stands near a call of the method. A template that names a type or a trait of the program by a path, as `"Showing::label({0})"` does, counts as well. A template that only calls methods, as `"{0}.label()"` does, does not count.
+
+A path is judged by its root and by each name in its type arguments or its `<T as Trait>` part, so `"Vec::<i64>::new()"` does not count.
+
+A string literal or a comment names nothing.
 
 A new name whose first word cannot start a Rust identifier, such as that of a module `2048`, starts with `_`, as in `_2048_push_label`.
 

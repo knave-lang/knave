@@ -1,8 +1,8 @@
 use std::iter;
 
 use super::rust_expression::RustExpression;
-use super::standard_rust::StandardRust;
-use crate::core::{ParsedTemplate, Piece, RustTemplate};
+use super::rust_type_text::RustTypeText;
+use crate::core::RustTemplate;
 use crate::modules::ModuleSources;
 use crate::types::{
     RustDefinedTypes, RustType, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
@@ -33,20 +33,13 @@ impl<'p> RustTexts<'p> {
         let clauses = rust_type.clauses.iter().map(|(_, template)| template);
         iter::once(&rust_type.template)
             .chain(clauses)
-            .any(|template| !Self::is_surely_standard(template))
-    }
-
-    fn is_surely_standard(template: &ParsedTemplate) -> bool {
-        (template.pieces().iter()).all(|piece| match piece {
-            Piece::Literal(text) => StandardRust::surely_holds_all_of(text),
-            _ => true,
-        })
+            .any(|template| !RustTypeText::of(template).is_surely_standard())
     }
 
     fn of_a_trait_may_name_a_crate(&self) -> bool {
         let rust_paths = self.program.declarations.traits().rust_paths();
         let mut written = rust_paths.all_written();
-        written.any(|path| !StandardRust::surely_holds_all_of(path))
+        written.any(|path| !RustTypeText::of_path(path).is_surely_standard())
     }
 
     fn of_a_text_view_may_name_a_crate(&self) -> bool {

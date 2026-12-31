@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 
-use knave::emit::{RustMethodWords, RustPreludeMethods};
+use knave::emit::{RustMethodWords, RustPreludeMethods, StandardMacros};
 
 struct InstalledRust {
     folder: PathBuf,
@@ -19,20 +19,22 @@ impl InstalledRust {
         array bool char f16 f32 f64 f128 fn i8 i16 i32 i64 i128 isize never pointer \
         reference slice str tuple u8 u16 u32 u64 u128 unit usize";
     const TRAIT_PAGE_PREFIX: &str = "trait.";
+    const MACRO_PAGE_PREFIX: &str = "macro.";
+    const MACRO_MARK: char = '!';
     const PAGE_SUFFIX: &str = ".html";
 
     fn prelude() -> Self {
         Self::documented("prelude", Self::PRELUDE)
     }
 
-    fn library() -> Self {
+    fn library(folder: &str) -> Self {
         let primitives: String = (Self::PRIMITIVES.split_whitespace())
             .map(|primitive| {
                 format!("#[rustc_doc_primitive = \"{primitive}\"]\nmod {primitive}_methods {{}}\n")
             })
             .collect();
         let source = format!("{}{}{primitives}", Self::PRIMITIVE_PAGES, Self::LIBRARY);
-        Self::documented("library", &source)
+        Self::documented(folder, &source)
     }
 
     fn documented(name: &str, source: &str) -> Self {
@@ -66,7 +68,7 @@ impl InstalledRust {
     fn trait_methods(&self) -> BTreeSet<(String, String)> {
         self.page_paths()
             .iter()
-            .filter_map(|path| Some((Self::documented_trait(path)?, path)))
+            .filter_map(|path| Some((Self::documented_name(Self::TRAIT_PAGE_PREFIX, path)?, path)))
             .flat_map(|(trait_name, path)| {
                 MethodPage::read(path)
                     .receiver_methods()
@@ -79,6 +81,13 @@ impl InstalledRust {
     fn method_names(&self) -> BTreeSet<String> {
         (self.page_paths().iter())
             .flat_map(|path| MethodPage::read(path).receiver_methods())
+            .collect()
+    }
+
+    fn macro_names(&self) -> BTreeSet<String> {
+        (self.page_paths().iter())
+            .filter_map(|path| Self::documented_name(Self::MACRO_PAGE_PREFIX, path))
+            .map(|name| name.trim_end_matches(Self::MACRO_MARK).to_string())
             .collect()
     }
 
@@ -98,10 +107,10 @@ impl InstalledRust {
             .collect()
     }
 
-    fn documented_trait(path: &Path) -> Option<String> {
+    fn documented_name(page_prefix: &str, path: &Path) -> Option<String> {
         path.file_name()?
             .to_str()?
-            .strip_prefix(Self::TRAIT_PAGE_PREFIX)?
+            .strip_prefix(page_prefix)?
             .strip_suffix(Self::PAGE_SUFFIX)
             .map(String::from)
     }
@@ -197,7 +206,7 @@ fn the_listed_methods_are_the_receiver_methods_of_the_installed_rust_prelude() {
 
 #[test]
 fn each_method_of_several_words_that_rust_has_begins_with_a_listed_word() {
-    let methods = InstalledRust::library().method_names();
+    let methods = InstalledRust::library("library-methods").method_names();
     let missing: Vec<_> = (methods.iter())
         .filter(|method| method.trim_start_matches('_').contains('_'))
         .filter(|method| !RustMethodWords::begin(method.trim_start_matches('_')))
@@ -207,5 +216,22 @@ fn each_method_of_several_words_that_rust_has_begins_with_a_listed_word() {
     assert!(
         missing.is_empty(),
         "`RustMethodWords` misses the first word of {missing:?}"
+    );
+}
+
+#[test]
+fn the_listed_macros_are_the_macros_of_the_rust_library() {
+    let outside: BTreeSet<&str> = StandardMacros::bringing_in_code_from_outside().collect();
+    let listed: BTreeSet<String> = StandardMacros::holding_all_their_code()
+        .chain(outside.iter().copied())
+        .map(String::from)
+        .collect();
+    let installed = InstalledRust::library("library-macros").macro_names();
+    let missing: Vec<_> = installed.difference(&listed).collect();
+    let extra: Vec<_> = listed.difference(&installed).collect();
+    assert_eq!(outside, BTreeSet::from(["include"]));
+    assert!(
+        missing.is_empty() && extra.is_empty(),
+        "`StandardMacros` misses {missing:?} and holds {extra:?}, which Rust does not have"
     );
 }

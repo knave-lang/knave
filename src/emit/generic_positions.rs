@@ -126,8 +126,13 @@ impl GenericPositions {
         let links: Vec<Generics> = bounds
             .map(|arguments| arguments.flat_map(&mentioned).collect())
             .collect();
+        let links_some = links.iter().any(|linked| !linked.is_empty());
         let with_links = |ty: &T| -> Generics {
-            (mentioned(ty).into_iter())
+            let named = mentioned(ty);
+            if !links_some {
+                return named;
+            }
+            (named.into_iter())
                 .flat_map(|generic| Self::linked_to(generic, &links))
                 .collect()
         };

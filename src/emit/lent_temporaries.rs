@@ -52,7 +52,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         } else {
             search.statement_lifts(expression)
         };
-        let plan = LiftPlan::of(self.kept_binders(expression), lifts);
+        let plan = LiftPlan::of(self.kept_binders(expression), lifts.into_placements());
         if plan.is_none() && kept_value.is_none() {
             return LiftedValue::unlifted(value);
         }

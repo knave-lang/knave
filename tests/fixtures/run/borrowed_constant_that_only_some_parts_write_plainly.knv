@@ -32,6 +32,10 @@
   (let-match ((pair a _) (pair (leaves (vec 1 2)) 1))
     (println (count a))))
 
+(defn written-borrow-lent-as-a-slice ()
+  (let-match ((pair a _) (pair (leaves (ref (vec 1 2))) 1))
+    (println (count a))))
+
 (defn read-back-in-a-let ((n int))
   (let (kept (pair (ref (deref (ref (+ n 1)))) 1))
     (println n)
@@ -46,5 +50,6 @@
   (in-a-match-of-one-arm 2)
   (in-a-variant)
   (lent-as-a-slice)
+  (written-borrow-lent-as-a-slice)
   (read-back-in-a-let 3)
   (read-back-in-a-match 3))

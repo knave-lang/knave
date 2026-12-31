@@ -112,3 +112,36 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    |
    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:82:19
+   |
+82 |   (match (counted (identity (vec)))
+   |                   ^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `counted` borrows from its parameter `sizes`
+83 |     (a (println (count a)))))
+   |                        - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:86:16
+   |
+86 |   (match (peek (if (> n 1) 7 (+ n 1)))
+   |                ^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `peek` borrows from its parameter `value`
+87 |     (a (println a))))
+   |                 - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/match_that_always_matches_drops_what_rust_may_keep.knv:90:16
+   |
+90 |   (match (peek (if (> n 1) (+ n 1) (if (> n 0) 8 9)))
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `peek` borrows from its parameter `value`
+91 |     (a (println a))))
+   |                 - `a` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

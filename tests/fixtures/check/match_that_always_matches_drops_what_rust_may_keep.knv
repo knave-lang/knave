@@ -78,6 +78,18 @@
   (match (peek (some (if (> n 1) 7 8)))
     (a (println (some? a)))))
 
+(defn empty-vector-that-a-template-gives-back ()
+  (match (counted (identity (vec)))
+    (a (println (count a)))))
+
+(defn computed-number-of-an-if ((n int))
+  (match (peek (if (> n 1) 7 (+ n 1)))
+    (a (println a))))
+
+(defn number-of-an-if-in-an-if ((n int))
+  (match (peek (if (> n 1) (+ n 1) (if (> n 0) 8 9)))
+    (a (println a))))
+
 (defn main ()
   (value-with-a-destructor 1)
   (number-of-an-if 1)
@@ -88,4 +100,7 @@
   (vector-in-a-struct)
   (empty-vector-in-a-struct)
   (option-with-a-written-type)
-  (number-of-an-if-in-a-variant 1))
+  (number-of-an-if-in-a-variant 1)
+  (empty-vector-that-a-template-gives-back)
+  (computed-number-of-an-if 1)
+  (number-of-an-if-in-an-if 1))

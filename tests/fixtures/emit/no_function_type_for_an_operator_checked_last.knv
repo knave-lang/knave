@@ -66,5 +66,7 @@
   (after-a-choice)
   (in-a-vec)
   (in-a-let)
-  (show-both (in-a-result))
+  (match (in-a-result)
+    ((crate/packed one other) (println (one 1 2) (other 3 4)))
+    (crate/empty (println "empty")))
   (show-both crate/empty))

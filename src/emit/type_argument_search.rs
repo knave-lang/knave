@@ -1,5 +1,8 @@
+mod found_instantiations;
+
 use rustc_hash::FxHashMap;
 
+use self::found_instantiations::FoundInstantiations;
 use super::closure_reach::ClosureReach;
 use super::declared_payloads::DeclaredPayloads;
 use super::declared_places::DeclaredPlaces;
@@ -22,13 +25,12 @@ pub(super) struct TypeArgumentSearch<'a> {
     function: &'a TypedExpr,
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
-    open_parameters: OpenParameters<'a>,
+    instantiations: FoundInstantiations<'a>,
     declared: DeclaredPlaces<'a>,
     written: WrittenTypes<'a>,
     closure_reach: ClosureReach<'a>,
     function_types: FunctionTypes,
     loop_parameters: Vec<Place>,
-    open_functions: FxHashMap<Span, OpenInstantiation>,
 }
 
 impl<'a> TypeArgumentSearch<'a> {
@@ -42,19 +44,20 @@ impl<'a> TypeArgumentSearch<'a> {
             function,
             program,
             plan,
-            open_parameters: OpenParameters::in_function(function, callees, suffixes),
+            instantiations: FoundInstantiations::new(OpenParameters::in_function(
+                function, callees, suffixes,
+            )),
             declared: DeclaredPlaces::new(program, plan),
             written: WrittenTypes::new(program),
             closure_reach: ClosureReach::new(plan),
             function_types: FunctionTypes::Inferred,
             loop_parameters: Vec::new(),
-            open_functions: FxHashMap::default(),
         }
     }
 
     pub(super) fn open_functions(mut self) -> FxHashMap<Span, OpenInstantiation> {
         self.definition(self.function);
-        self.open_functions
+        self.instantiations.into_functions()
     }
 
     fn definition(&mut self, value: &TypedExpr) {
@@ -81,7 +84,9 @@ impl<'a> TypeArgumentSearch<'a> {
 
     fn expr(&mut self, expr: &TypedExpr, place: Place) {
         match &expr.kind {
-            TypedExprKind::Leaf(_) => self.named_function(expr, place, &[]),
+            TypedExprKind::Leaf(_) => {
+                (self.instantiations).add_value(expr, place, self.function_types)
+            }
             TypedExprKind::Fn(lambda) => {
                 let parameters = self.written.of_closure_parameters(lambda);
                 self.lambda(lambda, parameters, place);
@@ -121,13 +126,6 @@ impl<'a> TypeArgumentSearch<'a> {
         }
     }
 
-    fn named_function(&mut self, named: &TypedExpr, place: Place, arguments: &[TypedArgument]) {
-        if let Some((function, parameters)) = self.open_parameters.of(named, place, arguments) {
-            let open = OpenInstantiation::new(function, parameters, self.function_types);
-            self.open_functions.insert(named.span, open);
-        }
-    }
-
     fn lambda(&mut self, lambda: &TypedLambda, parameters: Vec<Place>, result: Place) {
         self.declared.declare_parameters(lambda, &parameters);
         let outer = std::mem::replace(&mut self.loop_parameters, parameters);
@@ -142,19 +140,27 @@ impl<'a> TypeArgumentSearch<'a> {
 
     fn call(&mut self, expr: &TypedExpr, call: &PassedCall, place: Place) {
         match &call.callee.kind {
-            TypedExprKind::Leaf(_) => self.named_function(call.callee, place, call.arguments),
+            TypedExprKind::Leaf(_) => {
+                (self.instantiations).add_call(call, place, self.function_types)
+            }
             TypedExprKind::Fn(closure) => {
                 let parameters = self.written.of_called_literal(call.callee, closure);
                 self.lambda(closure, parameters, Place::Open);
             }
             _ => self.expr(call.callee, Place::Open),
         }
+        let outer = self.instantiations.enter_call(expr, call.arguments);
+        self.arguments(expr, call);
+        self.instantiations.return_to(outer);
+    }
+
+    fn arguments(&mut self, expr: &TypedExpr, call: &PassedCall) {
         let is_assignment = matches!(expr.kind, TypedExprKind::Assign(_));
         for (position, argument) in call.arguments.iter().enumerate() {
             let place = if is_assignment && position == 1 {
                 self.declared.of_assigned(&call.arguments[0].value)
             } else {
-                self.declared.of_parameter(call.callee, position)
+                (self.declared.of_parameter(call.callee, position)).beside_other_arguments()
             };
             self.argument(argument, place);
         }

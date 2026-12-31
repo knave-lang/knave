@@ -1,6 +1,6 @@
+use super::fixed_type_arguments::FixedTypeArguments;
 use super::literal_suffixes::LiteralSuffixes;
 use super::rust_type_rules::RustTypeRules;
-use super::written_type_arguments::WrittenTypeArguments;
 use crate::emit::generic_callees::GenericCallees;
 use crate::source::Span;
 use crate::types::TypedExpr;
@@ -15,7 +15,7 @@ impl<'a> BareLiterals<'a> {
     pub(in crate::emit) fn in_function(
         function: &'a TypedExpr,
         callees: &GenericCallees<'a>,
-        (suffixes, type_arguments): (&'a LiteralSuffixes, WrittenTypeArguments),
+        (suffixes, type_arguments): (&'a LiteralSuffixes, FixedTypeArguments),
     ) -> Self {
         let rules = RustTypeRules::new(function, (callees.program(), callees.plan()), suffixes)
             .with_type_arguments(type_arguments);

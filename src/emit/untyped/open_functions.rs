@@ -21,6 +21,7 @@ pub(in crate::emit) struct OpenFunction {
     scheme: Scheme,
     in_result_only: FxHashSet<GenericId>,
     in_larger_arguments: FxHashSet<GenericId>,
+    from_literals: FxHashSet<GenericId>,
 }
 
 impl OpenFunctions {
@@ -38,6 +39,10 @@ impl OpenFunctions {
 
     pub(super) fn get(&self, function: BindingId) -> Option<&Rc<OpenFunction>> {
         self.functions.get(&function)
+    }
+
+    pub(super) fn any_is_from_literals(&self) -> bool {
+        (self.functions.values()).any(|function| !function.from_literals.is_empty())
     }
 
     pub(in crate::emit) fn is_empty(&self) -> bool {
@@ -64,10 +69,16 @@ impl OpenFunction {
             .filter(|id| result.mentions(*id) && !fixed.contains(id))
             .collect();
         let in_larger_arguments = Self::numbers_in_larger_types(arguments, scheme, traits);
-        (!in_result_only.is_empty() || !in_larger_arguments.is_empty()).then(|| Self {
+        let from_literals: FxHashSet<GenericId> = (scheme.params.iter())
+            .map(|param| param.id)
+            .filter(|id| program.generic_origins.is_from_a_disputed_literal(*id))
+            .collect();
+        let sets = [&in_result_only, &in_larger_arguments, &from_literals];
+        sets.iter().any(|set| !set.is_empty()).then(|| Self {
             scheme: scheme.clone(),
             in_result_only,
             in_larger_arguments,
+            from_literals,
         })
     }
 
@@ -114,14 +125,19 @@ impl OpenFunction {
         open
     }
 
+    pub(super) fn in_result_only(&self) -> &FxHashSet<GenericId> {
+        &self.in_result_only
+    }
+
+    pub(super) fn from_literals(&self) -> &FxHashSet<GenericId> {
+        &self.from_literals
+    }
+
     fn left_open_by(
         &self,
         arguments: &[TypedArgument],
         untyped: &UntypedValues<'_>,
     ) -> FxHashSet<GenericId> {
-        if arguments.is_empty() {
-            return FxHashSet::default();
-        }
         let parameters = self.scheme.body.parameters().unwrap_or_default();
         (self.in_larger_arguments.iter().copied())
             .filter(|generic| {

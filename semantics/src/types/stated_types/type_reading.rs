@@ -3,21 +3,21 @@ mod control_reading;
 mod literal_holes;
 mod value_reader;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use self::construction_reading::ConstructionReading;
 use self::control_reading::ControlReading;
 use self::literal_holes::LiteralHoles;
 use self::value_reader::{ReadingState, ValueReader};
 use super::constructed_types::ConstructedTypes;
-use super::holes::{OpenTypes, TypeHoles, TypeLinks};
+use super::holes::{OpenTypes, TypeArgumentHoles, TypeHoles, TypeLinks};
 use super::local_source::LocalSource;
 use super::operations::OperationTypes;
 use super::sought_number::SoughtNumber;
 use super::stating_rules::StatingRules;
 use crate::core::{BindingId, ClosureKind, Literal};
 use crate::source::Span;
-use crate::types::ty::Type;
+use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{
     TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 };
@@ -68,6 +68,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
                 open: OpenTypes {
                     holes: TypeHoles::new(rules.program(), span),
                     links: TypeLinks::new(rules.program()),
+                    type_arguments: TypeArgumentHoles::default(),
                 },
                 locals: FxHashMap::default(),
                 rounds: Vec::new(),
@@ -92,6 +93,16 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
     pub(super) fn literals_left_open(mut self, definition: &TypedExpr) -> Vec<Span> {
         self.definition(definition);
         self.literals.left_open(&mut self.state.open)
+    }
+
+    pub(super) fn type_arguments_fixed_in(
+        mut self,
+        call: &TypedExpr,
+    ) -> FxHashSet<(Span, GenericId)> {
+        self.read(call);
+        let open = &mut self.state.open;
+        open.links.follow(&mut open.holes);
+        open.type_arguments.filled(&open.holes)
     }
 
     fn definition(&mut self, definition: &TypedExpr) {

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_value_of_a_literal_that_a_later_call_reads.knv
+---
+2.5
+3000000001
+1

@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::generic_callees::GenericCallees;
 use super::open_instantiation::OpenInstantiation;
 use super::type_argument_search::TypeArgumentSearch;
-use super::untyped::{LiteralSuffixes, WrittenTypeArguments};
+use super::untyped::{FixedTypeArguments, LiteralSuffixes};
 use crate::source::Span;
 use crate::types::TypedExpr;
 
@@ -27,11 +27,11 @@ impl OpenInstantiations {
         }
     }
 
-    pub(super) fn written_type_arguments(&self) -> WrittenTypeArguments {
+    pub(super) fn written_type_arguments(&self) -> FixedTypeArguments {
         let arguments = (self.functions.iter()).flat_map(|(function, instantiation)| {
             (instantiation.parameters()).map(|parameter| (*function, parameter))
         });
-        WrittenTypeArguments::new(arguments.collect())
+        FixedTypeArguments::new(arguments.collect())
     }
 
     pub(super) fn of_function(&self, function: Span) -> Option<&OpenInstantiation> {

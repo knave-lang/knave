@@ -1,0 +1,32 @@
+(type visit
+  (where (visitor) (fn (visitor) unit)))
+
+(defn visit (visitor) (println "visited"))
+
+(defn step (x) (+ x 1))
+
+(defn back (x) (- x 1))
+
+(defn later (count size)
+  (if (> count 1) (+ size 1) size))
+
+(defn step-again (x) (step x))
+
+(defn steps-held-elsewhere ()
+  (len (vec step)))
+
+(defn main ()
+  (println (step 1.5)
+           (back 1.5)
+           (step-again 1.5))
+  (println (later 1.5 2) (later 1 2.5))
+  (println (len (vec step)))
+  (println (len (vec step back)))
+  (println (len (vec later)))
+  (println (len (vec step-again)))
+  (println (len (hash-map "up" step)))
+  (println (some? (ref (some step))))
+  (println (len (vec (if (> (step 1) 1) step back))))
+  (println (steps-held-elsewhere))
+  (visit step)
+  (let (unused step) (println 7)))

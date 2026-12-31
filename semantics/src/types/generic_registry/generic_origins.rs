@@ -7,6 +7,7 @@ use crate::types::unifier::LiteralKind;
 #[derive(Default)]
 pub struct GenericOrigins {
     literals: FxHashMap<GenericId, LiteralOrigin>,
+    from_disputed_literals: FxHashSet<GenericId>,
     inferred: FxHashSet<GenericId>,
 }
 
@@ -16,7 +17,8 @@ impl GenericOrigins {
     }
 
     pub(super) fn with_disputed_as_type_parameters(mut self) -> Self {
-        self.literals.retain(|_, literal| literal.is_open());
+        let disputed = (self.literals).extract_if(|_, literal| !literal.is_open());
+        self.from_disputed_literals = disputed.map(|(generic, _)| generic).collect();
         self
     }
 
@@ -26,6 +28,10 @@ impl GenericOrigins {
 
     pub fn literal(&self, generic: GenericId) -> Option<LiteralKind> {
         (self.literals.get(&generic)).map(|literal| literal.kind())
+    }
+
+    pub fn is_from_a_disputed_literal(&self, generic: GenericId) -> bool {
+        self.from_disputed_literals.contains(&generic)
     }
 
     pub fn has_literals(&self) -> bool {
@@ -86,6 +92,8 @@ mod tests {
         let settled = origins.with_disputed_as_type_parameters();
         assert!(settled.literal(Generics::marked()).is_some());
         assert!(settled.literal(Generics::unmarked()).is_none());
+        assert!(!settled.is_from_a_disputed_literal(Generics::marked()));
+        assert!(settled.is_from_a_disputed_literal(Generics::unmarked()));
     }
 
     #[test]

@@ -1,5 +1,5 @@
+use super::fixed_type_arguments::FixedTypeArguments;
 use super::literal_suffixes::LiteralSuffixes;
-use super::written_type_arguments::WrittenTypeArguments;
 use crate::core::BindingId;
 use crate::emit::bound_literal::BoundLiteral;
 use crate::emit::let_binder::LetBinder;
@@ -15,7 +15,7 @@ pub(super) struct RustTypeRules<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     suffixes: &'a LiteralSuffixes,
-    type_arguments: WrittenTypeArguments,
+    type_arguments: FixedTypeArguments,
     sources: LocalSources<'a>,
 }
 
@@ -29,12 +29,12 @@ impl<'a> RustTypeRules<'a> {
             program,
             plan,
             suffixes,
-            type_arguments: WrittenTypeArguments::default(),
+            type_arguments: FixedTypeArguments::default(),
             sources: LocalSources::in_function(function),
         }
     }
 
-    pub(super) fn with_type_arguments(self, type_arguments: WrittenTypeArguments) -> Self {
+    pub(super) fn with_type_arguments(self, type_arguments: FixedTypeArguments) -> Self {
         Self {
             type_arguments,
             ..self
@@ -60,7 +60,7 @@ impl StatingRules for RustTypeRules<'_> {
     }
 
     fn writes_type_argument(&self, function: &TypedExpr, parameter: GenericId) -> bool {
-        self.type_arguments.fix(function, parameter)
+        self.type_arguments.include(function, parameter)
     }
 
     fn let_states_its_type(&self, binder: &TypedBinder, value: &TypedExpr) -> bool {

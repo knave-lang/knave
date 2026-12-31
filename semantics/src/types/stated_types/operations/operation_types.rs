@@ -49,6 +49,7 @@ impl<'r, R: StatingRules> OperationTypes<'r, R> {
                 (*variable, opened)
             })
             .collect();
+        open.type_arguments.add(named.span, &opened);
         Self::link_bounds(scheme, (&opened, &known), open);
         scheme.body.substitute(&opened)
     }

@@ -16,6 +16,19 @@
 
   A local whose `let` emits no type states what its value states: `(let (f (fn () none)) (println (lazily f)))` emits `lazily::<i64>(f)`.
 
+- A function value writes the type argument of each type parameter that the function has because of a number literal, unless something at the value states that type. `knave check` gives such a value the default type of the literal, and Rust does not know that default.
+
+  With `(defn step (x) (+ x 1))` called with an `int` and a `float`, `(vec step)` emits `vec![step::<i64>]`, and `(let (g step) (g 2))` emits `let g = step::<i64>;`.
+
+  Two things state the type:
+
+  - the place of the value, as the list of places below says
+  - another argument of the call that takes the value
+
+  So the `step` in `(reduce (map (range 0 3) step) 0 +)` writes none, because the type of the range is known.
+
+  A type parameter that is there for another reason, such as one with a written type, writes no type argument in a function value, unless it appears only in the result.
+
 - `(take (port))` emits `take(port())`, because the parameter of `take` is a `float`.
 - Each of these places states its type, if the type that the Rust there declares names no type parameter:
 

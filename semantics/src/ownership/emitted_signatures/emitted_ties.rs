@@ -36,8 +36,7 @@ impl<'p> EmittedTies<'p> {
         let declared = &definition.scheme.body;
         if self.is_a_method(definition) {
             return (MethodTies::new(self.program, definition.binding, declared).tie(position))
-                .then_some(KeptPart::Whole)
-                .or_else(|| Self::kept_by_a_variable(declared, callee, position));
+                .then_some(KeptPart::Whole);
         }
         match &definition.value.kind {
             TypedExprKind::Fn(_) => Self::kept_by_a_variable(declared, callee, position),

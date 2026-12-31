@@ -1,4 +1,5 @@
 use crate::core::BindingId;
+use crate::emit::fragment::{Code, Fragment};
 use crate::emit::locals::LocalNames;
 use crate::emit::pattern_emission::Prologue;
 use crate::ownership::{DefinitionLocals, ParameterRebinder};
@@ -17,6 +18,11 @@ impl ReboundParameters {
 
     pub(super) fn is_empty(&self) -> bool {
         self.bindings.is_empty()
+    }
+
+    pub(super) fn ahead_of(&self, body: Vec<Fragment>, names: &LocalNames) -> Code {
+        let prologue = self.prologue(names);
+        Code::block(Fragment::braced(Prologue::ahead_of(body, &prologue)))
     }
 
     pub(super) fn prologue(&self, names: &LocalNames) -> Vec<Prologue> {

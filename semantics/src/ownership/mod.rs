@@ -251,7 +251,7 @@ use kinds::ClosureKinds;
 use lost_writes::LostWrites;
 use modes::ModeInference;
 use move_causes::MoveCauses;
-use move_reconciliation::{MoveReconciliation, ReconciledMoves};
+use move_reconciliation::MoveReconciliation;
 use move_rules::MoveRules;
 use names::ChangingFunctionNames;
 use ownership_findings::OwnershipFindings;
@@ -384,14 +384,8 @@ impl OwnershipChecker {
             MoveCauses::new(program, &owners, &moving_owners),
             DestructorMoves::among(program, &destroyed),
         );
-        let mut moves = ReconciledMoves::default();
-        for (reader, report) in definition_moves.of_replaced_readers() {
-            moves.extend(reconciliation.of(reader, report));
-        }
-        let callees = CalleeParameters {
-            types: rewrite.function_params(),
-            owners: &owners,
-        };
+        let mut moves = reconciliation.of_each(definition_moves.of_replaced_readers());
+        let callees = CalleeParameters::new(rewrite.function_params(), &owners);
         let mut local_borrows = LocalBorrowsInRun::default();
         for definition in ProgramDefinitions::new(program).judged() {
             let returned = returned_borrows.check_definition(definition);

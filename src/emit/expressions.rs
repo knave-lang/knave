@@ -1655,8 +1655,10 @@ impl<'a> ExpressionEmitter<'a> {
             return self.argument(argument, context, role);
         }
         match self.without_own_borrow(argument, context, role) {
-            Some(code) => Self::dereferenced(code, levels - 1, span),
-            None => Self::dereferenced(self.argument(argument, context, role), levels, span),
+            Some(code) => PrefixedCode::dereferenced(code, levels - 1, span),
+            None => {
+                PrefixedCode::dereferenced(self.argument(argument, context, role), levels, span)
+            }
         }
     }
 
@@ -1683,13 +1685,6 @@ impl<'a> ExpressionEmitter<'a> {
             }
             _ => None,
         }
-    }
-
-    fn dereferenced(code: Code, levels: usize, span: Span) -> Code {
-        if levels == 0 {
-            return code;
-        }
-        PrefixedCode::of(&"*".repeat(levels), code).spanned(span)
     }
 
     fn with_fresh_template_binders(&mut self, template: Template) -> Template {
@@ -1881,7 +1876,7 @@ impl<'a> ExpressionEmitter<'a> {
         let span = argument.value.span;
         let place = self.field_place(owner, label).spanned(span);
         let stripped = levels.saturating_sub(own_reference);
-        Some(Self::dereferenced(place, stripped, span))
+        Some(PrefixedCode::dereferenced(place, stripped, span))
     }
 
     fn argument_value(
@@ -1964,7 +1959,7 @@ impl<'a> ExpressionEmitter<'a> {
         let body = if rebound.is_empty() {
             self.closure_body(lambda, result_annotation.is_some())
         } else {
-            self.rebinding_body(lambda, &rebound)
+            rebound.ahead_of(self.function_body(&lambda.body), &self.locals)
         };
         self.locals.leave();
         self.tail_loop = previous;
@@ -1972,12 +1967,6 @@ impl<'a> ExpressionEmitter<'a> {
         let result = result_annotation.unwrap_or_default();
         let head = Code::atom(format!("{capture}|{}| {result}", params.join(", ")));
         Code::joined(vec![head, body], Precedence::Operator)
-    }
-
-    fn rebinding_body(&mut self, lambda: &TypedLambda, rebound: &ReboundParameters) -> Code {
-        let body = self.function_body(&lambda.body);
-        let prologue = rebound.prologue(&self.locals);
-        Code::block(Fragment::braced(Prologue::ahead_of(body, &prologue)))
     }
 
     fn closure_body(&mut self, lambda: &TypedLambda, annotated: bool) -> Code {

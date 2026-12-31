@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::captured_place::CapturedPlace;
 use super::met_types::MetTypes;
 use super::owned_copies::OwnedCopies;
@@ -40,6 +42,10 @@ impl<'l> SoleCaptures<'l> {
         self.places
             .iter()
             .all(|place| place.moves_as_a_copy(copies))
+    }
+
+    pub fn reach_a_destructor(&self, destroyed: &FxHashSet<BindingId>) -> bool {
+        (self.places.iter()).any(|place| place.is_in_a_value_with_a_destructor(destroyed))
     }
 
     pub fn met_types(&self) -> MetTypes<'l> {

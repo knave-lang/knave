@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::owned_copies::OwnedCopies;
 use super::written_body::WrittenBody;
 use crate::core::BindingId;
@@ -45,6 +47,12 @@ impl<'l> CapturedPlace<'l> {
 
     pub fn moves_as_a_copy(&self, copies: &OwnedCopies) -> bool {
         self.moves_as_it_is_borrowed() && (!self.is_owned() || self.is_copied_by(copies))
+    }
+
+    pub fn is_in_a_value_with_a_destructor(&self, destroyed: &FxHashSet<BindingId>) -> bool {
+        (self.known_steps.iter()).any(
+            |step| matches!(step.referent(), Type::Named(owner, _) if destroyed.contains(owner)),
+        )
     }
 
     fn moves_as_it_is_borrowed(&self) -> bool {

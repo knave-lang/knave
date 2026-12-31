@@ -34,7 +34,7 @@ impl<'d> ClosureMarking<'d> {
         ClosureMarks::of(&returned, program).write(program);
     }
 
-    pub(super) fn of_opaque_values(program: &mut TypedProgram) {
-        TakingClosures::of(program).write(program);
+    pub(super) fn of_opaque_values(&self, program: &mut TypedProgram) {
+        TakingClosures::of(program, self.destroyed).write(program);
     }
 }

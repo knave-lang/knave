@@ -143,6 +143,7 @@ The same holds for a value of a `deftype` whose Rust type is not a reference:
 A call can also run the closure at once and keep nothing, and it can need a closure that is `Copy`. The text shows neither. Such a program runs when the closure borrows, so a closure that a text passes to a call takes its captures only if all of this holds:
 
 - Each capture is Copy, so the closure stays `Copy`. A shared borrow is Copy.
+- No captured place is in a value whose type has a destructor, at any depth of the place and through a borrow too. `(set! (:hits t) 9)` in the closure has to change `t` itself, because the destructor of `t` can read `(:hits t)` later. The closure borrows even if it only reads the field.
 - No owned capture has a type that is or holds a type parameter with a bound from outside the prelude, such as a `deftrait` of the program or of a library. `(deftrait calm (rust "std::panic::RefUnwindSafe") int)` lets the closure cross `catch_unwind` with a borrow of the value, but not with the value. This holds for a written and for an inferred bound.
 - The closure reaches no capture through a `mut` borrow, through two borrows or more, through a borrow that is not in a parameter of the `defn`, or as a field of a type parameter.
 - The closure returns no borrow and changes no capture that can hold one. A borrow of a capture could not leave a closure that took the capture.
@@ -163,5 +164,21 @@ So a function that maps with an owned text ends in rustc `E0373`:
 ```
 
 With `(deftype (lines (item yielded)) ...)`, the closure is one that the function returns, so it takes `name` and the program runs.
+
+A call that keeps a closure over a field of a value with a destructor ends in a rustc error too, which is `E0713` here:
+
+```lisp
+(deftype (lines item) (rust "impl Iterator<Item = {0}>"))
+(def shift-each
+  (rust "{1}.map({0})"
+    (where (a) (fn ((fn (a) a) (iterator a)) (lines a)))))
+
+(defstruct tally :name string :hits int)
+(impl destructor tally
+  (drop (self) (println (:name self) " " (:hits self))))
+
+(defn shifted ((t tally) (numbers (iterator int)))
+  (shift-each (fn (n) (+ n (:hits t))) numbers))
+```
 
 If a template keeps its closure and the program uses a captured value again, the closure borrows, and rustc refuses the program with an error such as `E0373` or `E0597` (rm-013f).

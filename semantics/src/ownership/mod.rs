@@ -364,7 +364,7 @@ impl OwnershipChecker {
         let mut modules = std::mem::take(&mut program.modules);
         let report = ClosureKinds::new(KindSources::of(program, &modules)).run(&mut modules);
         program.modules = modules;
-        ClosureMarking::of_opaque_values(program);
+        ClosureMarking::new(&destroyed).of_opaque_values(program);
         program.ownership.lambdas.mutable_bindings = report.mutable_bindings;
         program.ownership.lasting_lenders.parameters = StoredLending::of(program);
         Self::record_regions(program);

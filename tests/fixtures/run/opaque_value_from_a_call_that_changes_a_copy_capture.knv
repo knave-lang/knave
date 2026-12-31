@@ -1,0 +1,24 @@
+(deftype shown (rust "impl std::fmt::Debug"))
+
+(def show
+  (rust "println!(\"{{:?}}\", {0})" (fn (shown) unit)))
+
+(def pass-mut
+  (rust "Some(1).map({0})"
+    (fn ((fn-mut (int) int)) shown)))
+
+(defstruct visit
+  :name string
+  :hits int)
+
+(defn local-changed ((base int))
+  (pass-mut (fn (n) (set! base (+ base n)) base)))
+
+(defn field-changed ((v visit))
+  (pass-mut (fn (n)
+              (set! (:hits v) (+ (:hits v) n))
+              (:hits v))))
+
+(defn main ()
+  (show (local-changed 5))
+  (show (field-changed (->visit :name (str "a") :hits 5))))

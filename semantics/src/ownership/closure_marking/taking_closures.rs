@@ -1,4 +1,4 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::opaque_closures::{OpaqueClosure, OpaqueClosures};
 use super::owned_copies::OwnedCopies;
@@ -17,9 +17,9 @@ pub struct TakingClosures {
 }
 
 impl TakingClosures {
-    pub fn of(program: &TypedProgram) -> Self {
+    pub fn of(program: &TypedProgram, destroyed: &FxHashSet<BindingId>) -> Self {
         let opaque = OpaqueClosures::new(program);
-        let search = TakingSearch::new(program);
+        let search = TakingSearch::new(program, destroyed);
         let captures = (program.modules.iter())
             .flat_map(|module| &module.definitions)
             .filter_map(|definition| match &definition.value.kind {
@@ -50,15 +50,17 @@ impl TakingClosures {
 
 struct TakingSearch<'p> {
     program: &'p TypedProgram,
+    destroyed: &'p FxHashSet<BindingId>,
     copies: OwnedCopies<'p>,
     plain: PlainDrop<'p>,
     borrowing: BorrowHoldingTypes<'p>,
 }
 
 impl<'p> TakingSearch<'p> {
-    fn new(program: &'p TypedProgram) -> Self {
+    fn new(program: &'p TypedProgram, destroyed: &'p FxHashSet<BindingId>) -> Self {
         Self {
             program,
+            destroyed,
             copies: OwnedCopies::new(program),
             plain: PlainDrop::new(program),
             borrowing: BorrowHoldingTypes::new(program),
@@ -94,6 +96,7 @@ impl<'p> TakingSearch<'p> {
     fn may_end_with_the_call(&self, captures: &SoleCaptures<'_>) -> bool {
         let met = captures.met_types();
         captures.move_as_copies(&self.copies)
+            && !captures.reach_a_destructor(self.destroyed)
             && met.are_known(&self.plain)
             && !met.may_lend_a_capture_out(&self.plain, &self.borrowing)
     }
@@ -142,6 +145,7 @@ mod tests {
             (defstruct garage :held (mut car) :size int)
             (defstruct noisy :name string :year int)
             (impl destructor noisy (drop (self) (println "drop")))
+            (defstruct burrow :held noisy :size int)
             (deftype view (rust "&'static str"))
             (deftype file (rust "std::rc::Rc<i64>"))
             (deftype boxed-view (rust "std::boxed::Box<&'static str>"))
@@ -423,12 +427,15 @@ mod tests {
     }
 
     #[test]
-    fn a_passed_closure_takes_only_captures_that_are_copy() {
+    fn a_passed_closure_takes_only_copies_from_values_without_a_destructor() {
         TakingFixture::assert_each(
             &[false],
             &[
                 ("(name string)", "(pass (fn (n) (+ n (len name))))"),
                 ("(c car)", "(pass (fn (n) (+ n (len (:make c)))))"),
+                ("(value noisy)", "(pass (fn (n) (+ n (:year value))))"),
+                ("(b burrow)", "(pass (fn (n) (+ n (:year (:held b)))))"),
+                ("(value (ref noisy))", "(pass (fn (n) (+ n (:year value))))"),
                 (
                     "(name string) (base int)",
                     "(pass (fn (n) (+ n base (len name))))",
@@ -438,8 +445,8 @@ mod tests {
         TakingFixture::assert_each(
             &[true],
             &[
-                ("(value noisy)", "(pass (fn (n) (+ n (:year value))))"),
                 ("(c (ref car))", "(pass (fn (n) (+ n (len (:make c)))))"),
+                ("(b burrow)", "(pass (fn (n) (+ n (:size b))))"),
             ],
         );
     }

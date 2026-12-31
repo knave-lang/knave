@@ -40,13 +40,13 @@ impl<'m> Arguments<'m> {
 
     pub fn expect_count_of(&self, signature: &BuiltinSignature) -> Result<(), Diagnostic> {
         let given = self.values.len();
-        let expected = signature.closest_accepted_count(given);
-        if given == expected {
+        let accepted = signature.closest_accepted_count(given);
+        if given == accepted {
             Ok(())
         } else {
             Err(InterpretProblems::builtin_argument_count(
                 self.site.function,
-                expected,
+                accepted,
                 given,
                 self.site.span,
             ))

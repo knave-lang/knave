@@ -27,6 +27,7 @@ impl InterpretProblems {
         )
     }
 
+    #[cold]
     pub fn builtin_argument_count(
         builtin: &str,
         expected: usize,

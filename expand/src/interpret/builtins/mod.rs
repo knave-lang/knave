@@ -302,7 +302,7 @@ impl<'m> BuiltinCall<'m> {
         }
     }
 
-    pub fn run(self, host: &mut dyn Host) -> Result<Value, Diagnostic> {
+    pub fn run(&self, host: &mut dyn Host) -> Result<Value, Diagnostic> {
         self.arguments
             .expect_count_of(BuiltinSignature::of(self.builtin))?;
         let operations = Operations::new(&self.arguments, self.call_site);

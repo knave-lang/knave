@@ -18,13 +18,6 @@ impl LoanPlace {
         })
     }
 
-    pub fn whole(root: BindingId) -> Self {
-        Self {
-            root,
-            fields: Vec::new(),
-        }
-    }
-
     pub fn root(&self) -> BindingId {
         self.root
     }

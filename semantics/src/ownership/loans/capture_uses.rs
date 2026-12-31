@@ -24,12 +24,6 @@ impl<'e> CaptureUses<'e> {
         found.uses
     }
 
-    pub fn in_value(value: &'e TypedExpr) -> Vec<CaptureUse<'e>> {
-        let mut found = Self::default();
-        found.collect(value);
-        found.uses
-    }
-
     fn collect(&mut self, expr: &'e TypedExpr) {
         if let Some(call) = PassedCall::of(expr) {
             return self.collect_call(&call);

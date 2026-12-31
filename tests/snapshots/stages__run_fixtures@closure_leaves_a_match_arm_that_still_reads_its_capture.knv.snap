@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/closure_leaves_a_match_arm_that_still_reads_its_capture.knv
----
-2
-2

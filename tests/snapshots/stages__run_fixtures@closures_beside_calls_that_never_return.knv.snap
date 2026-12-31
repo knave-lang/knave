@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: reports.report(path)
 input_file: tests/fixtures/run/closures_beside_calls_that_never_return.knv
 ---
-333
+3

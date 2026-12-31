@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/closure_that_a_template_never_calls_again.knv
+---
+true
+1
+33

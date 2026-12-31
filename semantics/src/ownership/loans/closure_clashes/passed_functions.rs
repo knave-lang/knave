@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::searched_function::SearchedFunction;
+use super::named_closures::NamedClosures;
 use super::straight_path::StraightPath;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -10,22 +10,29 @@ use crate::ownership::owned_functions::OwnedFunctions;
 use crate::ownership::problems::OwnershipProblems;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, ImplSelection, PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf,
+    Borrow, ClosureKind, DefinitionTable, ImplSelection, PassedCall, Type, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct PassedFunctions<'s, 'p> {
-    searched: &'s SearchedFunction<'s, 'p>,
+    program: &'p TypedProgram,
+    definitions: &'s DefinitionTable<'p>,
+    function: &'p TypedLambda,
     parameters: FxHashSet<BindingId>,
 }
 
 impl<'s, 'p> PassedFunctions<'s, 'p> {
-    pub fn new(searched: &'s SearchedFunction<'s, 'p>) -> Self {
-        let stored = &searched.program.ownership.stored_function_parameters;
-        let owned = OwnedFunctions::except(stored);
+    pub fn new(
+        program: &'p TypedProgram,
+        definitions: &'s DefinitionTable<'p>,
+        function: &'p TypedLambda,
+    ) -> Self {
+        let owned = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         Self {
-            searched,
-            parameters: owned.passed_to(searched.lambda).collect(),
+            program,
+            definitions,
+            function,
+            parameters: owned.passed_to(function).collect(),
         }
     }
 
@@ -33,47 +40,63 @@ impl<'s, 'p> PassedFunctions<'s, 'p> {
         if self.parameters.is_empty() {
             return Vec::new();
         }
-        let kept =
-            (self.searched.path.values.iter()).filter_map(|value| self.kept_by_a_method(value));
-        let again = (self.searched.named())
-            .filter(|(_, closure)| self.moved_by(closure).is_some())
-            .filter(|(name, _)| !self.searched.gives_a_new_closure_to(*name))
-            .filter_map(|(name, _)| self.called_again(name));
+        let path = StraightPath::through(&self.function.body);
+        let closures = NamedClosures::of(self.function);
+        let kept = (path.calls()).filter_map(|call| self.kept_by_a_method(&call, &closures));
+        let again = (closures.names_of(|closure| self.moved_by(closure).is_some()))
+            .filter_map(|name| self.called_again(name, &path));
         kept.chain(again).collect()
     }
 
-    fn kept_by_a_method(&self, value: &TypedExpr) -> Option<Diagnostic> {
-        let call = PassedCall::of(value).filter(|call| Self::is_written_method(call.callee))?;
+    fn kept_by_a_method(
+        &self,
+        call: &PassedCall<'_>,
+        closures: &NamedClosures<'_>,
+    ) -> Option<Diagnostic> {
+        if !Self::is_written_method(call.callee) {
+            return None;
+        }
         (call.arguments.iter().zip(call.callee.ty.parameters()?))
             .filter(|(_, parameter)| matches!(parameter, Type::Function(ClosureKind::Fn, ..)))
-            .find_map(|(argument, _)| {
-                let (function, moved) = self.moved_by(self.closure_at(&argument.value)?)?;
-                let function = MovedPlace::whole(self.searched.name(function));
-                Some(OwnershipProblems::closure_kind_mismatch(
-                    ClosureKind::FnOnce,
-                    ClosureKind::Fn,
-                    Some(&function.owned()),
-                    None,
-                    argument.value.span,
-                    Some(moved),
-                ))
+            .map(|(argument, _)| &argument.value)
+            .find_map(|value| {
+                let closure =
+                    (value.lambda_value()).or_else(|| closures.closure(value.place_root()?))?;
+                Some(self.runs_once(value.span, self.moved_by(closure)?))
             })
     }
 
-    fn closure_at<'e>(&'e self, value: &'e TypedExpr) -> Option<&'e TypedLambda> {
-        (value.lambda_value()).or_else(|| self.searched.closure_named(value.place_root()?))
+    fn runs_once(&self, closure: Span, (function, moved): (BindingId, Span)) -> Diagnostic {
+        OwnershipProblems::closure_kind_mismatch(
+            ClosureKind::FnOnce,
+            ClosureKind::Fn,
+            Some(&MovedPlace::whole(self.name(function)).owned()),
+            None,
+            closure,
+            Some(moved),
+        )
+    }
+
+    fn called_again(&self, closure: BindingId, path: &StraightPath<'_>) -> Option<Diagnostic> {
+        let mut calls = (path.calls())
+            .filter(|call| call.callee.place_root() == Some(closure))
+            .map(|call| call.callee.span);
+        let (moved, used) = (calls.next()?, calls.next()?);
+        let again =
+            MovedValueProblems::use_after_move(self.name(closure), MoveSpans { used, moved });
+        Some(OwnershipProblems::closure_move_help(again))
+    }
+
+    fn name(&self, local: BindingId) -> &'p str {
+        self.program.bindings.get(local).name()
     }
 
     fn moved_by(&self, closure: &TypedLambda) -> Option<(BindingId, Span)> {
-        (StraightPath::through_block(&closure.body).values.iter())
-            .filter_map(|value| PassedCall::of(value))
-            .find_map(|call| self.passed_in(&call))
+        (StraightPath::through(&closure.body).calls()).find_map(|call| self.passed_in(&call))
     }
 
     fn passed_in(&self, call: &PassedCall<'_>) -> Option<(BindingId, Span)> {
-        let is_taken = Self::is_written_method(call.callee)
-            || self.searched.places.called_function(call.callee).is_some();
-        let taken = call.callee.ty.parameters().filter(|_| is_taken)?;
+        let taken = (call.callee.ty.parameters()).filter(|_| self.takes_by_value(call.callee))?;
         (call.arguments.iter().zip(taken))
             .filter(|(argument, _)| argument.borrow == Borrow::None)
             .filter(|(_, parameter)| matches!(parameter, Type::Function(..)))
@@ -81,21 +104,18 @@ impl<'s, 'p> PassedFunctions<'s, 'p> {
             .find(|(function, _)| self.parameters.contains(function))
     }
 
+    fn takes_by_value(&self, callee: &TypedExpr) -> bool {
+        let is_written_in_knave = || {
+            (self.definitions.called_definition(callee))
+                .is_some_and(|definition| definition.with_lambda().is_some())
+        };
+        Self::is_written_method(callee) || is_written_in_knave()
+    }
+
     fn is_written_method(callee: &TypedExpr) -> bool {
         matches!(
             callee.kind,
             TypedExprKind::Leaf(TypedLeaf::Global(_, Some(ImplSelection::Written(_))))
         )
-    }
-
-    fn called_again(&self, closure: BindingId) -> Option<Diagnostic> {
-        let mut calls = (self.searched.path.values.iter())
-            .filter_map(|value| PassedCall::of(value))
-            .filter(|call| call.callee.place_root() == Some(closure))
-            .map(|call| call.callee.span);
-        let (moved, used) = (calls.next()?, calls.next()?);
-        let name = self.searched.name(closure);
-        let again = MovedValueProblems::use_after_move(name, MoveSpans { used, moved });
-        Some(OwnershipProblems::closure_move_help(again))
     }
 }

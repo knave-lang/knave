@@ -1,34 +1,24 @@
-mod changed_places;
 mod early_ends;
-mod lent_places;
-mod moved_captures;
-mod operand_clashes;
+mod named_closures;
 mod passed_functions;
 mod plain_forms;
-mod searched_function;
 mod straight_path;
-mod tail_call_clashes;
 
 use rustc_hash::FxHashSet;
 
-use self::lent_places::LentPlaces;
-use self::moved_captures::MovedCaptures;
-use self::operand_clashes::OperandClashes;
 use self::passed_functions::PassedFunctions;
 use self::plain_forms::PlainForms;
-use self::searched_function::SearchedFunction;
-use self::tail_call_clashes::TailCallClashes;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::{ProgramDefinitions, TypedDefinition, TypedProgram};
+use crate::types::{DefinitionTable, ProgramDefinitions, TypedDefinition, TypedProgram};
 
-pub struct ClosureClashes<'s, 'p> {
+pub struct ClosureClashes<'p> {
     program: &'p TypedProgram,
-    places: &'s LentPlaces<'p>,
-    forms: PlainForms<'s, 'p>,
+    definitions: DefinitionTable<'p>,
+    forms: PlainForms<'p>,
 }
 
-impl<'p> ClosureClashes<'_, 'p> {
+impl<'p> ClosureClashes<'p> {
     pub fn in_program(program: &'p TypedProgram) -> Diagnostics {
         let makers: FxHashSet<BindingId> = (program.closure_types.iter())
             .map(|closure| closure.definition)
@@ -37,11 +27,10 @@ impl<'p> ClosureClashes<'_, 'p> {
             return Diagnostics::default();
         }
         let unreached = &program.ownership.reach.unreached;
-        let places = LentPlaces::new(program);
         let clashes = ClosureClashes {
             program,
-            places: &places,
-            forms: PlainForms::new(program, &places),
+            definitions: DefinitionTable::of(program),
+            forms: PlainForms::new(program),
         };
         ProgramDefinitions::new(program)
             .judged_of_user()
@@ -52,20 +41,11 @@ impl<'p> ClosureClashes<'_, 'p> {
     }
 
     fn in_definition(&self, definition: &'p TypedDefinition) -> Vec<Diagnostic> {
-        let Some((_, lambda)) = definition.with_lambda() else {
+        let Some((_, function)) = definition.with_lambda() else {
             return Vec::new();
         };
-        let searched = SearchedFunction::new(
-            self.program,
-            (self.places, &self.forms),
-            (definition.binding, lambda),
-        );
-        let (operands, moved) = (OperandClashes(&searched), MovedCaptures(&searched));
-        let mut found = PassedFunctions::new(&searched).found();
-        found.extend(TailCallClashes(&searched).found());
-        found.extend((searched.path.values.iter()).flat_map(|value| operands.at(value)));
-        found.extend(moved.found());
-        if !found.is_empty() && !self.forms.include_block(&lambda.body) {
+        let mut found = PassedFunctions::new(self.program, &self.definitions, function).found();
+        if !found.is_empty() && !self.forms.include_block(&function.body) {
             found.clear();
         }
         found

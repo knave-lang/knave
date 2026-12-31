@@ -1,6 +1,0 @@
-(defn main ()
-  (local total 3)
-  (local above (fn () (+ total 1)))
-  (local read (fn () total))
-  (println (read))
-  (println (above)))

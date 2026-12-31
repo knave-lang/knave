@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: reports.report(path)
-input_file: tests/fixtures/run/closure_returns_a_number_that_another_closure_reads.knv
----
-3
-4

@@ -1,45 +1,11 @@
-(defstruct shop
-  :size int)
-
 (deftrait keeper
   (hold
     (fn ((ref self) (fn () int)) int)))
 
-(impl keeper shop
-  (hold (self f) (+ (:size self) (f))))
+(defstruct shop
+  :size int)
 
-(def stop-with
-  (rust "panic!(\"{{}}\", {0})" (fn (int) int)))
-
-(defn call-once (f) (f))
-
-(defn same (f) f)
-
-(defn beside (f n) (+ (f) n))
-
-(defn after (n f m) (+ n (f) m))
-
-(defn before-the-clash (start)
-  (local total start)
-  (println (the int (loop (i 0) (recur (+ i 1)))))
-  (beside (fn () (set! total 4) total)
-          total))
-
-(defn in-an-earlier-operand (start)
-  (local total start)
-  (after (loop (i 0) (recur (+ i 1)))
-         (fn () (set! total 4) total)
-         total))
-
-(defn in-a-later-operand (start)
-  (local total start)
-  (beside (fn () (set! total 4) total)
-          (+ (the int (loop (i 0) (recur (+ i 1))))
-             total)))
-
-(defn before-a-block ()
-  (println (the int (loop (i 0) (recur (+ i 1)))))
-  (call-once (let (v 2) (fn () v))))
+(impl keeper shop (hold (self f) (f)))
 
 (defn between-two-calls (q)
   (let (x (fn () (hold (->shop 1) q)))
@@ -47,27 +13,14 @@
     (println (the int (loop (i 0) (recur (+ i 1)))))
     (x)))
 
-(defn before-a-tail-call (n a)
-  (local kept (same (fn () a)))
-  (println (the int (loop (i 0) (recur (+ i 1)))))
-  (if (< n 1)
-    n
-    (before-a-tail-call (- n 1) 4)))
-
-(defn after-a-matched-panic (start)
-  (local total start)
-  (println (match (pair (stop-with 1) 2)
-             ((pair _ n) n)))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn in-an-operand-between-two-calls (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (+ (x)
+       (the int (loop (i 0) (recur (+ i 1))))
+       (x))))
 
 (defn main ()
   (when (< (len (vec 1)) 0)
-    (println (before-the-clash 1)
-             (in-an-earlier-operand 1)
-             (in-a-later-operand 1))
-    (println (before-a-block)
-             (between-two-calls (fn () 3))
-             (before-a-tail-call 2 3)
-             (after-a-matched-panic 1)))
+    (println (between-two-calls (fn () 3))
+             (in-an-operand-between-two-calls (fn () 3))))
   (println "end"))

@@ -96,9 +96,22 @@ A closure that moves such a parameter out of its captures, as `(fn () (len (vec 
 
 A closure that passes a function parameter on, as `(fn () (call-twice action))` does, moves the parameter too, so it runs once.
 
-In a function that something calls, a second call of such a closure is `L0501`, and a pass of it to a trait method that takes a `Fn` closure is `L0509`. These two are reported only when every other check passes.
+In a function that something calls, a second call of such a closure is `L0501`, and a pass of it to a trait method that takes a `Fn` closure is `L0509`.
 
-rustc still reports such a closure when it is written inside another closure, has a second name, is called again in a `match`, or goes to a function or to a trait method that takes a `FnMut` closure.
+`check` reports these two after every other check passes, and only where rustc is sure to refuse the program. It reports neither in a function that holds one of these:
+
+- a `loop`, or a call of a closure written in place, because a `loop` may never end
+- a call that may never return, such as `(exit 1)`
+- a template that may skip an operand, as `stringify!({0})` does
+- a value of a Rust type that the program declares with `deftype`, or a call into a crate other than Rust's own
+
+rustc still reports such a closure in each of these cases:
+
+- It is in a function of the list above.
+- It is written inside another closure.
+- It has a second name, or a `set!` gives its name another closure.
+- It is called again in a branch of an `if` or in an arm of a `match`.
+- It goes to a function, or to a trait method that takes a `FnMut` closure.
 
 A borrow such as `(ref action)` is not counted as a use.
 

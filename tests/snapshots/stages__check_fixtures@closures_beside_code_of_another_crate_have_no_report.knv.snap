@@ -1,15 +1,16 @@
 ---
 source: tests/stages.rs
-expression: report
+expression: reports.report(path)
 input_file: tests/fixtures/check/closures_beside_code_of_another_crate_have_no_report.knv
 ---
+(derive shop clone copy partial-eq eq hash show)
 (type stop (fn () int))
 (type make-bell (fn () bell))
 (type ring (fn ((ref bell)) int))
 (type ring-kind (fn ((ref kind)) int))
-(type beside (fn ((fn () int) int) int))
-(type after-a-function (fn (int) int))
-(type after-a-method-of-a-type (fn (int (ref bell)) int))
-(type after-a-method-of-an-enum (fn (int) int))
-(type after-a-method-of-a-trait (fn (int) int))
+(type ->shop (fn (int) shop))
+(type after-a-function (fn ((fn () int)) int))
+(type after-a-method-of-a-type (fn ((fn () int) (ref bell)) int))
+(type after-a-method-of-an-enum (fn ((fn () int)) int))
+(type after-a-method-of-a-trait (fn ((fn () int)) int))
 (type main (fn () unit))

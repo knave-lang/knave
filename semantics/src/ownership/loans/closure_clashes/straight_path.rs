@@ -1,26 +1,22 @@
-use crate::types::{TypedBlock, TypedControl, TypedExpr, TypedExprKind};
+use crate::types::{PassedCall, TypedBlock, TypedControl, TypedExpr, TypedExprKind};
 
 #[derive(Default)]
 pub struct StraightPath<'e> {
-    pub values: Vec<&'e TypedExpr>,
-    pub blocks: Vec<&'e TypedBlock>,
+    values: Vec<&'e TypedExpr>,
 }
 
 impl<'e> StraightPath<'e> {
-    pub fn through_block(block: &'e TypedBlock) -> Self {
+    pub fn through(block: &'e TypedBlock) -> Self {
         let mut path = Self::default();
         path.follow_block(block);
         path
     }
 
-    pub fn through(value: &'e TypedExpr) -> Self {
-        let mut path = Self::default();
-        path.follow(value);
-        path
+    pub fn calls(&self) -> impl Iterator<Item = PassedCall<'e>> {
+        self.values.iter().filter_map(|value| PassedCall::of(value))
     }
 
     fn follow_block(&mut self, block: &'e TypedBlock) {
-        self.blocks.push(block);
         for value in block.expressions() {
             self.follow(value);
         }

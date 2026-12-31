@@ -1,5 +1,3 @@
-(deftype static-text (rust "&'static str"))
-
 (defenum nothing)
 
 (defstruct sealed
@@ -9,9 +7,6 @@
 (defstruct chain
   :next (option (box chain))
   :left (option infallible))
-
-(defstruct sign
-  :text static-text)
 
 (def throw
   (rust "std::panic::panic_any({0})" (fn (int) int)))
@@ -55,18 +50,24 @@
 (def unwrap-field
   (rust "({0}.left.unwrap(), 1).1" (fn (chain) int)))
 
-(def static-word
-  (rust "\"abc\"" (fn () static-text)))
+(def spin
+  (rust "loop {{}}" (fn () int)))
 
-(def size-of-text
-  (rust "{0}.len() as i64"
-    (fn ((ref static-text)) int)))
+(def print-exit
+  (rust "println!(\"{{}}\", std::process::exit({0} as i32))"
+    (fn (int) unit)))
 
-(defn call-once (f) (f))
+(def stop-with
+  (rust "panic!(\"{{}}\", {0})" (fn (int) int)))
 
-(defn same (f) f)
+(deftrait keeper
+  (hold
+    (fn ((ref self) (fn () int)) int)))
 
-(defn beside (f n) (+ (f) n))
+(defstruct shop
+  :size int)
+
+(impl keeper shop (hold (self f) (f)))
 
 (defn stops () (leave))
 
@@ -77,110 +78,106 @@
 
 (defn stops-with-a-seal () (leave-with-a-seal))
 
-(defn after-a-thrown-value (start)
-  (local total start)
-  (println (throw 1))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-a-thrown-value (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (throw 1))
+    (x)))
 
-(defn thrown-operand (start)
-  (local total start)
-  (beside (fn () (set! total 4) total)
-          (throw total)))
+(defn after-a-thrown-item (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (throw-each))
+    (x)))
 
-(defn after-a-thrown-item (start)
-  (local total start)
-  (println (throw-each))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-a-value-thrown-again (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (throw-again 1))
+    (x)))
 
-(defn after-a-value-thrown-again (start)
-  (local total start)
-  (println (throw-again 1))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-running-out-of-memory (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (run-out-of-memory))
+    (x)))
 
-(defn after-running-out-of-memory (start)
-  (local total start)
-  (println (run-out-of-memory))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-giving-up (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (give-up))
+    (x)))
 
-(defn after-giving-up (start)
-  (local total start)
-  (println (give-up))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-an-endless-template (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (spin))
+    (x)))
 
-(defn after-a-function-that-stops (start)
-  (local total start)
-  (stops)
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-a-printed-exit (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (print-exit 0)
+    (x)))
 
-(defn after-an-empty-enum (start)
-  (local total start)
-  (local left (stops-with-nothing))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-a-panic (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (stop-with 1))
+    (x)))
 
-(defn after-a-sealed-struct (start)
-  (local total start)
-  (local left (stops-with-a-seal))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-an-empty-enum (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (local left (stops-with-nothing))
+    (x)))
 
-(defn after-a-text-without-a-value (start)
-  (local total start)
-  (println (unwrap-nothing))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-a-sealed-struct (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (local left (stops-with-a-seal))
+    (x)))
 
-(defn after-an-option-without-a-value (start)
-  (local total start)
-  (local none-left
-    (the (option infallible) (no-value)))
-  (println (unwrap-value none-left))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-a-text-without-a-value (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (println (unwrap-nothing))
+    (x)))
 
-(defn after-a-field-without-a-value (start)
-  (local total start)
-  (local last (last-of-a-chain))
-  (println (unwrap-field last))
-  (beside (fn () (set! total 4) total)
-          total))
+(defn after-an-option-without-a-value (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (local none-left
+      (the (option infallible) (no-value)))
+    (println (unwrap-value none-left))
+    (x)))
 
-(defn static-word-outlives-its-block ()
-  (call-once (let (word (static-word))
-               (fn () (size-of-text word)))))
+(defn after-a-field-without-a-value (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (local last (last-of-a-chain))
+    (println (unwrap-field last))
+    (x)))
 
-(defn static-field-outlives-its-block ()
-  (call-once (let (made (->sign (static-word)))
-               (fn () (size-of-text (:text made))))))
-
-(defn static-parameter-outlives-its-turn ((turns int) (word static-text))
-  (local size
-    (same (fn () (size-of-text word))))
-  (if (< turns 1)
-    (size)
-    (static-parameter-outlives-its-turn (- turns 1)
-                                        (static-word))))
+(defn after-a-function-that-stops (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (stops)
+    (x)))
 
 (defn main ()
-  (println (static-word-outlives-its-block)
-           (static-field-outlives-its-block)
-           (static-parameter-outlives-its-turn 2 (static-word)))
   (when (< (len (vec 1)) 0)
-    (println (after-a-thrown-value 1)
-             (thrown-operand 1)
-             (after-a-thrown-item 1)
-             (after-a-value-thrown-again 1)
-             (after-running-out-of-memory 1)
-             (after-giving-up 1))
-    (println (after-an-empty-enum 1)
-             (after-a-sealed-struct 1)
-             (after-a-text-without-a-value 1)
-             (after-an-option-without-a-value 1)
-             (after-a-field-without-a-value 1)))
-  (println (after-a-function-that-stops 1)))
+    (println (after-a-thrown-value (fn () 3))
+             (after-a-thrown-item (fn () 3))
+             (after-a-value-thrown-again (fn () 3))
+             (after-running-out-of-memory (fn () 3))
+             (after-giving-up (fn () 3))
+             (after-an-endless-template (fn () 3))
+             (after-a-printed-exit (fn () 3))
+             (after-a-panic (fn () 3))
+             (after-an-empty-enum (fn () 3))
+             (after-a-sealed-struct (fn () 3))
+             (after-a-text-without-a-value (fn () 3))
+             (after-an-option-without-a-value (fn () 3))
+             (after-a-field-without-a-value (fn () 3))))
+  (println (after-a-function-that-stops (fn () 3))))

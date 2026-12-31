@@ -99,7 +99,7 @@ impl<'w> ClosureCaptures<'w> {
             .collect()
     }
 
-    pub fn uses_by_reference(&self) -> Vec<CaptureUse<'w>> {
+    fn uses_by_reference(&self) -> Vec<CaptureUse<'w>> {
         let own = LocalDefinitions::default().of(self.lambda);
         CaptureUses::in_body_of(self.lambda)
             .into_iter()

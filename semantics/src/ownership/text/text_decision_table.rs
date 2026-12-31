@@ -52,7 +52,7 @@ impl<'g> TextDecisionTable<'g> {
             })
             .collect();
         let mut elements = ElementAgreement::of(classes, facts);
-        elements.settle(&mut by_class, &GenericElements::new(classes, facts));
+        elements.settle(&mut by_class, &GenericElements::new(classes));
         for (class, receiver) in Self::empty_beside_receivers(graph, classes, facts) {
             if let Some(received) = by_class.get(&receiver).copied() {
                 by_class.insert(class, received);

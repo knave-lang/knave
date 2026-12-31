@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/clone_of_lent_text_stored_beside_owned_text.knv
+---
+error[L0503]: `s` is a reference to text, but this use needs owned text
+ --> check/clone_of_lent_text_stored_beside_owned_text.knv:5:24
+  |
+5 |   (->note :text (clone s)))
+  |                        ^ this needs owned text
+...
+8 |   (local other (->note :text (str "z")))
+  |                              --------- this use needs owned text because of this value
+  |
+  = help: make owned text with `(str s)`
+  = note: run `knave doc L0503` for an explanation

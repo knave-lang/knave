@@ -2,19 +2,16 @@ use rustc_hash::FxHashSet;
 
 use crate::ownership::text::flow::Flow;
 use crate::ownership::text::node_id::NodeId;
-use crate::ownership::text::reaching_text::ReachingText;
 use crate::ownership::text::slot_classes::SlotClasses;
 use crate::ownership::text::source::Source;
-use crate::ownership::text::text_facts::TextFacts;
 
 pub struct GenericElements<'e, 'g> {
     classes: &'e SlotClasses<'g>,
-    facts: &'e TextFacts<'e, 'g>,
 }
 
 impl<'e, 'g> GenericElements<'e, 'g> {
-    pub fn new(classes: &'e SlotClasses<'g>, facts: &'e TextFacts<'e, 'g>) -> Self {
-        Self { classes, facts }
+    pub fn new(classes: &'e SlotClasses<'g>) -> Self {
+        Self { classes }
     }
 
     pub fn among(&self, disputed: FxHashSet<NodeId>) -> FxHashSet<NodeId> {
@@ -53,12 +50,6 @@ impl<'e, 'g> GenericElements<'e, 'g> {
     ) -> Option<NodeId> {
         let target = self.classes.class(flow.target);
         let passes = self.classes.graph().elements().are_passed_by(index);
-        let receives_text = generic.contains(&target)
-            && !passes
-            && self.facts.arriving(flow) != ReachingText::NOTHING;
-        if receives_text {
-            return Some(target);
-        }
         let Source::Slot(node) = flow.source else {
             return None;
         };

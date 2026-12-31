@@ -11,7 +11,7 @@ use crate::types::PlacedCopies;
 pub struct PlannedItems {
     by_binding: FxHashMap<BindingId, ItemInfo>,
     by_module: ModuleItems,
-    names: FxHashMap<ModuleId, Rc<FxHashSet<String>>>,
+    names: Vec<(ModuleId, Rc<FxHashSet<String>>)>,
 }
 
 impl PlannedItems {
@@ -24,10 +24,15 @@ impl PlannedItems {
             (self.by_binding.iter()).map(|(binding, info)| (*binding, info.module)),
             copies,
         );
-        for info in self.by_binding.values() {
-            let names = self.names.entry(info.module).or_default();
-            Rc::make_mut(names).insert(info.name.clone());
-        }
+        self.names = (self.by_module.modules())
+            .map(|module| (module, Rc::new(self.names_of(module))))
+            .collect();
+    }
+
+    fn names_of(&self, module: ModuleId) -> FxHashSet<String> {
+        (self.in_module(module).iter())
+            .map(|binding| self.by_binding[binding].name.clone())
+            .collect()
     }
 
     pub fn get(&self, binding: BindingId) -> Option<&ItemInfo> {
@@ -43,7 +48,10 @@ impl PlannedItems {
     }
 
     pub fn names_in(&self, module: ModuleId) -> Rc<FxHashSet<String>> {
-        self.names.get(&module).cloned().unwrap_or_default()
+        (self.names.iter())
+            .find(|(named, _)| *named == module)
+            .map(|(_, names)| Rc::clone(names))
+            .unwrap_or_default()
     }
 
     pub fn by_module(&self) -> &ModuleItems {

@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/function_value_through_a_generic_keeps_a_lent_parameter.knv
 ---
-fn is_plum(name: &String) -> bool {
+fn is_plum(name: &str) -> bool {
     name == "plum"
 }
 
@@ -15,7 +15,7 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     let fruit = "plum".to_string();
-    let test = keep(is_plum);
+    let test = keep(|argument: &String| is_plum(argument));
     println!("{}", test(&fruit))
 }
 
@@ -178,4 +178,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_value_through_a_generic_keeps_a_lent_parameter.knv"]; const ENCODED: &'static str = r"'$#(,#&:'##06#&?###(6#&7'$%$%#&$'&#()#*3'$%$%#*$'(#4F$#-2'$#37#.2'##8?#.7'##3@#.1'$#7;#/2'##<B#/7'##7C$#/1'##(D$#/('$)$%#,$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_value_through_a_generic_keeps_a_lent_parameter.knv"]; const ENCODED: &'static str = r"'$#(,#&:'##06#&?###(6#&7'$%$%#&$'&#()#*3'$%$%#*$'(#4F$#-2'$#37#.2'##L$S$#.7'##T$\$#.7'##L$]$#.7'##8]$#.7'##3^$#.1'$#7;#/2'##<B#/7'##7C$#/1'##(D$#/('$)$%#,$"; }

@@ -38,6 +38,7 @@ impl TextRewrite {
         let retyped = TextDecisions::retype(program, &self.parameters);
         self.place_views(program);
         retyped?;
+        Self::pass_decided_literals(program);
         MismatchedLayers::of(program).check().into_result(())
     }
 
@@ -45,7 +46,19 @@ impl TextRewrite {
         if self.parameters.viewed().is_empty() {
             return;
         }
-        let arguments = ViewedLiteralArguments::new(self.viewed_positions(program));
+        let viewed = Self::positions(program, |parameter| {
+            self.parameters.views(parameter.binding)
+        });
+        Self::pass_literals_at(viewed, program);
+    }
+
+    fn pass_decided_literals(program: &mut TypedProgram) {
+        let viewed = Self::positions(program, |parameter| parameter.ty == Type::str_ref());
+        Self::pass_literals_at(viewed, program);
+    }
+
+    fn pass_literals_at(viewed: FxHashMap<BindingId, Vec<usize>>, program: &mut TypedProgram) {
+        let arguments = ViewedLiteralArguments::new(viewed);
         for definition in Self::definitions_mut(&mut program.modules) {
             arguments.rewrite(&mut definition.value);
         }
@@ -99,27 +112,24 @@ impl TextRewrite {
             })
     }
 
-    fn viewed_positions(&self, program: &TypedProgram) -> FxHashMap<BindingId, Vec<usize>> {
+    fn positions(
+        program: &TypedProgram,
+        is_viewed: impl Fn(&TypedBinder) -> bool,
+    ) -> FxHashMap<BindingId, Vec<usize>> {
         (program.modules.iter())
             .flat_map(|module| &module.definitions)
-            .filter_map(|definition| {
-                let TypedExprKind::Fn(lambda) = &definition.value.kind else {
-                    return None;
-                };
-                let positions: Vec<usize> = (self.parameter_views(&lambda.params).into_iter())
+            .filter_map(|definition| match &definition.value.kind {
+                TypedExprKind::Fn(lambda) => Some((definition.binding, lambda)),
+                _ => None,
+            })
+            .map(|(function, lambda)| {
+                let positions: Vec<usize> = (lambda.params.iter().enumerate())
+                    .filter(|(_, parameter)| is_viewed(parameter))
                     .map(|(position, _)| position)
                     .collect();
-                (!positions.is_empty()).then_some((definition.binding, positions))
+                (function, positions)
             })
-            .collect()
-    }
-
-    fn parameter_views(&self, parameters: &[TypedBinder]) -> Vec<(usize, Type)> {
-        (parameters.iter().enumerate())
-            .filter(|(_, parameter)| self.parameters.views(parameter.binding))
-            .filter_map(|(position, parameter)| {
-                Some((position, LentTextParameters::view_of(&parameter.ty)?))
-            })
+            .filter(|(_, positions)| !positions.is_empty())
             .collect()
     }
 }

@@ -11,8 +11,12 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     let name = "ana".to_string();
-    let held = vec![&name];
-    let views = vec!["calm", "loud"];
+    let mut held = vec![&name];
+    held.push(&name);
+    let mut views = vec!["calm", "loud"];
+    views.push("bold");
+    let mut viewed = vec![name.as_str()];
+    viewed.push("bo");
     println!(
         "{}{}",
         held.iter()
@@ -34,7 +38,7 @@ fn main() {
     );
     println!(
         "{}",
-        vec![name.as_str()]
+        viewed
             .iter()
             .map(|argument: &&str| argument.to_uppercase())
             .collect::<Vec<_>>()
@@ -42,7 +46,7 @@ fn main() {
     );
     println!(
         "{}",
-        vec![name.as_str()]
+        viewed
             .iter()
             .map(|argument: &&str| loud(argument))
             .collect::<Vec<_>>()
@@ -50,7 +54,7 @@ fn main() {
     );
     println!(
         "{}",
-        vec![name.as_str()]
+        viewed
             .first()
             .map(|argument: &&str| loud(argument))
             .unwrap()
@@ -67,7 +71,11 @@ fn main() {
     );
     println!(
         "{}",
-        crate::rt::count(views.iter().map(|view: &&str| *view))
+        crate::rt::count(
+            views
+                .iter()
+                .map(|view: &&str| crate::rt::length((*view).len()))
+        )
     )
 }
 
@@ -263,4 +271,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/text_templates_as_function_values.knv"]; const ENCODED: &'static str = r"'$#(,#&B###(;#&6'$%$%#&$'(#3D$#)1'$#8=#*6'##3>#*1'$#9?#+7'##AG$#+>'##4H$#+2'&#,0#,K$#$$,0#,E$'##5b$#,Q$#$%,0#,@#$&,0#,7'##69#-7##&,:#,1'%#04#.C$#$$04#.='##9S%#.I$#$%0,#.8'$',(#.1'#-()#,(''$,0#/K$#$%,0#/E$'##G$O$#/R$###G$^$#/R$'##5^$#/R$#$&,0#/@#$',0#/7'##69#07#$(,(#/1'#*()#/('&#15#1P$###1>#1P$'$$,0#1K$#$%,0#1E$'##G$O$#1]$###G$^$#1]$'##5^$#1]$#$&,0#1@#$',0#17'##69#27#$(,(#11'#*()#1('&#15#3P$###1>#3P$'$$,0#3K$#$%,0#3E$'##G$K$#3]$'##L$T$#3]$'##G$U$#3]$'##5U$#3]$#$&,0#3@#$',0#37'##69#47#$(,(#31'#*()#3('&#15#5O$###1>#5O$'$$,0#5J$#$%,0#5C$'##G$K$#5\$'##L$T$#5\$'##G$U$#5\$'##5U$#5\$#$&,0#59#$',(#51'#)()#5('&#15#6I$###1>#6I$'$$,0#6C$'##5a$#6U$#$%,0#69#$&,(#61'#(()#6('&#H$L$#7A###H$U$#7A'##C$V$#7;'##]$`$#7S$'##X$a$#7M$'##>b$#76'$$,(#71'#&()#7('&#=B#8C$###=I$#8='##\$a$#9M$'##N$a$#9:###=b$#88'$$,(#81'#&()#8('$a$$%#($"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/text_templates_as_function_values.knv"]; const ENCODED: &'static str = r"'$#(,#&B###(;#&6'$%$%#&$'(#3D$#)1'$#<A#*9'##7B#*4'$#(,#+/'##27#+4###(8#+('$#=C$#,:'##E$K$#,A'##8L$#,5'$#(-#-/'##39#-5###(:#-('$#>B#.;###>K$#.;'##9L$#.6'$#(.#//'##48#/6###(9#/('&#,0#0K$#$$,0#0E$'##5b$#0Q$#$%,0#0@#$&,0#07'##69#17##&,:#01'%#04#2C$#$$04#2='##9S%#2I$#$%0,#28'$',(#21'#-()#0(''$,0#3K$#$%,0#3E$'##G$O$#3R$###G$^$#3R$'##5^$#3R$#$&,0#3@#$',0#37'##69#47#$(,(#31'#*()#3(''$,0#5K$#$%,0#5E$'##G$O$#5S$###G$^$#5S$'##5^$#5S$#$&,0#5@#$',0#57'##69#67#$(,(#51'#*()#5(''$,0#7K$#$%,0#7E$'##G$K$#7S$'##L$T$#7S$'##G$U$#7S$'##5U$#7S$#$&,0#7@#$',0#77'##69#87#$(,(#71'#*()#7(''$,0#9J$#$%,0#9C$'##G$K$#9R$'##L$T$#9R$'##G$U$#9R$'##5U$#9R$#$&,0#99#$',(#91'#)()#9('&#15#:I$###1>#:I$'$$,0#:C$'##5a$#:U$#$%,0#:9#$&,(#:1'#(()#:('&#H$L$#;A###H$U$#;A'##C$V$#;;'##]$`$#;S$'##X$a$#;M$'##>b$#;6'$$,(#;1'#&()#;('($04#<C$#$%04#<='##Y$`$#=R$'##G$G%#=E$'##9G%#=:#$&0,#<8'$(,(#<1'#*()#<('$I%$%#($"; }

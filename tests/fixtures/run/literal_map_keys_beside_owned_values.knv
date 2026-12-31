@@ -12,8 +12,8 @@
     (fn (k) (println k)))
   (for-each (vals names)
     (fn (v) (println v)))
-  (for-each (vals stock)
-    (fn (v) (println (len v))))
+  (println (count (filter (vals stock)
+                    (fn (v) (> (len v) 4)))))
   (for-each names
     (fn (e) (println (first e))))
   (let (grown (update names

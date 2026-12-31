@@ -8,7 +8,7 @@ struct Checker {
     test: fn(&String) -> bool,
 }
 
-fn is_plum(name: &String) -> bool {
+fn is_plum(name: &str) -> bool {
     name == "plum"
 }
 
@@ -16,7 +16,9 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     let fruit = "plum".to_string();
-    let checker = Checker { test: is_plum };
+    let checker = Checker {
+        test: |argument: &String| is_plum(argument),
+    };
     println!("{}", (checker.test)(&fruit))
 }
 
@@ -179,4 +181,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_value_in_a_new_field_keeps_a_lent_parameter.knv"]; const ENCODED: &'static str = r"'$#$2#&/'$#.A#',''#(,#+:'##06#+?###(6#+7'$%$%#+$'(#4F$#.2'$#F$M$#/H$'##6O$#/4'$#7E$#02'##F$L$#0B'##7M$#01'##(N$#0('$)$%#-$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_value_in_a_new_field_keeps_a_lent_parameter.knv"]; const ENCODED: &'static str = r"'$#$2#&/'$#.A#',''#(,#+:'##06#+?###(6#+7'$%$%#+$'(#4F$#.2'%#F$M$#/H$'##N$V$#/H$'##F$W$#/H$'##2W$#/H$'$%6)#/4'$#7E$#02'##F$L$#0B'##7M$#01'##(N$#0('$+$%#-$"; }

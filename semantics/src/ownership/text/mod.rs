@@ -29,7 +29,6 @@ mod flow_origin;
 mod function_boundaries;
 mod function_slots;
 mod function_value;
-mod function_value_uses;
 mod global_reads;
 mod group_borrows;
 mod group_views;
@@ -106,7 +105,6 @@ mod written_bindings;
 
 use call_results::CallResults;
 use flow_graph::FlowGraph;
-use function_value_uses::FunctionValueUses;
 use need::Need;
 use parameter_rule::ParameterRule;
 use parameters::accumulated_parameters::AccumulatedParameters;
@@ -158,12 +156,17 @@ impl<'p> TextDecisions<'p> {
             lent,
             wrapped,
         };
-        let used_as_values = FunctionValueUses::in_program(&self.program);
-        (self.program.definitions().written_modules())
-            .flat_map(|module| &module.definitions)
-            .filter(|definition| !used_as_values.contains(&definition.binding))
-            .flat_map(|definition| views.viewed_in(definition))
-            .collect()
+        let mut viewed = FxHashSet::default();
+        loop {
+            let found: FxHashSet<BindingId> = (self.program.definitions().written_modules())
+                .flat_map(|module| &module.definitions)
+                .flat_map(|definition| views.viewed_in(definition, &viewed))
+                .collect();
+            if found.len() == viewed.len() {
+                return found;
+            }
+            viewed = found;
+        }
     }
 
     pub fn retype(
@@ -241,7 +244,11 @@ struct LentParameterViews<'v, 'p> {
 }
 
 impl LentParameterViews<'_, '_> {
-    fn viewed_in(&self, definition: &TypedDefinition) -> FxHashSet<BindingId> {
+    fn viewed_in(
+        &self,
+        definition: &TypedDefinition,
+        viewed: &FxHashSet<BindingId>,
+    ) -> FxHashSet<BindingId> {
         let TypedExprKind::Fn(lambda) = &definition.value.kind else {
             return FxHashSet::default();
         };
@@ -249,12 +256,12 @@ impl LentParameterViews<'_, '_> {
             .map(|parameter| parameter.binding)
             .filter(|binding| self.lent.contains(binding))
             .collect();
-        if lent_parameters.is_empty() {
+        if lent_parameters.is_subset(viewed) {
             return lent_parameters;
         }
         let graph = self
             .type_walk
             .function_graph(definition, lambda, &lent_parameters);
-        ViewedParameters::new(&graph, &lent_parameters, self.wrapped).decided()
+        ViewedParameters::new(&graph, (&lent_parameters, viewed), self.wrapped).decided()
     }
 }

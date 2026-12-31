@@ -24,8 +24,9 @@
 
 (defn main ()
   (let (owned (vec (str "ana") (str "bo"))
-        views (vec "calm")
         held (first owned))
+    (local views (vec "calm"))
+    (push! views "bold")
     (println (size (first owned))
              (size (first views))
              (size held)

@@ -9,13 +9,18 @@ use crate::core::BindingId;
 
 pub struct EscapingParameters<'g> {
     graph: &'g FlowGraph,
+    viewed: &'g FxHashSet<BindingId>,
     wrapped: &'g WrappedTextSlots,
     members: &'g FxHashMap<NodeId, Vec<NodeId>>,
     targets: FxHashMap<NodeId, Vec<NodeId>>,
 }
 
 impl<'g> EscapingParameters<'g> {
-    pub fn new(graph: &'g FlowGraph, wrapped: &'g WrappedTextSlots) -> Self {
+    pub fn new(
+        graph: &'g FlowGraph,
+        viewed: &'g FxHashSet<BindingId>,
+        wrapped: &'g WrappedTextSlots,
+    ) -> Self {
         let mut targets: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
         for flow in graph.flows() {
             if let Source::Slot(node) = flow.source {
@@ -26,6 +31,7 @@ impl<'g> EscapingParameters<'g> {
         }
         Self {
             graph,
+            viewed,
             wrapped,
             members: graph.nodes().partition().classes(),
             targets,
@@ -71,6 +77,7 @@ impl<'g> EscapingParameters<'g> {
         self.members[&class].iter().any(|member| {
             let slot = self.graph.nodes().slot(*member);
             !self.wrapped.wraps(slot)
+                && !(slot.parameter()).is_some_and(|taker| self.viewed.contains(&taker))
                 && !matches!(
                     slot.owner(),
                     SlotOwner::Variable(..)

@@ -93,7 +93,7 @@ impl<'p> TextNames<'p> {
         (self.program.modules.iter())
             .flat_map(|module| &module.definitions)
             .flat_map(|definition| {
-                let locals = definition.value.let_bindings().into_iter();
+                let locals = definition.value.let_bindings();
                 iter::once((definition.binding, &definition.value))
                     .chain(locals.map(|(binder, value)| (binder.binding, value)))
             })

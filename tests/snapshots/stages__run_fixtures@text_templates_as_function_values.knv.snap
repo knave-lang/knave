@@ -3,11 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/text_templates_as_function_values.knv
 ---
-ana1
-CALM,LOUD
-ANA
-ANA
+ana,ana2
+CALM,LOUD,BOLD
+ANA,BO
+ANA,BO
 ANA
 ANA
 2
-2
+3

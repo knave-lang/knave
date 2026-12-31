@@ -61,7 +61,7 @@ impl FieldTraits {
         for (binding, plan) in &mut self.plans {
             let field = self.bindings.field_of(*binding);
             if let (Some(owner), Some(field)) = (plan.first_owner(), field) {
-                plan.read = settled(owner, &field, &plan.read);
+                plan.read = settled(owner, field, &plan.read);
             }
         }
     }

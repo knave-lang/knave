@@ -102,9 +102,13 @@ impl FlowFixture {
     }
 
     pub fn viewed(&self) -> FxHashSet<BindingId> {
+        self.viewed_beside(&FxHashSet::default())
+    }
+
+    pub fn viewed_beside(&self, viewed: &FxHashSet<BindingId>) -> FxHashSet<BindingId> {
         let lent = [Self::PARAMETER_BINDING].into_iter().collect();
         let wrapped = WrappedTextSlots::default();
-        ViewedParameters::new(&self.graph, &lent, &wrapped).decided()
+        ViewedParameters::new(&self.graph, (&lent, viewed), &wrapped).decided()
     }
 
     pub fn refused_at(&self) -> Vec<usize> {

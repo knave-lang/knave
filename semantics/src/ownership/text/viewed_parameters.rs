@@ -18,24 +18,27 @@ use crate::core::BindingId;
 pub struct ViewedParameters<'v> {
     graph: &'v FlowGraph,
     lent: &'v FxHashSet<BindingId>,
+    viewed: &'v FxHashSet<BindingId>,
     wrapped: &'v WrappedTextSlots,
 }
 
 impl<'v> ViewedParameters<'v> {
     pub fn new(
         graph: &'v FlowGraph,
-        lent: &'v FxHashSet<BindingId>,
+        (lent, viewed): (&'v FxHashSet<BindingId>, &'v FxHashSet<BindingId>),
         wrapped: &'v WrappedTextSlots,
     ) -> Self {
         Self {
             graph,
             lent,
+            viewed,
             wrapped,
         }
     }
 
     pub fn decided(&self) -> FxHashSet<BindingId> {
-        let escaping = EscapingParameters::new(self.graph, self.wrapped).found(self.lent);
+        let escaping =
+            EscapingParameters::new(self.graph, self.viewed, self.wrapped).found(self.lent);
         let mut staying_lent = self.lent.intersection(&escaping).copied().collect();
         loop {
             let viewed = self.viewed_beside(&staying_lent);
@@ -78,6 +81,9 @@ impl<'v> ViewedParameters<'v> {
 
 #[cfg(test)]
 mod tests {
+    use rustc_hash::FxHashSet;
+
+    use crate::core::BindingId;
     use crate::ownership::text::flow_fixture::FlowFixture;
     use crate::ownership::text::need::Need;
     use crate::ownership::text::reaching_text::ReachingText;
@@ -126,5 +132,20 @@ mod tests {
             Representation::View
         );
         assert!(flows.viewed().is_empty());
+    }
+
+    #[test]
+    fn a_parameter_that_another_function_takes_is_a_view_when_that_one_is() {
+        let taker = BindingId::from_index(77);
+        let flows = FlowFixture::default().flow(
+            (FlowFixture::PARAMETER, SlotOwner::Parameter(taker)),
+            Transfer::Refer,
+            1,
+        );
+        assert!(flows.viewed().is_empty());
+        assert!(
+            (flows.viewed_beside(&FxHashSet::from_iter([taker])))
+                .contains(&FlowFixture::PARAMETER_BINDING)
+        );
     }
 }

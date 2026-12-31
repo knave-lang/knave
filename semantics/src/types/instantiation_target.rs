@@ -35,7 +35,7 @@ impl InstantiationTarget {
         let params = &definition.scheme.params;
         let literals = params.iter().filter_map(|param| {
             let literal = typed.generic_origins.literal(param.id)?;
-            Some((param.id, literal.default_type()))
+            Some((param.id, literal.default_primitive()?))
         });
         Self {
             params: params.iter().map(|param| param.id).collect(),

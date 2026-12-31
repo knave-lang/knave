@@ -1,0 +1,41 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(def beside-a-sum
+  (rust "({0}, {1} + 1_i64)"
+    (where (a) (fn (a int) (pair a int)))))
+
+(def beside-a-clone
+  (rust "({0}, {1}.clone())"
+    (where (a)
+      (fn (a string) (pair a string)))))
+
+(def turned
+  (rust "({1}, {0})"
+    (where (a) (fn (int a) (pair a int)))))
+
+(defn say-seven () (println 7))
+
+(defn say-eight () (println 8))
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (first) (last))))
+
+(defn give-beside-a-sum ()
+  (beside-a-sum (fn () (->duo :first say-seven :last say-eight))
+                1))
+
+(defn give-beside-a-clone ()
+  (beside-a-clone (fn () (->duo :first say-seven :last say-eight))
+                  (str "one")))
+
+(defn give-turned ()
+  (turned 1
+    (fn () (->duo :first say-seven :last say-eight))))
+
+(defn main ()
+  (call ((first (give-beside-a-sum))))
+  (call ((first (give-beside-a-clone))))
+  (call ((first (give-turned)))))

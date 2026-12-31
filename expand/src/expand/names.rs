@@ -29,7 +29,11 @@ impl Expander<'_> {
         namespace: Namespace,
         span: Span,
     ) -> Result<BindingId, Diagnostic> {
-        match self.tables.table.resolve_use(symbol, namespace, self.phase) {
+        match self
+            .tables
+            .table
+            .resolve_use(symbol, namespace, self.context.phase)
+        {
             Resolution::Bound(binding) => Ok(binding),
             Resolution::Unbound => Err(self.unbound(symbol, namespace, span)),
             Resolution::Ambiguous(bindings) => {
@@ -61,7 +65,7 @@ impl Expander<'_> {
         kind: BindingKind,
         context: Option<&DefinitionContext>,
     ) -> Result<BindingId, Diagnostic> {
-        let binding = self.define(binder, namespace, kind, self.phase, context)?;
+        let binding = self.define(binder, namespace, kind, self.context.phase, context)?;
         if kind == BindingKind::Local {
             self.note_origin(binding, binder);
         }
@@ -101,7 +105,7 @@ impl Expander<'_> {
         binding: BindingId,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        self.recorded_inputs.note_bound(span, || {
+        self.records.inputs.note_bound(span, || {
             Some(BoundName {
                 name: symbol.shared_name(),
                 namespace,
@@ -125,14 +129,16 @@ impl Expander<'_> {
                 &BinderSite::new(symbol, span),
             )
         {
-            self.problems.report_warning(hidden.at_import(&reach));
+            self.reports
+                .problems
+                .report_warning(hidden.at_import(&reach));
         }
         Ok(())
     }
 
     fn note_bound(&mut self, binder: &Form, namespace: Namespace) {
         let tables = &self.tables;
-        self.recorded_inputs.note_bound(binder.span(), || {
+        self.records.inputs.note_bound(binder.span(), || {
             let symbol = binder
                 .as_symbol()
                 .filter(|_| !tables.scopes.introductions().carried_by_binder(binder))?;
@@ -181,14 +187,16 @@ impl Expander<'_> {
                 &BinderSite::new(symbol, span),
             )
         {
-            self.problems.report_warning(hidden.at_definition(&reach));
+            self.reports
+                .problems
+                .report_warning(hidden.at_definition(&reach));
         }
         Ok(binding)
     }
 
     fn remember_duplicate_definition(&mut self, symbol: &Symbol, binding: BindingId) {
         if let Some(module) = self.definition_module(binding) {
-            self.duplicate_definitions.remember(module, symbol);
+            self.failed.duplicates.remember(module, symbol);
         }
     }
 

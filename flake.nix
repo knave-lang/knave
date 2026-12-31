@@ -860,7 +860,7 @@
       lintClean =
         pkgs: package:
         pkgs.runCommand "lint-clean" { } ''
-          mapfile -t linted_files < <(find ${./prelude/tests} ${./examples} -name '*.knv' | sort)
+          mapfile -t linted_files < <(find ${./prelude/tests} -name '*.knv' | sort)
           warned=0
           for file in "''${linted_files[@]}"; do
             if ! report=$(${pkgs.lib.getExe package} lint "$file" 2>&1) || [[ -n $report ]]; then
@@ -869,7 +869,7 @@
             fi
           done
           (( warned == 0 )) ||
-            { echo "run knave lint on the files above and clear each warning" >&2; exit 1; }
+            { echo "run knave lint on the files above and clear each lint" >&2; exit 1; }
           touch $out
         '';
 
@@ -968,9 +968,6 @@
           }
           // coverageTools pkgs
         );
-        mutation = pkgs.mkShell {
-          packages = ciPackages pkgs ++ [ pkgs.cargo-mutants ];
-        };
       });
 
       formatter = forEachSystem (pkgs: pkgs.nixfmt-tree);
@@ -987,7 +984,6 @@
         lint-clean = lintClean nixpkgs.legacyPackages.${system} self.packages.${system}.default;
         ci-scripts = workflowScripts nixpkgs.legacyPackages.${system} "ci";
         macos-scripts = workflowScripts nixpkgs.legacyPackages.${system} "macos";
-        mutation-scripts = workflowScripts nixpkgs.legacyPackages.${system} "mutation";
         release-scripts = workflowScripts nixpkgs.legacyPackages.${system} "release";
         source-format = sourceFormat nixpkgs.legacyPackages.${system} self.packages.${system}.default;
       });

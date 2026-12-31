@@ -344,7 +344,7 @@ impl KernelType {
         ]
         .into_iter()
         .chain(KernelTypeForm::ALL.map(KernelType::Form))
-        .chain(PrimitiveType::all().map(KernelType::Primitive))
+        .chain(PrimitiveType::writable().map(KernelType::Primitive))
     }
 
     pub fn shape(self) -> &'static str {

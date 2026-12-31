@@ -105,7 +105,9 @@ impl<C: RecordAccess + DeclarationAccess> StructuralUseRecords for C {
         uses.record(order.recursive_group(), used);
     }
 
-    fn mark_path_clash_reported(&mut self, clash: StructuralUse) -> bool {
-        self.records_mut().structural_uses.first_report_of(clash)
+    fn record_path_clash_and_check_if_first(&mut self, clash: StructuralUse) -> bool {
+        self.records_mut()
+            .structural_uses
+            .record_path_clash_and_check_if_first(clash)
     }
 }

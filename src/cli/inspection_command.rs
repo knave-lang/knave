@@ -31,7 +31,7 @@ pub enum InspectionCommand {
         about = "Print the page of a prelude term, or of a program's term with --file"
     )]
     Doc(DocArguments),
-    #[command(about = "Check a program, then print the warnings of the lint rules")]
+    #[command(about = "Check a program, then print its lints")]
     Lint(LintArguments),
     #[command(about = "Print a program as kernel forms after macro expansion")]
     Expand {

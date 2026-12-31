@@ -29,7 +29,6 @@ impl<'a> TextOperations<'a> {
     ];
     const STRING_BRACES: [(char, &'static str); 2] = [('{', "{{"), ('}', "}}")];
     const FORMAT_BRACES: [(char, &'static str); 2] = [('{', "{{{{"), ('}', "}}}}")];
-    const FEWEST_SYMBOL_ARGUMENTS: usize = 1;
 
     pub fn new(arguments: &'a Arguments<'a>, call_site: Span) -> Self {
         Self {
@@ -39,7 +38,6 @@ impl<'a> TextOperations<'a> {
     }
 
     pub fn is_kind(&self, matches: fn(&FormKind) -> bool) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let is_match = self
             .arguments
             .value(0)
@@ -49,50 +47,42 @@ impl<'a> TextOperations<'a> {
     }
 
     pub fn is_list(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         Ok(Value::Bool(self.arguments.value(0).is_list()))
     }
 
     pub fn symbol_name(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let name = self.arguments.symbol(0)?.name().to_string();
         self.string_value(name)
     }
 
     pub fn is_keyword(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         Ok(Value::Bool(
             self.arguments.value(0).keyword_name().is_some(),
         ))
     }
 
     pub fn keyword_name(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let name = self.arguments.keyword_name(0)?.to_string();
         self.string_value(name)
     }
 
     pub fn keyword_field(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         Ok(Value::Form(
             self.arguments.keyword_part(0, Value::keyword_field)?,
         ))
     }
 
     pub fn field_keyword(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         Ok(Value::Form(self.arguments.field_keyword(0)?))
     }
 
     pub fn keyword_trim_end(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         Ok(Value::Form(
             self.arguments.keyword_part(0, Value::keyword_trim_end)?,
         ))
     }
 
     pub fn make_symbol(&self) -> Result<Value, Diagnostic> {
-        self.expect_symbol_arguments()?;
         let context = self.arguments.symbol(0)?;
         let name = JoinedParts::new(self.arguments).from(1)?;
         let symbol = Symbol::with_scopes(name, context.scopes().clone());
@@ -107,14 +97,12 @@ impl<'a> TextOperations<'a> {
     }
 
     pub fn same_binding(&self, names: &dyn NameComparison) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let left = self.arguments.symbol(0)?;
         let right = self.arguments.symbol(1)?;
         Ok(Value::Bool(names.same_binding(left, right)))
     }
 
     pub fn is_pattern_head(&self, names: &dyn NameComparison) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let head = self.arguments.symbol(0)?;
         Ok(Value::Bool(names.is_pattern_head(head)))
     }
@@ -123,7 +111,6 @@ impl<'a> TextOperations<'a> {
         &self,
         definitions: &mut dyn DefinitionQueries,
     ) -> Result<Value, Diagnostic> {
-        self.expect_symbol_arguments()?;
         let term = self.arguments.form(0)?;
         let context = self.arguments.symbol(0)?;
         let symbol = definitions.definition_symbol(
@@ -138,7 +125,6 @@ impl<'a> TextOperations<'a> {
         &self,
         definitions: &dyn DefinitionQueries,
     ) -> Result<Value, Diagnostic> {
-        self.expect_symbol_arguments()?;
         let term = self.arguments.symbol(0)?;
         let symbol =
             definitions.type_definition_symbol(term, JoinedParts::new(self.arguments).from(1)?);
@@ -149,7 +135,6 @@ impl<'a> TextOperations<'a> {
         &self,
         definitions: &mut dyn DefinitionQueries,
     ) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let term = self.arguments.form(0)?;
         let call = definitions.definition_call(self.arguments.symbol(0)?, term.span())?;
         Forms::list(call.into_iter().collect(), self.call_site, self.arguments)
@@ -159,13 +144,11 @@ impl<'a> TextOperations<'a> {
         &self,
         definitions: &dyn DefinitionQueries,
     ) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let call = definitions.type_definition_call(self.arguments.symbol(0)?);
         Forms::list(call.into_iter().collect(), self.call_site, self.arguments)
     }
 
     pub fn expand_call(&self, callbacks: &mut dyn ExpansionCallbacks) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         self.arguments.charge(StepBudget::EXPAND_CALL_WORK)?;
         let expansion = callbacks.expand_call(self.arguments.form(0)?)?;
         self.arguments
@@ -177,18 +160,11 @@ impl<'a> TextOperations<'a> {
         )
     }
 
-    fn expect_symbol_arguments(&self) -> Result<(), Diagnostic> {
-        let count = self.arguments.values().len();
-        self.arguments
-            .expect_count(count.max(Self::FEWEST_SYMBOL_ARGUMENTS))
-    }
-
     fn symbol_value(&self, symbol: Symbol) -> Value {
         Value::Form(Form::new(FormKind::Symbol(symbol), self.call_site))
     }
 
     pub fn add_module_note(&self, notes: &mut dyn ModuleNotes) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let note = self.arguments.form(1)?;
         self.arguments
             .charge(WorkMeter::text_work(HeldBytes::of_form(&note)))?;
@@ -199,7 +175,6 @@ impl<'a> TextOperations<'a> {
     }
 
     pub fn module_notes(&self, notes: &dyn ModuleNotes) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let context = self.arguments.symbol(0)?;
         let notes = notes.module_notes(context, self.arguments.symbol(1)?.name());
         Forms::list(notes, self.call_site, self.arguments)
@@ -210,13 +185,11 @@ impl<'a> TextOperations<'a> {
         callbacks: &mut dyn ExpansionCallbacks,
         declaration: Declaration,
     ) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         callbacks.declare_definition(self.arguments.form(0)?, declaration);
         Ok(Value::Unit)
     }
 
     pub fn closest_name(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let name = self.arguments.symbol(0)?.name();
         let candidates = self.arguments.symbol_forms(1)?;
         let names: Vec<Rc<str>> = candidates
@@ -238,7 +211,6 @@ impl<'a> TextOperations<'a> {
     }
 
     pub fn sorted_names(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let mut names = self.arguments.symbol_forms(0)?;
         self.arguments.charge(WorkMeter::text_work(
             names
@@ -262,7 +234,6 @@ impl<'a> TextOperations<'a> {
     }
 
     pub fn value_eq(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let left = self.arguments.value(0);
         let right = self.arguments.value(1);
         let equal = match (self.form_of(left)?, self.form_of(right)?) {
@@ -291,7 +262,6 @@ impl<'a> TextOperations<'a> {
     }
 
     pub fn not(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         Ok(Value::Bool(!self.arguments.boolean(0)?))
     }
 
@@ -300,7 +270,6 @@ impl<'a> TextOperations<'a> {
     }
 
     pub fn escape_char(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let text = self.arguments.string(0)?;
         let mut escaped = String::new();
         for character in text.chars().flat_map(char::escape_debug) {
@@ -318,21 +287,18 @@ impl<'a> TextOperations<'a> {
     }
 
     pub fn string_strip_suffix(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let text = self.arguments.string(0)?;
         let suffix = self.arguments.string(1)?;
         self.string_value(text.strip_suffix(suffix).unwrap_or(text).to_string())
     }
 
     pub fn string_strip_prefix(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let text = self.arguments.string(0)?;
         let prefix = self.arguments.string(1)?;
         self.string_value(text.strip_prefix(prefix).unwrap_or(text).to_string())
     }
 
     fn escape(&self, braces: &[(char, &'static str); 2]) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let text = self.arguments.string(0)?;
         let mut escaped = String::new();
         for character in text.chars() {

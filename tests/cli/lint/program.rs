@@ -35,7 +35,7 @@ fn lint_prints_an_unread_binding_and_exits_one() {
     assert_eq!(lint.stdout(), "");
     assert!(
         lint.stderr()
-            .starts_with("warning[L0801]: `unused` is never read\n --> unused.knv:2:9\n"),
+            .starts_with("error[L0801]: `unused` is never read\n --> unused.knv:2:9\n"),
         "{}",
         lint.stderr()
     );
@@ -79,6 +79,15 @@ fn lint_of_a_program_whose_only_warning_is_no_lint_exits_zero() {
 }
 
 #[test]
+fn lint_denying_warnings_passes_on_a_warning_that_is_no_lint() {
+    let sandbox =
+        Sandbox::admitted("lint_no_lint_denied").with_file("shows.knv", SECOND_TRAIT_PATH);
+    let lint = sandbox.compiler(&["lint", "--deny-warnings", "shows.knv"]);
+    let stderr = lint.assert_exit_code(0).stderr();
+    assert!(stderr.starts_with("warning[L0217]: "), "{stderr}");
+}
+
+#[test]
 fn lint_exits_one_on_an_unreachable_definition() {
     let sandbox = Sandbox::admitted("lint_unreachable_definition")
         .with_file("helper.knv", UNREACHABLE_DEFINITION);
@@ -86,7 +95,7 @@ fn lint_exits_one_on_an_unreachable_definition() {
         .compiler(&["lint", "helper.knv"])
         .assert_exit_code(1)
         .stderr();
-    assert!(stderr.starts_with("warning[L0807]: "), "{stderr}");
+    assert!(stderr.starts_with("error[L0807]: "), "{stderr}");
 }
 
 #[test]
@@ -101,7 +110,7 @@ fn lint_exits_one_on_an_unused_import() {
         .compiler(&["lint", "main.knv"])
         .assert_exit_code(1)
         .stderr();
-    assert!(stderr.starts_with("warning[L0808]: "), "{stderr}");
+    assert!(stderr.starts_with("error[L0808]: "), "{stderr}");
 }
 
 #[test]
@@ -144,7 +153,7 @@ fn lint_exits_one_on_an_unreachable_arm() {
         .compiler(&["lint", "pick.knv"])
         .assert_exit_code(1)
         .stderr();
-    assert!(stderr.contains("warning[L0803]: "), "{stderr}");
+    assert!(stderr.contains("error[L0803]: "), "{stderr}");
 }
 
 #[test]
@@ -154,7 +163,7 @@ fn lint_exits_one_on_a_missing_bang() {
         .compiler(&["lint", "clamp.knv"])
         .assert_exit_code(1)
         .stderr();
-    assert!(stderr.starts_with("warning[L0804]: "), "{stderr}");
+    assert!(stderr.starts_with("error[L0804]: "), "{stderr}");
 }
 
 #[test]
@@ -177,11 +186,7 @@ fn lint_keeps_its_rules_when_a_project_holds_a_prelude_directory() {
         .with_file("prelude/lint.knv", "(export rule-names check-rule)\n(def rule-names (quote ()))\n(def check-rule (fn (rule table) (do)))\n");
     let lint = sandbox.compiler(&["lint"]);
     lint.assert_exit_code(1);
-    assert!(
-        lint.stderr().contains("warning[L0801]"),
-        "{}",
-        lint.stderr()
-    );
+    assert!(lint.stderr().contains("error[L0801]"), "{}", lint.stderr());
 }
 
 #[test]
@@ -208,7 +213,7 @@ fn lint_reports_no_binding_of_a_library() {
     let lint = sandbox.compiler_in("app", &["lint"]);
     lint.assert_exit_code(1);
     assert_eq!(
-        lint.stderr().matches("warning[L0801]").count(),
+        lint.stderr().matches("error[L0801]").count(),
         1,
         "{}",
         lint.stderr()

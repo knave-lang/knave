@@ -23,7 +23,6 @@ impl<'a> DistinctLeadingLines<'a> {
     }
 
     pub fn kept_texts(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let forms = self.arguments.list_forms(0)?;
         let mut leading_lines = LeadingLines::default();
         let mut kept = Vec::with_capacity(forms.len());

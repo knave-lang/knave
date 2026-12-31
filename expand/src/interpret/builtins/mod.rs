@@ -27,7 +27,7 @@ use super::arguments::{Arguments, BuiltinSite};
 use super::builtin_host::BuiltinHost;
 use super::list_size::ListSize;
 use super::{BuildLimit, Host, ListNesting, PlannedList, Value, WorkMeter};
-use crate::core::{Builtin, Declaration};
+use crate::core::{Builtin, BuiltinSignature, Declaration};
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, Number, NumberValue};
 use crate::source::Span;
@@ -267,13 +267,10 @@ impl<'m> BuiltinCall<'m> {
                 .apply(|limit| group.set_macro_step_limit(limit))
         }),
         (Builtin::ProjectFileName, |operations, _| {
-            operations
-                .string_builders
-                .language_names
-                .project_file_name()
+            operations.language_names.project_file_name()
         }),
         (Builtin::LanguageName, |operations, _| {
-            operations.string_builders.language_names.language_name()
+            operations.language_names.language_name()
         }),
         (Builtin::ReadForm, |operations, host| {
             let group = host.granted(|host| host.source_queries())?;
@@ -305,7 +302,9 @@ impl<'m> BuiltinCall<'m> {
         }
     }
 
-    pub fn run(self, host: &mut dyn Host) -> Result<Value, Diagnostic> {
+    pub fn run(&self, host: &mut dyn Host) -> Result<Value, Diagnostic> {
+        self.arguments
+            .expect_count_of(BuiltinSignature::of(self.builtin))?;
         let operations = Operations::new(&self.arguments, self.call_site);
         Self::implementation(self.builtin)(&operations, BuiltinHost::new(host, &self.arguments))
     }
@@ -320,6 +319,7 @@ type Implementation =
     for<'a, 'h> fn(&Operations<'a>, BuiltinHost<'h, 'a>) -> Result<Value, Diagnostic>;
 
 struct Operations<'a> {
+    language_names: LanguageNames,
     lists: ListOperations<'a>,
     modules: ModuleOperations<'a>,
     numbers: NumberOperations<'a>,
@@ -334,6 +334,7 @@ struct Operations<'a> {
 impl<'a> Operations<'a> {
     fn new(arguments: &'a Arguments<'a>, call_site: Span) -> Self {
         Self {
+            language_names: LanguageNames::new(call_site),
             lists: ListOperations::new(arguments, call_site),
             modules: ModuleOperations::new(arguments, call_site),
             numbers: NumberOperations::new(arguments, call_site),
@@ -350,7 +351,6 @@ impl<'a> Operations<'a> {
 struct StringBuilders<'a> {
     strings: StringOperations<'a>,
     leading_lines: DistinctLeadingLines<'a>,
-    language_names: LanguageNames<'a>,
 }
 
 impl<'a> StringBuilders<'a> {
@@ -358,7 +358,6 @@ impl<'a> StringBuilders<'a> {
         Self {
             strings: StringOperations::new(arguments, call_site),
             leading_lines: DistinctLeadingLines::new(arguments, call_site),
-            language_names: LanguageNames::new(arguments, call_site),
         }
     }
 }
@@ -391,10 +390,12 @@ impl Forms {
 
 #[cfg(test)]
 mod tests {
+    use super::builtin_fixture::BuiltinFixture;
     use super::{BuiltinCall, Forms};
     use crate::core::Builtin;
     use crate::diagnostic::DiagnosticCode;
     use crate::interpret::arguments::{Arguments, BuiltinSite};
+    use crate::interpret::partial_host::PartialHost;
     use crate::interpret::value_limits::ValueLimits;
     use crate::interpret::{StepBudget, WorkMeter};
     use crate::reader::{Form, FormKind, Symbol};
@@ -426,6 +427,56 @@ mod tests {
             };
             Arguments::new(site, Vec::new(), meter)
         }
+    }
+
+    struct CountedCall;
+
+    impl CountedCall {
+        fn refusal(builtin: Builtin, given: usize) -> String {
+            let meter = WideForms::meter();
+            let values = vec![BuiltinFixture::symbol("value"); given];
+            BuiltinCall::new(builtin, values, WideForms::span(), &meter)
+                .run(&mut PartialHost::offering_its_groups())
+                .expect_err("the call gives a count that the built-in does not take")
+                .title()
+                .to_string()
+        }
+    }
+
+    #[test]
+    fn a_call_with_another_count_than_the_fixed_one_is_refused() {
+        assert_eq!(
+            CountedCall::refusal(Builtin::Nth, 1),
+            "`nth` takes 2 arguments but 1 was given"
+        );
+        assert_eq!(
+            CountedCall::refusal(Builtin::Nth, 3),
+            "`nth` takes 2 arguments but 3 were given"
+        );
+    }
+
+    #[test]
+    fn a_call_under_the_lower_limit_is_refused() {
+        assert_eq!(
+            CountedCall::refusal(Builtin::MakeSymbol, 0),
+            "`symbol` takes 1 argument but 0 were given"
+        );
+        assert_eq!(
+            CountedCall::refusal(Builtin::Fail, 1),
+            "`fail` takes 2 arguments but 1 was given"
+        );
+    }
+
+    #[test]
+    fn a_call_over_the_upper_limit_is_refused() {
+        assert_eq!(
+            CountedCall::refusal(Builtin::Fail, 5),
+            "`fail` takes 4 arguments but 5 were given"
+        );
+        assert_eq!(
+            CountedCall::refusal(Builtin::Warn, 5),
+            "`warn` takes 4 arguments but 5 were given"
+        );
     }
 
     #[test]

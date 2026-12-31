@@ -1,3 +1,7 @@
+mod builtin_signature;
+
+pub use builtin_signature::BuiltinSignature;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuiltinModule {
     Kernel,

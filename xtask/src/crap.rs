@@ -12,7 +12,7 @@ impl ScoredFunction {
         "Split these functions or test their branches:\n     CRAP   CC  covered  function\n";
 
     pub fn new(function: SourceFunction, coverage: LineCoverage) -> Self {
-        let complexity = function.complexity as f64;
+        let complexity = Self::lowest_crap(&function);
         let crap = complexity * complexity * coverage.uncovered_fraction().powi(3) + complexity;
         Self {
             function,
@@ -21,8 +21,8 @@ impl ScoredFunction {
         }
     }
 
-    pub fn fully_covered_score(&self) -> f64 {
-        self.function.complexity as f64
+    pub fn lowest_crap(function: &SourceFunction) -> f64 {
+        function.complexity as f64
     }
 
     pub fn row(&self) -> String {

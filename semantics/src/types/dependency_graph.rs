@@ -2,12 +2,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::conditionally_checked::ConditionallyChecked;
 use super::strongly_connected::StronglyConnected;
-use super::written_bodies::WrittenBodies;
 use crate::core::{BindingId, References};
 
 pub struct DependencyGraph {
     edges: FxHashMap<BindingId, Vec<BindingId>>,
-    always_emitted: FxHashSet<BindingId>,
+    always_checked: FxHashSet<BindingId>,
     compile_time_only: FxHashSet<BindingId>,
     macro_helpers: FxHashSet<BindingId>,
     deferred_compile_time_only: FxHashSet<BindingId>,
@@ -17,7 +16,7 @@ impl DependencyGraph {
     pub(super) fn build(
         walked: &FxHashMap<BindingId, References>,
         conditionally_checked: ConditionallyChecked<'_>,
-        written: &WrittenBodies,
+        always_checked: FxHashSet<BindingId>,
     ) -> Self {
         let mut edges = FxHashMap::with_capacity_and_hasher(walked.len(), Default::default());
         let mut direct_compile_time = FxHashSet::default();
@@ -44,7 +43,7 @@ impl DependencyGraph {
             macro_helpers: conditionally_checked.macro_helpers,
             deferred_compile_time_only,
             edges,
-            always_emitted: written.iter().collect(),
+            always_checked,
             compile_time_only,
         }
     }
@@ -54,7 +53,7 @@ impl DependencyGraph {
     }
 
     pub fn unchecked(&self, mains: &[BindingId]) -> FxHashSet<BindingId> {
-        let roots: Vec<BindingId> = mains.iter().chain(&self.always_emitted).copied().collect();
+        let roots: Vec<BindingId> = mains.iter().chain(&self.always_checked).copied().collect();
         let runtime = self.reachable_from(&roots);
         let checked_helpers = self.reachable_from(&self.runtime_roots(&roots));
         self.edges
@@ -143,7 +142,7 @@ mod tests {
     struct CallGraph {
         bindings: BindingArena,
         edges: FxHashMap<BindingId, Vec<BindingId>>,
-        always_emitted: FxHashSet<BindingId>,
+        always_checked: FxHashSet<BindingId>,
         compile_time_code: FxHashSet<BindingId>,
         macro_helpers: FxHashSet<BindingId>,
         deferred: FxHashSet<BindingId>,
@@ -154,7 +153,7 @@ mod tests {
             Self {
                 bindings: BindingArena::default(),
                 edges: FxHashMap::default(),
-                always_emitted: FxHashSet::default(),
+                always_checked: FxHashSet::default(),
                 compile_time_code: FxHashSet::default(),
                 macro_helpers: FxHashSet::default(),
                 deferred: FxHashSet::default(),
@@ -169,7 +168,7 @@ mod tests {
 
         fn written_body(&mut self, name: &str, callees: &[BindingId]) -> BindingId {
             let binding = self.compile_time_function(name, callees);
-            self.always_emitted.insert(binding);
+            self.always_checked.insert(binding);
             binding
         }
 
@@ -195,7 +194,7 @@ mod tests {
         fn dependencies(self) -> DependencyGraph {
             DependencyGraph {
                 edges: self.edges,
-                always_emitted: self.always_emitted,
+                always_checked: self.always_checked,
                 compile_time_only: self.compile_time_code,
                 macro_helpers: self.macro_helpers,
                 deferred_compile_time_only: self.deferred,

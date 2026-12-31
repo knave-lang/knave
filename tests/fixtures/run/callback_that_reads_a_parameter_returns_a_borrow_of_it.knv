@@ -72,6 +72,33 @@
                                     (fn (i) (pair (first (at built 0)) i)))))))
     (first (at built 0))))
 
+(def after
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a b) (fn (a b) b))))
+
+(defn field-that-an-update-replaces (count name)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (pair (:left (assoc (->sides :left (ref
+                                                                         name)
+                                                                 :right i)
+                                                        :left (ref name)))
+                                          i))))))))
+
+(defn argument-that-a-template-returns (count name)
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i) (pair (after i (ref name)) i))))))))
+
+(defn name-looked-up-in-a-list ((count (ref i64))
+                                (names (ref (vec (ref string)))))
+  (println (deref count))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i)
+                                    (pair (deref (unwrap (get names 0)))
+                                          i))))))))
+
 (defn field-of-a-callback-that-a-closure-calls (count name)
   (println (deref count))
   (local halves
@@ -169,4 +196,8 @@
   (println (field-that-an-update-keeps (ref 12) (str "sage")))
   (println (page-that-a-callback-looks-up (ref 13) text))
   (println (half-read-in-a-callback-and-after-it (ref 14)
-                                                 (ref (str "dune")))))
+                                                 (ref (str "dune"))))
+  (println (field-that-an-update-replaces (ref 15) (str "fir")))
+  (println (argument-that-a-template-returns (ref 16) (str "elm")))
+  (println (name-looked-up-in-a-list (ref 17)
+                                     (ref (vec (ref (str "yew")))))))

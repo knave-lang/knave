@@ -85,6 +85,18 @@
     (first (unwrap (last (collect (map (iter (vec 1 2))
                                     (fn (i) (pair (before name other) i)))))))))
 
+(defn value-looked-up-in-a-parameter ((name (ref string))
+                                      (table (ref (sorted-map string string)))
+                                      (key (ref string)))
+  (if (> (len key) 9)
+    name
+    (if (> (len key) 8)
+      (unwrap (get table "stem"))
+      (first (unwrap (last (collect (map (iter (vec 1 2))
+                                      (fn (i)
+                                        (pair (unwrap-or (get table key) name)
+                                              i))))))))))
+
 (defn main ()
   (local text (str "leaf"))
   (println (let (spare (str "stem"))
@@ -101,4 +113,10 @@
   (println (let (spare (str "stem"))
              (start-of-a-loop (ref text) (ref spare))))
   (println (let (spare (str "stem"))
-             (name-beside-an-unread-argument (ref text) (ref spare)))))
+             (name-beside-an-unread-argument (ref text) (ref spare))))
+  (local table
+    (sorted-map (str "stem") (str "root")))
+  (println (let (spare (str "stem"))
+             (value-looked-up-in-a-parameter (ref text)
+                                             (ref table)
+                                             (ref spare)))))

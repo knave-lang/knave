@@ -20,6 +20,7 @@ Such a result also keeps no loan that a closure takes on a captured local whose 
 
 - With `(local show (first-of (fn () (len label)) 1))`, a `set!` of the text `label` runs while `show` is still used.
 - With `(fn () (str label "!"))` as the closure, rustc refuses that `set!` with E0506.
+- When a `set!` replaces `label`, rustc also checks a change of the text that `label` borrowed before.
 
 When a closure returns another closure, alone or in an `option`, a `pair` or an iterator, and passes through such a function before or after its call, what the call gives back keeps no such loan on a captured local of a `copy` type. The returned closure usually holds a copy of the local:
 

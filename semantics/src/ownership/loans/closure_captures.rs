@@ -200,6 +200,14 @@ mod tests {
     }
 
     #[test]
+    fn a_closure_that_another_gives_where_it_is_written_lends_what_it_copies() {
+        let line = CaptureFixture::change_of_base_in(
+            "  (local show ((fn () (fn () base))))\n  (set! base 20)\n  (println (show))",
+        );
+        assert!(line.ends_with("held by `show`"), "{line}");
+    }
+
+    #[test]
     fn a_closure_lends_only_the_field_it_reads() {
         let source = LoanSource::new(
             "(defstruct car :make string :year i64)\n\n(defn main ()\n  (local c (->car :make (str \"a\") :year 1))\n  (local show (fn () (len (:make c))))\n  (set! (:year c) 2)\n  (println (show) (:year c)))",

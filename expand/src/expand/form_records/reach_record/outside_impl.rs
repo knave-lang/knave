@@ -21,15 +21,20 @@ impl OutsideImpl<'_> {
     pub(super) fn is_of_no_known_type(&self, attachment: &Attachment) -> bool {
         match attachment {
             Attachment::Named(_) | Attachment::FailedCall(_) => false,
-            Attachment::Impl(_) | Attachment::TypeRow(_) => {
-                let subjects = attachment.subjects();
-                !subjects.into_iter().any(|subject| self.is_type(subject))
+            Attachment::Impl(parts) => {
+                let subjects = parts.concat();
+                self.has_no_type(&subjects) && !self.has_own(&subjects)
             }
+            Attachment::TypeRow(types) => self.has_no_type(types),
         }
     }
 
     pub(super) fn is_own_type(&self, name: BindingId) -> bool {
         self.is_own(name) && self.is_type(name)
+    }
+
+    fn has_no_type(&self, names: &[BindingId]) -> bool {
+        !names.iter().any(|name| self.is_type(*name))
     }
 
     fn is_type(&self, name: BindingId) -> bool {

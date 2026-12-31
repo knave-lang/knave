@@ -217,9 +217,10 @@ fn a_misspelled_impl_of_a_trait_and_a_type_of_the_module_stops_no_imported_name(
 }
 
 #[test]
-fn an_impl_of_a_trait_of_the_module_for_a_misspelled_type_stops_no_imported_name() {
-    let sound = format!("{ONE_USE}\n{OWN_SIZED}");
+fn an_impl_of_a_trait_of_the_module_for_a_misspelled_type_stops_only_the_users_of_the_trait() {
+    let sound = format!("{ONE_USE}\n{OWN_SIZED}\n(defstruct own :y int)");
     let broken = "(impl sized pont\n  (area (self) 9))";
-    OutsideImpl::beside(&sound, "eval_own_trait_of_no_type", broken)
-        .assert_runs("(mk)", "(->point :x 2)\n");
+    let outside = OutsideImpl::beside(&sound, "eval_own_trait_of_no_type", broken);
+    outside.assert_runs("(mk)", "(->point :x 2)\n");
+    outside.assert_runs("(->own 1)", "(->own :y 1)\n");
 }

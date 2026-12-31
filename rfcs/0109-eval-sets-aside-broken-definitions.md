@@ -138,7 +138,7 @@ Four later rulings complete these rules.
 
 - A failed macro call may give one if it writes the name of an imported type or trait.
 - A `use` gives one if its library fails and implements a trait that the library does not define for a type that it does not define. A form that needs an `impl` that such a library lost therefore stops for the error of the library, and `eval` needs no rule for the errors that a lost `impl` causes.
-- An `impl` or a `derive` that names no type that `eval` can find may be meant for a type of the module, so it belongs to each of those too.
+- An `impl` or a `derive` that names no type that `eval` can find may be meant for a type of the module, so it belongs to each of those too. An `impl` of a trait of the module belongs to the trait alone.
 - `eval` can then stop a form that does not need the `impl`, which is safer than a wrong value. A form that uses no imported name runs.
 
 ## Rejected options and why

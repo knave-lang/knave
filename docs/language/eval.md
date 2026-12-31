@@ -73,7 +73,7 @@ A `use` in a library that the module loads counts too. `eval` then checks no eva
 
 - With `(use lib point)`, `(use other mk)` and a malformed `(impl show point ...)`, the form `(mk)` stops, even though it names neither `show` nor `point`.
 - An `impl` counts unless it names a trait or a type of the module, and so do a `derive` and a `text-view`. A name that `eval` cannot find counts as one from outside.
-- An `impl` or a `derive` that names no type that `eval` can find, such as `(impl show pont ...)`, also stops the forms that use a type of the module.
+- An `impl` or a `derive` that names no type that `eval` can find, such as `(impl show pont ...)`, also stops the forms that use a type of the module. An `impl` that names a trait of the module does not.
 - A failed macro call counts if it writes the name of an imported type or trait: `(imp show point ...)` stops the same forms.
 - A `use` counts if its library fails and gives such an `impl` of a type and a trait that the library does not define.
 - A form that uses no imported name runs. The prelude needs no `use`, so its names do not count.

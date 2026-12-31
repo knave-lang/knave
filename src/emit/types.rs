@@ -313,9 +313,10 @@ impl<'a> RustTypes<'a> {
         match self.types.rust_types().get(binding) {
             Some(rust_type) => self.rust_type(rust_type, arguments, position, scope),
             None => {
+                let inner = position.inside(binding, arguments, self.program.declarations.types());
                 let mut arguments: Vec<String> = arguments
                     .iter()
-                    .map(|argument| self.show_in(argument, position.inner(), scope))
+                    .map(|argument| self.show_in(argument, inner, scope))
                     .collect();
                 let lifetime_arguments = self.lifetime_parameter_count(binding);
                 for _ in 0..lifetime_arguments {
@@ -372,7 +373,7 @@ impl<'a> RustTypes<'a> {
         position: TypePosition,
         scope: &LifetimeScope,
     ) -> String {
-        if rust_type.is_opaque() && position == TypePosition::Value {
+        if rust_type.is_opaque() && !position.allows_impl() {
             return Self::INFERRED.to_string();
         }
         let template = rust_type.template_for(arguments.first());
@@ -414,7 +415,7 @@ impl<'a> RustTypes<'a> {
     ) -> bool {
         let borrows = OpaqueBorrows::new(self.program);
         rust_type.is_opaque()
-            && position == TypePosition::Signature
+            && position.is_signature()
             && arguments
                 .iter()
                 .any(|argument| borrows.holds_elided_borrow(argument))
@@ -444,10 +445,7 @@ impl<'a> RustTypes<'a> {
     fn lifetime_argument(position: TypePosition, scope: &LifetimeScope) -> String {
         match position {
             TypePosition::StaticResult => Self::STATIC_LIFETIME.to_string(),
-            TypePosition::Signature | TypePosition::Value => scope.elided().map_or_else(
-                || Self::ELIDED_LIFETIME_ARGUMENT.to_string(),
-                str::to_string,
-            ),
+            _ => (scope.elided().unwrap_or(Self::ELIDED_LIFETIME_ARGUMENT)).to_string(),
         }
     }
 
@@ -468,11 +466,10 @@ impl<'a> RustTypes<'a> {
     ) -> String {
         let scope = self.function_parameter_scope(result, position, scope);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
-        let keyword = match position {
-            TypePosition::Signature | TypePosition::StaticResult => {
-                format!("impl {binder}{}", kind.keyword())
-            }
-            TypePosition::Value => format!("{binder}fn"),
+        let keyword = if position.allows_impl() {
+            format!("impl {binder}{}", kind.keyword())
+        } else {
+            format!("{binder}fn")
         };
         format!(
             "{keyword}{}",
@@ -546,8 +543,8 @@ impl<'a> RustTypes<'a> {
         position: TypePosition,
         scope: &'scope LifetimeScope,
     ) -> Cow<'scope, LifetimeScope> {
-        let names_lifetime = position == TypePosition::Signature
-            && self.program.function_type_returns_borrow(result);
+        let names_lifetime =
+            position.is_signature() && self.program.function_type_returns_borrow(result);
         names_lifetime
             .then(|| scope.entering_function())
             .flatten()
@@ -564,11 +561,12 @@ impl<'a> RustTypes<'a> {
         let needs_outer = self
             .program
             .function_type_needs_outer_lifetime(parameters, result);
-        match position {
-            TypePosition::Signature => scope.elided().map(str::to_string),
-            TypePosition::StaticResult => needs_outer.then(|| Self::STATIC_LIFETIME.to_string()),
-            TypePosition::Value => scope.elided().filter(|_| needs_outer).map(str::to_string),
-        }
+        let enclosing = match position {
+            TypePosition::StaticResult => Some(Self::STATIC_LIFETIME),
+            TypePosition::SharedField => scope.elided().or(Some(Self::STATIC_LIFETIME)),
+            _ => scope.elided(),
+        };
+        (enclosing.filter(|_| needs_outer || position.is_signature())).map(str::to_string)
     }
 
     fn function_scope(

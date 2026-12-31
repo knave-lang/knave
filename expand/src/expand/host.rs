@@ -166,10 +166,8 @@ impl DefinitionQueries for Expander<'_> {
 
 impl ModuleNotes for Expander<'_> {
     fn add_module_note(&mut self, key: &str, note: Form) -> Result<(), NotesTooLarge> {
-        let module = self
-            .context
-            .module
-            .expect("macro code runs while a module expands");
+        let module = self.context.module;
+        let module = module.expect("macro code runs while a module expands");
         let writer = self.limits.budgets.spending();
         self.records.notes.add(writer, key, &note);
         self.tables.module_notes.add(module, key, note)

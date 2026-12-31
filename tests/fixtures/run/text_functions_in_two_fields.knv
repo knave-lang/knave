@@ -1,0 +1,57 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (crew a)
+  :lead a
+  :others (vec a))
+
+(defstruct (options a)
+  :first (option a)
+  :last (option a))
+
+(defn yes () "yes")
+
+(defn no () "no")
+
+(defn maybe-yes () (some "yes"))
+
+(defn maybe-no () (some "no"))
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn call-typed ((held (duo (fn () (ref str)))))
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn main ()
+  (match (->duo yes no)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo :last yes :first no)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo (fn () "left") (fn () "right"))
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo :last (fn () "left")
+                :first (fn () "right"))
+    ((duo :first first :last last) (println (first) (last))))
+  (match (->duo (fn ((n int)) "one")
+           (fn ((n int)) "two"))
+    ((duo :first first :last last) (println (first 1) (last 2))))
+  (match (->duo maybe-yes maybe-no)
+    ((duo :first first :last last)
+     (println (unwrap (first))
+              (unwrap (last)))))
+  (match (->duo (fn () (pair "a" 1))
+           (fn () (pair "b" 2)))
+    ((duo :first first :last last) (prn (first)) (prn (last))))
+  (match (->crew yes (vec no))
+    ((crew :lead lead :others others)
+     (println (lead) (len others))))
+  (match (->options (some yes) (some no))
+    ((options :first first :last last)
+     (println ((unwrap first))
+              ((unwrap last)))))
+  (call (->duo yes no))
+  (call-typed (->duo yes no)))

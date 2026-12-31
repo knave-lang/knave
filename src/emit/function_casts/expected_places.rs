@@ -143,7 +143,11 @@ impl ExpectedPlaces {
 
     fn before_inserts(&self) -> Self {
         let typed_from_within =
-            (self.places.iter()).filter(|expected| expected.expectation != Expectation::Fixed);
+            (self.places.iter()).filter(|expected| match expected.expectation {
+                Expectation::Cast => true,
+                Expectation::Pointer => !expected.place.is_empty(),
+                Expectation::Fixed => false,
+            });
         let places = typed_from_within.map(|expected| ExpectedPlace {
             place: expected.place.clone(),
             expectation: Expectation::Cast,

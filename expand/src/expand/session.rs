@@ -1,3 +1,5 @@
+pub(super) mod evaluation;
+
 use super::generated_entry::GeneratedEntry;
 use super::result_printer::GeneratedFunction;
 use super::top_level_check::TopLevelCheck;

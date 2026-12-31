@@ -1,0 +1,23 @@
+---
+source: tests/cli/eval/set_aside/failed_calls.rs
+expression: "failed.evaluation.transcript(\"(inc 5)\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+note: `eval` set aside `unused`, which does not check
+ --> session.knv:3:3
+  |
+3 |   (let))
+  |   ^^^^^ this has no list of bindings
+  |
+  = note: error[L0336]: `let` takes a list of bindings
+
+error[L0376]: no rule of `mk-inc` matches this form
+ --> session.knv:4:1
+  |
+4 | (mk-inc 1)
+  | ^^^^^^^^^^ here
+  |
+  = help: write it as `(mk-inc)`
+  = note: run `knave doc L0376` for an explanation

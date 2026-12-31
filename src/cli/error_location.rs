@@ -1,27 +1,33 @@
 use crate::diagnostic::{Diagnostic, Label, LabelMark};
-use crate::source::SourceId;
+use crate::source::{SourceId, Span};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ModuleLoader {
     pub file: String,
-    pub input: SourceId,
+    pub input: Span,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Location {
     Entered,
-    Buffered(SourceId),
+    Buffered(Span),
+}
+
+#[derive(Clone)]
+pub enum EnteredPlace {
+    File(String),
+    Forms(Vec<Span>),
 }
 
 #[derive(Clone)]
 pub struct InputLocator {
-    buffered: Vec<SourceId>,
-    entered: String,
+    buffered: Vec<Span>,
+    entered: EnteredPlace,
     loaders: Vec<ModuleLoader>,
 }
 
 impl InputLocator {
-    pub fn new(buffered: Vec<SourceId>, entered: String, loaders: Vec<ModuleLoader>) -> Self {
+    pub fn new(buffered: Vec<Span>, entered: EnteredPlace, loaders: Vec<ModuleLoader>) -> Self {
         Self {
             buffered,
             entered,
@@ -34,24 +40,33 @@ impl InputLocator {
         diagnostic: &Diagnostic,
         file_of: impl Fn(SourceId) -> String,
     ) -> Location {
-        let is_entered = |source| file_of(source) == self.entered;
+        let is_entered = |place: Span| match &self.entered {
+            EnteredPlace::File(name) => file_of(place.source()) == *name,
+            EnteredPlace::Forms(forms) => forms.iter().any(|form| form.contains(place)),
+        };
         if Self::involves(diagnostic, is_entered) {
             return Location::Entered;
         }
-        let primary = diagnostic.primary().span().source();
+        let primary = diagnostic.primary().span();
         Self::outermost_call(diagnostic)
-            .and_then(|call| self.buffered_holding(call.span().source()))
+            .and_then(|call| self.buffered_holding(call.span()))
             .or_else(|| self.buffered_holding(primary))
             .or_else(|| {
-                self.loader_of(&file_of(primary))
+                self.loader_of(&file_of(primary.source()))
                     .filter(|input| !is_entered(*input))
             })
             .map_or(Location::Entered, Location::Buffered)
     }
 
-    fn involves(diagnostic: &Diagnostic, is_entered: impl Fn(SourceId) -> bool) -> bool {
-        is_entered(diagnostic.primary().span().source())
-            || Self::calls(diagnostic).any(|call| is_entered(call.span().source()))
+    pub fn place_of(diagnostic: &Diagnostic) -> Span {
+        Self::outermost_call(diagnostic)
+            .unwrap_or(diagnostic.primary())
+            .span()
+    }
+
+    fn involves(diagnostic: &Diagnostic, is_entered: impl Fn(Span) -> bool) -> bool {
+        is_entered(diagnostic.primary().span())
+            || Self::calls(diagnostic).any(|call| is_entered(call.span()))
     }
 
     fn outermost_call(diagnostic: &Diagnostic) -> Option<&Label> {
@@ -64,11 +79,14 @@ impl InputLocator {
             .filter(|label| label.marks(LabelMark::MacroCall))
     }
 
-    fn buffered_holding(&self, source: SourceId) -> Option<SourceId> {
-        self.buffered.contains(&source).then_some(source)
+    fn buffered_holding(&self, place: Span) -> Option<Span> {
+        self.buffered
+            .iter()
+            .copied()
+            .find(|input| input.contains(place))
     }
 
-    fn loader_of(&self, file: &str) -> Option<SourceId> {
+    fn loader_of(&self, file: &str) -> Option<Span> {
         self.loaders
             .iter()
             .find(|loader| loader.file == file)
@@ -81,8 +99,6 @@ mod tests {
     use super::*;
     use crate::diagnostic::DiagnosticCode;
     use crate::expand::ExpandProblems;
-    use crate::source::Span;
-
     struct LocationFixture;
 
     impl LocationFixture {
@@ -112,11 +128,11 @@ mod tests {
 
         fn locator(loader: usize) -> InputLocator {
             InputLocator::new(
-                vec![Self::source(Self::EARLIER), Self::source(Self::LATER)],
-                Self::file_of(Self::source(Self::ENTERED)),
+                vec![Self::span(Self::EARLIER), Self::span(Self::LATER)],
+                EnteredPlace::File(Self::file_of(Self::source(Self::ENTERED))),
                 vec![ModuleLoader {
                     file: Self::MODULE_FILE.to_string(),
-                    input: Self::source(loader),
+                    input: Self::span(loader),
                 }],
             )
         }
@@ -138,7 +154,7 @@ mod tests {
         }
 
         fn buffered(index: usize) -> Location {
-            Location::Buffered(Self::source(index))
+            Location::Buffered(Self::span(index))
         }
     }
 
@@ -227,5 +243,28 @@ mod tests {
     fn an_error_located_at_no_input_is_the_entered_inputs() {
         let error = LocationFixture::error_at(LocationFixture::PRELUDE);
         assert_eq!(LocationFixture::locate(&error), Location::Entered);
+    }
+
+    #[test]
+    fn an_error_inside_the_entered_forms_of_a_buffered_input_is_their_own() {
+        let form = Span::new(LocationFixture::source(LocationFixture::EARLIER), 4..8);
+        let locator = InputLocator::new(
+            vec![Span::new(form.source(), 0..20)],
+            EnteredPlace::Forms(vec![form]),
+            Vec::new(),
+        );
+        let error_at = |place| {
+            let error = Diagnostic::error(
+                DiagnosticCode::UNBOUND_NAME,
+                "an error",
+                Label::new(Span::new(form.source(), place), "here"),
+            );
+            locator.locate(&error, LocationFixture::file_of)
+        };
+        assert_eq!(error_at(5..6), Location::Entered);
+        assert_eq!(
+            error_at(10..11),
+            Location::Buffered(Span::new(form.source(), 0..20))
+        );
     }
 }

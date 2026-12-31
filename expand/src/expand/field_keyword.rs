@@ -3,6 +3,7 @@ mod field_labels;
 use std::rc::Rc;
 
 use super::Expander;
+use super::form_records::reach_record::Used;
 use super::problems::ExpandProblems;
 use crate::core::{
     Binder, BindingInfo, BindingKind, Block, BodyItem, Expr, ExprKind, FieldLabel, Keyword, Lambda,
@@ -26,7 +27,7 @@ impl Expander<'_> {
             return Err(Self::field_keyword_arity(form, items));
         };
         let value = self.lower_recovered(value)?;
-        Ok(Self::field_read(value, label, form.span()))
+        Ok(self.field_read(value, label, form.span()))
     }
 
     pub(super) fn lower_field_reader(&mut self, label: FieldLabel) -> ExprKind {
@@ -37,7 +38,7 @@ impl Expander<'_> {
             Some(span),
         ));
         let value = Expr::new(ExprKind::Leaf(Leaf::Var(parameter)), span);
-        let read = Self::field_read(value, label.clone(), span);
+        let read = self.field_read(value, label.clone(), span);
         let parameters = vec![Binder {
             binding: parameter,
             annotation: None,
@@ -75,7 +76,8 @@ impl Expander<'_> {
         FieldLabels::new(&self.modules, self.context.module)
     }
 
-    fn field_read(value: Expr, label: FieldLabel, span: Span) -> Expr {
+    fn field_read(&mut self, value: Expr, label: FieldLabel, span: Span) -> Expr {
+        self.records.reach.note(Used::Field(&label.name));
         Expr::new(
             ExprKind::Struct(StructExpr::Field(Box::new(value), label)),
             span,

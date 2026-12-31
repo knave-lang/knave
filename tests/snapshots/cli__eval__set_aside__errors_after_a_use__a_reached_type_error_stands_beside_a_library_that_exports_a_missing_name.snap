@@ -1,0 +1,28 @@
+---
+source: tests/cli/eval/set_aside/errors_after_a_use.rs
+expression: "evaluation.transcript(\"(f 1)\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+error[L0404]: `(ref str)` does not implement `number`
+ --> session.knv:3:8
+  |
+3 |   (+ x "one"))
+  |        ^^^^^ this needs `number`
+  |
+  = note: `number` is implemented for: i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float
+  = note: run `knave doc L0404` for an explanation
+
+note: `eval` set aside `side`, which does not check
+ --> library.knv:1:14
+  |
+1 | (export side nosuch)
+  |              ^^^^^^ not found in this scope
+  |
+ ::: session.knv:1:1
+  |
+1 | (use library side)
+  | ------------------ set aside
+  |
+  = note: error[L0201]: cannot find `nosuch` in this scope

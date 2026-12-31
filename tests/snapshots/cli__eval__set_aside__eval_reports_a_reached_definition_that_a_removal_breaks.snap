@@ -1,0 +1,26 @@
+---
+source: tests/cli/eval/set_aside/mod.rs
+expression: "evaluation.transcript(\"(absent)\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+error[L0407]: type annotations needed
+ --> session.knv:1:14
+  |
+1 | (def nothing none)
+  |              ^^^^ cannot infer the type `(option _)` of this value
+  |
+help: write the type with `the`, and replace each `_` with a type
+  |
+1 | (def nothing (the (option _) none))
+  |              +++++++++++++++     +
+  = note: run `knave doc L0407` for an explanation
+
+note: `eval` set aside `f`, which does not check
+ --> session.knv:3:28
+  |
+3 |   (+ (unwrap-or nothing 1) "one"))
+  |                            ^^^^^ expected an integer, found `str`
+  |
+  = note: error[L0401]: mismatched types

@@ -1,6 +1,7 @@
 use super::diagnostic_output::DiagnosticOutput;
 use super::embedded_prelude::EmbeddedPrelude;
 use super::error_location::ModuleLoader;
+use super::eval::evaluation_round::EvaluationRound;
 use super::evaluation_request::EvaluationRequest;
 use super::exit_status::ExitStatus;
 use super::module_of_sources::ModuleOfSources;
@@ -8,7 +9,10 @@ use super::program_file::ProgramFile;
 use super::sources_survey::SourcesSurvey;
 use super::stage_work::StageWork;
 use crate::diagnostic::Diagnostics;
-use crate::expand::{ClassifiedForm, Expander, ExpansionSession, Program};
+use crate::expand::{
+    ClassifiedForm, EvaluatedModule, EvaluationSession, Expander, ExpansionSession, LoadedModule,
+    Program,
+};
 use crate::run::MacroInterpreter;
 use crate::source::{SourceId, SourceMap, Span};
 
@@ -49,19 +53,47 @@ impl<'a> Expansion<'a> {
             .classify(module.file.module_path(), &module.sources, form)
     }
 
+    pub fn evaluate<Forms>(
+        &mut self,
+        request: &EvaluationRequest,
+        expand_forms: impl FnOnce(&mut ExpansionSession<'_>) -> Result<Forms, Diagnostics>,
+    ) -> Result<(Result<Program, Diagnostics>, EvaluationRound<Forms>), ExitStatus> {
+        let module = &request.module;
+        let mut session = EvaluationSession::open(
+            self.expander(&module.file),
+            EvaluatedModule {
+                path: module.file.module_path(),
+                sources: &module.sources,
+                evaluated: &request.evaluated,
+                set_aside: &request.set_aside,
+            },
+        );
+        let forms = expand_forms(session.session());
+        let (program, survey) = session.finish();
+        let round = EvaluationRound {
+            forms: forms.map_err(|diagnostics| self.report(&diagnostics))?,
+            loaders: self.loaders(survey.loaded()),
+            survey,
+        };
+        Ok((program, round))
+    }
+
     pub fn survey(&mut self, module: &ModuleOfSources, inputs: &[Span]) -> SourcesSurvey {
         let survey =
             self.expander(&module.file)
                 .survey(module.file.module_path(), &module.sources, inputs);
-        let loaders = survey
-            .loaded
+        let loaders = self.loaders(&survey.loaded);
+        SourcesSurvey::new(survey.program, survey.names, loaders)
+    }
+
+    fn loaders(&self, loaded: &[LoadedModule]) -> Vec<ModuleLoader> {
+        loaded
             .iter()
             .map(|loaded| ModuleLoader {
                 file: self.sources.file(loaded.source).name().to_string(),
-                input: loaded.input.source(),
+                input: loaded.input,
             })
-            .collect();
-        SourcesSurvey::new(survey.program, survey.names, loaders)
+            .collect()
     }
 
     fn expander(&mut self, file: &ProgramFile) -> Expander<'_> {
@@ -97,20 +129,6 @@ impl ExpansionSessions<'_> {
             .expander(&module.file)
             .open(module.file.module_path(), &module.sources)
             .and_then(work)
-    }
-
-    pub fn within_evaluation<T>(
-        &mut self,
-        request: &EvaluationRequest,
-        work: impl FnOnce(ExpansionSession<'_>) -> Result<T, Diagnostics>,
-    ) -> Result<T, ExitStatus> {
-        let module = &request.module;
-        self.expansion
-            .expander(&module.file)
-            .evaluating(request.evaluated.iter().copied())
-            .open(module.file.module_path(), &module.sources)
-            .and_then(work)
-            .map_err(|diagnostics| self.expansion.report(&diagnostics))
     }
 }
 
@@ -266,12 +284,12 @@ mod tests {
         let request = EvaluationRequest {
             module,
             evaluated: vec![evaluated],
+            set_aside: Vec::new(),
         };
-        let defined = fixture
+        let evaluation = fixture
             .expansion()
-            .sessions()
-            .within_evaluation(&request, |session| Ok(session.defines(evaluated)));
-        assert_eq!(defined.ok(), Some(true));
+            .evaluate(&request, |session| Ok(session.defines(evaluated)));
+        assert_eq!(evaluation.map(|(_, round)| round.forms).ok(), Some(true));
     }
 
     #[test]
@@ -326,7 +344,7 @@ mod tests {
         let loaders: Vec<(String, SourceId)> = survey
             .loaders()
             .iter()
-            .map(|loader| (loader.file.clone(), loader.input))
+            .map(|loader| (loader.file.clone(), loader.input.source()))
             .collect();
         assert_eq!(loaders, [(loaded.display().to_string(), module.sources[1])]);
         let (names, _) = survey.into_names_and_loaders();

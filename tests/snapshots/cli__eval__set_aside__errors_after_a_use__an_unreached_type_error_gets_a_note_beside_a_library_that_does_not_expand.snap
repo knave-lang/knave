@@ -1,0 +1,28 @@
+---
+source: tests/cli/eval/set_aside/errors_after_a_use.rs
+expression: evaluation.transcript(UNREACHED)
+---
+exit code: Some(0)
+--- stdout
+2
+--- stderr
+note: `eval` set aside `f`, which does not check
+ --> session.knv:3:8
+  |
+3 |   (+ x "one"))
+  |        ^^^^^ this needs `number`
+  |
+  = note: error[L0404]: `(ref str)` does not implement `number`
+
+note: `eval` set aside `side`, which does not check
+ --> library.knv:4:4
+  |
+4 |   (missing x))
+  |    ^^^^^^^ not found in this scope
+  |
+ ::: session.knv:1:1
+  |
+1 | (use library side)
+  | ------------------ set aside
+  |
+  = note: error[L0201]: cannot find `missing` in this scope

@@ -1,0 +1,28 @@
+---
+source: tests/cli/eval/set_aside/errors_after_a_use.rs
+expression: evaluation.transcript(UNREACHED)
+---
+exit code: Some(0)
+--- stdout
+2
+--- stderr
+note: `eval` set aside `moved`, which does not check
+ --> session.knv:5:32
+  |
+5 |   (println (at next 0) " " (at grid 0)))
+  |                                ^^^^ value used here after it moved
+  |
+  = note: error[L0501]: use of moved value `grid`
+
+note: `eval` set aside `thing`, which does not check
+ --> library.knv:4:8
+  |
+4 |   (+ x "one"))
+  |        ^^^^^ this needs `number`
+  |
+ ::: session.knv:1:1
+  |
+1 | (use library thing)
+  | ------------------- set aside
+  |
+  = note: error[L0404]: `(ref str)` does not implement `number`

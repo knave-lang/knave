@@ -1,0 +1,34 @@
+---
+source: tests/cli/eval/set_aside/errors_after_a_use.rs
+expression: "evaluation.transcript(\"(moved)\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+error[L0501]: use of moved value `grid`
+ --> session.knv:5:32
+  |
+4 |   (local next (assoc grid 0 3))
+  |                      ---- value moved here
+5 |   (println (at next 0) " " (at grid 0)))
+  |                                ^^^^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+4 -   (local next (assoc grid 0 3))
+4 +   (local next (assoc (clone grid) 0 3))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+note: `eval` set aside `thing`, which does not check
+ --> library.knv:4:8
+  |
+4 |   (+ x "one"))
+  |        ^^^^^ this needs `number`
+  |
+ ::: session.knv:1:1
+  |
+1 | (use library thing)
+  | ------------------- set aside
+  |
+  = note: error[L0404]: `(ref str)` does not implement `number`

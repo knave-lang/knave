@@ -1,0 +1,30 @@
+---
+source: tests/cli/eval/set_aside/evaluated_errors.rs
+expression: "evaluation.transcript(\"none\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+note: `eval` set aside `side`, which does not check
+ --> library.knv:7:8
+  |
+7 |   (+ x "one"))
+  |        ^^^^^ this needs `number`
+  |
+ ::: session.knv:2:1
+  |
+2 | (use library side)
+  | ------------------ set aside
+  |
+  = note: error[L0404]: `(ref str)` does not implement `number`
+error[L0407]: type annotations needed
+ --> <eval>:1:1
+  |
+1 | none
+  | ^^^^ cannot infer the type `(option _)` of this value
+  |
+help: write the type with `the`, and replace each `_` with a type
+  |
+1 | (the (option _) none)
+  | +++++++++++++++     +
+  = note: run `knave doc L0407` for an explanation

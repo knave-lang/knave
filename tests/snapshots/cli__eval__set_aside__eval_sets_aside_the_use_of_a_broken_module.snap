@@ -1,0 +1,20 @@
+---
+source: tests/cli/eval/set_aside/mod.rs
+expression: "evaluation.transcript(\"(g 1)\")"
+---
+exit code: Some(0)
+--- stdout
+2
+--- stderr
+note: `eval` set aside `thing` and `side`, which do not check
+ --> library.knv:4:8
+  |
+4 |   (+ x "one"))
+  |        ^^^^^ this needs `number`
+  |
+ ::: session.knv:1:1
+  |
+1 | (use library thing side)
+  | ------------------------ set aside
+  |
+  = note: error[L0404]: `(ref str)` does not implement `number`

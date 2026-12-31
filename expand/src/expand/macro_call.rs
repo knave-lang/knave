@@ -2,7 +2,6 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::Expander;
 use super::context::DefinitionContext;
 use super::expanded_call::ExpandedCall;
 use super::expansion::Expansion;
@@ -14,7 +13,7 @@ use super::macro_runtime::MacroRun;
 use super::problems::ExpandProblems;
 use super::returned_arguments::ReturnedArguments;
 use super::shape::{Shape, WrittenDefiner};
-use super::spliced_forms::SplicedForm;
+use super::{Expander, form_records::reach_record::Written};
 use crate::core::{
     BindingId, BindingKind, DefinitionForm, Expr, KernelForm, Lambda, ModulePath, Namespace,
 };
@@ -98,20 +97,7 @@ impl Expander<'_> {
         })
     }
 
-    pub(super) fn expand_top_level_head(
-        &mut self,
-        top_level: SplicedForm,
-        context: &mut DefinitionContext,
-    ) -> Result<SplicedForm, Diagnostic> {
-        top_level.expanded_by(|form, macro_applied| {
-            self.expand_head_with(form, |expander, binding, form| {
-                macro_applied();
-                expander.apply_definer(binding, form, context)
-            })
-        })
-    }
-
-    fn expand_head_with(
+    pub(super) fn expand_head_with(
         &mut self,
         form: Form,
         mut apply: impl FnMut(&mut Self, BindingId, Form) -> Result<Form, Diagnostic>,
@@ -409,9 +395,8 @@ impl Expander<'_> {
 
     pub(super) fn compile_pending_macros(&mut self) {
         for (binding, definition) in self.tables.macros.pending() {
-            let compiled =
-                self.within_top_level_form(|expander| expander.compile_macro(binding, &definition));
-            if let Err(diagnostic) = compiled {
+            let compile = |expander: &mut Self| expander.compile_macro(binding, &definition);
+            if let Err(diagnostic) = self.within_top_level_form(compile) {
                 self.reports.problems.report(diagnostic);
             }
         }
@@ -422,6 +407,7 @@ impl Expander<'_> {
         binding: BindingId,
         definition: &Form,
     ) -> Result<Rc<Closure>, Diagnostic> {
+        self.records.reach.begin(Written::Macro(binding));
         let head_writer = (self.tables.scopes.introductions()).latest_at_head(definition);
         let origins = &mut self.tables.macro_origins;
         origins.define(binding, definition, head_writer);

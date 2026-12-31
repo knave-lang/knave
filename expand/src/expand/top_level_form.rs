@@ -8,7 +8,10 @@ impl Expander<'_> {
         expand: impl FnOnce(&mut Self) -> Result<T, Diagnostic>,
     ) -> Result<T, Diagnostic> {
         let budget = self.limits.budgets.open();
-        self.within_source_form(budget, expand)
+        let declared_by_the_caller = std::mem::take(&mut self.failed.declared);
+        let expanded = self.within_source_form(budget, expand);
+        self.failed.declared = declared_by_the_caller;
+        expanded
     }
 
     pub(super) fn within_source_form<T>(
@@ -41,10 +44,15 @@ impl Expander<'_> {
         expand: impl FnOnce(&mut Self) -> T,
     ) -> T {
         let outer = self.limits.budgets.spending();
-        self.limits.budgets.spend_from(budget);
+        self.spend_from(budget);
         let expanded = expand(self);
-        self.limits.budgets.spend_from(outer);
+        self.spend_from(outer);
         expanded
+    }
+
+    fn spend_from(&mut self, budget: BudgetId) {
+        self.limits.budgets.spend_from(budget);
+        self.records.reach.switch(budget, &mut self.tables.table);
     }
 }
 

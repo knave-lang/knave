@@ -8,8 +8,8 @@
 (use code concat empty? fail first list list? nth prepend
           rest string symbol?)
 
-(export build-template macro-definition rule-definition
-        value-rule-definition)
+(export build-template macro-definition match-or-fail
+        rule-definition value-rule-definition)
 
 (def expand-rules
   (fn (clauses form) (try-rules clauses clauses form)))

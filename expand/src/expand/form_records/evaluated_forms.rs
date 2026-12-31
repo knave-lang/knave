@@ -3,7 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::source::Span;
 
 #[derive(Default)]
-pub(super) struct EvaluatedForms {
+pub(in crate::expand) struct EvaluatedForms {
     evaluated: FxHashSet<Span>,
     definitions: FxHashSet<Span>,
     left_out: FxHashSet<Span>,
@@ -11,7 +11,7 @@ pub(super) struct EvaluatedForms {
 }
 
 impl EvaluatedForms {
-    pub(super) fn new(spans: impl IntoIterator<Item = Span>) -> Self {
+    pub(in crate::expand) fn new(spans: impl IntoIterator<Item = Span>) -> Self {
         Self {
             evaluated: spans.into_iter().collect(),
             definitions: FxHashSet::default(),
@@ -20,21 +20,21 @@ impl EvaluatedForms {
         }
     }
 
-    pub(super) fn holds(&self, span: Span) -> bool {
+    pub(in crate::expand) fn holds(&self, span: Span) -> bool {
         self.evaluated.contains(&span)
     }
 
-    pub(super) fn note_definition(&mut self, span: Span) {
+    pub(in crate::expand) fn note_definition(&mut self, span: Span) {
         if self.holds(span) {
             self.definitions.insert(span);
         }
     }
 
-    pub(super) fn leave_out(&mut self, span: Span) {
+    pub(in crate::expand) fn leave_out(&mut self, span: Span) {
         self.left_out.insert(span);
     }
 
-    pub(super) fn splice(&mut self, span: Span, items: impl Iterator<Item = Span>) {
+    pub(in crate::expand) fn splice(&mut self, span: Span, items: impl Iterator<Item = Span>) {
         if !self.holds(span) {
             return;
         }
@@ -43,11 +43,11 @@ impl EvaluatedForms {
         self.spliced.insert(span, items);
     }
 
-    pub(super) fn is_definition(&self, span: Span) -> bool {
+    pub(in crate::expand) fn is_definition(&self, span: Span) -> bool {
         self.definitions.contains(&span) || self.splices_definition(span)
     }
 
-    pub(super) fn left_out_within(&self, span: Span) -> Vec<Span> {
+    pub(in crate::expand) fn left_out_within(&self, span: Span) -> Vec<Span> {
         let mut left_out = Vec::new();
         self.collect_left_out(span, &mut left_out);
         left_out

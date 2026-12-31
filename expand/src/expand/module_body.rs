@@ -7,8 +7,11 @@ use pending_item::TypeDefinitionKind;
 
 use super::budget_arena::BudgetId;
 use super::context::DefinitionContext;
+use super::declared_field::DeclaredField;
 use super::declared_rows::RowForm;
 use super::declared_trait::DeclaredTrait;
+use super::form_records::attached_subjects::AttachedSubjects;
+use super::form_records::reach_record::{Defined, Written};
 use super::includes_clause::{IncludedTrait, IncludesClause, IncludesEntry};
 use super::rust_form::TemplateOrigin;
 use super::shape::Shape;
@@ -19,7 +22,7 @@ use super::{impl_problems::ImplProblems, problems::ExpandProblems};
 use crate::core::{
     BinderOrigin, BindingId, BindingInfo, BindingKind, ControlForm, CoreModule, DefinitionForm,
     Expr, ExprKind, ExpressionForm, FieldLabel, ImplAssociatedType, ImplMethod, ImplementorRows,
-    Item, ItemKind, KernelForm, Keyword, Leaf, ModuleId, Namespace, RUST_TRAIT_ASSOCIATED_MARKER,
+    Item, ItemKind, KernelForm, Leaf, ModuleId, Namespace, RUST_TRAIT_ASSOCIATED_MARKER,
     RUST_TRAIT_HELP_MARKER, RUST_TRAIT_METHOD_MARKER, RUST_TRAIT_REQUIRES_MARKER,
     RUST_TRAIT_STRUCTURAL_MARKER, RequiredTrait, RustTemplate, RustTraitAssociatedType,
     RustTraitDeclaration, RustTraitImplementor, TraitAssociatedType, TraitMethod, TypeBinder,
@@ -94,9 +97,8 @@ impl Expander<'_> {
         core: &mut CoreModule,
     ) {
         for run in items.into_runs() {
-            self.within_source_run(budgets[run.source], |expander| {
-                expander.lower_source_run(module, run.items, core)
-            });
+            let lower = |expander: &mut Self| expander.lower_source_run(module, run.items, core);
+            self.within_source_run(budgets[run.source], lower);
         }
     }
 
@@ -142,8 +144,8 @@ impl Expander<'_> {
         context: &mut DefinitionContext,
         pending: &mut Vec<PendingItem>,
     ) -> Result<(), Diagnostic> {
-        let notes = &self.tables.module_notes;
-        let outer = self.records.inputs.enter(form.span(), notes);
+        self.records.reach.begin(Written::Form(module, form.span()));
+        let outer = (self.records.inputs).enter(form.span(), &self.tables.module_notes);
         let registered = self.register_written_form(module, form, context, pending);
         self.records.inputs.leave(outer, &self.tables.module_notes);
         registered
@@ -170,8 +172,9 @@ impl Expander<'_> {
             return;
         }
         for span in self.records.evaluated.left_out_within(written_span) {
-            let misplaced = ExpandProblems::not_a_definition(span);
-            self.reports.problems.report(misplaced);
+            self.reports
+                .problems
+                .report(ExpandProblems::not_a_definition(span));
         }
     }
 
@@ -202,6 +205,7 @@ impl Expander<'_> {
         queue: &mut SplicedForms,
     ) -> Result<Option<PendingItem>, Diagnostic> {
         if spliced_form.nests_deeper_than(Form::NESTING_LIMIT) {
+            self.records.reach.define(Defined::UnknownNames);
             return Err(self.nests_too_deep(spliced_form.form().span()));
         }
         self.register_top_level(module, spliced_form, context, queue)
@@ -223,9 +227,8 @@ impl Expander<'_> {
                 expanded.registered_by(register, PendingItem::mark)
             }
             Ok(KernelForm::Expression(ExpressionForm::Control(ControlForm::Do))) => {
-                self.records
-                    .evaluated
-                    .splice(written_span, expanded.items().iter().map(Form::span));
+                let items = expanded.items().iter().map(Form::span);
+                self.records.evaluated.splice(written_span, items);
                 queue.splice_items_of(&expanded);
                 Ok(None)
             }
@@ -237,8 +240,13 @@ impl Expander<'_> {
                 self.bind_failed_call_names(expanded.form(), context);
                 Ok(None)
             }
-            Ok(_) => Err(ExpandProblems::not_a_definition(expanded.form().span())),
-            Err(diagnostic) => Err(diagnostic),
+            head => {
+                let writer = self.limits.budgets.spending();
+                (self.records.undefining).add(expanded.form().clone(), writer);
+                let not_a_definition =
+                    |_| Err(ExpandProblems::not_a_definition(expanded.form().span()));
+                head.and_then(not_a_definition)
+            }
         }
     }
 
@@ -249,14 +257,14 @@ impl Expander<'_> {
         form: Form,
         context: &mut DefinitionContext,
     ) -> Result<Option<PendingItem>, Diagnostic> {
-        match definition {
-            DefinitionForm::Def => self.register_def(module, &form, context),
+        self.recording_failure(definition, form, |expander, form| match definition {
+            DefinitionForm::Def => expander.register_def(module, &form, context),
             DefinitionForm::Type => Ok(Some(PendingItem::Signature(form))),
-            DefinitionForm::Struct => self.register_struct(module, form, context),
-            DefinitionForm::RustTrait => self.register_rust_trait(module, form, context),
-            DefinitionForm::RustType => self.register_rust_type(module, form, context),
-            other => self.register_other_definition(module, other, form, context),
-        }
+            DefinitionForm::Struct => expander.register_struct(module, form, context),
+            DefinitionForm::RustTrait => expander.register_rust_trait(module, form, context),
+            DefinitionForm::RustType => expander.register_rust_type(module, form, context),
+            other => expander.register_other_definition(module, other, form, context),
+        })
     }
 
     fn register_other_definition(
@@ -284,6 +292,7 @@ impl Expander<'_> {
         form: Form,
         context: &mut DefinitionContext,
     ) -> Result<Option<PendingItem>, Diagnostic> {
+        self.records.reach.define(Defined::FieldsOf(&form));
         let shape = Shape::new(KernelForm::Definition(DefinitionForm::Struct), &form);
         let binding = self.register_type_name(&shape, BindingKind::Struct(module), context)?;
         Ok(Some(TypeDefinitionKind::Struct.pending(binding, form)))
@@ -311,7 +320,7 @@ impl Expander<'_> {
             };
             let constructor = self.define_variant(info, name, variant_name, context)?;
             if let Some(fields) = self.named_fields(variant) {
-                let names = fields.iter().filter_map(Self::declared_field).collect();
+                let names = fields.iter().filter_map(DeclaredField::name_in).collect();
                 self.tables.variant_fields.insert(constructor, names);
             }
             constructors.push(constructor);
@@ -321,11 +330,8 @@ impl Expander<'_> {
     }
 
     fn first_enum_variant(items: &[Form]) -> usize {
-        if items.get(2).is_some_and(Self::starts_rust_clause) {
-            3
-        } else {
-            2
-        }
+        let has_rust_clause = items.get(2).is_some_and(Self::starts_rust_clause);
+        if has_rust_clause { 3 } else { 2 }
     }
 
     fn define_variant(
@@ -380,11 +386,6 @@ impl Expander<'_> {
         };
         self.is_struct_payload(single)
             .then(|| single.as_list().map_or(&[][..], |items| &items[1..]))
-    }
-
-    fn declared_field(field: &Form) -> Option<Rc<str>> {
-        let name = field.as_list()?.first()?.as_symbol()?.name();
-        Some(Keyword::field_name(name).unwrap_or(name).into())
     }
 
     fn is_struct_payload(&self, form: &Form) -> bool {
@@ -525,9 +526,8 @@ impl Expander<'_> {
         let binding =
             self.define_global(name, Namespace::Value, BindingKind::Global(module), context)?;
         let budget = self.limits.budgets.spending();
-        self.tables
-            .globals
-            .add_pending(binding, value.clone(), budget);
+        let globals = &mut self.tables.globals;
+        globals.add_pending(binding, value.clone(), budget);
         Ok(Some(PendingItem::Def {
             binding,
             annotation: annotation.cloned(),
@@ -552,6 +552,8 @@ impl Expander<'_> {
         item: PendingItem,
         core: &mut CoreModule,
     ) -> Result<(), Diagnostic> {
+        let subjects = AttachedSubjects::new(&self.tables, module);
+        self.records.reach.attach(|| subjects.of(&item));
         match item {
             PendingItem::Def {
                 binding,
@@ -963,7 +965,7 @@ impl Expander<'_> {
         let supertraits = self.lower_supertraits(&shape, &items[1])?;
         let rust_name: Rc<str> = Rc::from(NameMangler::type_name(name.to_string().as_str()));
         let scope = self.tables.scopes.fresh(ScopeKind::Local);
-        let associated = self.define_associated_types(&shape, &items[1], &items[2..], scope)?;
+        let associated = self.define_associated_types(&shape, &items[2..], scope)?;
         let mut self_symbol = Symbol::new("self");
         self_symbol.scopes_mut().add(scope);
         let self_form = Form::new(FormKind::Symbol(self_symbol), items[1].span());
@@ -1023,11 +1025,9 @@ impl Expander<'_> {
     fn define_associated_types(
         &mut self,
         shape: &Shape<'_>,
-        head: &Form,
         entries: &[Form],
         scope: crate::scope::Scope,
     ) -> Result<Vec<(BindingId, Rc<str>)>, Diagnostic> {
-        let _ = head;
         entries
             .iter()
             .filter(|entry| Self::is_associated_entry(entry))

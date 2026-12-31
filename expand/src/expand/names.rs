@@ -7,12 +7,14 @@ mod written_use;
 use super::Expander;
 use super::binder_site::BinderSite;
 use super::context::DefinitionContext;
+use super::form_records::reach_record::{Defined, Imported, ImportedName, Used};
+use super::form_records::recorded_inputs::BoundName;
 use super::hidden_kernel_type::HiddenKernelType;
+use super::imported_members::{ImportedMembers, MemberTables};
 use super::macro_call_lookup::MacroCallLookup;
 use super::namespace_problems::NamespaceProblems;
 use super::problems::ExpandProblems;
-use super::recorded_inputs::BoundName;
-use crate::core::{BindingId, BindingInfo, BindingKind, ModuleId, Namespace};
+use crate::core::{BindingId, BindingInfo, BindingKind, ImportedBindings, ModuleId, Namespace};
 use crate::diagnostic::Diagnostic;
 use crate::interpret::Warnings;
 use crate::reader::{Form, Symbol};
@@ -98,7 +100,61 @@ impl Expander<'_> {
         self.define(binder, namespace, kind, Phase::Runtime, Some(context))
     }
 
-    pub(super) fn bind_import(
+    pub(super) fn import_name(
+        &mut self,
+        target: ModuleId,
+        symbol: &Symbol,
+        span: Span,
+    ) -> Result<Option<ImportedBindings>, Diagnostic> {
+        let found = Namespace::IMPORTED
+            .map(|namespace| self.modules.get(target).exported(symbol.name(), namespace));
+        let Some(bindings) = ImportedBindings::found(found) else {
+            return Ok(None);
+        };
+        self.note_import(target, symbol, found);
+        let tables = MemberTables::new(&self.tables.bindings, &self.tables.trait_methods);
+        let members = ImportedMembers::new(self.modules.get(target), tables);
+        let members = members.of(symbol.name(), bindings).into_iter();
+        let members = members.map(|(name, binding)| {
+            let member = Symbol::with_scopes(name, symbol.scopes().clone());
+            (member, Namespace::Value, binding)
+        });
+        let exported = Namespace::IMPORTED.into_iter().zip(found);
+        let exported =
+            exported.filter_map(|(namespace, binding)| Some((symbol.clone(), namespace, binding?)));
+        self.bind_every_import(exported.chain(members), span)?;
+        Ok(Some(bindings))
+    }
+
+    fn note_import(
+        &mut self,
+        module: ModuleId,
+        symbol: &Symbol,
+        found: [Option<BindingId>; Namespace::IMPORTED.len()],
+    ) {
+        for binding in found.into_iter().flatten() {
+            let name = symbol.shared_name();
+            let imported = Imported::Name(ImportedName {
+                module,
+                name,
+                binding,
+            });
+            self.records.reach.note(Used::Import(imported));
+        }
+    }
+
+    fn bind_every_import(
+        &mut self,
+        imports: impl Iterator<Item = (Symbol, Namespace, BindingId)>,
+        span: Span,
+    ) -> Result<(), Diagnostic> {
+        let bound: Vec<_> = imports
+            .map(|(symbol, namespace, binding)| self.bind_import(&symbol, namespace, binding, span))
+            .collect();
+        bound.into_iter().collect()
+    }
+
+    fn bind_import(
         &mut self,
         symbol: &Symbol,
         namespace: Namespace,
@@ -112,7 +168,9 @@ impl Expander<'_> {
                 span,
             })
         });
+        self.records.reach.define(Defined::Import(binding));
         self.bind_over_failed(symbol, namespace, binding, Phase::Runtime)
+            .inspect_err(|existing| self.records.reach.define(Defined::Global(*existing)))
             .map_err(|existing| {
                 ExpandProblems::duplicate(
                     symbol.name(),
@@ -169,8 +227,14 @@ impl Expander<'_> {
         Self::reject_keyword_binder(symbol.name(), span)?;
         let info = BindingInfo::new(symbol.shared_name(), kind, Some(span));
         let binding = self.tables.bindings.add(info);
+        if kind.defining_module().is_some() {
+            self.records.reach.define(Defined::Global(binding));
+        }
         self.bind_over_failed(symbol, namespace, binding, phase)
-            .inspect_err(|_| self.remember_duplicate_definition(symbol, binding))
+            .inspect_err(|existing| {
+                self.records.reach.define(Defined::Global(*existing));
+                self.remember_duplicate_definition(symbol, binding);
+            })
             .map_err(|existing| {
                 ExpandProblems::duplicate(
                     symbol.name(),
@@ -206,6 +270,7 @@ impl Expander<'_> {
         namespace: Namespace,
         span: Span,
     ) -> Diagnostic {
+        self.records.reach.note(Used::Unbound(symbol.name()));
         let definition = self.introduced_name(span, symbol.name());
         let primary = definition.unwrap_or(span);
         let diagnostic =

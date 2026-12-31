@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
-use super::module_notes::{ModuleNotes, NotesCheckpoint};
 use crate::core::Namespace;
+use crate::expand::module_notes::{ModuleNotes, NotesCheckpoint};
 use crate::source::{SourceId, Span};
 
 #[derive(Default)]
-pub(super) struct RecordedInputs {
+pub(in crate::expand) struct RecordedInputs {
     inputs: Vec<Span>,
     bound: Vec<BoundName>,
     loaded: Vec<LoadedModule>,
@@ -13,22 +13,22 @@ pub(super) struct RecordedInputs {
     noting: Vec<Span>,
 }
 
-pub(super) struct Registration {
+pub(in crate::expand) struct Registration {
     outer: Option<Span>,
     notes: NotesCheckpoint,
 }
 
-pub(super) struct InputRecord {
+pub(in crate::expand) struct InputRecord {
     bound: Vec<BoundName>,
     adds_notes: bool,
 }
 
 impl InputRecord {
-    pub(super) fn is_lone_document(&self, left_out: &[Span]) -> bool {
+    pub(in crate::expand) fn is_lone_document(&self, left_out: &[Span]) -> bool {
         self.adds_notes && left_out.is_empty()
     }
 
-    pub(super) fn into_bound(self) -> Vec<BoundName> {
+    pub(in crate::expand) fn into_bound(self) -> Vec<BoundName> {
         self.bound
     }
 }
@@ -53,20 +53,24 @@ impl BoundName {
 }
 
 impl RecordedInputs {
-    pub(super) fn new(inputs: Vec<Span>) -> Self {
+    pub(in crate::expand) fn new(inputs: Vec<Span>) -> Self {
         Self {
             inputs,
             ..Self::default()
         }
     }
 
-    pub(super) fn note_bound(&mut self, span: Span, name: impl FnOnce() -> Option<BoundName>) {
+    pub(in crate::expand) fn note_bound(
+        &mut self,
+        span: Span,
+        name: impl FnOnce() -> Option<BoundName>,
+    ) {
         if self.surrounds(span) {
             self.bound.extend(name());
         }
     }
 
-    pub(super) fn enter(&mut self, written: Span, notes: &ModuleNotes) -> Registration {
+    pub(in crate::expand) fn enter(&mut self, written: Span, notes: &ModuleNotes) -> Registration {
         let outer = self.registering;
         if self.inputs.contains(&written) {
             self.registering = Some(written);
@@ -77,20 +81,20 @@ impl RecordedInputs {
         }
     }
 
-    pub(super) fn leave(&mut self, registration: Registration, notes: &ModuleNotes) {
+    pub(in crate::expand) fn leave(&mut self, registration: Registration, notes: &ModuleNotes) {
         if registration.notes != notes.log().checkpoint() {
             self.noting.extend(self.registering);
         }
         self.registering = registration.outer;
     }
 
-    pub(super) fn note_loaded(&mut self, source: SourceId) {
+    pub(in crate::expand) fn note_loaded(&mut self, source: SourceId) {
         if let Some(input) = self.registering {
             self.loaded.push(LoadedModule { source, input });
         }
     }
 
-    pub(super) fn of(&self, span: Span) -> InputRecord {
+    pub(in crate::expand) fn of(&self, span: Span) -> InputRecord {
         InputRecord {
             bound: self
                 .bound
@@ -102,7 +106,7 @@ impl RecordedInputs {
         }
     }
 
-    pub(super) fn loaded(&self) -> &[LoadedModule] {
+    pub(in crate::expand) fn loaded(&self) -> &[LoadedModule] {
         &self.loaded
     }
 

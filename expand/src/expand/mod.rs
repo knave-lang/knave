@@ -13,6 +13,7 @@ mod clause_passing_problems;
 mod compile_time_check;
 mod context;
 mod conversion_problems;
+mod declared_field;
 mod declared_rows;
 mod declared_trait;
 mod defining_call;
@@ -21,7 +22,6 @@ mod documented_terms;
 mod duplicate_definitions;
 mod emptied_modules;
 mod enclosing_index;
-mod evaluated_forms;
 mod expanded_call;
 #[cfg(test)]
 pub(crate) mod expanded_module;
@@ -35,6 +35,7 @@ mod field_keyword;
 #[cfg(test)]
 mod fixture_runtime;
 mod form_budget;
+mod form_records;
 mod generated_entry;
 mod globals;
 mod hidden_kernel_type;
@@ -90,7 +91,6 @@ mod problem_mark;
 mod problem_report;
 mod problems;
 mod program_entry;
-mod recorded_inputs;
 mod recovered_errors;
 mod recur_check;
 mod rest_of_body;
@@ -148,15 +148,17 @@ use crate::interpret::Value;
 use crate::modules::{ModuleOrigin, ModuleRegistry, ModuleSources};
 use crate::reader::Form;
 use crate::scope::{BindingTable, ScopeSupply, Scopes};
-use crate::source::{SourceId, SourceMap, Span};
+use crate::source::{SourceId, SourceMap};
 use bindings::Bindings;
 pub use classified_form::ClassifiedForm;
 use docstring_notes::DocstringNotes;
 use documented_terms::DocumentedTerms;
-use evaluated_forms::EvaluatedForms;
 pub use expansion_work::ExpansionWork;
 #[cfg(test)]
 pub use fixture_runtime::FixtureRuntime;
+pub use form_records::definition_reach::{DefinitionReach, ReachNode};
+pub use form_records::reach_record::HiddenNames;
+pub use form_records::recorded_inputs::{BoundName, LoadedModule};
 pub use generated_entry::GeneratedEntry;
 use globals::GlobalTable;
 pub use input_terms::InputTerms;
@@ -176,12 +178,12 @@ use notes_module::NotesModule;
 pub use prelude_state::{PreludeState, UninstalledPrelude, UnreadablePrelude};
 pub use problems::ExpandProblems;
 pub use program_entry::ProgramEntry;
-pub use recorded_inputs::{BoundName, LoadedModule};
 pub use result_printer::{GeneratedFunction, ResultPrinter};
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
 pub use saved_definitions::{DefinitionValues, ExportedDefinitions, PendingDefinitions};
 pub use saved_prelude::{RuleEntries, RuleEntry, RuleGlobal, SavedPrelude, SavedRules};
 pub use session::ExpansionSession;
+pub use session::evaluation::{EvaluatedModule, EvaluationSession, EvaluationSurvey};
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
 pub use shadowed_names::ShadowedNames;
@@ -341,11 +343,6 @@ impl<'s> Expander<'s> {
             known_templates: Default::default(),
             failed: FailedDefinitions::default(),
         }
-    }
-
-    pub fn evaluating(mut self, spans: impl IntoIterator<Item = Span>) -> Self {
-        self.records.evaluated = EvaluatedForms::new(spans);
-        self
     }
 
     #[cfg(test)]

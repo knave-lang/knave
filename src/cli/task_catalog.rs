@@ -1,10 +1,10 @@
 use rustc_hash::FxHashMap;
 
 use super::entry_tree::EntryTree;
-use super::evaluation_request::EvaluationRequest;
 use super::exit_status::ExitStatus;
 use super::exported_task_names::ExportedTaskNames;
 use super::form_block::FormBlock;
+use super::module_of_sources::ModuleOfSources;
 use super::program_file::ProgramFile;
 use super::project_program::ProgramRefusal;
 use super::standard_error::StandardError;
@@ -27,7 +27,7 @@ struct TaskLookup {
 }
 
 pub struct TaskCatalog {
-    request: EvaluationRequest,
+    module: ModuleOfSources,
     names_lookup: TaskLookupCall,
     exports: Result<(), ExitStatus>,
 }
@@ -58,10 +58,7 @@ impl TaskCatalog {
         let modules = Self::tree_arguments(&*tree.modules()?);
         let exported_tasks = Self::exported_task_names(tree)?;
         let mut catalog = Self {
-            request: EvaluationRequest {
-                module: tree.load(terminal)?,
-                evaluated: Vec::new(),
-            },
+            module: tree.load(terminal)?,
             names_lookup: TaskLookupCall::new(format!(
                 "(task-names {})",
                 modules.join(Self::SEPARATOR)
@@ -84,7 +81,7 @@ impl TaskCatalog {
         let arguments = terminal
             .expansion()
             .sessions()
-            .within_evaluation(&self.request, |mut session| names.arguments(&mut session))?;
+            .within(&self.module, |mut session| names.arguments(&mut session))?;
         arguments
             .into_iter()
             .map(|argument| {
@@ -183,11 +180,11 @@ impl TaskCatalog {
         terminal: &mut Terminal,
         entry: &str,
     ) -> Result<EnteredProgram, ExitStatus> {
-        let file = self.request.module.file.clone();
+        let file = self.module.file.clone();
         terminal
             .expansion()
             .sessions()
-            .within_evaluation(&self.request, |mut session| {
+            .within(&self.module, |mut session| {
                 let source = session.add_source(Self::RUNNER_SOURCE, entry);
                 Self::entered(session, source).map(|program| EnteredProgram {
                     program,
@@ -240,7 +237,7 @@ impl TaskCatalog {
         terminal
             .expansion()
             .sessions()
-            .within_evaluation(&self.request, |session| Self::task_lookup(session, call))
+            .within(&self.module, |session| Self::task_lookup(session, call))
     }
 
     fn task_lookup(

@@ -1,41 +1,131 @@
+mod missed_definition;
+#[cfg(test)]
+mod prelude_macro_audit;
+
+use missed_definition::MissedDefinition;
+
 use super::Expander;
 use super::context::DefinitionContext;
+use super::form_records::failed_form::FailedForm;
+use super::form_records::reach_record::Defined;
+use super::form_records::undefining_forms::UndefiningForm;
 use super::rest_of_body::RestOfBody;
+use super::spliced_forms::SplicedForm;
 use crate::core::{
-    Binder, BindingId, BindingKind, BodyItem, Declaration, Expr, ExprKind, Leaf, ModuleId,
-    Namespace,
+    Binder, BindingId, BindingKind, BodyItem, Declaration, DefinitionForm, Expr, ExprKind, Leaf,
+    ModuleId, Namespace,
 };
 use crate::diagnostic::Diagnostic;
+use crate::modules::ModuleSources;
 use crate::reader::{Form, Symbol};
 use crate::scope::Phase;
 
 impl Expander<'_> {
+    const DEFINERS_NOTE: &'static str = "definers";
+    const HIDDEN_DEFINERS_NOTE: &'static str = "hidden-definers";
     const FAILED_IMPORT_DECLARATIONS: [Declaration; 2] = [Declaration::Macro, Declaration::Type];
 
-    pub(super) fn apply_definer(
+    pub(super) fn expand_top_level_head(
+        &mut self,
+        top_level: SplicedForm,
+        context: &mut DefinitionContext,
+    ) -> Result<SplicedForm, Diagnostic> {
+        let mut failed_in_a_macro = false;
+        let expanded = top_level.expanded_by(|form, macro_applied| {
+            self.expand_head_with(form, |expander, binding, form| {
+                macro_applied();
+                let applied = expander.apply_definer(binding, form, context);
+                failed_in_a_macro = applied.is_err();
+                applied
+            })
+        });
+        if expanded.is_err() && !failed_in_a_macro {
+            self.records.reach.define(Defined::UnknownNames);
+        }
+        expanded
+    }
+
+    fn apply_definer(
         &mut self,
         definer: BindingId,
         call: Form,
         context: &mut DefinitionContext,
     ) -> Result<Form, Diagnostic> {
         self.failed.declared.clear();
+        let failing = self.records.failed.keep(&call);
         let expansion = self.apply_macro(definer, call, Some(context));
         if expansion.is_err() {
             self.bind_failed_names(context);
+            if let Some(failed) = failing {
+                self.record_failed_call(definer, &failed);
+            }
         }
         expansion
     }
 
-    pub(super) fn failed_macro_use(&self, form: &Form) -> Option<Expr> {
-        if !self.tables.globals.has_failed_definitions() {
-            return None;
+    fn record_failed_call(&mut self, called: BindingId, failed: &FailedForm) {
+        let defined = if self.is_hidden_definer(called) {
+            Defined::UnknownNames
+        } else if self.is_stated_by_the_prelude(called, Self::DEFINERS_NOTE) {
+            failed.defined_by_definer(&self.failed.declared)
+        } else {
+            return;
+        };
+        self.records.reach.define(defined);
+    }
+
+    fn is_hidden_definer(&self, called: BindingId) -> bool {
+        !self.is_prelude_macro(called)
+            || self.is_stated_by_the_prelude(called, Self::HIDDEN_DEFINERS_NOTE)
+    }
+
+    fn is_prelude_macro(&self, called: BindingId) -> bool {
+        let module = self.kind(called).defining_module();
+        module.is_some_and(|module| ModuleSources::is_prelude(self.modules.get(module).path()))
+    }
+
+    fn is_stated_by_the_prelude(&self, called: BindingId, note: &str) -> bool {
+        let called = self.tables.bindings.get(called);
+        let Some(module) = called.kind().defining_module() else {
+            return false;
+        };
+        let stated = self.tables.module_notes.of(module, note);
+        let mut names = stated.iter().filter_map(Form::as_list).flatten();
+        names.any(|name| (name.as_symbol()).is_some_and(|name| name.name() == called.name()))
+    }
+
+    pub(super) fn recording_failure<T>(
+        &mut self,
+        definition: DefinitionForm,
+        form: Form,
+        register: impl FnOnce(&mut Self, Form) -> Result<T, Diagnostic>,
+    ) -> Result<T, Diagnostic> {
+        let failing = self.records.failed.keep(&form);
+        let registered = register(self, form);
+        if registered.is_err()
+            && let Some(failed) = failing
+        {
+            let defined = failed.defined_by_kernel(definition);
+            self.records.reach.define(defined);
         }
+        registered
+    }
+
+    pub(super) fn record_undefining_forms(&mut self) {
+        for UndefiningForm { expanded, writer } in std::mem::take(&mut self.records.undefining) {
+            self.spending(writer, |expander| {
+                if MissedDefinition::new(expander).may_be_behind(&expanded) {
+                    expander.records.reach.define(Defined::UnknownNames);
+                }
+            });
+        }
+    }
+
+    pub(super) fn failed_macro_use(&self, form: &Form) -> Option<Expr> {
         let head = form.as_list()?.first()?.as_symbol()?;
-        let binding = self.bindings().resolve(head, Namespace::Value)?;
-        self.tables
-            .globals
-            .is_failed_macro_definition(binding)
-            .then(|| Expr::new(ExprKind::Leaf(Leaf::Var(binding)), form.span()))
+        let lookup = self.bindings().lookup(head, Namespace::Value);
+        let binding = self.tables.globals.failed_macro_use(&lookup)?;
+        Some(Expr::new(ExprKind::Leaf(Leaf::Var(binding)), form.span()))
     }
 
     pub(super) fn bind_failed_call_names(&mut self, call: &Form, context: &DefinitionContext) {
@@ -43,6 +133,7 @@ impl Expander<'_> {
             .context
             .module
             .expect("a top-level call expands inside a module");
+        self.records.reach.define(Defined::UnknownNames);
         let arguments = call.as_list().into_iter().flatten().skip(1);
         for argument in arguments {
             if self.is_unbound_name(argument) {

@@ -1,0 +1,14 @@
+---
+source: tests/cli/eval/set_aside/mod.rs
+expression: "evaluation.transcript(\"(left 1)\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+error[L0201]: cannot find type `missing` in this scope
+ --> session.knv:1:34
+  |
+1 | (defstruct pair :left int :right missing)
+  |                                  ^^^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation

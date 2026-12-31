@@ -116,3 +116,35 @@ fn eval_notes_a_struct_that_the_module_defines() {
     ]);
     assert_eq!(eval.assert_exit_code(0).stdout(), "");
 }
+
+const MISTYPED_DEFINITION: &str = "(defn k (x)\n  (+ x \"one\"))";
+
+struct EvaluatedDefinition;
+
+impl EvaluatedDefinition {
+    fn beside_a_use(name: &str, library: &str) -> String {
+        let module = format!("(use shapes side)\n{MISTYPED_DEFINITION}\n");
+        let sandbox = Sandbox::admitted(name)
+            .with_file("session.knv", &module)
+            .with_file("shapes.knv", library);
+        let place = ["eval", "--line", "2", "--column", "1"];
+        let arguments = [&place[..], &["session.knv", MISTYPED_DEFINITION]].concat();
+        sandbox.compiler(&arguments).assert_exit_code(1).stderr()
+    }
+}
+
+#[test]
+fn eval_reports_only_a_use_that_hides_its_names_beside_a_mistyped_definition() {
+    assert_snapshot!(EvaluatedDefinition::beside_a_use(
+        "eval_definition_hidden_names",
+        "(def side 3)\n"
+    ));
+}
+
+#[test]
+fn eval_reports_the_type_error_of_a_definition_beside_a_mistyped_library() {
+    assert_snapshot!(EvaluatedDefinition::beside_a_use(
+        "eval_definition_known_names",
+        "(export side)\n(def side (+ 1 \"one\"))\n"
+    ));
+}

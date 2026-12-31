@@ -1,6 +1,6 @@
 # RFC 0049: Amendments to `rslisp eval`
 
-**Status:** Accepted
+**Status:** Superseded by 0109 in part: decision 2
 **Date:** 2026-11-04
 
 ## Problem

@@ -3,9 +3,10 @@
           nth number-add number-lt number-sub rest string
           symbol symbol? take)
 
-(export add-docstring-note concat-all docstring-notes-of
-        docstrings-key doctests-key documented-terms-key
-        head-of map-count map-list module-docstring-notes
+(export add-docstring-note concat-all definers
+        docstring-notes-of docstrings-key doctests-key
+        documented-terms-key head-of hidden-definers
+        map-count map-list module-docstring-notes
         module-docstrings-key note-docstring noted-term
         reversed scoped-form term-docstrings-key
         type-doc-key value-doc-key value-docstring-note)
@@ -60,6 +61,19 @@
         (map-list form
           (fn (item) (scoped-form context item)))
         form))))
+
+(def definers
+  (macro (form)
+    (noted-macros (quote definers) (rest form))))
+
+(def hidden-definers
+  (macro (form)
+    (noted-macros (quote hidden-definers) (rest form))))
+
+(def noted-macros
+  (fn (key names)
+    (add-module-note key names)
+    (quote (do))))
 
 (def docstrings-key (quote docstrings))
 

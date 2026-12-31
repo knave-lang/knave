@@ -1,8 +1,8 @@
 use super::Expander;
-use super::evaluated_forms::EvaluatedForms;
+use super::form_records::evaluated_forms::EvaluatedForms;
+use super::form_records::recorded_inputs::RecordedInputs;
 use super::input_terms::InputTerms;
 use super::module_notes::NotesCheckpoint;
-use super::recorded_inputs::RecordedInputs;
 use crate::core::ModulePath;
 use crate::source::{SourceId, Span};
 

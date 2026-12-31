@@ -3,7 +3,9 @@
 (use prelude/internal/doc-parts documentation-part
                                 module-lookup?)
 
-(use prelude/internal/doc-statements documented-name
+(use prelude/internal/doc-statements document-term
+                                     documents-a-term?
+                                     malformed-document
                                      noted-docstring
                                      stated-header-shape)
 
@@ -11,11 +13,10 @@
                                        docstring-before-parameters
                                        documented-body?)
 
-(use prelude/internal/macros add-docstring-note
-                             docstrings-key map-list
+(use prelude/internal/macros definers docstrings-key
+                             hidden-definers map-list
                              module-docstrings-key
-                             note-docstring value-doc-key
-                             value-docstring-note)
+                             note-docstring value-doc-key)
 
 (use prelude/internal/doc-pages module-note)
 
@@ -35,6 +36,10 @@
         doc-header doc-page docstring docstring-form
         docstrings-key document header-shape map-list module
         template with-macro-steps)
+
+(definers defmacro defrule defrule-with-value)
+
+(hidden-definers with-macro-steps)
 
 (def defrule
   (macro (form)
@@ -96,7 +101,21 @@
     (stated-header-shape shape markers)
     (malformed-header-shape shape)))
 
-(defmacro document (header text)
+(def document
+  (macro (form)
+    (if (documents-a-term? (rest form))
+      (document-term (nth form 1) (nth form 2))
+      (malformed-document form))))
+
+(header-shape (document header) :docstring-only)
+
+(header-shape (defrule name) :docstring :arms)
+
+(header-shape (defrule-with-value name value) :arms)
+
+(header-shape (defmacro name pattern) :docstring)
+
+(document (document header text)
   "Documents a term that no definer documents, such as a `def` of a macro.
 
   The header is the term's call form, as in `(document (twice x) text)`, or
@@ -113,19 +132,7 @@
 
   (docstring twice)
   => \"Doubles a number.\"
-  ```"
-  (local note
-    (value-docstring-note (documented-name header) header text))
-  (noted-docstring (fn () (add-docstring-note note))
-                   text))
-
-(header-shape (document header) :docstring-only)
-
-(header-shape (defrule name) :docstring :arms)
-
-(header-shape (defrule-with-value name value) :arms)
-
-(header-shape (defmacro name pattern) :docstring)
+  ```")
 
 (document (defrule name
             (pattern template)

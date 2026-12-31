@@ -4,11 +4,11 @@ use crate::core::BindingId;
 
 pub struct QualifiedEntries<'t> {
     entries: Vec<&'t NameEntry>,
-    uses: UseRecording,
+    uses: UseRecording<'t>,
 }
 
 impl<'t> QualifiedEntries<'t> {
-    pub(super) fn new(entries: Vec<&'t NameEntry>, uses: UseRecording) -> Self {
+    pub(super) fn new(entries: Vec<&'t NameEntry>, uses: UseRecording<'t>) -> Self {
         Self { entries, uses }
     }
 
@@ -23,6 +23,6 @@ impl<'t> QualifiedEntries<'t> {
     pub fn mark_uses(&self) {
         self.entries
             .iter()
-            .for_each(|entry| self.uses.record(entry.use_mark()));
+            .for_each(|entry| self.uses.record(entry));
     }
 }

@@ -12,7 +12,7 @@ use crate::core::{BindingId, Declaration, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::interpret::Value;
 use crate::reader::Form;
-use crate::scope::Phase;
+use crate::scope::{LargestCandidates, Phase};
 use crate::source::Span;
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -96,7 +96,14 @@ impl GlobalTable {
         self.failed_definition_count > 0
     }
 
-    pub fn is_failed_macro_definition(&self, binding: BindingId) -> bool {
+    pub fn failed_macro_use(&self, lookup: &LargestCandidates<'_>) -> Option<BindingId> {
+        if !self.has_failed_definitions() {
+            return None;
+        }
+        lookup.bound_where(|binding| self.is_failed_macro_definition(binding))
+    }
+
+    fn is_failed_macro_definition(&self, binding: BindingId) -> bool {
         matches!(
             self.states.get(&binding),
             Some(GlobalState::FailedDefinition(Declaration::Macro))

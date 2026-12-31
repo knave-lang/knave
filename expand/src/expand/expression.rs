@@ -1,7 +1,10 @@
 mod collection_lowering;
+pub(super) mod pattern_heads;
+mod pattern_lowering;
 
 use std::rc::Rc;
 
+use super::form_records::reach_record::Used;
 use super::problems::ExpandProblems;
 use super::recur_check::RecurCheck;
 use super::rest_of_body::RestOfBody;
@@ -12,8 +15,8 @@ use super::{context::DefinitionContext, namespace_problems::NamespaceProblems};
 use super::{macro_trial::MacroTrial, try_check::TryCheck};
 use crate::core::{
     Arm, Binder, BindingId, BindingKind, Block, Control, ControlForm, Expr, ExprKind,
-    ExpressionForm, FieldLabel, KernelForm, Lambda, Leaf, LeafForm, Literal, Namespace, Pattern,
-    PatternArguments, PatternKind, PatternPart, ReferenceKind, StructExpr, StructForm, VariantInfo,
+    ExpressionForm, FieldLabel, KernelForm, Lambda, Leaf, LeafForm, Literal, Namespace,
+    ReferenceKind, StructExpr, StructForm, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, FormWriter, Symbol};
@@ -21,6 +24,7 @@ use crate::scope::{Scope, ScopeKind};
 use crate::source::Span;
 use crate::stack::DeepRecursion;
 use collection_lowering::CollectionLowering;
+use pattern_lowering::PatternLowering;
 
 impl Expander<'_> {
     const LABEL_AND_VALUE: usize = 2;
@@ -557,19 +561,17 @@ impl Expander<'_> {
         let [label, value] = shape.list(field)? else {
             return Err(shape.malformed(field));
         };
-        Ok((
-            self.field_labels().keyword_or_bare(shape, label)?,
-            self.lower_recovered(value)?,
-        ))
+        let label = self.field_labels().keyword_or_bare(shape, label)?;
+        self.records.reach.note(Used::Field(&label.name));
+        Ok((label, self.lower_recovered(value)?))
     }
 
     fn lower_field_access(&mut self, shape: &Shape) -> Result<ExprKind, Diagnostic> {
         let items = shape.exactly(3)?;
         let value = self.lower_recovered(&items[1])?;
-        Ok(ExprKind::Struct(StructExpr::Field(
-            Box::new(value),
-            self.field_labels().bare(shape, &items[2])?,
-        )))
+        let label = self.field_labels().bare(shape, &items[2])?;
+        self.records.reach.note(Used::Field(&label.name));
+        Ok(ExprKind::Struct(StructExpr::Field(Box::new(value), label)))
     }
 
     fn lower_match(&mut self, shape: &Shape) -> Result<ExprKind, Diagnostic> {
@@ -590,180 +592,13 @@ impl Expander<'_> {
         let mut body = body.to_vec();
         pattern.add_scope(scope);
         body.iter_mut().for_each(|form| form.add_scope(scope));
-        let pattern = self.lower_pattern(&pattern)?;
+        let pattern = PatternLowering::new(self).lower(&pattern)?;
         let body = self.lower_body(&body)?;
         Ok(Arm {
             pattern,
             body,
             span: arm.span(),
         })
-    }
-
-    fn lower_pattern(&mut self, form: &Form) -> Result<Pattern, Diagnostic> {
-        let span = form.span();
-        let kind = match form.kind() {
-            FormKind::Symbol(symbol) => self.lower_symbol_pattern(form, symbol)?,
-            FormKind::List(items) => self.lower_list_pattern(items, span)?,
-            FormKind::Number(number) => PatternKind::Literal(Literal::Number(number.clone())),
-            FormKind::String(text) => PatternKind::Literal(Literal::String(Rc::clone(text))),
-        };
-        Ok(Pattern::new(kind, span))
-    }
-
-    fn lower_symbol_pattern(
-        &mut self,
-        form: &Form,
-        symbol: &Symbol,
-    ) -> Result<PatternKind, Diagnostic> {
-        if symbol.name() == "_" {
-            return Ok(PatternKind::Wildcard);
-        }
-        if let Some(kind) = self.named_symbol_pattern(form, symbol)? {
-            return Ok(kind);
-        }
-        let candidates = self
-            .bindings()
-            .resolve_variants_ending_in(symbol, |info| info.arity == 0);
-        let outer = (!candidates.is_empty())
-            .then(|| self.try_resolve_use(symbol, Namespace::Value))
-            .flatten();
-        let binding = self.define_local(form, Namespace::Value, BindingKind::Local, None)?;
-        if candidates.is_empty() {
-            return Ok(PatternKind::Bind(binding));
-        }
-        Ok(PatternKind::BareName {
-            name: symbol.shared_name(),
-            binding,
-            candidates,
-            outer,
-        })
-    }
-
-    fn named_symbol_pattern(
-        &self,
-        form: &Form,
-        symbol: &Symbol,
-    ) -> Result<Option<PatternKind>, Diagnostic> {
-        let lookup = self.bindings().lookup(symbol, Namespace::Value);
-        let pattern = |binding| match self.kind(binding) {
-            BindingKind::Boolean(value) => Ok(Some(PatternKind::Literal(Literal::Bool(value)))),
-            BindingKind::Variant(_, info) if info.arity == 0 => Ok(Some(PatternKind::Variant(
-                binding,
-                PatternArguments::default(),
-            ))),
-            BindingKind::Variant(_, _) => Err(ExpandProblems::not_a_pattern(form.span())),
-            _ => Ok(None),
-        };
-        lookup
-            .bound_then(|binding| pattern(binding).transpose())
-            .transpose()
-    }
-
-    fn lower_list_pattern(
-        &mut self,
-        items: &[Form],
-        span: Span,
-    ) -> Result<PatternKind, Diagnostic> {
-        let Some(head) = items.first().and_then(Form::as_symbol) else {
-            return Err(ExpandProblems::not_a_pattern(span));
-        };
-        if let Some(binding) = self.variant_pattern_head(head) {
-            return self.variant_pattern(binding, &items[1..]);
-        }
-        if let Some(binding) = self.struct_pattern_head(head) {
-            return self.struct_pattern(binding, &items[1..]);
-        }
-        self.short_variant_pattern(head, &items[1..], span)
-    }
-
-    pub(super) fn resolve_pattern_head_use(&self, head: &Symbol) -> bool {
-        if self.variant_pattern_head(head).is_some() || self.struct_pattern_head(head).is_some() {
-            return true;
-        }
-        !self
-            .bindings()
-            .resolve_variants_ending_in(head, |_| true)
-            .is_empty()
-    }
-
-    fn variant_pattern_head(&self, head: &Symbol) -> Option<BindingId> {
-        let lookup = self.bindings().lookup(head, Namespace::Value);
-        lookup.bound_where(|binding| {
-            matches!(self.kind(binding), BindingKind::Variant(_, _))
-                || self.tables.globals.is_failed_definition(binding)
-        })
-    }
-
-    fn struct_pattern_head(&self, head: &Symbol) -> Option<BindingId> {
-        let lookup = self.bindings().lookup(head, Namespace::Type);
-        lookup.bound_where(|binding| matches!(self.kind(binding), BindingKind::Struct(_)))
-    }
-
-    fn variant_pattern(
-        &mut self,
-        binding: BindingId,
-        arguments: &[Form],
-    ) -> Result<PatternKind, Diagnostic> {
-        Ok(PatternKind::Variant(
-            binding,
-            self.lower_pattern_arguments(arguments)?,
-        ))
-    }
-
-    fn struct_pattern(
-        &mut self,
-        binding: BindingId,
-        arguments: &[Form],
-    ) -> Result<PatternKind, Diagnostic> {
-        Ok(PatternKind::Struct(
-            binding,
-            self.lower_pattern_arguments(arguments)?,
-        ))
-    }
-
-    fn short_variant_pattern(
-        &mut self,
-        head: &Symbol,
-        arguments: &[Form],
-        span: Span,
-    ) -> Result<PatternKind, Diagnostic> {
-        let candidates = self.bindings().resolve_variants_ending_in(head, |_| true);
-        if candidates.is_empty() {
-            return Err(ExpandProblems::not_a_pattern(span));
-        }
-        Ok(PatternKind::ShortVariant {
-            name: head.shared_name(),
-            candidates,
-            arguments: self.lower_pattern_arguments(arguments)?,
-        })
-    }
-
-    fn lower_pattern_arguments(&mut self, forms: &[Form]) -> Result<PatternArguments, Diagnostic> {
-        let mut parts = Vec::with_capacity(forms.len());
-        let mut remaining = forms;
-        while let Some((form, rest)) = remaining.split_first() {
-            let (part, after) = match self.field_labels().keyword(form) {
-                Some(label) => self.lower_labeled_part(label, rest)?,
-                None => (PatternPart::Positional(self.lower_pattern(form)?), rest),
-            };
-            parts.push(part);
-            remaining = after;
-        }
-        Ok(PatternArguments { parts })
-    }
-
-    fn lower_labeled_part<'f>(
-        &mut self,
-        label: FieldLabel,
-        rest: &'f [Form],
-    ) -> Result<(PatternPart, &'f [Form]), Diagnostic> {
-        match rest.split_first() {
-            Some((pattern, after)) if Self::written_field_keyword(pattern).is_none() => {
-                let pattern = self.lower_pattern(pattern)?;
-                Ok((PatternPart::Labeled(label, Some(pattern)), after))
-            }
-            _ => Ok((PatternPart::Labeled(label, None), rest)),
-        }
     }
 
     fn lower_recur(&mut self, shape: &Shape) -> Result<ExprKind, Diagnostic> {

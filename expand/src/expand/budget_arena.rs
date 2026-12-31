@@ -1,6 +1,8 @@
 use super::form_budget::{BudgetMark, FormBudget};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub struct BudgetId(usize);
 
 pub struct BudgetArena {

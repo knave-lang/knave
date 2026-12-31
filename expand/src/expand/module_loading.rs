@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::builtin_export::BuiltinExport;
 use super::context::DefinitionContext;
-use super::imported_members::{ImportedMembers, MemberTables};
+use super::form_records::reach_record::{Defined, Imported, Used};
 use super::lint_records::UseFormText;
 use super::local_file_diagnosis::LocalFileDiagnosis;
 use super::module_body::PendingItem;
@@ -14,8 +14,8 @@ use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;
 use super::{Expander, UninstalledPrelude};
 use crate::core::{
-    BindingId, BuiltinModule, DefinitionForm, ImportedBindings, KernelForm, ModuleId, ModulePath,
-    Namespace, Provenance, UnnamedPartPath, WrittenName, WrittenUse,
+    BuiltinModule, DefinitionForm, KernelForm, ModuleId, ModulePath, Namespace, Provenance,
+    UnnamedPartPath, WrittenName, WrittenUse,
 };
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic::SimilarName;
@@ -37,10 +37,18 @@ impl Expander<'_> {
         context: &mut DefinitionContext,
     ) -> Result<Option<PendingItem>, Diagnostic> {
         match definition {
-            DefinitionForm::Use => Ok(self.import(&form, context)?.map(PendingItem::Use)),
+            DefinitionForm::Use => {
+                let imported = self.import(&form, context);
+                let imported = imported.inspect_err(|_| self.note_unknown_names())?;
+                Ok(imported.map(PendingItem::Use))
+            }
             DefinitionForm::Export => Ok(Some(PendingItem::Export(form))),
             _ => unreachable!("only `use` and `export` reach this helper"),
         }
+    }
+
+    fn note_unknown_names(&mut self) {
+        self.records.reach.define(Defined::UnknownNames);
     }
 
     pub(super) fn load_module(
@@ -111,8 +119,7 @@ impl Expander<'_> {
         let forms = self.read_sources(sources);
         let first = *sources.first().expect("a source module has a source");
         self.import_base(id, &path, Span::new(first, 0..0));
-        let record = self.modules.get(id);
-        let scopes = record.scopes();
+        let scopes = self.modules.get(id).scopes();
         let scoped = forms
             .into_iter()
             .map(|mut form| {
@@ -121,8 +128,7 @@ impl Expander<'_> {
                 form
             })
             .collect();
-        let module = self.text_modules.empty_module(id, &path, first);
-        self.expand_module_body(module, scoped);
+        self.expand_module_body(self.text_modules.empty_module(id, &path, first), scoped);
         self.modules.finish_loading(id);
         id
     }
@@ -160,6 +166,9 @@ impl Expander<'_> {
             .use_path(&shape, &items[1])
             .and_then(|path| self.load_module(&path, span).map(|target| (path, target)))
             .inspect_err(|_| self.bind_failed_imports(listed, context))?;
+        self.records
+            .reach
+            .note(Used::Import(Imported::Module(target)));
         let names = self.import_names(target, &path, listed, &shape, context)?;
         let introductions = self.tables.scopes.introductions();
         let written_in_source = items[..Self::USE_HEAD_PARTS]
@@ -199,6 +208,7 @@ impl Expander<'_> {
                 Ok(None) => {
                     let missing = self.missing_export(target, path, symbol, span);
                     self.reports.problems.report(missing);
+                    self.note_unknown_names();
                     self.bind_failed_imports(std::slice::from_ref(name), context);
                 }
                 Err(diagnostic) => self.reports.problems.report(diagnostic),
@@ -304,8 +314,11 @@ impl Expander<'_> {
 
     fn read_module(&mut self, source: SourceId) -> Vec<Form> {
         match Reader::new(self.sources.file(source)).read() {
-            Ok(forms) => forms,
+            Ok(forms) => self.records.set_aside.taken_from(forms),
             Err(diagnostics) => {
+                self.records
+                    .reach
+                    .note(Used::Import(Imported::UnreadSource(source)));
                 self.reports.problems.report_all(diagnostics);
                 Vec::new()
             }
@@ -341,51 +354,6 @@ impl Expander<'_> {
                 .bind(&symbol, namespace, binding, Phase::Runtime)
                 .expect("a module's exports have distinct names");
         }
-    }
-
-    fn import_name(
-        &mut self,
-        target: ModuleId,
-        symbol: &Symbol,
-        span: Span,
-    ) -> Result<Option<ImportedBindings>, Diagnostic> {
-        let Some(bindings) = self.bind_exported_namespaces(target, symbol, span)? else {
-            return Ok(None);
-        };
-        let tables = MemberTables::new(&self.tables.bindings, &self.tables.trait_methods);
-        let members = ImportedMembers::new(self.modules.get(target), tables);
-        let members = members.of(symbol.name(), bindings);
-        self.bind_members(symbol, members, span)?;
-        Ok(Some(bindings))
-    }
-
-    fn bind_exported_namespaces(
-        &mut self,
-        target: ModuleId,
-        symbol: &Symbol,
-        span: Span,
-    ) -> Result<Option<ImportedBindings>, Diagnostic> {
-        let found = Namespace::IMPORTED
-            .map(|namespace| self.modules.get(target).exported(symbol.name(), namespace));
-        for (namespace, binding) in Namespace::IMPORTED.into_iter().zip(found) {
-            if let Some(binding) = binding {
-                self.bind_import(symbol, namespace, binding, span)?;
-            }
-        }
-        Ok(ImportedBindings::found(found))
-    }
-
-    fn bind_members(
-        &mut self,
-        symbol: &Symbol,
-        members: Vec<(Rc<str>, BindingId)>,
-        span: Span,
-    ) -> Result<(), Diagnostic> {
-        for (name, binding) in members {
-            let member = Symbol::with_scopes(name, symbol.scopes().clone());
-            self.bind_import(&member, Namespace::Value, binding, span)?;
-        }
-        Ok(())
     }
 
     fn missing_export(

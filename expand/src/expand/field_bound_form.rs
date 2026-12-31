@@ -1,4 +1,5 @@
 use super::Expander;
+use super::form_records::reach_record::Used;
 use super::problems::ExpandProblems;
 use crate::core::{BindingKind, KernelType, KernelTypeForm, Namespace, TypeBound};
 use crate::diagnostic::Diagnostic;
@@ -34,6 +35,7 @@ impl<'e, 's> FieldBoundForm<'e, 's> {
         let Some(field) = self.expander.field_labels().keyword(field) else {
             return Some(Err(malformed()));
         };
+        self.expander.records.reach.note(Used::Field(&field.name));
         Some(self.expander.lower_type(read).map(|read| TypeBound {
             binding,
             argument: Some(read),

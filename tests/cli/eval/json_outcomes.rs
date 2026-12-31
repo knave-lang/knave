@@ -49,7 +49,7 @@ fn eval_json_places_an_error_in_the_module_text_in_bytes() {
 fn eval_json_reports_a_diagnostic_of_the_module_and_runs_nothing() {
     let sandbox =
         Sandbox::admitted("eval_json_module_error").with_file("geometry.knv", AREA_OF_A_STRING);
-    let eval = sandbox.compiler(&["eval", "--json", "geometry.knv", "(println \"never\")"]);
+    let eval = sandbox.compiler(&["eval", "--json", "geometry.knv", "(report)"]);
     let replies = eval.assert_exit_code(1).json_replies();
     assert_eq!(replies.len(), 2, "{replies:?}");
     assert_eq!(replies[0]["diagnostics"][0]["code"], "L0401");

@@ -4,11 +4,14 @@
                                     check-head head-name)
 
 (use prelude/internal/enum-definition enum-definition)
+(use prelude/internal/macros definers)
 (use prelude/internal/trait-definition trait-definition)
 (use prelude/internal/type-definition type-definition)
 (use code declare-type-definition)
 
 (export defenum deftrait deftype)
+
+(definers defenum deftrait deftype)
 
 (module
   "Defines enums and traits, and names Rust types and traits.")

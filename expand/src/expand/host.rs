@@ -7,7 +7,7 @@ use super::expansion_limit::ExpansionLimit;
 use super::macro_call_lookup::MacroCallLookup;
 use super::problems::ExpandProblems;
 use super::state::DeclaredName;
-use super::{Expander, macro_trial::MacroTrial};
+use super::{Expander, expression::pattern_heads::PatternHeads, macro_trial::MacroTrial};
 use crate::core::{BindingId, BindingKind, Declaration, ModuleDefinitions, ModulePath, Namespace};
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{
@@ -166,10 +166,10 @@ impl DefinitionQueries for Expander<'_> {
 
 impl ModuleNotes for Expander<'_> {
     fn add_module_note(&mut self, key: &str, note: Form) -> Result<(), NotesTooLarge> {
-        let module = self
-            .context
-            .module
-            .expect("macro code runs while a module expands");
+        let module = self.context.module;
+        let module = module.expect("macro code runs while a module expands");
+        let writer = self.limits.budgets.spending();
+        self.records.notes.add(writer, key, &note);
         self.tables.module_notes.add(module, key, note)
     }
 
@@ -190,7 +190,7 @@ impl NameComparison for Expander<'_> {
     }
 
     fn is_pattern_head(&self, head: &Symbol) -> bool {
-        self.resolve_pattern_head_use(head)
+        PatternHeads::new(self).resolve_use(head)
     }
 }
 

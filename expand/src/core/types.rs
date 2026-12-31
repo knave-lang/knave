@@ -1,3 +1,6 @@
+mod variable_replacement;
+
+pub use self::variable_replacement::VariableReplacement;
 use super::{BindingId, FieldLabel, PrimitiveType, ReferenceKind};
 use crate::source::Span;
 
@@ -80,12 +83,6 @@ pub struct TypeBinder {
     pub bounds: Vec<TypeBound>,
     pub span: Span,
     pub lifetime: bool,
-}
-
-impl TypeBinder {
-    pub fn bound_arguments(&self) -> impl Iterator<Item = &TypeExpr> {
-        (self.bounds.iter()).filter_map(|bound| bound.argument.as_ref())
-    }
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -189,34 +186,6 @@ impl TypeExpr {
             }
             _ => self.parts(),
         }
-    }
-
-    pub fn replacing(&self, variable: BindingId, replacement: &TypeExpr) -> TypeExpr {
-        let kind = match self.kind() {
-            TypeExprKind::Named(binding, _) if *binding == variable => replacement.kind().clone(),
-            TypeExprKind::Named(binding, arguments) => TypeExprKind::Named(
-                *binding,
-                arguments
-                    .iter()
-                    .map(|argument| argument.replacing(variable, replacement))
-                    .collect(),
-            ),
-            TypeExprKind::Function(kind, parameters, result) => TypeExprKind::Function(
-                *kind,
-                parameters
-                    .iter()
-                    .map(|parameter| parameter.replacing(variable, replacement))
-                    .collect(),
-                Box::new(result.replacing(variable, replacement)),
-            ),
-            TypeExprKind::Reference(kind, lifetime, inner) => TypeExprKind::Reference(
-                *kind,
-                *lifetime,
-                Box::new(inner.replacing(variable, replacement)),
-            ),
-            other => other.clone(),
-        };
-        TypeExpr::new(kind, self.span)
     }
 }
 

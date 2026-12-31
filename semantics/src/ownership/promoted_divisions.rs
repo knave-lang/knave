@@ -1,7 +1,8 @@
 use super::constant_values::ConstantValues;
 use super::operand_types::OperandTypes;
 use crate::core::{
-    NumberLiteral, PrimitiveType, TemplateExpression, TemplateLiteral, UnaryOperator, WideInteger,
+    NumberLiteral, PrimitiveType, RustPrimitive, TemplateExpression, TemplateLiteral,
+    UnaryOperator, WideInteger,
 };
 use crate::types::constants::ConstantInteger;
 use crate::types::{Type, TypedArgument, TypedExpr, TypedProgram};
@@ -31,7 +32,7 @@ impl DivisionOperand {
                 }
             }
             TemplateExpression::Cast(_, Some(target))
-                if PrimitiveType::named_in_rust(target).is_some_and(PrimitiveType::is_float) =>
+                if RustPrimitive::named(target).is_some_and(PrimitiveType::is_float) =>
             {
                 Self::Float
             }

@@ -1,5 +1,8 @@
+mod rust_primitive;
+
 use std::ops::RangeInclusive;
 
+pub use self::rust_primitive::RustPrimitive;
 use super::{PrimitiveNames, WideInteger};
 
 #[derive(
@@ -153,10 +156,6 @@ impl PrimitiveType {
 
     pub fn is_compile_time_only(self) -> bool {
         matches!(self, PrimitiveType::Form | PrimitiveType::Never)
-    }
-
-    pub fn named_in_rust(name: &str) -> Option<PrimitiveType> {
-        Self::writable().find(|primitive| primitive.names().rust() == name)
     }
 
     pub fn names(self) -> PrimitiveNames {

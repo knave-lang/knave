@@ -23,7 +23,8 @@ use crate::core::{
     RUST_TRAIT_HELP_MARKER, RUST_TRAIT_METHOD_MARKER, RUST_TRAIT_REQUIRES_MARKER,
     RUST_TRAIT_STRUCTURAL_MARKER, RequiredTrait, RustTemplate, RustTraitAssociatedType,
     RustTraitDeclaration, RustTraitImplementor, TraitAssociatedType, TraitMethod, TypeBinder,
-    TypeBound, TypeExpr, TypeExprKind, VariantDeclaration, VariantInfo, VariantPayload,
+    TypeBound, TypeExpr, TypeExprKind, VariableReplacement, VariantDeclaration, VariantInfo,
+    VariantPayload,
 };
 use crate::diagnostic::{Counted, Diagnostic, DistinctDiagnostics};
 use crate::interpret::Warnings;
@@ -1525,13 +1526,12 @@ impl Expander<'_> {
             ));
             return Ok(None);
         }
-        let specialized =
-            signature.replacing(lowering.trait_methods.self_variable, lowering.implementor);
-        let specialized = lowering
-            .associated
-            .iter()
-            .fold(specialized, |signature, (binding, _, value)| {
-                signature.replacing(*binding, value)
+        let implementor =
+            VariableReplacement::new(lowering.trait_methods.self_variable, lowering.implementor);
+        let specialized = (lowering.associated.iter())
+            .map(|(name, _, ty)| VariableReplacement::new(*name, ty))
+            .fold(implementor.within(signature), |signature, associated| {
+                associated.within(&signature)
             });
         let specialized = Self::wrap_implementor_binders(
             &specialized,

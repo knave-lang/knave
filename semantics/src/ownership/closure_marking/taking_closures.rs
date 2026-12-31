@@ -437,6 +437,10 @@ mod tests {
                 ("(b burrow)", "(pass (fn (n) (+ n (:year (:held b)))))"),
                 ("(value (ref noisy))", "(pass (fn (n) (+ n (:year value))))"),
                 (
+                    "(value noisy) (base int)",
+                    "(pass (fn (n) (+ n base (:year value))))",
+                ),
+                (
                     "(name string) (base int)",
                     "(pass (fn (n) (+ n base (len name))))",
                 ),

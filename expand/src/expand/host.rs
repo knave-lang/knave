@@ -119,8 +119,10 @@ impl ModuleQueries for Expander<'_> {
     }
 
     fn current_module(&self) -> Symbol {
-        let module = self.context.module;
-        let module = module.expect("macro code runs while a module expands");
+        let module = self
+            .context
+            .module
+            .expect("macro code runs while a module expands");
         self.modules.get(module).symbol()
     }
 
@@ -164,8 +166,10 @@ impl DefinitionQueries for Expander<'_> {
 
 impl ModuleNotes for Expander<'_> {
     fn add_module_note(&mut self, key: &str, note: Form) -> Result<(), NotesTooLarge> {
-        let module = self.context.module;
-        let module = module.expect("macro code runs while a module expands");
+        let module = self
+            .context
+            .module
+            .expect("macro code runs while a module expands");
         self.tables.module_notes.add(module, key, note)
     }
 
@@ -223,8 +227,11 @@ impl ExpansionCallbacks for Expander<'_> {
     }
 
     fn declare_definition(&mut self, name: Form, declaration: Declaration) {
-        let running = self.context.running_calls.introduction();
-        let introduction = running.expect("macro code runs inside a macro call");
+        let introduction = self
+            .context
+            .running_calls
+            .introduction()
+            .expect("macro code runs inside a macro call");
         self.failed
             .declared
             .push(DeclaredName::new(name, declaration, introduction));
@@ -265,12 +272,8 @@ impl SourceQueries for Expander<'_> {
     }
 
     fn introducing_macro(&self, form: &Form) -> Option<Rc<str>> {
-        let origin = self
-            .tables
-            .macro_origins
-            .calls
-            .introducing_macro(form.span())?;
-        Some(origin.name)
+        let calls = &self.tables.macro_origins.calls;
+        Some(calls.introducing_macro(form.span())?.name)
     }
 
     fn read_literal_form(
@@ -339,11 +342,8 @@ impl Expander<'_> {
         term: &Symbol,
         namespace: Namespace,
     ) -> Option<BindingId> {
-        match self
-            .tables
-            .table
-            .resolve_use(term, namespace, Phase::Runtime)
-        {
+        let table = &self.tables.table;
+        match table.resolve_use(term, namespace, Phase::Runtime) {
             Resolution::Bound(binding) => Some(binding),
             _ => None,
         }

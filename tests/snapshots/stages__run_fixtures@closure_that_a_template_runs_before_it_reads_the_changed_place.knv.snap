@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_a_template_runs_before_it_reads_the_changed_place.knv
+---
+8

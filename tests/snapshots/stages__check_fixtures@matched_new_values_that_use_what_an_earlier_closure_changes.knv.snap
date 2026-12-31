@@ -26,33 +26,44 @@ error[L0518]: `total` is borrowed while the call still borrows it as `mut`
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-  --> check/matched_new_values_that_use_what_an_earlier_closure_changes.knv:21:24
+  --> check/matched_new_values_that_use_what_an_earlier_closure_changes.knv:21:34
    |
 20 |   (beside (fn () (set! total 4) total)
    |                        ----- the call borrows `total` here
-21 |           (match (some total)
+21 |           (match (->box-of :size total) (_ 2))))
+   |                                  ^^^^^ `total` is borrowed here
+   |
+   = help: bind a `clone` of `total` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `total` is borrowed while the call still borrows it as `mut`
+  --> check/matched_new_values_that_use_what_an_earlier_closure_changes.knv:26:24
+   |
+25 |   (beside (fn () (set! total 4) total)
+   |                        ----- the call borrows `total` here
+26 |           (match (some total)
    |                        ^^^^^ `total` is borrowed here
    |
    = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-  --> check/matched_new_values_that_use_what_an_earlier_closure_changes.knv:28:31
+  --> check/matched_new_values_that_use_what_an_earlier_closure_changes.knv:33:31
    |
-27 |   (beside (fn () (set! total 4) total)
+32 |   (beside (fn () (set! total 4) total)
    |                        ----- the call borrows `total` here
-28 |           (match (same-number total) (_ 2))))
+33 |           (match (same-number total) (_ 2))))
    |                               ^^^^^ `total` is borrowed here
    |
    = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `total` is borrowed while the call still borrows it as `mut`
-  --> check/matched_new_values_that_use_what_an_earlier_closure_changes.knv:33:24
+  --> check/matched_new_values_that_use_what_an_earlier_closure_changes.knv:38:24
    |
-32 |   (beside (fn () (set! total 4) total)
+37 |   (beside (fn () (set! total 4) total)
    |                        ----- the call borrows `total` here
-33 |           (match (pair total 1) ((pair _ n) n))))
+38 |           (match (pair total 1) ((pair _ n) n))))
    |                        ^^^^^ `total` is borrowed here
    |
    = help: bind a `clone` of `total` to a local before the call, and pass the local

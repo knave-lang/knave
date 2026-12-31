@@ -154,6 +154,6 @@ impl<'s, 'p> PlainForms<'s, 'p> {
 
     fn is_mut_borrow(text: &TemplateExpression, position: usize) -> bool {
         matches!(text, TemplateExpression::Reference { mutable: true, value }
-            if value.unwrapped().placeholder() == Some(position))
+            if value.placeholder() == Some(position))
     }
 }

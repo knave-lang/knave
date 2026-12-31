@@ -13,7 +13,7 @@ readme = "README.md"
 include = ["/build.rs", "/src/", "/prelude/runtime/", "/docs/reference/", "/skills/", "/README.md", "/LICENSE"]
 
 [workspace]
-members = ["expand", "semantics", "xtask", "xtask/agree", "xtask/counting-compiler", "xtask/workflow"]
+members = ["expand", "semantics", "xtask", "xtask/agree", "xtask/counting-compiler"]
 
 [workspace.package]
 version = "0.26.0"
@@ -70,12 +70,6 @@ opt-level = 2
 
 [profile.dev.package.similar]
 opt-level = 3
-
-[profile.workflow]
-inherits = "dev"
-
-[profile.workflow.package."*"]
-opt-level = 0
 
 [profile.release]
 codegen-units = 1

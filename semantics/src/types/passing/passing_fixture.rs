@@ -10,6 +10,7 @@ use crate::source::{SourceId, Span};
 use crate::types::body::{DeferredDecisions, Locals, ReopenedPositions};
 use crate::types::declarations::DeclarationsFixture;
 use crate::types::facts::CollectedFacts;
+use crate::types::forms::TryConversion;
 use crate::types::literals::LiteralKind;
 use crate::types::passing::{
     ArgumentPassing, BorrowRules, CalleeBorrows, CopyRequirement, GroupDepths, PendingBorrow,
@@ -18,7 +19,6 @@ use crate::types::passing::{
 };
 use crate::types::patterns::{PatternTyping, VariantCandidates};
 use crate::types::templates::TemplateBorrows;
-use crate::types::try_conversion::TryConversion;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::{Borrow, PlaceTypes, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unification::Unifier;

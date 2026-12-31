@@ -4,12 +4,11 @@ use crate::diagnostic::Diagnostic;
 use crate::types::body::{BodyScope, FunctionFrame, InferredSpan, InferredSpanHolder, RecurTarget};
 use crate::types::forms::{
     FunctionCopying, FunctionFrames, LocalScope, LocalTypes, PatternLowering, RecurTargets,
-    TryTargets, VariantArms,
+    TryTarget, TryTargets, VariantArms,
 };
 use crate::types::passing::PassingBorrows;
 use crate::types::patterns::{PatternTyping, VariantArmReference};
 use crate::types::signatures::WrittenExtent;
-use crate::types::try_target::TryTarget;
 use crate::types::ty::Type;
 use crate::types::typed::{FunctionCopy, TypedExpr, TypedExprKind, TypedLeaf, TypedPattern};
 

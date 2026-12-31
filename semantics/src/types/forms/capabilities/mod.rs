@@ -1,265 +1,73 @@
-mod annotation_lowering;
-mod argument_list_typing;
-mod argument_passings;
-mod argument_typing;
-mod association_typing;
-mod bindings;
-mod body_typing;
-mod borrowed_items_explanations;
-mod borrowed_string_views;
-mod box_coercion;
-mod boxed_types;
-mod callee_functions;
-mod callee_parameter_facts;
-mod callee_passings;
-mod callee_texts;
-mod changed_arguments;
-mod child_typing;
-mod closure_arguments;
-mod closure_result_viewing;
-mod collection_assumptions;
-mod collection_call_typing;
-mod collection_item_lookups;
-mod collection_items;
-mod collection_iteration_typing;
-mod collection_lookups;
-mod copied_option_typing;
-mod copied_options;
-mod copy_demands;
-mod copy_only_unknowns;
-mod copy_types;
-mod copy_values;
-mod declared_field_reads;
-mod deferred_call_checks;
-mod deferred_key_borrows;
-mod expected_borrows;
-mod expected_child_typing;
-mod field_access_typing;
-mod field_moves;
-mod field_owner_typing;
-mod field_read_sources;
-mod field_step_typing;
-mod field_steps;
-mod function_copying;
-mod function_frames;
-mod function_value_wrappers;
-mod function_values;
-mod global_references;
-mod iterated_argument_typing;
-mod iterated_arguments;
-mod iterator_items;
-mod iterator_shapes;
-mod key_borrows;
-mod literal_checks;
-mod literal_default_notes;
-mod literal_kinds;
-mod literal_parameter_defaults;
-mod literal_unknowns;
-mod local_scope;
-mod local_types;
-mod macro_field_reads;
-mod macro_origin_lookups;
-mod map_iteration_typing;
-mod map_key_traits;
+mod calls;
+mod children;
+mod collections;
+mod copies;
+mod fields;
+mod literals;
 mod map_keys;
-mod map_lookup_typing;
-mod match_judging;
-mod missing_trait_reports;
-mod obligations;
-mod open_set_at_selection;
-mod open_set_at_typing;
-mod open_unknowns;
-mod open_writes;
-mod operand_typing;
-mod option_shapes;
-mod pair_part_typing;
-mod pair_parts;
-mod pair_shapes;
-mod parameter_sharing;
-mod pasted_types;
-mod path_walk_typing;
-mod path_walks;
-mod path_write_typing;
-mod pattern_lowering;
-mod place_reads;
-mod place_writes;
-mod plain_type_displays;
-mod private_fields;
-mod program_rust_type_lookups;
-mod recur_targets;
-mod recursive_try_warnings;
-mod reference_layers;
-mod referent_collections;
-mod reported_errors;
-mod scheme_instantiation;
-mod shallow_resolution;
-mod shared_passing_rules;
-mod slice_get_typing;
-mod slice_iteration_typing;
-mod slice_shapes;
-mod small_copies;
-mod string_push_typing;
-mod string_view_rules;
-mod struct_bases;
-mod struct_construction_typing;
-mod struct_declarations;
-mod struct_update_typing;
-mod synthetic_call_steps;
-mod template_schemes;
-mod text_viewing;
-mod trait_satisfaction;
-mod try_conversions;
-mod try_sources;
-mod try_targets;
-mod type_arguments;
-mod type_coercions;
-mod type_displays;
-mod type_fitting;
-mod type_text_records;
-mod type_unification;
-mod unification_trials;
-mod unknown_resolution;
+mod places;
+mod propagation;
+mod reports;
+mod scope;
+mod shapes;
+mod traits;
 mod unknowns;
-mod update_bounds;
-mod variable_typing;
-mod variant_arms;
-mod variant_owners;
-mod variant_sites;
-mod vector_bases;
-mod vector_push_typing;
-mod vector_shapes;
-mod whole_place_write_typing;
-mod write_collection_typing;
+mod variants;
+mod views;
 
-pub(in crate::types) use annotation_lowering::AnnotationLowering;
-pub(super) use argument_list_typing::ArgumentListTyping;
-pub(in crate::types) use argument_passings::ArgumentPassings;
-pub(super) use argument_typing::ArgumentTyping;
-pub(super) use association_typing::AssociationTyping;
-pub(in crate::types) use bindings::Bindings;
-pub(super) use body_typing::BodyTyping;
-pub(in crate::types) use borrowed_items_explanations::BorrowedItemsExplanations;
-pub(in crate::types) use borrowed_string_views::BorrowedStringViews;
-pub(in crate::types) use box_coercion::BoxCoercion;
-pub(in crate::types) use boxed_types::BoxedTypes;
-pub(in crate::types) use callee_functions::CalleeFunctions;
-pub(in crate::types) use callee_parameter_facts::CalleeParameterFacts;
-pub(in crate::types) use callee_passings::CalleePassings;
-pub(in crate::types) use callee_texts::CalleeTexts;
-pub(in crate::types) use changed_arguments::ChangedArguments;
-pub(in crate::types) use child_typing::ChildTyping;
-pub(super) use closure_arguments::ClosureArguments;
-pub(in crate::types) use closure_result_viewing::ClosureResultViewing;
-pub(in crate::types) use collection_assumptions::CollectionAssumptions;
-pub(in crate::types) use collection_call_typing::CollectionCallTyping;
-pub(super) use collection_item_lookups::CollectionItemLookups;
-pub(super) use collection_items::CollectionItems;
-pub(super) use collection_iteration_typing::CollectionIterationTyping;
-pub(in crate::types) use collection_lookups::CollectionLookups;
-pub(super) use copied_option_typing::CopiedOptionTyping;
-pub(super) use copied_options::CopiedOptions;
-pub(in crate::types) use copy_demands::CopyDemands;
-pub(in crate::types) use copy_only_unknowns::CopyOnlyUnknowns;
-pub(in crate::types) use copy_types::CopyTypes;
-pub(in crate::types) use copy_values::CopyValues;
-pub(in crate::types) use declared_field_reads::DeclaredFieldReads;
-pub(in crate::types) use deferred_call_checks::DeferredCallChecks;
-pub(in crate::types) use deferred_key_borrows::DeferredKeyBorrows;
-pub(in crate::types) use expected_borrows::ExpectedBorrows;
-pub(in crate::types) use expected_child_typing::ExpectedChildTyping;
-pub(super) use field_access_typing::FieldAccessTyping;
-pub(in crate::types) use field_moves::FieldMoves;
-pub(in crate::types) use field_owner_typing::FieldOwnerTyping;
-pub(in crate::types) use field_read_sources::FieldReadSources;
-pub(super) use field_step_typing::FieldStepTyping;
-pub(super) use field_steps::FieldSteps;
-pub(in crate::types) use function_copying::FunctionCopying;
-pub(in crate::types) use function_frames::FunctionFrames;
-pub(in crate::types) use function_value_wrappers::FunctionValueWrappers;
-pub(super) use function_values::FunctionValues;
-pub(in crate::types) use global_references::GlobalReferences;
-pub(super) use iterated_argument_typing::IteratedArgumentTyping;
-pub(super) use iterated_arguments::IteratedArguments;
-pub(in crate::types) use iterator_items::IteratorItems;
-pub(in crate::types) use iterator_shapes::IteratorShapes;
-pub(super) use key_borrows::KeyBorrows;
-pub(in crate::types) use literal_checks::LiteralChecks;
-pub(in crate::types) use literal_default_notes::LiteralDefaultNotes;
-pub(in crate::types) use literal_kinds::LiteralKinds;
-pub(in crate::types) use literal_parameter_defaults::LiteralParameterDefaults;
-pub(in crate::types) use literal_unknowns::LiteralUnknowns;
-pub(in crate::types) use local_scope::LocalScope;
-pub(in crate::types) use local_types::LocalTypes;
-pub(in crate::types) use macro_field_reads::MacroFieldReads;
-pub(in crate::types) use macro_origin_lookups::MacroOriginLookups;
-pub(super) use map_iteration_typing::MapIterationTyping;
-pub(in crate::types) use map_key_traits::MapKeyTraits;
-pub(super) use map_keys::MapKeys;
-pub(super) use map_lookup_typing::MapLookupTyping;
-pub(in crate::types) use match_judging::MatchJudging;
-pub(in crate::types) use missing_trait_reports::MissingTraitReports;
-pub(in crate::types) use obligations::Obligations;
-pub(super) use open_set_at_selection::OpenSetAtSelection;
-pub(super) use open_set_at_typing::OpenSetAtTyping;
-pub(in crate::types) use open_unknowns::OpenUnknowns;
-pub(in crate::types) use open_writes::OpenWrites;
-pub(in crate::types) use operand_typing::OperandTyping;
-pub(in crate::types) use option_shapes::OptionShapes;
-pub(super) use pair_part_typing::PairPartTyping;
-pub(in crate::types) use pair_parts::PairParts;
-pub(in crate::types) use pair_shapes::PairShapes;
-pub(in crate::types) use parameter_sharing::ParameterSharing;
-pub(in crate::types) use pasted_types::PastedTypes;
-pub(super) use path_walk_typing::PathWalkTyping;
-pub(super) use path_walks::PathWalks;
-pub(super) use path_write_typing::PathWriteTyping;
-pub(in crate::types) use pattern_lowering::PatternLowering;
-pub(in crate::types) use place_reads::PlaceReads;
-pub(super) use place_writes::PlaceWrites;
-pub(in crate::types) use plain_type_displays::PlainTypeDisplays;
-pub(in crate::types) use private_fields::PrivateFields;
-pub(in crate::types) use program_rust_type_lookups::ProgramRustTypeLookups;
-pub(in crate::types) use recur_targets::RecurTargets;
-pub(in crate::types) use recursive_try_warnings::RecursiveTryWarnings;
-pub(in crate::types) use reference_layers::ReferenceLayers;
-pub(in crate::types) use referent_collections::ReferentCollections;
-pub(in crate::types) use reported_errors::ReportedErrors;
-pub(in crate::types) use scheme_instantiation::SchemeInstantiation;
-pub(in crate::types) use shallow_resolution::ShallowResolution;
-pub(in crate::types) use shared_passing_rules::SharedPassingRules;
-pub(super) use slice_get_typing::SliceGetTyping;
-pub(super) use slice_iteration_typing::SliceIterationTyping;
-pub(in crate::types) use slice_shapes::SliceShapes;
-pub(in crate::types) use small_copies::SmallCopies;
-pub(super) use string_push_typing::StringPushTyping;
-pub(in crate::types) use string_view_rules::StringViewRules;
-pub(in crate::types) use struct_bases::StructBases;
-pub(super) use struct_construction_typing::StructConstructionTyping;
-pub(in crate::types) use struct_declarations::StructDeclarations;
-pub(super) use struct_update_typing::StructUpdateTyping;
-pub(super) use synthetic_call_steps::SyntheticCallSteps;
-pub(in crate::types) use template_schemes::TemplateSchemes;
-pub(in crate::types) use text_viewing::TextViewing;
-pub(in crate::types) use trait_satisfaction::TraitSatisfaction;
-pub(in crate::types) use try_conversions::TryConversions;
-pub(in crate::types) use try_sources::TrySources;
-pub(in crate::types) use try_targets::TryTargets;
-pub(in crate::types) use type_arguments::TypeArguments;
-pub(in crate::types) use type_coercions::TypeCoercions;
-pub(in crate::types) use type_displays::TypeDisplays;
-pub(in crate::types) use type_fitting::TypeFitting;
-pub(in crate::types) use type_text_records::TypeTextRecords;
-pub(in crate::types) use type_unification::TypeUnification;
-pub(in crate::types) use unification_trials::UnificationTrials;
-pub(in crate::types) use unknown_resolution::UnknownResolution;
-pub(in crate::types) use unknowns::Unknowns;
-pub(in crate::types) use update_bounds::UpdateBounds;
-pub(super) use variable_typing::VariableTyping;
-pub(in crate::types) use variant_arms::VariantArms;
-pub(in crate::types) use variant_owners::VariantOwners;
-pub(in crate::types) use variant_sites::VariantSites;
-pub(in crate::types) use vector_bases::VectorBases;
-pub(super) use vector_push_typing::VectorPushTyping;
-pub(in crate::types) use vector_shapes::VectorShapes;
-pub(super) use whole_place_write_typing::WholePlaceWriteTyping;
-pub(super) use write_collection_typing::WriteCollectionTyping;
+pub(in crate::types) use calls::{
+    ArgumentPassings, CalleeParameterFacts, CalleePassings, CalleeTexts, ChangedArguments,
+    DeferredCallChecks, ExpectedBorrows, ParameterSharing, ReferenceLayers, SharedPassingRules,
+};
+pub(super) use calls::{ClosureArguments, SyntheticCallSteps};
+pub(in crate::types) use children::{ChildTyping, ExpectedChildTyping, OperandTyping};
+pub(in crate::types) use collections::{
+    CollectionAssumptions, CollectionLookups, IteratorItems, PairParts, ReferentCollections,
+    VectorBases,
+};
+pub(super) use collections::{CollectionItemLookups, CollectionItems, IteratedArguments};
+pub(super) use copies::CopiedOptions;
+pub(in crate::types) use copies::{
+    CopyDemands, CopyTypes, CopyValues, FunctionCopying, SmallCopies,
+};
+pub(super) use fields::FieldSteps;
+pub(in crate::types) use fields::{
+    DeclaredFieldReads, FieldMoves, FieldReadSources, MacroFieldReads, PrivateFields, StructBases,
+    StructDeclarations, UpdateBounds,
+};
+pub(in crate::types) use literals::{
+    LiteralChecks, LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns,
+};
+pub(in crate::types) use map_keys::{DeferredKeyBorrows, MapKeyTraits};
+pub(super) use map_keys::{KeyBorrows, MapKeys};
+pub(in crate::types) use places::{OpenWrites, PlaceReads};
+pub(super) use places::{PathWalks, PlaceWrites};
+pub(in crate::types) use propagation::{
+    RecursiveTryWarnings, TryConversions, TrySources, TryTargets,
+};
+pub(in crate::types) use reports::{
+    BorrowedItemsExplanations, MacroOriginLookups, PastedTypes, PlainTypeDisplays, ReportedErrors,
+    TypeDisplays, TypeTextRecords,
+};
+pub(super) use scope::FunctionValues;
+pub(in crate::types) use scope::{
+    AnnotationLowering, Bindings, CalleeFunctions, FunctionFrames, FunctionValueWrappers,
+    GlobalReferences, LocalScope, LocalTypes, RecurTargets, SchemeInstantiation, TemplateSchemes,
+};
+pub(in crate::types) use shapes::{
+    IteratorShapes, OptionShapes, PairShapes, SliceShapes, VectorShapes,
+};
+pub(in crate::types) use traits::{
+    BoxCoercion, BoxedTypes, MissingTraitReports, Obligations, ProgramRustTypeLookups,
+    TraitSatisfaction,
+};
+pub(in crate::types) use unknowns::{
+    CopyOnlyUnknowns, OpenUnknowns, ShallowResolution, TypeArguments, TypeCoercions, TypeFitting,
+    TypeUnification, UnificationTrials, UnknownResolution, Unknowns,
+};
+pub(in crate::types) use variants::{
+    MatchJudging, PatternLowering, VariantArms, VariantOwners, VariantSites,
+};
+pub(in crate::types) use views::{
+    BorrowedStringViews, ClosureResultViewing, StringViewRules, TextViewing,
+};

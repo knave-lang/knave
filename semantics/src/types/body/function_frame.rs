@@ -1,7 +1,7 @@
 use super::recur_target::RecurTarget;
 use super::returned_call::ReturnedCall;
 use crate::core::Expr;
-use crate::types::try_target::TryTarget;
+use crate::types::forms::TryTarget;
 
 pub(in crate::types) struct FunctionFrame {
     recur_target: RecurTarget,

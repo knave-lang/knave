@@ -1,4 +1,4 @@
-use crate::types::key_borrow::KeyBorrow;
+use crate::types::forms::KeyBorrow;
 use crate::types::passing::PendingBorrow;
 
 #[derive(Default)]

@@ -3,8 +3,8 @@ use crate::types::access::DeferralAccess;
 use crate::types::body::{DeferredDecisions, ReopenedPositions};
 use crate::types::collections::OpenCollections;
 use crate::types::fields::OpenFieldReads;
+use crate::types::forms::TryConversion;
 use crate::types::passing::{ArgumentPassing, PassingBorrows, PassingTables};
-use crate::types::try_conversion::TryConversion;
 
 impl DeferralAccess for TypingSession<'_> {
     fn deferred(&self) -> &DeferredDecisions {

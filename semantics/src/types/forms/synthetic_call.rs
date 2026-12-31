@@ -1,9 +1,9 @@
-use super::passed_argument::PassedArgument;
 use super::{ArgumentListTyping, SyntheticCallSteps, UnknownResolution};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collections::ArgumentSite;
+use crate::types::forms::PassedArgument;
 use crate::types::templates::SyntheticSignature;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
@@ -103,8 +103,7 @@ impl TypedSyntheticCall<'_> {
 #[cfg(test)]
 mod tests {
     use crate::core::ClosureKind;
-    use crate::types::forms::SyntheticCalls;
-    use crate::types::forms::argument_list_fixture::ArgumentListFixture;
+    use crate::types::forms::{ArgumentListFixture, SyntheticCalls};
     use crate::types::ty::Type;
     use crate::types::typed::TypedExprKind;
 

@@ -10,7 +10,7 @@ pub struct SessionNames;
 impl SessionNames {
     const SESSION: &str = "TypingSession";
     const SESSION_MODULE: &str = "semantics/src/types/checker/typing_session";
-    const FORM_SELECTION_FILE: &str = "semantics/src/types/form_selection.rs";
+    const FORM_SELECTION_FILE: &str = "semantics/src/types/forms/form_selection.rs";
     const FACTORY_FILE: &str = "semantics/src/types/checker.rs";
 
     pub fn measure(sources: &[ParsedSource]) -> Counts {
@@ -187,7 +187,7 @@ mod tests {
     impl Source {
         const IMPORT: &str = "use typing_session::TypingSession;";
         const FORM: &str = "struct Form { session: TypingSession<'static> }";
-        const FORM_SELECTION: &str = "semantics/src/types/form_selection.rs";
+        const FORM_SELECTION: &str = "semantics/src/types/forms/form_selection.rs";
         const ALIASES: [&str; 3] = [
             "type Session<'s> = TypingSession<'s>;",
             "pub use typing_session::TypingSession as Session;",

@@ -36,7 +36,7 @@ impl<'t> MapType<'t> {
 #[cfg(test)]
 mod tests {
     use super::{CollectionKind, Type};
-    use crate::types::forms::collection_fixtures::CollectionFixtures;
+    use crate::types::forms::CollectionFixtures;
 
     #[test]
     fn a_hash_map_type_names_its_key_and_value() {

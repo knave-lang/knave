@@ -6,14 +6,12 @@ use crate::types::body::{DeferredDecisions, ReopenedPositions};
 use crate::types::collections::{ArgumentSite, OpenCollections, OpenWrite};
 use crate::types::fields::{FieldBounds, OpenFieldReads};
 use crate::types::forms::{
-    ArgumentPassings, DeferredCallChecks, DeferredKeyBorrows, FieldReadSources, OpenWrites,
-    PlainTypeDisplays, TryConversions, UpdateBounds, VectorBases,
+    ArgumentPassings, DeferredCallChecks, DeferredKeyBorrows, FieldReadSources, KeyBorrow,
+    OpenWrites, PlainTypeDisplays, TryConversion, TryConversions, TrySource, UpdateBounds,
+    VectorBases,
 };
-use crate::types::key_borrow::KeyBorrow;
 use crate::types::passing::{ArgumentPassing, ParameterCallRequest, PassingBorrows};
 use crate::types::templates::TemplateTies;
-use crate::types::try_conversion::TryConversion;
-use crate::types::try_source::TrySource;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr};
 

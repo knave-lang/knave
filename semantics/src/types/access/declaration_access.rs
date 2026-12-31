@@ -12,11 +12,10 @@ use crate::types::forms::{
     BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorItems, IteratorShapes,
     MapKeyTraits, MissingTraitReports, OptionShapes, PairParts, PairShapes, PrivateFields,
     ReferentCollections, ShallowResolution, SliceShapes, StructBases, StructDeclarations,
-    TraitSatisfaction, TrySources, VectorShapes,
+    TraitSatisfaction, TrySource, TrySources, VectorShapes,
 };
 use crate::types::problems::TypeProblems;
 use crate::types::rust_types::PreludeTypes;
-use crate::types::try_source::TrySource;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedExpr;
 

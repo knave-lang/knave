@@ -1,10 +1,10 @@
 use super::{ComponentContext, ComponentSignatures};
-use crate::core::{BindingId, ClosureKind, Expr, ExprKind, TypeExpr};
+use crate::core::{BindingId, BindingKind, ClosureKind, ExprKind, PrimitiveType, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::types::access::{
     DeclarationAccess, DeferralAccess, FactAccess, GenericAccess, ReportAccess, SchemeAccess,
 };
-use crate::types::forms::Unknowns;
+use crate::types::forms::{Bindings, Unknowns};
 use crate::types::generalization::MentionedGenerics;
 use crate::types::graph::Definition;
 use crate::types::ty::{GenericParam, Scheme, Type};
@@ -36,7 +36,7 @@ impl<'c, C: ComponentContext> MemberPreparation<'c, C> {
         }
         let expected = match self.pinned_type(member.binding) {
             Some(pinned) => self.reopened_type(&pinned, member),
-            None => self.unwritten_shape(member.value),
+            None => self.unwritten_shape(member),
         };
         self.expect(member.binding, expected);
     }
@@ -111,13 +111,17 @@ impl<'c, C: ComponentContext> MemberPreparation<'c, C> {
         pinned.substitute(&fresh)
     }
 
-    fn unwritten_shape(&mut self, value: &Expr) -> Type {
+    fn unwritten_shape(&mut self, member: &Definition) -> Type {
         let mut session = self.context.session();
-        let ExprKind::Fn(lambda) = value.kind() else {
+        let ExprKind::Fn(lambda) = member.value.kind() else {
             return session.fresh();
         };
-        let parameters = lambda.params.iter().map(|_| session.fresh()).collect();
-        Type::Function(ClosureKind::Fn, parameters, Box::new(session.fresh()))
+        let mut part = || match session.binding_kind(member.binding) {
+            BindingKind::Macro(_) => Type::Primitive(PrimitiveType::Form),
+            _ => session.fresh(),
+        };
+        let parameters = lambda.params.iter().map(|_| part()).collect();
+        Type::Function(ClosureKind::Fn, parameters, Box::new(part()))
     }
 
     fn expect(&mut self, binding: BindingId, ty: Type) {

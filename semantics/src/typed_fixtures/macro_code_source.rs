@@ -141,7 +141,7 @@ fn a_macro_is_defined_in_the_module_that_writes_it() {
 
 #[test]
 fn well_typed_macro_code_checks() {
-    const ACCEPTED: [&str; 41] = [
+    const ACCEPTED: [&str; 42] = [
         "(def literals (fn (form) (list \"text\" 1 1.5 true (quote name) form)))",
         "(def text-or-form (fn (form) (if (empty? form) \"none\" form)))",
         "(def form-or-text (fn (form) (if (empty? form) form \"none\")))",
@@ -230,6 +230,11 @@ fn well_typed_macro_code_checks() {
         "(def called-in-place (fn (form)
            (let (failed ((fn (use) (use form)) (fn (part) (fail \"none\" part))))
              (if failed failed form))))",
+        "(def always (macro (form) true))
+         (def from-branch (macro (form) (if (empty? form) true form)))
+         (def from-let (macro (form) (let (value false) value)))
+         (def unquoted (macro (form) (template (kept (unquote true)))))
+         (def pointed (macro (form) (fail \"none\" true)))",
     ];
     let problems: String = ACCEPTED.map(MacroCodeSource::problems_of).concat();
     assert!(problems.is_empty(), "{problems}");
@@ -237,7 +242,7 @@ fn well_typed_macro_code_checks() {
 
 #[test]
 fn ill_typed_macro_code_is_reported() {
-    const REFUSED: [(&str, &str); 19] = [
+    const REFUSED: [(&str, &str); 22] = [
         (
             "(def wrong (fn (form) (first (empty? form))))",
             "expected `form`, found `bool`",
@@ -303,6 +308,15 @@ fn ill_typed_macro_code_is_reported() {
              (def wrong (fn (form) (do (make) form)))",
             "type annotations needed",
         ),
+        (
+            "(def wrong (macro (form) (empty? form)))",
+            "expected `form`, found `bool`",
+        ),
+        (
+            "(def wrong (macro (form) (let (test (empty? form)) (if test test true))))",
+            "expected `form`, found `bool`",
+        ),
+        ("(def wrong (macro (form) first))", "expected `form`, found"),
         ("(def wrong (fn (form) (first form form)))", "argument"),
         ("(def wrong (fn (form) (fail \"alone\")))", "argument"),
         (

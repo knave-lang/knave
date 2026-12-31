@@ -290,8 +290,8 @@ mod tests {
 
     use super::ComponentCheck;
     use crate::core::{
-        BindingArena, BindingId, Block, BodyItem, Expr, ExprKind, Lambda, Leaf, Literal,
-        PrimitiveType, TypeExpr, TypeExprKind,
+        BindingArena, BindingId, BindingInfo, BindingKind, Block, BodyItem, Expr, ExprKind, Lambda,
+        Leaf, Literal, ModuleId, PrimitiveType, TypeExpr, TypeExprKind,
     };
     use crate::types::checker::TypeChecker;
     use crate::types::graph::Definition;
@@ -307,8 +307,11 @@ mod tests {
         const MEMBER: BindingId = BindingId::from_index(0);
 
         fn new() -> Self {
+            let mut bindings = BindingArena::default();
+            let kind = BindingKind::Global(ModuleId::new(0));
+            bindings.add(BindingInfo::new("member".into(), kind, None));
             Self {
-                checker: TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default()),
+                checker: TypeChecker::new::<DroppedInlineSchemes>(bindings),
             }
         }
 

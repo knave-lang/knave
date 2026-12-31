@@ -202,6 +202,8 @@ No program can write `form` or `never` as a type. A program can give its own typ
 
 `(quote x)` and `(template x)` are `form`s.
 
+A macro takes a `form` and returns a `form`.
+
 In macro code, a string, number or boolean literal is a `form` where a `form` is expected. Elsewhere it has the type that it has in a program.
 
 **A written `true` or `false` is its symbol wherever macro code gives code to a built-in or to the compiler, such as the result of a macro, and a boolean that macro code computes, such as `(empty? form)`, is refused there.**

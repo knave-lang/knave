@@ -1,0 +1,24 @@
+(defn long-name (names start)
+  (local (found (option (ref str)))
+    (loop (n start)
+      (if (> (len (at names n)) 1)
+        (get names n)
+        (recur (+ n 1)))))
+  found)
+
+(defn main ()
+  (local names
+    (vec (str "a") (str "Ana") (str "Bo")))
+  (local last-name
+    (loop (n 1
+           best (at names 0))
+      (if (= n (len names))
+        best
+        (recur (+ n 1) (at names n)))))
+  (local named (fn (n) (get names n)))
+  (local (first-name (option (ref str)))
+    (named 0))
+  (println last-name)
+  (println (unwrap-or (long-name (ref names) 0) "none"))
+  (println (unwrap-or first-name "none")
+           (unwrap-or (named 7) "none")))

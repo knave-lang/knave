@@ -128,7 +128,7 @@ impl ViewPlacement<'_> {
     pub fn place_in(&mut self, definition: &mut TypedDefinition) {
         self.place(&mut definition.value);
         self.placed
-            .extend(StoredViews::new(self.rows).place_in_result(definition));
+            .extend(StoredViews::new(self.rows).place_in_result(&mut definition.value));
     }
 
     pub fn place(&mut self, expr: &mut TypedExpr) {
@@ -136,6 +136,8 @@ impl ViewPlacement<'_> {
             self.place(child);
             let views = BranchViews::new(&self.viewed, self.rows).place_at_result(child);
             self.placed.extend(views);
+            self.placed
+                .extend(StoredViews::new(self.rows).place_in_result(child));
         }
         let branches = BranchViews::new(&self.viewed, self.rows).place(expr);
         self.placed.extend(branches);

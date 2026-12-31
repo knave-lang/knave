@@ -2,8 +2,7 @@ use std::rc::Rc;
 
 use crate::ownership::text::text_view_node::TextViewNode;
 use crate::types::{
-    TextViews, Type, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition, TypedExpr,
-    TypedExprKind,
+    TextViews, Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
 };
 
 pub struct StoredViews<'v> {
@@ -31,9 +30,9 @@ impl<'v> StoredViews<'v> {
         self.placed
     }
 
-    pub fn place_in_result(mut self, definition: &mut TypedDefinition) -> Vec<TextViewNode> {
-        if let Some(result) = definition.value.ty.function_result().cloned()
-            && let TypedExprKind::Fn(lambda) = &mut definition.value.kind
+    pub fn place_in_result(mut self, function: &mut TypedExpr) -> Vec<TextViewNode> {
+        if let Some(result) = function.ty.function_result().cloned()
+            && let TypedExprKind::Fn(lambda) = &mut function.kind
             && let Some(TypedBodyItem::Expr(given)) = Rc::make_mut(lambda).body.items.last_mut()
         {
             self.view(given, &result);

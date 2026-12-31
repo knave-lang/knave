@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/loops_and_closures_give_views_of_text.knv
+---
+Bo
+Ana
+anone

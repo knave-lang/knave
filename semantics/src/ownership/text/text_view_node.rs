@@ -28,6 +28,12 @@ impl TextViewNode {
     }
 
     pub fn viewing(&self, lent: TypedExpr) -> TypedExpr {
+        if matches!(lent.kind, TypedExprKind::Recur(_)) {
+            return TypedExpr {
+                ty: self.view.clone(),
+                ..lent
+            };
+        }
         let span = lent.span;
         let callee = TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::clone(&self.template))),

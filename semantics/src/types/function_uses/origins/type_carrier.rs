@@ -4,5 +4,4 @@ pub(in crate::types) enum TypeCarrier {
     CallResult,
     ValueParameter,
     ValueResult,
-    Default,
 }

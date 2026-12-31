@@ -1,10 +1,9 @@
 use rustc_hash::FxHashMap;
 
-use super::carried_type::CarriedType;
+use super::brought_type::BroughtType;
 use super::collected_function::CollectedFunction;
 use super::collected_use::CollectedUse;
 use super::own_types::OwnTypes;
-use super::passing_path::PassingPath;
 use super::passing_step::PassingStep;
 use super::type_carrier::TypeCarrier;
 use super::type_origin::TypeOrigin;
@@ -47,7 +46,7 @@ impl<'t> TypeOrigins<'t> {
         literal: GenericId,
         callee: &CollectedFunction<'_>,
     ) -> Vec<TypeOrigin> {
-        let given = callee.target.types_given(&used.site.actual);
+        let given = used.types_given_to(callee.target);
         let Some(ty) = given.given_to(literal) else {
             return Vec::new();
         };
@@ -56,45 +55,38 @@ impl<'t> TypeOrigins<'t> {
             && let Some(origins) = self.by_literal.get(generic)
         {
             let step = PassingStep {
-                caller: used.site.enclosing,
+                caller: used.enclosing(),
                 callee: callee.function,
                 local: argument.and_then(|argument| argument.passed_local()),
             };
             return origins.iter().map(|origin| origin.through(step)).collect();
         }
-        let carried = match argument {
-            Some(argument) => Some(argument.carried()),
-            None => Self::carried_without_argument(used, (literal, ty), callee),
+        let origin = match argument {
+            Some(argument) => {
+                let brought = BroughtType::to(callee.function, ty.clone(), argument.carried());
+                Some(TypeOrigin::Brought(brought))
+            }
+            None => Self::origin_without_argument(used, (literal, ty), callee),
         };
-        (carried.into_iter())
-            .map(|carried| Self::first_origin(carried, ty, callee))
-            .collect()
+        origin.into_iter().collect()
     }
 
-    fn first_origin(carried: CarriedType, ty: &Type, callee: &CollectedFunction<'_>) -> TypeOrigin {
-        TypeOrigin {
-            ty: ty.clone(),
-            carried,
-            function: callee.function,
-            path: PassingPath::default(),
-        }
-    }
-
-    fn carried_without_argument(
+    fn origin_without_argument(
         used: &CollectedUse<'_>,
         (literal, ty): (GenericId, &Type),
         callee: &CollectedFunction<'_>,
-    ) -> Option<CarriedType> {
-        let mut carried = used.carried(literal, callee.target)?;
+    ) -> Option<TypeOrigin> {
+        let carried = used.carried(literal, callee.target)?;
         let takes_default = callee.target.literals().defaults_to(literal, ty);
         if carried.carrier == TypeCarrier::CallResult && takes_default {
-            carried.carrier = TypeCarrier::Default;
+            return Some(TypeOrigin::Default(ty.clone()));
         }
-        Some(carried)
+        let brought = BroughtType::to(callee.function, ty.clone(), carried);
+        Some(TypeOrigin::Brought(brought))
     }
 
     fn keep_first(origin: TypeOrigin, origins: &mut Vec<TypeOrigin>) {
-        match origins.iter_mut().find(|known| known.ty == origin.ty) {
+        match origins.iter_mut().find(|known| known.ty() == origin.ty()) {
             Some(known) if origin.precedes(known) => *known = origin,
             Some(_) => {}
             None => origins.push(origin),

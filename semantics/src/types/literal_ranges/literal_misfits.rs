@@ -6,7 +6,7 @@ use crate::core::PrimitiveType;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::admissible_types::AdmissibleTypes;
 use crate::types::display::TypeDisplay;
-use crate::types::function_uses::{TypeCarrier, TypeOrigin};
+use crate::types::function_uses::TypeOrigin;
 use crate::types::pinning::{InstantiationReport, OriginSearch};
 use crate::types::problems::{LiteralMisfitProblems, LiteralRangeProblems};
 use crate::types::program_definitions::ProgramDefinitions;
@@ -94,7 +94,7 @@ impl<'p> LiteralMisfits<'p> {
     ) -> Vec<(PrimitiveType, &'o TypeOrigin)> {
         let mut first: Vec<(PrimitiveType, &'o TypeOrigin)> = Vec::new();
         for origin in origins {
-            let numbers = self.passed.of_type(&origin.ty);
+            let numbers = self.passed.of_type(origin.ty());
             let Some(misfit) = Self::misfit_among(&numbers, written) else {
                 continue;
             };
@@ -114,9 +114,9 @@ impl<'p> LiteralMisfits<'p> {
         origin: &TypeOrigin,
     ) -> Diagnostic {
         let problems = LiteralRangeProblems::new(written.number, written.span);
-        if origin.carried.carrier == TypeCarrier::Default {
+        let TypeOrigin::Brought(brought) = origin else {
             return problems.out_of_range(misfit);
-        }
+        };
         let TypedProgram {
             bindings,
             generics,
@@ -124,8 +124,8 @@ impl<'p> LiteralMisfits<'p> {
             ..
         } = self.typed;
         let display = TypeDisplay::of_declarations(bindings, generics, declarations);
-        let brought = LiteralMisfitProblems::new(bindings, display);
-        let mark = brought.mark(misfit, origin);
-        brought.with_path(problems.brought_at(mark, misfit), &origin.path)
+        let misfits = LiteralMisfitProblems::new(bindings, display);
+        let mark = misfits.mark(misfit, brought);
+        misfits.with_path(problems.brought_at(mark, misfit), brought.path())
     }
 }

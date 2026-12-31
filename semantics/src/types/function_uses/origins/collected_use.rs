@@ -2,19 +2,37 @@ use super::carried_type::CarriedType;
 use super::carrying_argument::CarryingArgument;
 use super::own_types::OwnTypes;
 use super::type_carrier::TypeCarrier;
+use crate::core::BindingId;
 use crate::types::function_uses::use_kind::UseKind;
 use crate::types::function_uses::use_site::UseSite;
+use crate::types::function_uses::use_types::UseTypes;
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::stated_types::SoughtNumber;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedArgument;
 
 pub(in crate::types) struct CollectedUse<'t> {
-    pub(in crate::types) site: UseSite,
-    pub(in crate::types) arguments: &'t [TypedArgument],
+    site: UseSite,
+    arguments: &'t [TypedArgument],
 }
 
-impl CollectedUse<'_> {
+impl<'t> CollectedUse<'t> {
+    pub(in crate::types) fn new(site: UseSite, arguments: &'t [TypedArgument]) -> Self {
+        Self { site, arguments }
+    }
+
+    pub(in crate::types) fn enclosing(&self) -> BindingId {
+        self.site.enclosing
+    }
+
+    pub(in crate::types) fn into_site(self) -> UseSite {
+        self.site
+    }
+
+    pub(super) fn types_given_to(&self, target: &InstantiationTarget) -> UseTypes {
+        target.types_given(&self.site.actual)
+    }
+
     pub(super) fn argument_for(
         &self,
         literal: GenericId,

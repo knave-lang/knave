@@ -80,7 +80,7 @@ impl<'t, 'r> UseCollection<'t, 'r> {
                 kind: UseKind::Value,
             };
             let arguments = &[];
-            self.record(named.binding, CollectedUse { site, arguments });
+            self.record(named.binding, CollectedUse::new(site, arguments));
             return;
         }
         self.parts(expr, code);
@@ -131,7 +131,7 @@ impl<'t, 'r> UseCollection<'t, 'r> {
                     actual: callee.ty.clone(),
                     kind: UseKind::Call,
                 };
-                self.record(*binding, CollectedUse { site, arguments });
+                self.record(*binding, CollectedUse::new(site, arguments));
             }
             _ => self.expr(callee, code),
         }
@@ -144,7 +144,7 @@ impl<'t, 'r> UseCollection<'t, 'r> {
 
     fn record(&mut self, function: BindingId, used: CollectedUse<'t>) {
         let target = self.reader_of(function);
-        if self.groups.get(&used.site.enclosing) == self.groups.get(&target) {
+        if self.groups.get(&used.enclosing()) == self.groups.get(&target) {
             return;
         }
         if self.targets.contains_key(&target) {

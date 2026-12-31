@@ -21,8 +21,8 @@ pub(super) use function_uses::FunctionUses;
 pub(super) use function_uses_fixture::FunctionUsesFixture;
 pub(super) use literal_generics::LiteralGenerics;
 pub(super) use origins::{
-    CollectedFunction, CollectedUse, OwnTypes, PassingPath, PassingStep, TypeCarrier, TypeOrigin,
-    TypeOrigins,
+    BroughtType, CollectedFunction, CollectedUse, OwnTypes, PassingPath, PassingStep, TypeCarrier,
+    TypeOrigin, TypeOrigins,
 };
 pub(super) use passing_writer::PassingWriter;
 pub use sited_use::SitedUse;

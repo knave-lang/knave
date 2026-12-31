@@ -72,7 +72,7 @@ impl InstantiationReport {
         (targets.into_iter())
             .map(|(binding, target)| {
                 let collected = uses.remove(&binding).unwrap_or_default();
-                let used_at = collected.into_iter().map(|used| used.site).collect();
+                let used_at = collected.into_iter().map(CollectedUse::into_site).collect();
                 (binding, FunctionUses::new(target, used_at))
             })
             .collect()

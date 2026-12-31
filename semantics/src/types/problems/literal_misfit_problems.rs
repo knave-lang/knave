@@ -1,7 +1,7 @@
 use crate::core::{BindingArena, BindingId, PrimitiveType};
 use crate::diagnostic::{Diagnostic, Label};
 use crate::types::display::TypeDisplay;
-use crate::types::function_uses::{PassingPath, PassingStep, TypeCarrier, TypeOrigin};
+use crate::types::function_uses::{BroughtType, PassingPath, PassingStep, TypeCarrier};
 use crate::types::ty::Type;
 
 pub struct LiteralMisfitProblems<'p> {
@@ -14,8 +14,8 @@ impl<'p> LiteralMisfitProblems<'p> {
         Self { bindings, display }
     }
 
-    pub(in crate::types) fn mark(&self, misfit: PrimitiveType, origin: &TypeOrigin) -> Label {
-        Label::new(origin.carried.place, self.brought_type(misfit, origin))
+    pub(in crate::types) fn mark(&self, misfit: PrimitiveType, brought: &BroughtType) -> Label {
+        Label::new(brought.carried().place, self.brought_type(misfit, brought))
     }
 
     pub(in crate::types) fn with_path(
@@ -26,26 +26,27 @@ impl<'p> LiteralMisfitProblems<'p> {
         (path.steps().into_iter()).fold(problem, |problem, step| problem.with_note(self.step(step)))
     }
 
-    fn brought_type(&self, misfit: PrimitiveType, origin: &TypeOrigin) -> String {
-        let types = self.types(misfit, origin);
-        let function = self.name(origin.function);
-        match origin.carried.carrier {
+    fn brought_type(&self, misfit: PrimitiveType, brought: &BroughtType) -> String {
+        let types = self.types(misfit, brought);
+        let function = self.name(brought.function());
+        match brought.carried().carrier {
             TypeCarrier::CallResult => format!("this call of `{function}` gives {types}"),
             TypeCarrier::ValueParameter => format!("this use of `{function}` takes {types}"),
             TypeCarrier::ValueResult => format!("this use of `{function}` gives {types}"),
-            TypeCarrier::Argument | TypeCarrier::Default => format!("this argument is {types}"),
+            TypeCarrier::Argument => format!("this argument is {types}"),
         }
     }
 
-    fn types(&self, misfit: PrimitiveType, origin: &TypeOrigin) -> String {
-        let whole = self.display.show(&origin.carried.whole);
+    fn types(&self, misfit: PrimitiveType, brought: &BroughtType) -> String {
+        let carried = &brought.carried().whole;
+        let whole = self.display.show(carried);
         let misfit = misfit.names().shown();
-        match &origin.ty {
-            brought @ Type::Generic(_) if *brought == origin.carried.whole => {
+        match brought.ty() {
+            generic @ Type::Generic(_) if generic == carried => {
                 format!("`{whole}`, which can be `{misfit}`")
             }
-            brought @ Type::Generic(_) => {
-                let parameter = self.display.show(brought);
+            generic @ Type::Generic(_) => {
+                let parameter = self.display.show(generic);
                 format!("`{whole}`, where `{parameter}` can be `{misfit}`")
             }
             _ => format!("`{whole}`"),

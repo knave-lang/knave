@@ -1,0 +1,31 @@
+(def first-page
+  (rust "{{ let _count = 1; &{0}[0] }}"
+    (where (t) (fn ((ref (vec t))) (ref t)))))
+
+(def checked-text
+  (rust "{{ {0}[0].title.len(); {1} }}"
+    (where ('a)
+      (fn ((ref (vec page)) (ref 'a str))
+        (ref 'a str)))))
+
+(defstruct page
+  :title string
+  :size int)
+
+(type made (fn (int) page))
+
+(defn made (n)
+  (->page :title (str "page " n) :size n))
+
+(defn main ()
+  (let (n 3)
+    (let-match ((pair page k) (pair (first-page (vec (made n))) 1))
+      (println (:size page) k))
+    (let-match ((pair text k) (pair (checked-text (ref (vec (made n)))
+                                                  (as-str (str n "!")))
+                                    2))
+      (println text k))
+    (let (page (if (> n 2)
+                 (first-page (vec (made n)))
+                 (first-page (vec (made 9)))))
+      (println (:size page)))))

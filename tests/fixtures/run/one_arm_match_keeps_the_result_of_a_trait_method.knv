@@ -1,0 +1,36 @@
+(defstruct page
+  :title string)
+
+(deftrait described
+  (describe (fn ((ref self)) string)))
+
+(impl described int
+  (describe (self) (str "d" (deref self))))
+
+(impl described page
+  (describe (self)
+    (str "page " (:title self))))
+
+(type described-length
+  (where ((a described))
+    (fn ((ref a)) int)))
+
+(defn described-length (item)
+  (let-match ((pair text k) (pair (as-str (describe item)) 1))
+    (println text k)
+    (len text)))
+
+(defn said (n)
+  (println "said" n)
+  n)
+
+(defn main ()
+  (let (s 7
+        home (->page :title (str "home")))
+    (let-match ((pair t k) (pair (as-str (describe s)) 1))
+      (println t k))
+    (let-match ((pair t k) (pair (as-str (describe home)) 2))
+      (println t k))
+    (let-match ((pair k t) (pair (said 3) (as-str (describe s))))
+      (println t k))
+    (println (described-length home))))

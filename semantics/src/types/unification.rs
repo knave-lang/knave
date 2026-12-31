@@ -11,7 +11,7 @@ use super::text_meet::TextMeet;
 use super::ty::{Type, TypeVar};
 use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
-use crate::core::BindingId;
+use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
@@ -56,7 +56,9 @@ impl<'a> Unification<'a> {
         found: &Type,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        if self.coerces(expectation.expected, found, span) {
+        if *found == Type::Primitive(PrimitiveType::Never)
+            || self.coerces(expectation.expected, found, span)
+        {
             return Ok(());
         }
         let unified = (self.unifier).unify_erasing_text(expectation.expected, found, span);
@@ -110,11 +112,9 @@ impl<'a> Unification<'a> {
             Type::Var(var) if let Some(result) = self.unifier.defaulted_result(*var) => {
                 format!("`{}`", display.show(&Type::Primitive(result.default)))
             }
-            Type::Var(var) => match self.unifier.literal_kind(*var) {
-                Some(LiteralKind::Integer) => "an integer".to_string(),
-                Some(LiteralKind::Float) => "a float".to_string(),
-                None => "`_`".to_string(),
-            },
+            Type::Var(var) => (self.unifier.literal_kind(*var))
+                .map_or("`_`", LiteralKind::described)
+                .to_string(),
             other => format!("`{}`", display.show(&self.with_defaulted_results(other))),
         }
     }

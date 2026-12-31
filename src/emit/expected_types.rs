@@ -1,13 +1,14 @@
-use super::function_casts::FunctionCasts;
+use super::function_casts::{FunctionCast, FunctionCasts};
 use super::generic_callees::GenericCallees;
 use super::open_instantiation::OpenInstantiation;
 use super::open_instantiations::OpenInstantiations;
 use super::open_literals::OpenLiterals;
 use super::slice_coercions::SliceCoercions;
+use super::struct_functions::StructFunctions;
 use super::type_context::TypeContext;
 use crate::core::RustTemplate;
 use crate::source::Span;
-use crate::types::{PassedCall, Type, TypedDefinition, TypedExpr, TypedProgram};
+use crate::types::{PassedCall, TypedDefinition, TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
@@ -19,19 +20,20 @@ pub(super) struct ExpectedTypes<'a> {
 
 impl<'a> ExpectedTypes<'a> {
     pub(super) fn of<'c>(
-        program: &'a TypedProgram,
-        callees: &GenericCallees<'c>,
+        (program, callees): (&'a TypedProgram, &GenericCallees<'c>),
         definition: &'a TypedDefinition,
+        struct_functions: StructFunctions,
     ) -> Self
     where
         'c: 'a,
     {
         let item = &definition.value;
+        let casts = FunctionCasts::of((program, callees.plan()), definition, struct_functions);
         Self {
             open_instantiations: OpenInstantiations::of(program, callees, item),
             open_literals: OpenLiterals::of(program, callees, item),
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
-            function_casts: Some(FunctionCasts::of(program, callees.plan(), definition)),
+            function_casts: Some(casts),
         }
     }
 
@@ -43,8 +45,8 @@ impl<'a> ExpectedTypes<'a> {
         }
     }
 
-    pub(super) fn function_cast(&self, function: &TypedExpr) -> Option<Type> {
-        self.function_casts.as_ref()?.type_of(function)
+    pub(super) fn function_cast(&self, function: &TypedExpr) -> Option<FunctionCast> {
+        self.function_casts.as_ref()?.of_function(function)
     }
 
     pub(super) fn skip_cast_search_in(&mut self, value: &TypedExpr, call: &PassedCall) {

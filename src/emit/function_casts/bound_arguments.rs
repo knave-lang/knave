@@ -33,7 +33,7 @@ impl<'a> BoundArguments<'a> {
         match self.locals().call_form(call, |callee| templates.of(callee)) {
             CallForm::Template(template) => self.binds_each_argument(&template, call.arguments),
             CallForm::BlockOfArguments { last } => {
-                ConflictingArguments::of(call).binds_in_a_block(position, last)
+                ConflictingArguments::of(call).binds_first(position, last)
             }
             _ => false,
         }

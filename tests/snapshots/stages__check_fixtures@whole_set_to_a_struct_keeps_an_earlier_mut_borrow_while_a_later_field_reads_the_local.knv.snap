@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/whole_set_to_a_struct_keeps_an_earlier_mut_borrow_while_a_later_field_reads_the_local.knv
+---
+warning[L0804]: `make-two` changes an argument, so its name should end with `!`
+ --> check/whole_set_to_a_struct_keeps_an_earlier_mut_borrow_while_a_later_field_reads_the_local.knv:1:1
+  |
+1 | / (defstruct two
+2 | |   :left (mut (vec int))
+3 | |   :right int)
+  | |_____________^ this function changes an argument
+  |
+  = help: rename it `make-two!`
+  = note: run `knave doc L0804` for an explanation
+
+error[L0518]: `a` is borrowed while the call still borrows it as `mut`
+  --> check/whole_set_to_a_struct_keeps_an_earlier_mut_borrow_while_a_later_field_reads_the_local.knv:10:42
+   |
+10 |         (->two :left (mut a) :right (len a)))
+   |                           -              ^ `a` is borrowed here
+   |                           |
+   |                           the call borrows `a` here
+   |
+   = help: bind a `clone` of `a` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` is borrowed while the call still borrows it as `mut`
+  --> check/whole_set_to_a_struct_keeps_an_earlier_mut_borrow_while_a_later_field_reads_the_local.knv:19:42
+   |
+19 |         (->two :left (mut a) :right (len a)))
+   |                           -              ^ `a` is borrowed here
+   |                           |
+   |                           the call borrows `a` here
+   |
+   = help: bind a `clone` of `a` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

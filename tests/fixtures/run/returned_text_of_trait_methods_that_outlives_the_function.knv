@@ -1,0 +1,47 @@
+(deftrait named
+  (name-beside
+    (fn ((ref self) (ref str)) (ref str)))
+
+  (tidied
+    (fn ((ref self)) (ref str)))
+
+  (renamed!
+    (fn ((mut self) (ref str)) (ref str)))
+
+  (text-of (fn ((ref self)) string)))
+
+(defstruct label
+  :name string)
+
+(impl named label
+  (name-beside (self text)
+    (println text)
+    (:name self))
+
+  (tidied (self) (trim (:name self)))
+
+  (renamed! (self text)
+    (set! (:name self) (str text))
+    (:name self))
+
+  (text-of (self) (str (:name self) "!")))
+
+(defn owned-name ()
+  (str (name-beside (->label (str "saw")) "beside")))
+
+(defn borrowed-name ((l (ref label)) (n int))
+  (name-beside l (as-str (str "beside" n))))
+
+(defn borrowed-new-name! ((l (mut label)) (n int))
+  (renamed! l (as-str (str "new" n))))
+
+(defn owned-text ((l (ref label)))
+  (text-of l))
+
+(defn main ()
+  (local l (->label (str " saw ")))
+  (println (owned-name))
+  (println (borrowed-name l 1))
+  (println (tidied l))
+  (println (owned-text l))
+  (println (borrowed-new-name! (mut l) 2)))

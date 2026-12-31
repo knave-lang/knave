@@ -186,10 +186,10 @@ impl<'t> ProjectEditor<'t> {
 #[cfg(test)]
 mod tests {
     use super::{CrateEntry, ProjectEditor};
-    use crate::project::LintLevel;
     use crate::project::level_words::LevelWords;
+    use crate::project::lint_defaults::LintDefaultEntries;
     use crate::project::section_names::SectionNames;
-    use crate::project::{DependencySection, ProjectVocabulary};
+    use crate::project::{DependencySection, LintLevel, ProjectNames};
     use crate::reader::Reader;
     use crate::source::SourceMap;
 
@@ -213,7 +213,9 @@ mod tests {
                 .map(|(level, word)| (level, word.to_string()))
                 .collect(),
         );
-        let vocabulary = ProjectVocabulary::new("defproject".to_string(), sections, levels);
+        let vocabulary = ProjectNames::new("defproject".to_string(), sections, levels)
+            .with_lint_defaults(&LintDefaultEntries::completed_notes("", "deny"))
+            .expect("the lint defaults read");
         edit(&ProjectEditor::of(text, &forms, &vocabulary).expect("the text holds a project"))
     }
 

@@ -1,6 +1,6 @@
 # RFC 0084: the `folder-modules` lint, folder locations and lint defaults
 
-**Status:** Accepted. Built, and `docs/language/lints.md` and `docs/language/project-file.md` state it. `folder-modules` has the code `L0817`, because `exported-for-tests` took `L0812` first. `SourceKind` also has `Generated`, for a source whose name stands in angle brackets. `Label::at_folder` was not needed, because a label with an empty span on a folder source does the same.
+**Status:** Accepted. Built, and `docs/language/lints.md` and `docs/language/project-file.md` state it. `folder-modules` has the code `L0817`, because `exported-for-tests` took `L0812` first. `SourceKind` also has `Generated`, for a source whose name stands in angle brackets. `Label::at_folder` was not needed, because a label with an empty span on a folder source does the same. Amended 2026-12-30 by decision rm-03ec: only `knave lint` reports lints and applies their levels, so `allow` and `deny` apply in no other command. Superseded by [RFC 0095](0095-three-lint-levels.md) for its rule that only some lints have a `lint-default` entry: every lint has one. [Lints](../docs/language/lints.md#rules-and-levels) states the rule.
 **Date:** 2026-11-24
 
 ## Problem

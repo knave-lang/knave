@@ -3,7 +3,7 @@ use std::fs;
 use knave::language::Language;
 
 use crate::support::lending_libraries::LendingLibraries;
-use crate::support::lints_fixture::LintsFixture;
+use crate::support::programs::SECOND_TRAIT_PATH;
 use crate::support::projects::{MISTYPED_TASK, PROJECT, TASK_MODULE, TASK_PROJECT};
 use crate::support::sandbox::Sandbox;
 use crate::support::snapshots::assert_snapshot;
@@ -234,10 +234,10 @@ fn deftask_in_an_entry_module_is_an_error_under_run_and_check() {
 fn check_separates_a_task_warning_from_an_entry_warning() {
     let sandbox = Sandbox::admitted("check_task_and_entry_warnings")
         .with_file(&Language::project_file_name(), PROJECT)
-        .with_file("src/main.knv", LintsFixture::PICKS)
+        .with_file("src/main.knv", SECOND_TRAIT_PATH)
         .with_file(
-            "tasks/pick.knv",
-            "(deftask pick-again ()\n  (println (match 3 (_ 1) (_ 2))))\n",
+            "tasks/show.knv",
+            "(deftrait prints (rust \"std::fmt::Display\") i64)\n\n(deftask show () (println 1))\n",
         );
     let check = sandbox.compiler(&["check"]);
     let stderr = check.assert_exit_code(0).stderr();

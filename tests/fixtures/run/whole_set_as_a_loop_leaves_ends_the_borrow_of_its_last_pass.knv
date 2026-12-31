@@ -1,0 +1,13 @@
+(defn main ()
+  (local b (vec 1))
+  (local k
+    (the (vec (ref (vec int))) (vec)))
+  (loop (i 0)
+    (if (< i 2)
+      (do
+        (set! k (vec (ref b)))
+        (println (len k))
+        (push! b i)
+        (recur (+ i 1)))
+      (set! k (vec))))
+  (println (len k) (len b)))

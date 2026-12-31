@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/struct_returned_after_its_field_changes_at_two_types.knv
+---
+2
+(->tin :item 2)
+false
+(->tin :item false)

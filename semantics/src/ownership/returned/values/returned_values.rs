@@ -1,0 +1,47 @@
+use super::computed_results::ComputedResults;
+use super::emitted_value::EmittedValue;
+use crate::ownership::returned::flows::{BorrowPath, GenericFlows};
+use crate::types::{DefinitionTable, Pipelines, Type, TypedExpr, TypedProgram};
+
+pub struct ReturnedValues<'p> {
+    program: &'p TypedProgram,
+    computed: ComputedResults<'p>,
+    path: BorrowPath<'p>,
+    flows: GenericFlows<'p>,
+}
+
+impl<'p> ReturnedValues<'p> {
+    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
+        Self {
+            program,
+            computed: ComputedResults::new(program, definitions),
+            path: BorrowPath::new(program),
+            flows: GenericFlows::new(program, definitions),
+        }
+    }
+
+    pub fn dangle_from(&self, lent: &'p TypedExpr) -> bool {
+        !self.path.may_hold_a_borrow(&lent.ty)
+            && self.is_dropped(&EmittedValue::of(lent, self.flows))
+    }
+
+    pub fn is_dropped(&self, choice: &EmittedValue<'p>) -> bool {
+        self.computed.include(choice)
+    }
+
+    pub fn text(&self, value: &'p TypedExpr) -> Option<EmittedValue<'p>> {
+        EmittedValue::of_text(value, self.flows)
+    }
+
+    pub fn holds_a_borrow(&self, ty: &Type) -> bool {
+        self.path.may_hold_a_borrow(ty)
+    }
+
+    pub fn holds_an_iterator(&self, ty: &Type) -> bool {
+        Pipelines::new(self.program.declarations.types().rust_types()).holds_an_iterator(ty)
+    }
+
+    pub fn holds_one_borrow_path(&self, ty: &Type) -> bool {
+        self.path.is_the_only_one_of(ty)
+    }
+}

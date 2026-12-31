@@ -100,9 +100,8 @@ impl<'a> SharedMemberPassing<'a> {
     fn referent_takes_literal(&self, kind: LiteralKind, value: &Type) -> bool {
         let resolved = self.unifier.resolve(value);
         match resolved.innermost_referent() {
-            Type::Primitive(primitive) => kind.accepts(*primitive),
             Type::Var(var) => self.unifier.literal_kind(*var).is_some(),
-            _ => false,
+            referent => kind.accepts(referent),
         }
     }
 }

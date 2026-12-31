@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/whole_set_of_a_local_with_a_destructor_lends_to_the_new_value.knv
+---
+0
+dropped
+1
+dropped

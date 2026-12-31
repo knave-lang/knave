@@ -1,9 +1,11 @@
+mod def_parts;
 mod prelude_spelling;
 mod word_clause;
 mod word_clauses;
 
 use std::rc::Rc;
 
+pub(super) use self::def_parts::DefParts;
 use self::prelude_spelling::PreludeSpelling;
 pub(super) use self::word_clause::WordClause;
 pub(super) use self::word_clauses::WordClauses;

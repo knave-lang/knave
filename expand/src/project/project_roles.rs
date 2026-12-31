@@ -1,3 +1,5 @@
+mod project_names;
+
 use rustc_hash::FxHashSet;
 
 use super::level_words::LevelWords;
@@ -5,8 +7,9 @@ use super::role_book::RoleBook;
 use super::role_note::RoleNote;
 use super::role_problem::RoleProblem;
 use super::section_names::SectionNames;
-use super::vocabulary::ProjectVocabulary;
 use crate::reader::Form;
+
+pub(crate) use project_names::ProjectNames;
 
 pub(crate) struct ProjectRoles<'m> {
     macros: &'m FxHashSet<String>,
@@ -23,12 +26,12 @@ impl<'m> ProjectRoles<'m> {
         self,
         notes: &[Form],
         levels: LevelWords,
-    ) -> Result<ProjectVocabulary, RoleProblem> {
+    ) -> Result<ProjectNames, RoleProblem> {
         let mut book = RoleBook::of(notes, |note| self.admits(note))?;
         let head = book.taken("project-head")?;
         let sections = Self::sections(&mut book)?;
         book.finish()?;
-        Ok(ProjectVocabulary::new(head, sections, levels))
+        Ok(ProjectNames::new(head, sections, levels))
     }
 
     fn sections(book: &mut RoleBook) -> Result<SectionNames, RoleProblem> {
@@ -54,9 +57,9 @@ mod tests {
     use rustc_hash::FxHashSet;
 
     use super::ProjectRoles;
-    use crate::project::LevelKeys;
+    use crate::project::lint_defaults::LintDefaultEntries;
     use crate::project::role_problem::RoleProblem;
-    use crate::project::{ProjectVocabulary, Section};
+    use crate::project::{LevelKeys, ProjectNames, Section};
     use crate::reader::{Form, Reader};
     use crate::source::SourceMap;
 
@@ -88,7 +91,7 @@ mod tests {
                 .expect("the notes read")
         }
 
-        fn read(roles: &str) -> Result<ProjectVocabulary, RoleProblem> {
+        fn read(roles: &str) -> Result<ProjectNames, RoleProblem> {
             let macros: FxHashSet<String> =
                 Self::MACROS.iter().map(|name| name.to_string()).collect();
             let levels =
@@ -96,15 +99,17 @@ mod tests {
             ProjectRoles::new(&macros).read(&Self::notes(roles), levels)
         }
 
-        fn with(extra: &str) -> Result<ProjectVocabulary, RoleProblem> {
+        fn with(extra: &str) -> Result<ProjectNames, RoleProblem> {
             Self::read(&format!("{}{extra}", Self::ROLES))
         }
     }
 
     #[test]
     fn each_role_names_its_form() {
-        let vocabulary =
-            RolesFixture::read(RolesFixture::ROLES).expect("every role is stated once");
+        let vocabulary = RolesFixture::read(RolesFixture::ROLES)
+            .expect("every role is stated once")
+            .with_lint_defaults(&LintDefaultEntries::completed_notes("", "stop"))
+            .expect("the lint defaults read");
         assert_eq!(vocabulary.head(), "opening");
         assert_eq!(vocabulary.section_named("crates").map(|_| ()), Some(()));
         assert_eq!(vocabulary.section_named("rules"), Some(Section::Lints));

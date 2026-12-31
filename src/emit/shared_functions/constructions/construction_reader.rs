@@ -1,10 +1,11 @@
 use super::construction::{Construction, ConstructionPart};
 use super::construction_form::ConstructionForm;
 use super::signatures::Signatures;
-use crate::core::{BindingId, ParsedTemplate, RustTemplate, TextOrigin, VectorTemplate};
+use crate::core::{BindingId, RustTemplate, TextOrigin};
 use crate::emit::called_templates::CalledTemplates;
 use crate::emit::plan::EmitPlan;
-use crate::emit::shared_functions::sources::FunctionSources;
+use crate::emit::shared_functions::held_sources::HeldSources;
+use crate::emit::written_values::ArrayTemplate;
 use crate::types::{
     DeclaredHolders, EnumCases, FieldOrder, PassedCall, Type, TypedExpr, TypedExprKind,
     TypedProgram,
@@ -14,7 +15,7 @@ pub(in crate::emit) struct ConstructionReader<'a> {
     program: &'a TypedProgram,
     signatures: Signatures<'a>,
     templates: CalledTemplates<'a>,
-    sources: FunctionSources<'a>,
+    sources: HeldSources<'a>,
     holders: DeclaredHolders<'a>,
 }
 
@@ -24,7 +25,7 @@ impl<'a> ConstructionReader<'a> {
             program,
             signatures: Signatures::new(program, plan),
             templates: CalledTemplates::new(program, plan),
-            sources: FunctionSources::new(program, plan),
+            sources: HeldSources::new(program, plan),
             holders: DeclaredHolders::new(program.declarations.types(), &program.bindings),
         }
     }
@@ -113,7 +114,7 @@ impl<'a> ConstructionReader<'a> {
     fn template_form(template: &RustTemplate) -> ConstructionForm {
         if template.template.starts_with(Self::OPENING_OF_A_BLOCK) {
             ConstructionForm::Inserts
-        } else if Self::is_array(template) {
+        } else if ArrayTemplate::is_written_in(template) {
             ConstructionForm::Array
         } else {
             ConstructionForm::Arguments
@@ -121,11 +122,4 @@ impl<'a> ConstructionReader<'a> {
     }
 
     const OPENING_OF_A_BLOCK: &'static str = "{{";
-
-    fn is_array(template: &RustTemplate) -> bool {
-        ParsedTemplate::parse(&template.template).is_ok_and(|parsed| {
-            let operation = parsed.operation();
-            (operation.expression()).is_ok_and(VectorTemplate::lists_only_arguments)
-        })
-    }
 }

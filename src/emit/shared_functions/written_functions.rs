@@ -6,15 +6,16 @@ use rustc_hash::FxHashMap;
 use super::constructions::{Construction, ConstructionForm, ConstructionPart, ConstructionReader};
 use super::function_places::FunctionPlaces;
 use super::held_functions::HeldFunctions;
-use super::sources::{ExpressionAddress, FunctionSources};
+use super::held_sources::HeldSources;
 use crate::emit::plan::EmitPlan;
+use crate::emit::written_values::ExpressionAddress;
 use crate::types::{
     Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
 };
 
 pub(in crate::emit) struct WrittenFunctions<'a> {
     constructions: ConstructionReader<'a>,
-    sources: FunctionSources<'a>,
+    sources: HeldSources<'a>,
     read: RefCell<FxHashMap<ExpressionAddress, Option<HeldFunctions>>>,
 }
 
@@ -22,7 +23,7 @@ impl<'a> WrittenFunctions<'a> {
     pub(in crate::emit) fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
         Self {
             constructions: ConstructionReader::new(program, plan),
-            sources: FunctionSources::new(program, plan),
+            sources: HeldSources::new(program, plan),
             read: RefCell::default(),
         }
     }
@@ -40,7 +41,7 @@ impl<'a> WrittenFunctions<'a> {
     fn of_unread(&self, value: &TypedExpr) -> Option<HeldFunctions> {
         match &value.kind {
             TypedExprKind::Leaf(leaf) => self.sources.of_leaf(leaf, value),
-            TypedExprKind::Fn(lambda) => FunctionSources::of_closure(value, lambda),
+            TypedExprKind::Fn(_) => self.sources.of_closure(value),
             TypedExprKind::Control(control) => self.of_control(control),
             TypedExprKind::Borrow(_, inner) => self.of(inner).map(|held| held.within(0)),
             TypedExprKind::Recur(_) => Some(HeldFunctions::default()),

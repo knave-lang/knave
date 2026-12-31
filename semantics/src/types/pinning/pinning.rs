@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use rustc_hash::FxHashMap;
 
+use super::generic_constructors::GenericConstructors;
 use super::generic_definitions::GenericDefinitions;
 use crate::core::BindingId;
 use crate::expand::Program;
@@ -24,6 +25,7 @@ pub struct InstantiationReport {
     uses: DefinitionUses,
     substitutions: FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
     impl_arguments: ImplArguments,
+    generic_constructors: GenericConstructors,
     generic_definitions: GenericDefinitions,
 }
 
@@ -31,11 +33,13 @@ impl InstantiationReport {
     pub fn of(program: &Program, graph: &DefinitionGraph, typed: &TypedProgram) -> Self {
         let targets = InstantiationTarget::all_of(typed, &WrittenSignatures::of(program));
         let groups = graph.component_indexes();
-        let sites = UseCollection::new(typed, &targets, &groups).collected();
+        let (sites, generic_constructors) =
+            UseCollection::new(typed, &targets, &groups).collected();
         let entries = Self::entries(targets, sites);
         let (entries, substitutions) = UseResolution::new(entries).resolve(graph);
         Self {
             uses: DefinitionUses::new(entries),
+            generic_constructors: generic_constructors.unless_refused(&substitutions),
             substitutions,
             impl_arguments: ImplArgumentSearch::new(typed).for_field_readers(),
             generic_definitions: GenericDefinitions::of_reached(typed),
@@ -102,6 +106,7 @@ struct UseCollection<'t> {
     targets: &'t FxHashMap<BindingId, InstantiationTarget>,
     groups: &'t FxHashMap<BindingId, usize>,
     sites: FxHashMap<BindingId, Vec<UseSite>>,
+    constructors: GenericConstructors,
 }
 
 impl<'t> UseCollection<'t> {
@@ -115,10 +120,11 @@ impl<'t> UseCollection<'t> {
             targets,
             groups,
             sites: FxHashMap::default(),
+            constructors: GenericConstructors::among(typed),
         }
     }
 
-    fn collected(mut self) -> FxHashMap<BindingId, Vec<UseSite>> {
+    fn collected(mut self) -> (FxHashMap<BindingId, Vec<UseSite>>, GenericConstructors) {
         for definition in ProgramDefinitions::new(self.typed).reached() {
             let operands = self.typed.type_texts.operands_of(definition.binding);
             for checked in std::iter::once(&definition.value)
@@ -127,13 +133,14 @@ impl<'t> UseCollection<'t> {
                 self.expr(checked, UsingCode::of_definition(definition.binding));
             }
         }
-        self.sites
+        (self.sites, self.constructors)
     }
 
     fn expr(&mut self, expr: &TypedExpr, code: UsingCode) {
         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
             let code = code.written_by(code.writer.within(expr));
             self.callee(callee, code, expr.span);
+            self.constructors.record_call(callee, arguments);
             for argument in arguments {
                 self.expr(&argument.value, code);
             }
@@ -225,7 +232,9 @@ impl Pinning {
     pub fn of(report: &InstantiationReport) -> Self {
         let mut pinning = Self::default();
         for (binding, entry) in report.uses().iter() {
-            if let Some(substitution) = report.one_type(binding) {
+            if let Some(mut substitution) = report.one_type(binding) {
+                let constructors = &report.generic_constructors;
+                substitution.retain(|param, ty| !constructors.stay_generic(binding, *param, ty));
                 pinning.pin(binding, entry, &substitution);
             }
         }

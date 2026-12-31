@@ -1,20 +1,34 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::ty::{GenericId, Type};
+use crate::core::BindingId;
 
 #[derive(Clone, Debug, Default)]
 pub struct SingleInstantiations {
     types: FxHashMap<GenericId, Type>,
     undecided: FxHashSet<GenericId>,
+    pinned: FxHashSet<BindingId>,
 }
 
 impl SingleInstantiations {
     pub fn new(types: FxHashMap<GenericId, Type>, undecided: FxHashSet<GenericId>) -> Self {
-        Self { types, undecided }
+        Self {
+            types,
+            undecided,
+            pinned: FxHashSet::default(),
+        }
+    }
+
+    pub fn with_pinned(self, pinned: FxHashSet<BindingId>) -> Self {
+        Self { pinned, ..self }
     }
 
     pub fn type_of(&self, generic: GenericId) -> Option<&Type> {
         self.types.get(&generic)
+    }
+
+    pub fn is_pinned(&self, function: BindingId) -> bool {
+        self.pinned.contains(&function)
     }
 
     pub fn settle_references_of(&self, ty: &Type) -> bool {

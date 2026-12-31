@@ -261,7 +261,7 @@ mod tests {
              `--toggle-collect=std::sys::backtrace::__rust_begin_short_backtrace`";
         const EMIT_ENTERED_UNDER_BUILD: &'static str = "\n\
              fn=compiler::build::formatting::EmittedFormatting::apply\n\
-             cfn=compiler::emit::RustEmitter::emit\n\
+             cfn=compiler::emit::rust_emitter::RustEmitter::emit\n\
              calls=1 0\n\
              0 7\n";
         const LINT_CALLS_OF_AN_ITERATOR: &'static str = "\n\
@@ -295,7 +295,7 @@ mod tests {
              0 38\n\
              \n\
              fn=compiler::cli::trial_stages::TrialStages::emit\n\
-             cfn=compiler::emit::RustEmitter::emit\n\
+             cfn=compiler::emit::rust_emitter::RustEmitter::emit\n\
              calls=1 0\n\
              0 20\n";
         const RENAMED_THREAD_ENTRY: &'static str = "events: Ir\n\
@@ -307,7 +307,7 @@ mod tests {
              cfn=compiler::check::ProgramChecker::check\n\
              calls=1 0\n\
              0 200\n\
-             cfn=compiler::emit::RustEmitter::emit\n\
+             cfn=compiler::emit::rust_emitter::RustEmitter::emit\n\
              calls=1 0\n\
              0 100\n\
              cfn=compiler::build::formatting::EmittedFormatting::apply\n\
@@ -501,7 +501,7 @@ mod tests {
         assert!(
             failure
                 .to_string()
-                .contains("into `compiler::emit::RustEmitter::emit`,")
+                .contains("into `compiler::emit::rust_emitter::RustEmitter::emit`,")
         );
     }
 
@@ -514,7 +514,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(failure.to_string().contains(
-            "into `compiler::emit::RustEmitter::emit` or `compiler_front::emit::RustEmitter::emit`,"
+            "into `compiler::emit::rust_emitter::RustEmitter::emit` or `compiler_front::emit::rust_emitter::RustEmitter::emit`,"
         ));
     }
 
@@ -676,7 +676,7 @@ mod tests {
             EntryPointCheck::Enforced,
         ));
         assert!(
-            failure.contains("into `compiler::emit::RustEmitter::emit`,"),
+            failure.contains("into `compiler::emit::rust_emitter::RustEmitter::emit`,"),
             "{failure}"
         );
     }

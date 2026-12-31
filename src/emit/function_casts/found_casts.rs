@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::emit::shared_functions::ExpressionAddress;
+use crate::emit::written_values::ExpressionAddress;
 use crate::source::Span;
 use crate::types::TypedExpr;
 

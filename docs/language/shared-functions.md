@@ -4,7 +4,9 @@ In Rust, each named function and each closure has a type of its own. A `fn` type
 
 The examples use `(defn seven () 7)`, `(defn eight () 8)` and `(defstruct (shelf a) :item a :size int)`.
 
-## Where the type goes
+## Two functions in one `let`
+
+### Where the type goes
 
 If `set!`, `push!` or `assoc` puts a second function into a `let`, the emitted `let` names the `fn` type once: `(let (h (vec)) (push! h seven) (push! h eight) ...)` emits `let mut h: Vec<fn() -> i64> = Vec::new();`.
 
@@ -40,6 +42,23 @@ If the `let` shows its type for another reason, the places that this rule does n
 
 If the result of the function holds a borrow, the type writes `_` for the result and rustc infers it: `let mut name: fn() -> _ = first_name;`.
 
+### Where no type goes
+
+A `let` that only one function reaches gets no type.
+
+A read of the place counts as no function. A read is one of these:
+
+- a `get`
+- a test such as `none?`
+- a call of a function that borrows the place and does not change it
+- a Rust template that takes no other function
+
+A `let` with a written type keeps that type.
+
+A place that starts with two functions side by side in one `vec` gets no type, because rustc gives such a `vec` the `fn` type: `(let (h (vec seven eight)) (push! h nine) ...)` emits `let mut h = vec![seven, eight];`.
+
+If a function that is not written directly reaches the `let`, the `let` gets no type, because the compiler cannot tell that a `fn` type fits. A function that enters through a part of the `let`, such as `(second h)`, does not count here.
+
 ## Two functions beside each other
 
 If one expression puts two different functions into one place and nothing gives the place its `fn` type, the first function takes a cast: `(vec (some seven) (some eight))` emits `vec![Some(seven as fn() -> i64), Some(eight)]`. rustc takes the type of the place from that function.
@@ -53,7 +72,7 @@ The place can be in each of these, also when a `defn` returns the expression or 
 The emitted Rust writes the `fn` type again where rustc does not carry it over:
 
 - **Each branch** of an `if` or a `match` takes a cast: `(if c (some seven) (some eight))` emits `if c { Some(seven as fn() -> i64) } else { Some(eight as fn() -> i64) }`.
-- **Each map** takes a cast in its first item, as in `(vec (hash-map "a" seven) (hash-map "a" eight))`, except in [the places that the rule does not cover](#what-the-rule-does-not-cover).
+- **Each map** takes a cast in its first item, as in `(vec (hash-map "a" seven) (hash-map "a" eight))`, except in [the places that the rule does not cover](#what-the-two-rules-do-not-cover).
 - **Each payload** of a constructor without labels takes a cast, if the functions stand inside a `some` or another value and rustc already knows that value but not its function.
 
 rustc knows a value without its function in these places:
@@ -72,9 +91,9 @@ A map also takes the cast for one function in each of these places, because the 
 - a field that a positional constructor fills, as in `(->shelf (hash-map 1 seven) 1)`
 - an enum payload whose declared type holds the map, as in `(e/held (hash-map 1 seven))` with `(defenum e (held (hash-map int (fn () int))))`
 
-[The rule does not cover](#what-the-rule-does-not-cover) one function in a map in any other place with a `fn` type.
+[The rule does not cover](#what-the-two-rules-do-not-cover) one function in a map in any other place with a `fn` type.
 
-No cast goes where rustc joins the functions without one, as in `(vec seven eight)` and `(if c seven eight)`. An `if` that ends a `defn` with a `recur` is the exception: rustc does not join its functions, and [the rule does not cover them](#what-the-rule-does-not-cover). Apart from the map above, no cast goes where only one function reaches the place.
+No cast goes where rustc joins the functions without one, as in `(vec seven eight)` and `(if c seven eight)`. An `if` that ends a `defn` with a `recur` is the exception: rustc does not join its functions, and [the rule does not cover them](#what-the-two-rules-do-not-cover). Apart from the map above, no cast goes where only one function reaches the place.
 
 No cast goes where the declared type of a payload names the `fn` type, as in `(rota/slots (vec (some seven) (some eight)))` with `(defenum rota (slots (vec (option (fn () int)))))`. The same holds for a parameter that names the type.
 
@@ -88,24 +107,9 @@ If one element of a `vec` is an `if`, a `match` or a `do`, rustc needs the cast 
 
 If the result of the function holds a borrow, the cast writes `_` for the result, as the type on a `let` does.
 
-## Where no type goes
+## What the two rules do not cover
 
-A `let` that only one function reaches gets no type.
-
-A read of the place counts as no function. A read is one of these:
-
-- a `get`
-- a test such as `none?`
-- a call of a function that borrows the place and does not change it
-- a Rust template that takes no other function
-
-A `let` with a written type keeps that type.
-
-A place that starts with two functions side by side in one `vec` gets no type, because rustc gives such a `vec` the `fn` type: `(let (h (vec seven eight)) (push! h nine) ...)` emits `let mut h = vec![seven, eight];`.
-
-If a function that is not written directly reaches the `let`, the `let` gets no type, because the compiler cannot tell that a `fn` type fits. A function that enters through a part of the `let`, such as `(second h)`, does not count here.
-
-## What the rule does not cover
+This section holds for two functions in one `let` and for two functions beside each other.
 
 rustc reports a second function in each of these cases, unless another part of the program gives the place its `fn` type:
 

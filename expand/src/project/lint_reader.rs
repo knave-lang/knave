@@ -307,10 +307,18 @@ mod tests {
     }
 
     #[test]
-    fn the_help_for_a_rule_that_takes_no_threshold_shows_warn_beside_no_level() {
+    fn the_help_for_a_rule_that_takes_no_threshold_shows_the_default_level_beside_no_level() {
         assert_eq!(
             LintsFixture::help("(unused-binding 3)"),
-            "give the lint a level alone, as in `(unused-binding warn)`"
+            "give the lint a level alone, as in `(unused-binding deny)`"
+        );
+    }
+
+    #[test]
+    fn the_help_for_a_rule_off_by_default_that_takes_no_threshold_shows_warn_beside_no_level() {
+        assert_eq!(
+            LintsFixture::help("(needless-derive 3)"),
+            "give the lint a level alone, as in `(needless-derive warn)`"
         );
     }
 
@@ -369,6 +377,14 @@ mod tests {
         assert_eq!(
             LintsFixture::suggested_edit("(needless-type 20 allow)"),
             ("(needless-type 20 ".len(), "warn".to_string())
+        );
+    }
+
+    #[test]
+    fn a_threshold_beside_allow_is_offered_the_default_level_of_a_lint_that_is_on() {
+        assert_eq!(
+            LintsFixture::suggested_edit("(unreachable-arm allow 4)"),
+            ("(unreachable-arm ".len(), "deny".to_string())
         );
     }
 

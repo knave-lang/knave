@@ -124,8 +124,7 @@ mod tests {
     fn a_literal_owner_is_refused() {
         let mut fixture = FieldFixture::open();
         fixture.literal = Some(LiteralKind::Integer);
-        let expected =
-            FieldOwnerProblems::literal_owner(LiteralKind::Integer, FormFixtures::span());
+        let expected = FieldOwnerProblems::literal_owner(FieldFixture::SHOWN, FormFixtures::span());
         assert_eq!(fixture.refusal(), Some(format!("{expected:?}")));
     }
 

@@ -1,4 +1,4 @@
-use super::sources::FunctionSource;
+use crate::emit::written_values::FunctionSource;
 
 #[derive(Clone)]
 pub(super) struct HeldFunction {

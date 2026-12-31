@@ -1,7 +1,7 @@
 use super::function_places::FunctionPlaces;
 use super::held_function::HeldFunction;
 use super::held_places::HeldPlaces;
-use super::sources::FunctionSource;
+use crate::emit::written_values::FunctionSource;
 
 #[derive(Clone, Default)]
 pub(in crate::emit) struct HeldFunctions {

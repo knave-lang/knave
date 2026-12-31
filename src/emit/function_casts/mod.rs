@@ -4,15 +4,17 @@ mod enclosing_statements;
 mod expectation;
 mod expected_places;
 mod found_casts;
-mod type_cast;
+mod function_cast;
 
-pub(super) use type_cast::TypeCast;
+pub(super) use function_cast::FunctionCast;
 
 use std::cell::OnceCell;
 
 use super::item_kind::ItemKind;
 use super::plan::EmitPlan;
-use super::shared_functions::{ExpressionAddress, SharedAnnotations};
+use super::shared_functions::SharedAnnotations;
+use super::struct_functions::StructFunctions;
+use super::written_values::ExpressionAddress;
 use crate::types::{
     PassedCall, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
@@ -25,30 +27,36 @@ pub(super) struct FunctionCasts<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     definition: &'a TypedDefinition,
+    struct_functions: StructFunctions,
     casts: OnceCell<FoundCasts>,
     uncast_arguments: Vec<Option<ExpressionAddress>>,
 }
 
 impl<'a> FunctionCasts<'a> {
     pub(super) fn of(
-        program: &'a TypedProgram,
-        plan: &'a EmitPlan<'a>,
+        (program, plan): (&'a TypedProgram, &'a EmitPlan<'a>),
         definition: &'a TypedDefinition,
+        struct_functions: StructFunctions,
     ) -> Self {
         Self {
             program,
             plan,
             definition,
+            struct_functions,
             casts: OnceCell::new(),
             uncast_arguments: Vec::new(),
         }
     }
 
-    pub(super) fn type_of(&self, function: &TypedExpr) -> Option<Type> {
+    pub(super) fn of_function(&self, function: &TypedExpr) -> Option<FunctionCast> {
+        if self.struct_functions.need_type_at(function) {
+            return Some(FunctionCast::in_a_shared_field(function));
+        }
         let is_cast = Self::is_function(function)
             && !self.is_known_uncast(function)
             && self.casts().contain(function);
-        is_cast.then(|| SharedAnnotations::new(self.program).annotation_of(&function.ty))
+        let annotations = SharedAnnotations::new(self.program);
+        is_cast.then(|| FunctionCast::to(annotations.annotation_of(&function.ty)))
     }
 
     fn is_known_uncast(&self, function: &TypedExpr) -> bool {

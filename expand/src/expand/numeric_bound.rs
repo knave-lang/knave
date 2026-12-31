@@ -34,7 +34,7 @@ impl NumberFamily {
     }
 
     fn members(self) -> impl Iterator<Item = PrimitiveType> {
-        PrimitiveType::all().filter(move |primitive| Self::of(*primitive) == Some(self))
+        PrimitiveType::writable().filter(move |primitive| Self::of(*primitive) == Some(self))
     }
 }
 

@@ -18,7 +18,6 @@ use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
 use super::function_borrow::FunctionBorrow;
-use super::function_casts::TypeCast;
 use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::item_store::ItemStore;
@@ -68,18 +67,22 @@ use crate::ownership::{
     CallForm, ConflictingArguments, DefinitionLocals, StructUpdateOrder, TailLoop,
 };
 use crate::source::Span;
+use crate::types::closures::CalledClosure;
 use crate::types::{
-    AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, CopiedOut, FieldOrder,
-    LentPlaces, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
-    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
-    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
+    AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, CopiedOut, FieldOrder, LentPlaces,
+    PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay, TypedArgument,
+    TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind, TypedProgram,
+    TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
 mod compound_assignment;
 mod compound_operators;
 mod tail_loop;
 mod tied_lets;
+mod type_cast;
+
+use type_cast::TypeCast;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {
@@ -366,7 +369,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn expr_in(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         let code = self.uncast(expr, context);
         match self.expected_types.function_cast(expr) {
-            Some(ty) => TypeCast::new(self.types()).of(code, &ty),
+            Some(cast) => TypeCast::of(code, &self.types().show(&cast.ty, cast.position)),
             None => code,
         }
     }
@@ -408,6 +411,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedLeaf::Rust(template) => {
                 self.rust_value(template, &expr.ty, TypeArguments::default(), expr.span)
             }
+            TypedLeaf::MacroCode(_) => unreachable!("macro code is not emitted"),
         }
     }
 
@@ -442,7 +446,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedExprKind::Assoc(value, path, item) => self.assoc_block(value, path, item),
             TypedExprKind::TraitObject(value, _) => {
                 let value = self.expr_in(value, TypeContext::Known);
-                TypeCast::new(self.types()).of(value, &expr.ty)
+                TypeCast::of(value, &self.types().show(&expr.ty, TypePosition::Value))
             }
             _ => unreachable!("the caller matches a value form"),
         }
@@ -1339,10 +1343,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn report_inline_clauses(&mut self, span: Span) -> Code {
-        self.report_bad_template(
-            "a template with clauses needs a `def`, whose calls give the type that chooses a clause",
-            span,
-        )
+        self.problems.push(EmitProblems::inline_clauses(span));
+        Code::atom("unreachable!()")
     }
 
     fn report_bad_template(&mut self, message: &str, span: Span) -> Code {
@@ -1438,7 +1440,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut statements = Vec::new();
         let mut codes = Vec::new();
         for (position, argument) in arguments.iter().enumerate() {
-            if !conflicts.binds_in_a_block(position, last) {
+            if !conflicts.binds_first(position, last) {
                 codes.push(self.call_argument(callee, position, argument));
                 continue;
             }
@@ -1536,7 +1538,7 @@ impl<'a> ExpressionEmitter<'a> {
         let compared = self.compares_borrowed_operands(&parsed, &roles);
         let inlined = parsed.without_inlined_calls(arguments.len(), |position, call_arguments| {
             matches!(&arguments[position].value.kind,
-                TypedExprKind::Fn(lambda) if Self::inlines_call(lambda, call_arguments))
+                TypedExprKind::Fn(lambda) if CalledClosure::new(lambda, call_arguments.len()).is_inlined())
         });
         let emit = |emitter: &mut Self, argument: &TypedArgument, position: usize| {
             let operand = (&arguments[position], roles[position]);
@@ -1701,15 +1703,6 @@ impl<'a> ExpressionEmitter<'a> {
             .map(|name| (name.to_string(), self.locals.temporary(name)))
             .collect();
         template.with_literals(&BinderRenames::new(&renames))
-    }
-
-    fn inlines_call(lambda: &TypedLambda, call_arguments: &[&str]) -> bool {
-        lambda.kind == ClosureKind::Fn
-            && lambda.facts.moved_captures.is_empty()
-            && lambda.wraps.is_none()
-            && !lambda.body.contains_try()
-            && matches!(lambda.body.items.as_slice(), [TypedBodyItem::Expr(_)])
-            && lambda.params.len() == call_arguments.len()
     }
 
     fn inlined_closure_body(&mut self, lambda: &TypedLambda, call_arguments: &[&str]) -> Code {

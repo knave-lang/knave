@@ -1,0 +1,18 @@
+(defstruct noisy
+  :kept (vec (ref (vec int))))
+
+(impl destructor noisy
+  (drop (self) (println "dropped")))
+
+(defn eat ((w noisy))
+  (println (len (:kept w))))
+
+(defn main ()
+  (local b (vec 1))
+  (local y (vec))
+  (set! y (vec (ref b)))
+  (local w (->noisy :kept (clone y)))
+  (eat w)
+  (set! y (vec))
+  (push! b 2)
+  (println (len y)))

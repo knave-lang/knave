@@ -1,0 +1,58 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/elided_template_results_name_no_lender.knv
+---
+error[L0469]: this template's result borrows, and its parameters hold more than one reference
+ --> check/elided_template_results_name_no_lender.knv:3:31
+  |
+3 |     (fn ((ref str) (ref str)) (ref str))))
+  |                               ^^^^^^^^^ borrows from which parameter?
+  |
+  = help: write one lifetime on the result and on every parameter it can borrow from, as in `(where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))`
+  = note: run `knave doc L0469` for an explanation
+
+error[L0469]: this template's result borrows, and its parameters hold more than one reference
+  --> check/elided_template_results_name_no_lender.knv:10:30
+   |
+10 |        (fn ((ref (ref str))) (ref (ref str))))
+   |                              ^^^^^^^^^^^^^^^ borrows from which parameter?
+   |
+   = help: write one lifetime on the result and on every parameter it can borrow from, as in `(where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))`
+   = note: run `knave doc L0469` for an explanation
+
+error[L0469]: this template's result borrows, and its parameters hold more than one reference
+  --> check/elided_template_results_name_no_lender.knv:21:10
+   |
+21 |          (ref (vec (ref str)))))
+   |          ^^^^^^^^^^^^^^^^^^^^^ borrows from which parameter?
+   |
+   = help: write one lifetime on the result and on every parameter it can borrow from, as in `(where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))`
+   = note: run `knave doc L0469` for an explanation
+
+error[L0469]: this template's result borrows, and its parameters hold more than one reference
+  --> check/elided_template_results_name_no_lender.knv:30:30
+   |
+30 |        (fn ((ref (ref str))) (ref (ref str))))
+   |                              ^^^^^^^^^^^^^^^ borrows from which parameter?
+   |
+   = help: write one lifetime on the result and on every parameter it can borrow from, as in `(where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))`
+   = note: run `knave doc L0469` for an explanation
+
+error[L0469]: this template's result borrows, and its parameters hold more than one reference
+  --> check/elided_template_results_name_no_lender.knv:40:34
+   |
+40 |        (fn ((ref str) (ref str)) (ref str)))
+   |                                  ^^^^^^^^^ borrows from which parameter?
+   |
+   = help: write one lifetime on the result and on every parameter it can borrow from, as in `(where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))`
+   = note: run `knave doc L0469` for an explanation
+
+error[L0469]: this template's result borrows, and its parameters hold more than one reference
+  --> check/elided_template_results_name_no_lender.knv:51:36
+   |
+51 |        (fn ((ref (vec (ref str)))) (ref str)))
+   |                                    ^^^^^^^^^ borrows from which parameter?
+   |
+   = help: write one lifetime on the result and on every parameter it can borrow from, as in `(where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))`
+   = note: run `knave doc L0469` for an explanation

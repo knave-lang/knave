@@ -116,7 +116,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
     }
 
     fn part(&mut self, walked: Walked, value: &'w TypedExpr, part: TracedPart<'_>) -> Walked {
-        let next = self.walk.expr(value, walked.end);
+        let next = (self.walk).expr_beside(&walked.held, value, walked.end);
         if next.held.is_empty() {
             return Walked::holding(next.end, walked.held);
         }

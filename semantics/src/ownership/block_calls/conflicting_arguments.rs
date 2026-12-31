@@ -1,5 +1,3 @@
-use rustc_hash::FxHashSet;
-
 use crate::core::BindingId;
 use crate::ownership::ChangedLocals;
 use crate::types::{
@@ -21,14 +19,14 @@ impl<'a> ConflictingArguments<'a> {
         }
     }
 
-    pub(super) fn last(&self, mutable_locals: &FxHashSet<BindingId>) -> Option<usize> {
-        self.last_mentioning_a_mutable_callee(mutable_locals)
+    pub(super) fn last(&self, is_mutable: impl Fn(BindingId) -> bool) -> Option<usize> {
+        self.last_mentioning_a_mutable_callee(is_mutable)
             .max(self.last_mentioning_a_lent_place())
             .max(self.last_changing_a_passed_on_place())
     }
 
-    pub fn binds_in_a_block(&self, position: usize, last: usize) -> bool {
-        !self.takes_mutably(position) && position <= last
+    pub fn binds_first(&self, position: usize, last: usize) -> bool {
+        position <= last && !self.takes_mutably(position)
     }
 
     pub fn takes_mutably(&self, position: usize) -> bool {
@@ -37,12 +35,12 @@ impl<'a> ConflictingArguments<'a> {
 
     fn last_mentioning_a_mutable_callee(
         &self,
-        mutable_locals: &FxHashSet<BindingId>,
+        is_mutable: impl Fn(BindingId) -> bool,
     ) -> Option<usize> {
         let TypedExprKind::Leaf(TypedLeaf::Local(callee)) = self.callee.kind else {
             return None;
         };
-        if !mutable_locals.contains(&callee) {
+        if !is_mutable(callee) {
             return None;
         }
         (self.arguments.iter()).rposition(|argument| argument.value.mentions_local(callee))

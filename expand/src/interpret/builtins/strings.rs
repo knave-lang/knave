@@ -22,7 +22,6 @@ impl<'a> StringOperations<'a> {
     }
 
     pub fn lines(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let text = self.arguments.string(0)?;
         let limit = BuildLimit::of(self.arguments.function(), self.arguments.span());
         let line_count = text.matches(Self::LINE_BREAK).count() + 1;
@@ -39,25 +38,21 @@ impl<'a> StringOperations<'a> {
     }
 
     pub fn trim_start(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let text = self.arguments.string(0)?;
         self.string_value(text.trim_start().to_string())
     }
 
     pub fn trim_end(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let text = self.arguments.string(0)?;
         self.string_value(text.trim_end().to_string())
     }
 
     pub fn length(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         let count = self.arguments.string(0)?.chars().count();
         Ok(Forms::count(count, self.call_site))
     }
 
     pub fn drop(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let text = self.arguments.string(0)?;
         let count = self.arguments.index(1)?;
         let start = self.char_boundary(text, count)?;
@@ -65,12 +60,10 @@ impl<'a> StringOperations<'a> {
     }
 
     pub fn lowercase(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(1)?;
         self.string_value(self.arguments.string(0)?.to_lowercase())
     }
 
     pub fn contains(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let text = self.arguments.string(0)?;
         let part = self.arguments.string(1)?;
         Ok(Value::Bool(text.contains(part)))

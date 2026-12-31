@@ -61,7 +61,7 @@ impl LocatedProject {
         let located = Self::search_from(directory, terminal, store)?;
         if let Some(entered) = &located {
             let levels = LintLevels::of(&entered.project.lints);
-            terminal.configure(|settings| settings.leveling_lints_by(levels));
+            terminal.configure(|settings| settings.leveling_lints(|_| levels));
         }
         Ok(located)
     }

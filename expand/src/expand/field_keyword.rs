@@ -72,7 +72,7 @@ impl Expander<'_> {
     }
 
     pub(super) fn field_labels(&self) -> FieldLabels<'_> {
-        FieldLabels::new(&self.modules, self.current_module)
+        FieldLabels::new(&self.modules, self.context.module)
     }
 
     fn field_read(value: Expr, label: FieldLabel, span: Span) -> Expr {

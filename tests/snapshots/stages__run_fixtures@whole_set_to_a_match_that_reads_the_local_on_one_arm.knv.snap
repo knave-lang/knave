@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/whole_set_to_a_match_that_reads_the_local_on_one_arm.knv
+---
+1
+1
+1

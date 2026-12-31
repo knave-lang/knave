@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/expand/returned_boolean_literal.knv
+---
+(def either (fn (form) (if (empty? form) true false)))
+(def results (fn () true false false false false (quote (true true)) (quote (kept true)) "yes"))

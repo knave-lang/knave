@@ -189,7 +189,7 @@ pub(in crate::types) use literal_default_notes::LiteralDefaultNotes;
 pub(in crate::types) use literal_kinds::LiteralKinds;
 pub(in crate::types) use literal_parameter_defaults::LiteralParameterDefaults;
 pub(in crate::types) use literal_unknowns::LiteralUnknowns;
-pub(in crate::types) use local_scope::LocalScope;
+pub(in crate::types) use local_scope::{LocalScope, NamedResults};
 pub(in crate::types) use local_types::LocalTypes;
 pub(in crate::types) use macro_field_reads::MacroFieldReads;
 pub(in crate::types) use macro_origin_lookups::MacroOriginLookups;

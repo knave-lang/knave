@@ -1,4 +1,5 @@
 mod compared_names;
+mod definition_queries;
 
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -11,8 +12,8 @@ use super::{Expander, macro_trial::MacroTrial};
 use crate::core::{BindingId, BindingKind, Declaration, ModuleDefinitions, ModulePath, Namespace};
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{
-    DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, ModuleNotes, ModuleQueries,
-    NameComparison, NotesTooLarge, SourceQueries, Value, Warnings,
+    BooleanSymbols, DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, ModuleNotes,
+    ModuleQueries, NameComparison, NotesTooLarge, SourceQueries, Value, Warnings,
 };
 use crate::modules::{ModuleRecord, ModuleSources, ProjectFolder, ReservedModulePaths};
 use crate::reader::{Form, LiteralForms, Symbol};
@@ -64,6 +65,10 @@ impl GlobalValues for Expander<'_> {
                 span,
             )),
         }
+    }
+
+    fn boolean_symbols(&self) -> &BooleanSymbols {
+        self.macro_code.boolean_symbols(|| self.prelude_scopes())
     }
 }
 
@@ -132,35 +137,6 @@ impl ModuleQueries for Expander<'_> {
             return Err(ExpandProblems::unknown_module(record.path(), span));
         }
         Ok(record.symbol())
-    }
-}
-
-impl DefinitionQueries for Expander<'_> {
-    fn definition_symbol(
-        &mut self,
-        term: &Symbol,
-        name: String,
-        span: Span,
-    ) -> Result<Symbol, Diagnostic> {
-        let binding = self.bound_term(term, span)?;
-        Ok(Symbol::with_scopes(name, self.definition_scopes(binding)))
-    }
-
-    fn type_definition_symbol(&self, term: &Symbol, name: String) -> Symbol {
-        let scopes = self
-            .namespace_binding(term, Namespace::Type)
-            .map_or_else(ScopeSet::default, |binding| self.definition_scopes(binding));
-        Symbol::with_scopes(name, scopes)
-    }
-
-    fn definition_call(&mut self, term: &Symbol, span: Span) -> Result<Option<Form>, Diagnostic> {
-        let binding = self.bound_term(term, span)?;
-        Ok(self.defining_call(binding))
-    }
-
-    fn type_definition_call(&self, term: &Symbol) -> Option<Form> {
-        let binding = self.namespace_binding(term, Namespace::Type)?;
-        self.defining_call(binding)
     }
 }
 
@@ -313,17 +289,16 @@ impl Expander<'_> {
         match self.kind(binding) {
             BindingKind::KernelForm(_) | BindingKind::KernelType(_) | BindingKind::Boolean(_) => {
                 self.prelude_scopes()
+                    .expect("macro code runs after the prelude module is registered")
             }
             _ => ScopeSet::default(),
         }
     }
 
-    fn prelude_scopes(&self) -> ScopeSet {
-        let prelude = self
-            .modules
-            .find(&ModulePath::new(ReservedModulePaths::PRELUDE))
-            .expect("macro code runs after the prelude module is registered");
-        self.modules.get(prelude).scopes().set()
+    fn prelude_scopes(&self) -> Option<ScopeSet> {
+        let prelude = ModulePath::new(ReservedModulePaths::PRELUDE);
+        let module = self.modules.find(&prelude)?;
+        Some(self.modules.get(module).scopes().set())
     }
 
     fn bound_term(&mut self, term: &Symbol, span: Span) -> Result<BindingId, Diagnostic> {

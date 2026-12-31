@@ -16,3 +16,9 @@ pub(super) struct CheckingFacts {
     pub(super) vector_modes: VectorModes,
     pub(super) phase: Phase,
 }
+
+impl CheckingFacts {
+    pub(super) fn checks_macro_code(&self) -> bool {
+        self.phase == Phase::CompileTime
+    }
+}

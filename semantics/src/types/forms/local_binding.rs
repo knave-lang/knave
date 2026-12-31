@@ -1,4 +1,4 @@
-use super::{AnnotationLowering, ChildTyping, CopyDemands, ExpectedChildTyping, LocalScope};
+use super::{AnnotationLowering, ChildTyping, CopyDemands, ExpectedChildTyping, NamedResults};
 use crate::core::{Binder, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::types::expectation::Expectation;
@@ -18,8 +18,9 @@ impl<'e> LocalBinding<'e> {
 
     pub(in crate::types) fn bind<C>(&self, context: &mut C) -> Result<TypedBodyItem, Diagnostic>
     where
-        C: ChildTyping + ExpectedChildTyping + AnnotationLowering + LocalScope + CopyDemands,
+        C: ChildTyping + ExpectedChildTyping + AnnotationLowering + NamedResults + CopyDemands,
     {
+        let enclosing = context.enclosing_macro_scope();
         let (value, ty) = match &self.binder.annotation {
             Some(annotation) => {
                 let ty = context.lower_annotation(annotation)?;
@@ -36,8 +37,14 @@ impl<'e> LocalBinding<'e> {
                 (value, ty)
             }
         };
-        context.bind_local(self.binder.binding, ty.clone(), self.written_extent());
-        context.require_copy_when_copied_again(self.binder.binding, &ty);
+        let settled = enclosing.and_then(|enclosing| context.settled_result(&ty, &enclosing));
+        let name_type = settled.unwrap_or_else(|| ty.clone());
+        context.bind_local(
+            self.binder.binding,
+            name_type.clone(),
+            self.written_extent(),
+        );
+        context.require_copy_when_copied_again(self.binder.binding, &name_type);
         let binder = TypedBinder {
             binding: self.binder.binding,
             ty,

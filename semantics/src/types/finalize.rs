@@ -15,8 +15,9 @@ use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
 use super::type_variables::TypeVariables;
 use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Literal};
+use crate::core::{BindingId, Literal, PrimitiveType};
 use crate::diagnostic::Diagnostic;
+use crate::scope::Phase;
 use crate::source::Span;
 
 #[derive(Clone, Copy)]
@@ -216,8 +217,18 @@ impl<'c> Finalizer<'c> {
     fn default_var(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
         match self.state.unifier.literal_kind(var) {
             Some(kind) => (self.open_literals()).default_literal(var, kind, site.span()),
+            None if self.may_leave_without_value(var) => self.leave_without_value(var),
             None => self.report_unresolved(var, site, ty),
         }
+    }
+
+    fn may_leave_without_value(&self, var: TypeVar) -> bool {
+        self.state.phase == Phase::CompileTime && self.state.unifier.bounds(var).is_empty()
+    }
+
+    fn leave_without_value(&mut self, var: TypeVar) {
+        let never = Type::Primitive(PrimitiveType::Never);
+        self.state.unifier.bind(var, never);
     }
 
     fn open_literals(&mut self) -> OpenLiterals<'_, 'c> {

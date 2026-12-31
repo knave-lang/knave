@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/expand/boolean_value_as_code.knv
+---
+error[L0303]: `list` expects code as argument 1, found a boolean
+ --> expand/boolean_value_as_code.knv:4:17
+  |
+4 |   (macro (form) (list (empty? form))))
+  |                 ^^^^^^^^^^^^^^^^^^^^ a boolean given here
+5 |
+6 | (lists-a-boolean-value)
+  | ----------------------- in this macro call
+  |
+  = note: run `knave doc L0303` for an explanation

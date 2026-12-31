@@ -15,7 +15,6 @@ use super::ty::Type;
 use super::typed::TypedExpr;
 use crate::core::{BindingKind, Control, Expr, ExprKind, Lambda, Leaf, StructExpr};
 use crate::diagnostic::Diagnostic;
-use crate::scope::Phase;
 
 pub(super) struct FormSelection<'e> {
     expr: &'e Expr,
@@ -82,7 +81,7 @@ impl<'e> FormSelection<'e> {
         session: &mut TypingSession<'_>,
         leaf: &Leaf,
     ) -> Option<TypedExpr> {
-        if session.collected().checking_facts.phase == Phase::Runtime {
+        if !session.collected().checking_facts.checks_macro_code() {
             return None;
         }
         let typing = MacroCodeTyping::at(self.expr.span());
@@ -90,7 +89,7 @@ impl<'e> FormSelection<'e> {
             Leaf::Literal(literal) => Some(typing.literal(session, literal)),
             Leaf::Quote(datum) => Some(typing.quote(datum)),
             Leaf::Var(binding) => match session.binding_kind(*binding) {
-                BindingKind::CodeBuiltin(builtin) => Some(typing.builtin(builtin)),
+                BindingKind::CodeBuiltin(builtin) => Some(typing.builtin(session, builtin)),
                 _ => None,
             },
             Leaf::Rust(_) => None,

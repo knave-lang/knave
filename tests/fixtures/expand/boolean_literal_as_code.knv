@@ -1,0 +1,61 @@
+(use code bool-not empty? first list value-eq)
+
+(def written-true
+  (macro (form) (quote true)))
+
+(def first-of-list
+  (fn (value) (first (list value))))
+
+(def called
+  (fn (function value) (function value)))
+
+(def direct
+  (macro (form) (first (list true false))))
+
+(def from-branch
+  (macro (form)
+    (first (list (if (empty? form) true false)))))
+
+(def from-do
+  (macro (form) (first (list (do true)))))
+
+(def from-macro
+  (macro (form)
+    (first (list (written-true)))))
+
+(def from-let
+  (macro (form)
+    (let (value true) (first (list value)))))
+
+(def from-helper
+  (macro (form) (first-of-list false)))
+
+(def through-a-value
+  (macro (form)
+    (first (called list true))))
+
+(def names-true
+  (macro (form)
+    (if (value-eq (first (list true)) true)
+      "yes" "no")))
+
+(def compares
+  (macro (form)
+    (if (value-eq (empty? form) false) "same" "differs")))
+
+(def negated
+  (macro (form)
+    (if (bool-not true) "yes" "no")))
+
+(def results
+  (fn ()
+    (direct)
+    (from-branch)
+    (from-do)
+    (from-macro)
+    (from-let)
+    (from-helper)
+    (through-a-value)
+    (names-true)
+    (compares)
+    (negated)))

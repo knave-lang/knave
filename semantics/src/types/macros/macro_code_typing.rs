@@ -2,7 +2,7 @@ use super::{BuiltinFunctions, MacroCodeLeaf};
 use crate::core::{Builtin, Literal, PrimitiveType};
 use crate::reader::Form;
 use crate::source::Span;
-use crate::types::forms::{LiteralUnknowns, LiteralValue};
+use crate::types::forms::{LiteralUnknowns, LiteralValue, Unknowns};
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unifier::LiteralKind;
@@ -33,11 +33,15 @@ impl MacroCodeTyping {
         )
     }
 
-    pub(in crate::types) fn builtin(&self, builtin: Builtin) -> TypedExpr {
+    pub(in crate::types) fn builtin<C: Unknowns>(
+        &self,
+        context: &mut C,
+        builtin: Builtin,
+    ) -> TypedExpr {
         let leaf = MacroCodeLeaf::Builtin(builtin);
         self.typed(
             TypedLeaf::MacroCode(leaf),
-            BuiltinFunctions::type_as_value(builtin),
+            BuiltinFunctions::type_as_value(context, builtin),
         )
     }
 

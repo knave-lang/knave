@@ -1,0 +1,41 @@
+(use code empty? fail list symbol?)
+
+(def always (macro (form) true))
+
+(def from-branch
+  (macro (form)
+    (if (empty? form) true false)))
+
+(def from-let
+  (macro (form) (let (value false) value)))
+
+(def either
+  (fn (form)
+    (if (empty? form) true false)))
+
+(def from-function
+  (macro (form) (either form)))
+
+(def called-by-macro-code
+  (macro (form)
+    (list (quote quote)
+          (list (always) (always)))))
+
+(def unquoted
+  (macro (form)
+    (template (quote (kept (unquote true))))))
+
+(def recognized
+  (macro (form)
+    (if (symbol? true) "yes" "no")))
+
+(def results
+  (fn ()
+    (always)
+    (from-branch)
+    (from-branch given)
+    (from-let)
+    (from-function)
+    (called-by-macro-code)
+    (unquoted)
+    (recognized)))

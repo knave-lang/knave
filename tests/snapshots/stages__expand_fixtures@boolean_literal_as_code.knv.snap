@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/expand/boolean_literal_as_code.knv
+---
+(def first-of-list (fn (value) (first (list value))))
+(def called (fn (function value_2) (function value_2)))
+(def results (fn () true false true true true false true "yes" "same" "no"))

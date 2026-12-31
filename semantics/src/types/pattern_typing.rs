@@ -467,13 +467,13 @@ mod tests {
             let shared = Some(ReferenceKind::Shared);
             self.lower_inheriting(PatternKind::Bind(binder), expected, shared)
                 .unwrap_or_else(|_| panic!("a binder fits any position"));
-            self.locals.type_of(binder)
+            self.locals.types().of(binder).clone()
         }
 
         fn payload_binder_type(&mut self, expected: &Type) -> Type {
             let binder = self.binder();
             self.lower(self.dimmed(PatternKind::Bind(binder)), expected);
-            self.locals.type_of(binder)
+            self.locals.types().of(binder).clone()
         }
 
         fn dimmed(&self, payload: PatternKind) -> PatternKind {

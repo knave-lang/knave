@@ -1,0 +1,6 @@
+(use code fail)
+
+(def fails-at-a-literal
+  (macro (form) (fail "the value is written here" true)))
+
+(fails-at-a-literal)

@@ -47,7 +47,8 @@ impl<'a> TextOperations<'a> {
     }
 
     pub fn is_list(&self) -> Result<Value, Diagnostic> {
-        Ok(Value::Bool(self.arguments.value(0).is_list()))
+        let list = self.arguments.value(0).as_code_list();
+        Ok(Value::Bool(list.is_some()))
     }
 
     pub fn symbol_name(&self) -> Result<Value, Diagnostic> {
@@ -255,9 +256,8 @@ impl<'a> TextOperations<'a> {
 
     fn plain_values_equal(left: &Value, right: &Value) -> bool {
         match (left, right) {
-            (Value::Bool(left), Value::Bool(right)) => left == right,
             (Value::Unit, Value::Unit) => true,
-            _ => false,
+            _ => left.as_boolean().is_some() && left.as_boolean() == right.as_boolean(),
         }
     }
 
@@ -353,6 +353,7 @@ impl<'a> TextOperations<'a> {
 #[cfg(test)]
 mod tests {
     use super::TextOperations;
+    use crate::core::Builtin;
     use crate::interpret::arguments::{Arguments, BuiltinSite};
     use crate::interpret::{StepBudget, Value, WorkMeter};
     use crate::reader::{Form, FormKind, Number, NumberValue, Symbol};
@@ -462,6 +463,24 @@ mod tests {
         let symbol = SymbolComparison::form(FormKind::Symbol(Symbol::new("a")));
         let text = SymbolComparison::form(FormKind::String("a".into()));
         assert!(!SymbolComparison::equal(symbol, text));
+    }
+
+    #[test]
+    fn computed_booleans_are_equal_by_value() {
+        assert!(SymbolComparison::equal(
+            Value::Bool(true),
+            Value::Bool(true)
+        ));
+        assert!(!SymbolComparison::equal(
+            Value::Bool(true),
+            Value::Bool(false)
+        ));
+    }
+
+    #[test]
+    fn functions_are_never_equal() {
+        let function = Value::Builtin(Builtin::BoolNot);
+        assert!(!SymbolComparison::equal(function.clone(), function));
     }
 
     #[test]

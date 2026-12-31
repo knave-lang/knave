@@ -2,6 +2,7 @@ use super::TypingSession;
 use crate::types::access::{FactAccess, SchemeAccess};
 use crate::types::display::NameDisplay;
 use crate::types::explanation_sources::ExplanationSources;
+use crate::types::generalization::ResultSettlement;
 use crate::types::global_types::GlobalTypes;
 use crate::types::instantiation::Instantiation;
 use crate::types::obligations::{ObligationPass, ObligationSolver, SolverSources, SolverState};
@@ -22,6 +23,14 @@ impl SchemeAccess for TypingSession<'_> {
         let implied = &self.schemes.implied_bounds;
         let instantiation = Instantiation::new(self.generics, implied, self.unifier);
         GlobalTypes::new(self.schemes, self.bindings, instantiation)
+    }
+
+    fn result_settlement(&mut self) -> ResultSettlement<'_> {
+        ResultSettlement::new(
+            self.unifier,
+            &self.schemes.component,
+            self.scope.locals().types(),
+        )
     }
 
     fn obligation_solver(&mut self, pass: ObligationPass) -> ObligationSolver<'_> {

@@ -1,3 +1,6 @@
+mod boolean_symbols;
+mod written_literal;
+
 use std::rc::Rc;
 
 use super::CodeList;
@@ -8,12 +11,15 @@ use super::list_size::ListSize;
 use super::local_bindings::LocalBindings;
 use crate::core::{BindingId, Builtin, Keyword, Lambda};
 use crate::reader::{Form, FormKind, NumberValue, Symbol};
+pub use boolean_symbols::BooleanSymbols;
+pub use written_literal::WrittenLiteral;
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Value {
     Form(Form),
     List(CodeList),
     Bool(bool),
+    WrittenBool(bool, Form),
     Unit,
     Closure(Rc<Closure>),
     Builtin(Builtin),
@@ -24,7 +30,7 @@ impl Value {
         match self {
             Value::Form(form) => Self::describe_form(form),
             Value::List(_) => "a list",
-            Value::Bool(_) => "a boolean",
+            Value::Bool(_) | Value::WrittenBool(..) => "a boolean",
             Value::Unit => "unit",
             Value::Closure(_) | Value::Builtin(_) => "a function",
         }
@@ -45,14 +51,14 @@ impl Value {
 
     pub fn as_form(&self) -> Option<&Form> {
         match self {
-            Value::Form(form) => Some(form),
+            Value::Form(form) | Value::WrittenBool(_, form) => Some(form),
             _ => None,
         }
     }
 
     pub fn to_form(&self) -> Result<Option<Form>, ListTooLarge> {
         match self {
-            Value::Form(form) => Ok(Some(form.clone())),
+            Value::Form(form) | Value::WrittenBool(_, form) => Ok(Some(form.clone())),
             Value::List(list) => list.to_form().map(Some),
             _ => Ok(None),
         }
@@ -72,12 +78,18 @@ impl Value {
         }
     }
 
-    pub fn is_code(&self) -> bool {
-        matches!(self, Value::Form(_) | Value::List(_))
+    pub fn as_boolean(&self) -> Option<bool> {
+        match self {
+            Value::Bool(value) | Value::WrittenBool(value, _) => Some(*value),
+            _ => None,
+        }
     }
 
-    pub fn is_list(&self) -> bool {
-        self.as_code_list().is_some()
+    pub fn is_code(&self) -> bool {
+        matches!(
+            self,
+            Value::Form(_) | Value::List(_) | Value::WrittenBool(..)
+        )
     }
 
     #[inline]

@@ -1,13 +1,14 @@
-use super::DeferralAccess;
+use super::{DeferralAccess, FactAccess, SchemeAccess, SubstitutionAccess};
 use crate::core::{BindingId, Pattern};
 use crate::diagnostic::Diagnostic;
 use crate::types::body_scope::BodyScope;
 use crate::types::copied_out::FunctionCopy;
 use crate::types::forms::{
-    FunctionCopying, FunctionFrames, LocalScope, LocalTypes, PatternLowering, RecurTargets,
-    TryTargets, VariantArms,
+    FunctionCopying, FunctionFrames, LocalScope, LocalTypes, NamedResults, PatternLowering,
+    RecurTargets, TryTargets, VariantArms,
 };
 use crate::types::function_frame::FunctionFrame;
+use crate::types::generalization::{EnclosingScope, NeverResult};
 use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::passing::PassingBorrows;
 use crate::types::pattern_typing::PatternTyping;
@@ -50,9 +51,21 @@ impl<C: ScopeAccess> FunctionCopying for C {
     }
 }
 
-impl<C: ScopeAccess> LocalTypes for C {
-    fn local_type(&self, binding: BindingId) -> Type {
-        self.scope().locals().type_of(binding)
+impl<C: ScopeAccess + FactAccess + SchemeAccess> NamedResults for C {
+    fn enclosing_macro_scope(&self) -> Option<EnclosingScope> {
+        (self.collected().checking_facts.checks_macro_code())
+            .then(|| EnclosingScope::of(self.scope().locals().types().bound()))
+    }
+
+    fn settled_result(&mut self, ty: &Type, enclosing: &EnclosingScope) -> Option<Type> {
+        self.result_settlement().of_local(ty, enclosing)
+    }
+}
+
+impl<C: ScopeAccess + SubstitutionAccess> LocalTypes for C {
+    fn local_type(&mut self, binding: BindingId) -> Type {
+        let ty = self.scope().locals().types().of(binding).clone();
+        NeverResult::opened(ty, || self.unifier_mut().fresh())
     }
 }
 

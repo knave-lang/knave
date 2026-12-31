@@ -54,17 +54,17 @@ pub(crate) use planned_list::PlannedList;
 pub use problems::InterpretProblems;
 pub use source_queries::SourceQueries;
 pub use step_budget::{StepBudget, StepMark};
-pub use value::{Closure, Env, Value};
+pub use value::{BooleanSymbols, Closure, Env, Value};
 pub use warnings::Warnings;
 pub use work_meter::WorkMeter;
 
 use std::rc::Rc;
 
-use crate::core::{BindingId, Block, BodyItem, Control, Expr, ExprKind, Lambda, Leaf, Literal};
+use crate::core::{BindingId, Block, BodyItem, Control, Expr, ExprKind, Lambda, Leaf};
 use crate::diagnostic::Diagnostic;
-use crate::reader::{Form, FormKind};
 use crate::source::Span;
 use crate::stack::DeepRecursion;
+use value::WrittenLiteral;
 
 enum Step {
     Value(Value),
@@ -160,7 +160,8 @@ impl<'h> Interpreter<'h> {
 
     fn eval_leaf(&mut self, leaf: &Leaf, env: &Env, span: Span) -> Result<Value, Diagnostic> {
         match leaf {
-            Leaf::Literal(literal) => Ok(Self::literal(literal, span)),
+            Leaf::Literal(literal) => WrittenLiteral::new(literal, span)
+                .value_with(|| Ok(self.global_values(span)?.boolean_symbols())),
             Leaf::Var(binding) => self.variable(*binding, env, span),
             Leaf::Quote(form) => Ok(Value::Form(form.clone())),
             Leaf::Rust(_) => Err(InterpretProblems::program_only(span)),
@@ -279,10 +280,11 @@ impl<'h> Interpreter<'h> {
         otherwise: &Expr,
         env: &Env,
     ) -> Result<Step, Diagnostic> {
-        match self.eval(test, env)? {
-            Value::Bool(true) => self.step(then, env),
-            Value::Bool(false) => self.step(otherwise, env),
-            other => Err(InterpretProblems::not_a_boolean(&other, test.span())),
+        let test_value = self.eval(test, env)?;
+        match test_value.as_boolean() {
+            Some(true) => self.step(then, env),
+            Some(false) => self.step(otherwise, env),
+            None => Err(InterpretProblems::not_a_boolean(&test_value, test.span())),
         }
     }
 
@@ -292,24 +294,14 @@ impl<'h> Interpreter<'h> {
                 self.meter.charge(found.depth)?;
                 Ok(found.value.clone())
             }
-            None => self
-                .host
-                .global_values()
-                .ok_or_else(|| HostProblems::missing_global_values(span))?
-                .global_value(binding, span),
+            None => self.global_values(span)?.global_value(binding, span),
         }
     }
 
-    fn literal(literal: &Literal, span: Span) -> Value {
-        match literal {
-            Literal::Number(number) => {
-                Value::Form(Form::new(FormKind::Number(number.clone()), span))
-            }
-            Literal::String(text) => {
-                Value::Form(Form::new(FormKind::String(Rc::clone(text)), span))
-            }
-            Literal::Bool(value) => Value::Bool(*value),
-        }
+    fn global_values(&mut self, span: Span) -> Result<&mut dyn GlobalValues, Diagnostic> {
+        self.host
+            .global_values()
+            .ok_or_else(|| HostProblems::missing_global_values(span))
     }
 }
 

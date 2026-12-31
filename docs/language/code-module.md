@@ -188,13 +188,29 @@ A list of forms is a `form`.
 
 A `form` is copy, so macro code that uses one twice moves nothing.
 
-`never` is the type of `(fail ...)`. A value of type `never` fits every expected type. An `if` with one `never` branch has the type of the other branch.
+`never` is the type of `(fail ...)`.
+
+A value of type `never` fits every expected type.
+
+A name for a value of type `never`, or for a function that returns `never`, fits a different type at each use. The name MAY come from a `def`, a `let` or a pattern of a `match`. A parameter of a function keeps one type for the whole body.
+
+An `if` with one `never` branch has the type of the other branch. A `match` with a `never` arm has the type of its other arms, in every order of the arms.
+
+A function that returns `never` fits a function type with any result. An argument of type `never` leaves a type parameter open, so a later argument sets it.
 
 No program can write `form` or `never` as a type. A program can give its own type either name.
 
 `(quote x)` and `(template x)` are `form`s.
 
-In macro code, a string, number or boolean literal is a `form` where a `form` is expected. Elsewhere it has the type that it has in a program. A built-in that takes code, such as `list`, still refuses a boolean when the macro runs.
+A macro takes a `form` and returns a `form`.
+
+In macro code, a string, number or boolean literal is a `form` where a `form` is expected. Elsewhere it has the type that it has in a program.
+
+**A written `true` or `false` is its symbol wherever macro code gives code to a built-in or to the compiler, such as the result of a macro, and a boolean that macro code computes, such as `(empty? form)`, is refused there.**
+
+So `(list true)` gives the list `(true)`. The literal MAY pass through a `let`, an `if` or a function first.
+
+**`value-eq` also compares two booleans while macros run without a type check.** So `(value-eq (empty? form) false)` compares the two values.
 
 Some built-ins take optional arguments or any number of arguments, such as `fail` and `list`. A direct call of one takes the type that fits its arguments. A built-in passed as an argument takes the number of parameters that the call expects. Anywhere else, such as in a `def` or a `local`, a built-in takes only its required arguments.
 

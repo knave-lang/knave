@@ -257,9 +257,9 @@ impl TypeChecker {
             records: &mut self.records,
             reports: &mut self.reports,
             open_annotations: &mut self.deferred.open_annotations,
+            phase: self.collected.checking_facts.phase,
         };
-        let held_types = &self.collected.body_held_types;
-        let sources = FinalizerSources::new(&self.declarations, &self.bindings, held_types);
+        let sources = FinalizerSources::new(&self.declarations, &self.bindings, &self.collected);
         Finalizer::new(state, sources)
     }
 

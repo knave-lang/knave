@@ -1,8 +1,10 @@
-(defmacro yes () true)
+(use code bool-not empty?)
 
-(defmacro no () false)
+(defmacro yes () (empty? (quote ())))
 
-(defmacro maybe () true)
+(defmacro no () (empty? (quote (item))))
+
+(defmacro maybe () (bool-not true))
 
 (defn main ()
   (yes)

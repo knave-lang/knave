@@ -209,7 +209,7 @@ where
     }
 
     fn finish_scheme(&mut self, member: &InferredMember, signature: Option<&Scheme>) -> Scheme {
-        let types = InferredTypes::new(self.context.session());
+        let mut types = InferredTypes::new(self.context.session());
         let inferred = types.of_member(member.definition.binding);
         if let Some(signature) = signature {
             return Scheme {
@@ -225,7 +225,7 @@ where
                 body: inferred,
             };
         }
-        Scheme::monomorphic(inferred)
+        Scheme::monomorphic(types.of_value(inferred))
     }
 
     fn hold_monomorphic(&mut self, scheme: &Scheme) {
@@ -266,6 +266,14 @@ impl<S: FormContext> InferredTypes<S> {
         self.session.resolve(expected)
     }
 
+    fn of_value(&mut self, inferred: Type) -> Type {
+        if !self.session.collected().checking_facts.checks_macro_code() {
+            return inferred;
+        }
+        let settled = self.session.result_settlement().of_definition(&inferred);
+        settled.unwrap_or(inferred)
+    }
+
     fn params_of(&self, inferred: &Type) -> Vec<GenericParam> {
         let mut params = self.session.scheme_generics().mentioned_in(inferred);
         for bound in params.iter_mut().flat_map(|param| &mut param.bounds) {
@@ -282,8 +290,8 @@ mod tests {
 
     use super::ComponentCheck;
     use crate::core::{
-        BindingArena, BindingId, Block, BodyItem, Expr, ExprKind, Lambda, Leaf, Literal,
-        PrimitiveType, TypeExpr, TypeExprKind,
+        BindingArena, BindingId, BindingInfo, BindingKind, Block, BodyItem, Expr, ExprKind, Lambda,
+        Leaf, Literal, ModuleId, PrimitiveType, TypeExpr, TypeExprKind,
     };
     use crate::types::checker::TypeChecker;
     use crate::types::graph::Definition;
@@ -299,8 +307,11 @@ mod tests {
         const MEMBER: BindingId = BindingId::from_index(0);
 
         fn new() -> Self {
+            let mut bindings = BindingArena::default();
+            let kind = BindingKind::Global(ModuleId::new(0));
+            bindings.add(BindingInfo::new("member".into(), kind, None));
             Self {
-                checker: TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default()),
+                checker: TypeChecker::new::<DroppedInlineSchemes>(bindings),
             }
         }
 

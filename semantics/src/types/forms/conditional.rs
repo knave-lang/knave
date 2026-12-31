@@ -1,6 +1,5 @@
 use super::if_operands::IfOperands;
 use super::{ChildTyping, ExpressionForm, MacroOriginLookups, TypeFitting};
-use crate::core::PrimitiveType;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
@@ -17,14 +16,6 @@ pub(in crate::types) struct Conditional<'e> {
 impl<'e> Conditional<'e> {
     pub(in crate::types) fn new(operands: IfOperands<'e>, span: Span) -> Self {
         Self { operands, span }
-    }
-
-    fn joined<'t>(then: &'t Type, otherwise: &'t Type) -> &'t Type {
-        if *then == Type::Primitive(PrimitiveType::Never) {
-            otherwise
-        } else {
-            then
-        }
     }
 }
 
@@ -54,7 +45,7 @@ where
             first: ResultSpan::of(&then),
             expanded_from,
         };
-        let result = Self::joined(&then.ty, &otherwise.ty);
+        let result = &then.ty;
         context.fit(
             Expectation::new(result, branch_context),
             &otherwise.ty,

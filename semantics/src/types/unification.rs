@@ -11,7 +11,7 @@ use super::text_meet::TextMeet;
 use super::ty::{Type, TypeVar};
 use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
-use crate::core::{BindingId, PrimitiveType};
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
@@ -56,9 +56,7 @@ impl<'a> Unification<'a> {
         found: &Type,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        if *found == Type::Primitive(PrimitiveType::Never)
-            || self.coerces(expectation.expected, found, span)
-        {
+        if self.coerces(expectation.expected, found, span) {
             return Ok(());
         }
         let unified = (self.unifier).unify_erasing_text(expectation.expected, found, span);

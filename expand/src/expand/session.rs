@@ -178,7 +178,7 @@ impl ExpansionSession<'_> {
     }
 
     pub fn defines(&self, span: Span) -> bool {
-        self.expander.evaluated_forms.is_definition(span)
+        self.expander.records.evaluated.is_definition(span)
     }
 
     pub fn module_value(&self, module: &str, name: &str) -> Option<BindingId> {

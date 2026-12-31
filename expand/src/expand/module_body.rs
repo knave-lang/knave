@@ -143,9 +143,9 @@ impl Expander<'_> {
         pending: &mut Vec<PendingItem>,
     ) -> Result<(), Diagnostic> {
         let notes = &self.tables.module_notes;
-        let outer = self.recorded_inputs.enter(form.span(), notes);
+        let outer = self.records.inputs.enter(form.span(), notes);
         let registered = self.register_written_form(module, form, context, pending);
-        self.recorded_inputs.leave(outer, &self.tables.module_notes);
+        self.records.inputs.leave(outer, &self.tables.module_notes);
         registered
     }
 
@@ -166,10 +166,10 @@ impl Expander<'_> {
     }
 
     fn report_misplaced_expressions(&mut self, written_span: Span) {
-        if !self.evaluated_forms.is_definition(written_span) {
+        if !self.records.evaluated.is_definition(written_span) {
             return;
         }
-        for span in self.evaluated_forms.left_out_within(written_span) {
+        for span in self.records.evaluated.left_out_within(written_span) {
             let misplaced = ExpandProblems::not_a_definition(span);
             self.reports.problems.report(misplaced);
         }
@@ -218,18 +218,19 @@ impl Expander<'_> {
         let expanded = self.expand_top_level_head(top_level, context)?;
         match self.definition_head(expanded.form()) {
             Ok(KernelForm::Definition(definition)) => {
-                self.evaluated_forms.note_definition(written_span);
+                self.records.evaluated.note_definition(written_span);
                 let register = |form| self.register_definition(definition, module, form, context);
                 expanded.registered_by(register, PendingItem::mark)
             }
             Ok(KernelForm::Expression(ExpressionForm::Control(ControlForm::Do))) => {
-                self.evaluated_forms
+                self.records
+                    .evaluated
                     .splice(written_span, expanded.items().iter().map(Form::span));
                 queue.splice_items_of(&expanded);
                 Ok(None)
             }
-            _ if self.evaluated_forms.holds(written_span) => {
-                self.evaluated_forms.leave_out(written_span);
+            _ if self.records.evaluated.holds(written_span) => {
+                self.records.evaluated.leave_out(written_span);
                 Ok(None)
             }
             _ if self.failed_macro_use(expanded.form()).is_some() => {

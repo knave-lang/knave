@@ -92,7 +92,7 @@ impl Expander<'_> {
                     return self.loaded(id, path, span);
                 }
                 let source = self.sources.add(name, text);
-                self.recorded_inputs.note_loaded(source);
+                self.records.inputs.note_loaded(source);
                 Ok(DeepRecursion::guard(|| {
                     self.load_source_module(path.clone(), &[source])
                 }))

@@ -176,7 +176,6 @@ use notes_module::NotesModule;
 pub use prelude_state::{PreludeState, UninstalledPrelude, UnreadablePrelude};
 pub use problems::ExpandProblems;
 pub use program_entry::ProgramEntry;
-use recorded_inputs::RecordedInputs;
 pub use recorded_inputs::{BoundName, LoadedModule};
 pub use result_printer::{GeneratedFunction, ResultPrinter};
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
@@ -186,7 +185,7 @@ pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
 pub use shadowed_names::ShadowedNames;
-use state::{ExpansionContext, ExpansionLimits, FailedDefinitions, Reports};
+use state::{ExpansionContext, ExpansionLimits, FailedDefinitions, Reports, SessionRecords};
 use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
@@ -269,8 +268,7 @@ pub struct Expander<'s> {
     uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
     macro_code: MacroCode<'s>,
-    evaluated_forms: EvaluatedForms,
-    recorded_inputs: RecordedInputs,
+    records: SessionRecords,
     known_templates: rust_form::KnownTemplates,
     failed: FailedDefinitions,
 }
@@ -339,18 +337,15 @@ impl<'s> Expander<'s> {
             uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
             macro_code: MacroCode::new(runtime),
-            evaluated_forms: EvaluatedForms::default(),
-            recorded_inputs: RecordedInputs::default(),
+            records: SessionRecords::default(),
             known_templates: Default::default(),
             failed: FailedDefinitions::default(),
         }
     }
 
-    pub fn evaluating(self, spans: impl IntoIterator<Item = Span>) -> Self {
-        Self {
-            evaluated_forms: EvaluatedForms::new(spans),
-            ..self
-        }
+    pub fn evaluating(mut self, spans: impl IntoIterator<Item = Span>) -> Self {
+        self.records.evaluated = EvaluatedForms::new(spans);
+        self
     }
 
     #[cfg(test)]

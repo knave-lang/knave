@@ -6,6 +6,7 @@ mod lending_advice;
 mod lending_edits;
 mod lent_parameter_search;
 mod lent_parameters;
+mod lent_value_problems;
 mod mode_mismatch;
 mod ownership_need;
 mod parameter_place;

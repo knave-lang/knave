@@ -1,10 +1,11 @@
 use rustc_hash::FxHashSet;
 
 use super::lender::Lender;
+use super::lent_value_problems::LentValueProblems;
 use super::parameter_place::ParameterPlace;
 use super::written_type::WrittenType;
 use crate::core::{BindingArena, BindingId, ModuleId, ReferenceKind};
-use crate::diagnostic::{Help, ProposedEdit, Suggestion};
+use crate::diagnostic::{ProposedEdit, Suggestion};
 use crate::modules::ModuleOrigin;
 use crate::ownership::written_functions::WrittenFunctions;
 use crate::types::{DefinitionTable, Type, TypedBinder, TypedLambda, TypedProgram};
@@ -102,24 +103,25 @@ impl<'p> BorrowEdits<'p> {
         written: Vec<WrittenParameter<'_>>,
     ) -> Option<ProposedEdit> {
         let (lent, _) = written.first()?;
-        let message = format!(
-            "write the type of `{}` as a borrow, because every function that `{}` passes it to can borrow it",
-            self.name(lent.binding),
-            self.written.name(function)?
-        );
         let suggestion = (written.iter())
-            .map(|(parameter, ty)| {
-                let name = self.name(parameter.binding);
-                Suggestion::new(parameter.span, format!("({name} {})", ty.text))
-            })
+            .map(|parameter| self.annotation(parameter))
             .reduce(Suggestion::and)?;
         Some(ProposedEdit {
-            help: Help::new(message).with_suggestion(suggestion),
+            help: LentValueProblems::borrow_help(
+                self.name(lent.binding),
+                self.written.name(function)?,
+                suggestion,
+            ),
             function,
             types: (written.into_iter())
                 .map(|(parameter, ty)| (parameter.binding, ty.expr))
                 .collect(),
         })
+    }
+
+    fn annotation(&self, (parameter, ty): &WrittenParameter<'_>) -> Suggestion {
+        let name = self.name(parameter.binding);
+        Suggestion::new(parameter.span, format!("({name} {})", ty.text))
     }
 
     fn unwritten<'b>(&self, parameter: &'b TypedBinder) -> Option<&'b TypedBinder> {

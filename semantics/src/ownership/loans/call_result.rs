@@ -20,8 +20,11 @@ pub struct CallResult<'c> {
 
 impl<'c> CallResult<'c> {
     pub fn of(call: PassedCall<'c>, rules: &'c LoanRules<'c>) -> Self {
-        let keeps_closures = (call.callee.ty.function_result())
-            .is_some_and(|result| rules.borrow_holding_types().can_keep_a_closure(result));
+        let callee = &call.callee.ty;
+        let keeps_closures = (callee.function_result()).is_some_and(|result| {
+            rules.borrow_holding_types().can_keep_a_closure(result)
+                && (rules.kept_reads().borrows()).value_keeps_the_borrows_of(callee, result)
+        });
         Self {
             call,
             ties: rules.ties().of(call),
@@ -79,12 +82,22 @@ impl<'c> CallResult<'c> {
     }
 
     fn held_by_result(&self, position: usize, passed: PassedHoldings) -> Option<Holdings> {
+        if !self.keeps_the_borrows_of(position) {
+            return None;
+        }
         let held = match self.tie_at(position)? {
             PositionTie::HeldBeneath => passed.beneath(),
             PositionTie::LentOutermost => passed.all().moved(&SlotMove::TOP_ONLY.into()),
             PositionTie::Lent | PositionTie::Held => passed.all(),
         };
         (!held.is_empty()).then_some(held)
+    }
+
+    fn keeps_the_borrows_of(&self, position: usize) -> bool {
+        let argument = &self.call.arguments[position].value.ty;
+        (self.call.callee.ty.function_result()).is_none_or(|result| {
+            (self.rules.kept_reads().borrows()).value_keeps_the_borrows_of(argument, result)
+        })
     }
 
     fn links(&self, position: usize, flows: Option<&PassedFlows<'_>>) -> Rc<SlotLinks> {

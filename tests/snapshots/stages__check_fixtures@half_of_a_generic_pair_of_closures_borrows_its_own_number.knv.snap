@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/check/half_of_a_generic_pair_of_closures_borrows_its_own_number.knv
+---
+error[L0518]: `right` changes while `read-right` still borrows it
+  --> check/half_of_a_generic_pair_of_closures_borrows_its_own_number.knv:11:12
+   |
+ 8 |     (same (pair (fn () left) (fn () right))))
+   |                                     ----- `read-right` borrows `right` here
+...
+11 |      (set! right 5)
+   |            ^^^^^ `right` changes here
+12 |      (println (read-left) (read-right)))))
+   |                            ---------- `read-right` is used here, after the change
+   |
+   = help: finish using `read-right` before changing `right`, or copy what you need out of `right` first
+   = note: run `knave doc L0518` for an explanation

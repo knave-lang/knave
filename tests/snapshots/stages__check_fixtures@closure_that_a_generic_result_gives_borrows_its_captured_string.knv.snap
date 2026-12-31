@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_a_generic_result_gives_borrows_its_captured_string.knv
+---
+error[L0518]: `s` changes while `k` still borrows it
+ --> check/closure_that_a_generic_result_gives_borrows_its_captured_string.knv:8:9
+  |
+7 |     ((same (fn () (fn () (len s))))))
+  |                               - `k` borrows `s` here
+8 |   (set! s (str "bc"))
+  |         ^ `s` changes here
+9 |   (println (k)))
+  |             - `k` is used here, after the change
+  |
+  = help: finish using `k` before changing `s`, or copy what you need out of `s` first
+  = note: run `knave doc L0518` for an explanation

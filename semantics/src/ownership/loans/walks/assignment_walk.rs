@@ -115,7 +115,9 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
     }
 
     fn dropped(&mut self, local: &'w TypedExpr, at: PointId) -> PointId {
-        if self.walk.rules().owned_types().drop_plainly(&local.ty) {
+        let rules = self.walk.rules();
+        let is_read = (rules.kept_reads().borrows()).a_replacement_reads_the_old_value();
+        if !is_read || rules.owned_types().drop_plainly(&local.ty) {
             at
         } else {
             self.walk.expr(local, at).end

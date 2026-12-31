@@ -96,7 +96,7 @@ When the function's own result type can hold a closure, the call's result keeps 
 
 The result keeps these loans whether the function returns the argument or not, as rustc ties an `impl` result to every `impl` parameter, every type parameter and, beside an `impl` parameter, every lifetime: the result of `(defn first-of (f g) f)` keeps the loans of `g` too.
 
-This rule does not apply to a function that another call makes generic over its result, so with a call `(first-of 1 2)` in the program, the result of `first-of` keeps no loan of `g`.
+This rule does not apply to a function that another call makes generic over its result. [generic-result-loans.md](generic-result-loans.md) says which loans such a result keeps.
 
 A call whose result cannot hold a closure ends them, so `(collect (filter ...))` or `(max (filter ...))` leaves the captures free to change.
 

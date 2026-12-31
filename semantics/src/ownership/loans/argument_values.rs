@@ -3,6 +3,7 @@ use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
 use super::passed_holdings::PassedHoldings;
+use super::passing::ClaimedMuts;
 use super::pending::PendingPoints;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::{PlaceWalk, WalkedPlace};
@@ -37,13 +38,13 @@ impl<'w> ArgumentValues<'w> {
         evaluated
     }
 
-    pub fn lend_a_written_mut_at_the_call(&self) -> bool {
-        self.passings.iter().any(FittedPassing::is_lent_at_the_call)
+    pub fn claim_any(&self, claimed: ClaimedMuts) -> bool {
+        (self.passings.iter()).any(|passing| passing.is_claimed_among(claimed))
     }
 
     pub fn evaluate_in(
         &self,
-        order: &[usize],
+        (order, claimed): (&[usize], ClaimedMuts),
         walk: &mut dyn ExpressionWalk<'w>,
         at: PointId,
     ) -> EvaluatedArguments {
@@ -51,7 +52,7 @@ impl<'w> ArgumentValues<'w> {
         let mut operands: Vec<(usize, WalkedPlace)> = Vec::with_capacity(order.len());
         for &position in order {
             if let Some((before, _)) = operands.last() {
-                end = self.passings[*before].claimed(walk.builder(), end);
+                end = self.passings[*before].claimed(claimed, (walk.builder(), end));
             }
             let operand = Self::operand(&self.passings[position], walk, end);
             end = operand.end;

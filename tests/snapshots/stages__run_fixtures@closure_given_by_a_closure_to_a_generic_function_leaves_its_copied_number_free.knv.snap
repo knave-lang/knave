@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_given_by_a_closure_to_a_generic_function_leaves_its_copied_number_free.knv
+---
+1
+15

@@ -7,6 +7,7 @@ use super::body_walks::BodyWalks;
 use super::borrow_holding_types::BorrowHoldingTypes;
 use super::divided_values::DividedValues;
 use super::finished_body::FinishedBody;
+use super::generic_results::{CheckedBody, FollowedBorrows, GenericResultTies};
 use super::kept_reads::KeptReads;
 use super::loan_rules::LoanRules;
 use super::whole_values::WholeValues;
@@ -18,6 +19,7 @@ pub struct BodyLoans<'p> {
     ties: Rc<ResultTies<'p>>,
     divided: LoanRules<'p>,
     whole: OnceCell<LoanRules<'p>>,
+    generic: OnceCell<LoanRules<'p>>,
 }
 
 impl<'p> BodyLoans<'p> {
@@ -31,6 +33,7 @@ impl<'p> BodyLoans<'p> {
             ),
             ties,
             whole: OnceCell::new(),
+            generic: OnceCell::new(),
         }
     }
 
@@ -39,11 +42,32 @@ impl<'p> BodyLoans<'p> {
     }
 
     pub fn facts<'w>(&'w self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
+        self.restored(BodyWalk::new(&self.divided).finished(lambda), lambda)
+    }
+
+    pub fn checked<'w>(&'w self, lambda: &'w TypedLambda) -> CheckedBody<'w> {
         let body = BodyWalk::new(&self.divided).finished(lambda);
+        let generic = body.generic_results(|| self.with_generic_results(lambda));
+        CheckedBody::new(self.restored(body, lambda), generic)
+    }
+
+    fn restored<'w>(&'w self, body: FinishedBody<'w>, lambda: &'w TypedLambda) -> BodyFacts<'w> {
         let Some(lenders) = body.lost_lenders() else {
             return body.facts();
         };
         BodyWalks::new(body, self.whole(lambda), lenders).restored()
+    }
+
+    fn with_generic_results<'w>(&'w self, lambda: &'w TypedLambda) -> FinishedBody<'w> {
+        let rules = self.generic.get_or_init(|| {
+            let program = self.ties.program();
+            LoanRules::new(
+                DividedValues::new(Rc::clone(&self.ties)),
+                GenericResultTies::beside(Rc::clone(&self.ties)),
+                KeptReads::new(program, FollowedBorrows::new(program)),
+            )
+        });
+        BodyWalk::new(rules).finished(lambda)
     }
 
     fn whole<'w>(&'w self, lambda: &'w TypedLambda) -> FinishedBody<'w> {

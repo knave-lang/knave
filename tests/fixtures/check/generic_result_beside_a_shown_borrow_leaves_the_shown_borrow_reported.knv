@@ -1,0 +1,22 @@
+(type left-of
+  (where (a b) (fn ((pair a b)) a)))
+
+(defn left-of (both) (first both))
+
+(defn first-of (kept other) kept)
+
+(defn both-of (left right) (pair left right))
+
+(defn main ()
+  (local text (str "a"))
+  (local shown (both-of (as-str text) "z"))
+  (local kept (first-of (as-str text) 1))
+  (local nested
+    (first-of (pair (left-of (pair (left-of (pair kept kept))
+                                   (first-of kept 1)))
+                    (as-str text))
+              1))
+  (local alias kept)
+  (set! text (str "b"))
+  (println alias)
+  (println (first shown)))

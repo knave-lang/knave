@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/replaced_option_given_a_local_with_a_lost_borrow_keeps_its_old_source.knv
+---
+error[L0518]: `one` changes while `kept` still borrows it
+  --> check/replaced_option_given_a_local_with_a_lost_borrow_keeps_its_old_source.knv:15:9
+   |
+12 |   (local kept (some (as-str one)))
+   |                             --- `kept` borrows `one` here
+...
+15 |   (set! one (str "c"))
+   |         ^^^ `one` changes here
+16 |   (println (unwrap-or kept "n") one))
+   |                       ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `one`, or copy what you need out of `one` first
+   = note: run `knave doc L0518` for an explanation

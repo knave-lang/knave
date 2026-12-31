@@ -1,0 +1,12 @@
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first-of 1 2))
+  (local e 5)
+  (local ns (vec 1 2))
+  (local mk
+    (first-of (fn () (map ns (fn (x) (+ x e))))
+              1))
+  (local g (mk))
+  (set! e 6)
+  (println (sum g) e))

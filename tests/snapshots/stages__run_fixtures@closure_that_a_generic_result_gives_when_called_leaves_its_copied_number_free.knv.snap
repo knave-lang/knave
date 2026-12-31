@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_a_generic_result_gives_when_called_leaves_its_copied_number_free.knv
+---
+1
+15

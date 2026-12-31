@@ -1,9 +1,12 @@
 use super::argument_passing::{PassedArgument, Passing};
 use super::body_builder::BodyBuilder;
 use super::lender::Lender;
+use super::lending::Lending;
+use super::loan_kind::MutableLoan;
+use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
-use super::passing::WrittenBorrow;
+use super::passing::{ClaimedMuts, WrittenBorrow};
 use super::place_holdings::PlaceHoldings;
 use super::point_id::PointId;
 use super::taken_parameter::TakenParameter;
@@ -50,18 +53,37 @@ impl<'w> FittedPassing<'w> {
         self.is_lent_at_the_call() || self.passing.takes_the_place()
     }
 
-    pub fn is_lent_at_the_call(&self) -> bool {
+    pub fn is_claimed_among(&self, claimed: ClaimedMuts) -> bool {
+        match claimed {
+            ClaimedMuts::None => false,
+            ClaimedMuts::Written => self.is_lent_at_the_call(),
+            ClaimedMuts::Every => self.is_lent_at_the_call() || self.passing.writes_a_mut_borrow(),
+        }
+    }
+
+    fn is_lent_at_the_call(&self) -> bool {
         self.lent_at_the_call.is_some()
     }
 
-    pub fn claimed(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> PointId {
-        let lending = (self.lent_at_the_call.as_ref()).and_then(WrittenBorrow::lending);
-        let Some(lending) = lending else {
+    pub fn claimed(
+        &self,
+        claimed: ClaimedMuts,
+        (builder, at): (&mut BodyBuilder<'_>, PointId),
+    ) -> PointId {
+        let Some(lending) = self.lending_among(claimed) else {
             return at;
         };
         let claimed = builder.join(&[at]);
         builder.lender(claimed).access(lending.access());
         claimed
+    }
+
+    fn lending_among(&self, claimed: ClaimedMuts) -> Option<Lending> {
+        if !self.is_claimed_among(claimed) {
+            return None;
+        }
+        let value = self.evaluated_value();
+        LoanPlace::of(value).map(|place| Lending::new(place, &MutableLoan, value.span))
     }
 
     pub fn pass(&self, held: PlaceHoldings, lender: &mut Lender<'_>) -> PassedHoldings {

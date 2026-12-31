@@ -1,0 +1,14 @@
+(defstruct bag
+  :items (vec int))
+
+(defn same (a) a)
+
+(defn add-count! (items count) (push! items count))
+
+(defn main ()
+  (println (same 1))
+  (local bag (->bag :items (vec 1 2)))
+  (local held
+    (same (vec (fn () (len (:items bag))))))
+  (add-count! (:items bag) (len held))
+  (println (len (:items bag))))

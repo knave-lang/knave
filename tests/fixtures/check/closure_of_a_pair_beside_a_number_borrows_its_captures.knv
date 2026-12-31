@@ -1,0 +1,12 @@
+(type left
+  (where (a b c) (fn ((pair a b) c) a)))
+
+(defn left (both other) (first both))
+
+(defn main ()
+  (println (left (pair 1 2) 3))
+  (local base 1)
+  (local kept
+    (left (pair (fn () base) 7) 2))
+  (set! base 5)
+  (println (kept)))

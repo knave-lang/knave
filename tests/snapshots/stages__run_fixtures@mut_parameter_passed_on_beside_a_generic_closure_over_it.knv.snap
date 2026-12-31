@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: reports.report(path)
+input_file: tests/fixtures/run/mut_parameter_passed_on_beside_a_generic_closure_over_it.knv
+---
+1
+31

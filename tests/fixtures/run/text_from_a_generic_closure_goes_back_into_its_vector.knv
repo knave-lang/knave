@@ -1,0 +1,33 @@
+(def run-ref
+  (rust "{0}()"
+    (where (a) (fn ((ref (fn () a))) a))))
+
+(def held-in
+  (rust "{0}.as_ref().unwrap()"
+    (where (a)
+      (fn ((ref (option a))) (ref a)))))
+
+(def some-of
+  (rust "Some({0})"
+    (where (a) (fn (a) (option a)))))
+
+(defn same (a) a)
+
+(defn main ()
+  (println (same 1))
+  (local words (vec "a" "b"))
+  (local held
+    (same (vec (fn () (at words 0)))))
+  (push! words (run-ref (at held 0)))
+  (println (len words))
+  (local names (vec "c" "d"))
+  (local maybe
+    (same (some-of (fn () (at names 0)))))
+  (push! names
+         (run-ref (held-in (ref maybe))))
+  (println (len names))
+  (local tags (vec "e" "f"))
+  (local kept
+    (same (vec (fn () (at tags 0)))))
+  (push! (mut tags) (run-ref (at kept 0)))
+  (println (len tags)))

@@ -32,6 +32,10 @@ impl<'p> KeptReads<'p> {
         self.kept.part_keeps_every_borrow(part, whole)
     }
 
+    pub fn borrows(&self) -> &(dyn KeptBorrows + 'p) {
+        self.kept.as_ref()
+    }
+
     pub fn layers_coerced_away(&self, read: &TypedExpr) -> usize {
         if !read.ty.is_reference() {
             return 0;

@@ -1,0 +1,10 @@
+(defn pair-first (a b) (pair a 1))
+
+(defn main ()
+  (println (first (pair-first 1 2)))
+  (local base 1)
+  (local kept
+    (pair-first (fn () base) (fn () 2)))
+  (set! base 5)
+  (local read (first kept))
+  (println (read)))

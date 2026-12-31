@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_result_beside_a_shown_borrow_leaves_the_shown_borrow_reported.knv
+---
+error[L0518]: `text` changes while `shown` still borrows it
+  --> check/generic_result_beside_a_shown_borrow_leaves_the_shown_borrow_reported.knv:20:9
+   |
+12 |   (local shown (both-of (as-str text) "z"))
+   |                                 ---- `shown` borrows `text` here
+...
+20 |   (set! text (str "b"))
+   |         ^^^^ `text` changes here
+21 |   (println alias)
+22 |   (println (first shown)))
+   |                   ----- `shown` is used here, after the change
+   |
+   = help: finish using `shown` before changing `text`, or copy what you need out of `text` first
+   = note: run `knave doc L0518` for an explanation

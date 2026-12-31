@@ -1,0 +1,11 @@
+(defn some-first (a b) (some a))
+
+(defn main ()
+  (println (unwrap (some-first 1 2)))
+  (local base 1)
+  (local kept
+    (some-first (fn () base) (fn () 2)))
+  (set! base 5)
+  (match kept
+    ((some read) (println (read)))
+    (none (println "none"))))

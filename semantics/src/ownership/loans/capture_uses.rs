@@ -1,10 +1,13 @@
 use super::loan_place::LoanPlace;
 use crate::core::ReferenceKind;
 use crate::source::Span;
-use crate::types::{ChangedRoot, PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::{
+    ChangedRoot, FieldPlace, PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda,
+};
 
 pub struct CaptureUse<'e> {
     pub ty: &'e Type,
+    pub local: &'e Type,
     pub place: LoanPlace,
     pub kind: ReferenceKind,
     pub span: Span,
@@ -30,8 +33,8 @@ impl<'e> CaptureUses<'e> {
         }
         match &expr.kind {
             TypedExprKind::Borrow(ReferenceKind::Mutable, inner) => self.collect_changed(inner),
-            _ => match LoanPlace::of(expr) {
-                Some(place) => self.record(place, ReferenceKind::Shared, expr),
+            _ => match expr.field_place() {
+                Some(place) => self.record(&place, ReferenceKind::Shared, expr),
                 None => self.collect_children(expr),
             },
         }
@@ -50,8 +53,8 @@ impl<'e> CaptureUses<'e> {
     }
 
     fn collect_changed(&mut self, expr: &'e TypedExpr) {
-        match LoanPlace::of(expr) {
-            Some(place) => self.record(place, ReferenceKind::Mutable, expr),
+        match expr.field_place() {
+            Some(place) => self.record(&place, ReferenceKind::Mutable, expr),
             None => self.collect(expr),
         }
     }
@@ -62,10 +65,11 @@ impl<'e> CaptureUses<'e> {
         }
     }
 
-    fn record(&mut self, place: LoanPlace, kind: ReferenceKind, used: &'e TypedExpr) {
+    fn record(&mut self, place: &FieldPlace<'e>, kind: ReferenceKind, used: &'e TypedExpr) {
         self.uses.push(CaptureUse {
             ty: &used.ty,
-            place,
+            local: place.root_type,
+            place: place.into(),
             kind,
             span: used.span,
         });

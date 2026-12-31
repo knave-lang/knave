@@ -1,0 +1,20 @@
+(type add-count!
+  (fn ((mut (vec int)) int) unit))
+
+(type count!
+  (fn ((mut (vec int))) unit))
+
+(defn same (a) a)
+
+(defn add-count! (items count) (push! items count))
+
+(defn count! (items)
+  (local held
+    (same (vec (fn () (len items)))))
+  (add-count! items (len held)))
+
+(defn main ()
+  (println (same 1))
+  (local numbers (vec 5 6))
+  (count! numbers)
+  (println (len numbers) (at numbers 2)))

@@ -1,0 +1,13 @@
+(defn same (a) a)
+
+(defn main ()
+  (println (same 1))
+  (local n 1)
+  (local maybe (same (some (fn () n))))
+  (set! n 5)
+  (set! maybe none)
+  (println (none? maybe) n)
+  (local held (same (vec (fn () n))))
+  (set! n 6)
+  (set! held (vec))
+  (println (len held) n))

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_measures_a_text_leaves_the_local_free.knv
+---
+11
+1b

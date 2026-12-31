@@ -1,0 +1,9 @@
+(defn same (a) a)
+
+(defn main ()
+  (println (same 1))
+  (local s (str "a"))
+  (local k
+    ((same (fn () (fn () (len s))))))
+  (set! s (str "bc"))
+  (println (k)))

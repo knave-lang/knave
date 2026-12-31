@@ -1,0 +1,15 @@
+(def run-ref
+  (rust "{0}()"
+    (where (a) (fn ((ref (fn () a))) a))))
+
+(defn same (a) a)
+
+(defn put! (items item) (push! items item))
+
+(defn main ()
+  (println (same 1))
+  (local words (vec "a" "b"))
+  (local held
+    (same (vec (fn () (at words 0)))))
+  (put! words (run-ref (at held 0)))
+  (println (len words)))

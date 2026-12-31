@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/replaced_holder_beside_a_closure_leaves_their_number_free.knv
+---
+1
+11
+05

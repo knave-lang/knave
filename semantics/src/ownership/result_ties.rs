@@ -90,6 +90,11 @@ impl<'p> ResultTies<'p> {
         Some((ties, &definition.value.ty))
     }
 
+    pub fn declared_type(&self, callee: &TypedExpr) -> Option<&'p Type> {
+        let (definition, _) = self.callees.function(callee)?;
+        Some(&definition.value.ty)
+    }
+
     pub fn links_through(
         &self,
         callee: &TypedExpr,

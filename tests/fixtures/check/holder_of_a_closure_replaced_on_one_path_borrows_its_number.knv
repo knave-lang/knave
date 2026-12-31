@@ -1,0 +1,9 @@
+(defn same (a) a)
+
+(defn main ()
+  (println (same 1))
+  (local n 1)
+  (local held (same (vec (fn () n))))
+  (when (> n 5) (set! held (vec)))
+  (set! n 5)
+  (println (len held)))

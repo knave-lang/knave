@@ -1,0 +1,9 @@
+(defn same (a) a)
+
+(defn main ()
+  (println (same 1))
+  (local n 1)
+  (local k
+    ((unwrap (same (some (fn () (fn () n)))))))
+  (set! n 5)
+  (println (k) n))

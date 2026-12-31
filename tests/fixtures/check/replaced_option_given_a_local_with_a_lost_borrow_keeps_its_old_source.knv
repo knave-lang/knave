@@ -1,0 +1,16 @@
+(type fst
+  (where (a b) (fn ((pair a b)) a)))
+
+(defn fst (p) (first p))
+
+(defn main ()
+  (println (fst (pair 1 2)))
+  (local one (str "a"))
+  (local three (str "d"))
+  (local held
+    (fst (pair (as-str one) (as-str three))))
+  (local kept (some (as-str one)))
+  (println (unwrap-or kept "n"))
+  (set! kept (some held))
+  (set! one (str "c"))
+  (println (unwrap-or kept "n") one))

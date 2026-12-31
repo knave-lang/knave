@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/replaced_half_of_a_pair_keeps_the_source_of_the_other_half.knv
+---
+error[L0518]: `two` changes while `kept` still borrows it
+ --> check/replaced_half_of_a_pair_keeps_the_source_of_the_other_half.knv:8:9
+  |
+7 |   (set! kept (some (as-str two)))
+  |                            --- `kept` borrows `two` here
+8 |   (set! two (str "c"))
+  |         ^^^ `two` changes here
+9 |   (println (unwrap-or kept "n") two))
+  |                       ---- `kept` is used here, after the change
+  |
+  = help: finish using `kept` before changing `two`, or copy what you need out of `two` first
+  = note: run `knave doc L0518` for an explanation

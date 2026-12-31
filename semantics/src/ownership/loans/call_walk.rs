@@ -60,9 +60,12 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     fn evaluated(&mut self, values: &ArgumentValues<'w>, at: PointId) -> EvaluatedArguments {
-        if values.lend_a_written_mut_at_the_call() {
+        let callee = self.site.callee();
+        let kept = self.walk.rules().kept_reads().borrows();
+        let claimed = kept.muts_claimed_before_later_operands(callee);
+        if values.claim_any(claimed) {
             let order = self.walk.rules().ties().emitted_order(self.site.call());
-            values.evaluate_in(&order, self.walk, at)
+            values.evaluate_in((&order, claimed), self.walk, at)
         } else {
             values.evaluate(self.walk, at)
         }

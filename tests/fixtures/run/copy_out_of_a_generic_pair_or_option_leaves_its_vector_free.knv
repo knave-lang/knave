@@ -1,0 +1,31 @@
+(def run-ref
+  (rust "{0}()"
+    (where (a) (fn ((ref (fn () a))) a))))
+
+(defn same (a) a)
+
+(defn put! (items item) (push! items item))
+
+(defn main ()
+  (println (same 1))
+  (local words (vec "a" "b"))
+  (local both
+    (same (pair (fn () (at words 0)) 1)))
+  (local word
+    (deref (run-ref (first both))))
+  (put! words word)
+  (println (len words))
+  (local names (vec "c" "d"))
+  (local firsts
+    (same (vec (fn () (unwrap (first names))))))
+  (local name
+    (deref (run-ref (at firsts 0))))
+  (put! names name)
+  (println (len names))
+  (local maybes (vec (some "e") none))
+  (local held
+    (same (vec (fn () (at maybes 0)))))
+  (local maybe
+    (deref (run-ref (at held 0))))
+  (put! maybes maybe)
+  (println (len maybes)))

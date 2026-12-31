@@ -1,0 +1,173 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv
+---
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:30:24
+   |
+29 |   (local r (vec (ref a)))
+   |                      - `r` borrows `a` here
+30 |   (println (bump! (mut a) (len r))))
+   |                        ^       - `r` is used here, after the change
+   |                        |
+   |                        `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:35:24
+   |
+34 |   (local r (ref a))
+   |                 - `r` borrows `a` here
+35 |   (println (bump! (mut a) (len r))))
+   |                        ^       - `r` is used here, after the change
+   |                        |
+   |                        `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:40:24
+   |
+39 |   (local r (mut a))
+   |                 - `r` borrows `a` here
+40 |   (println (bump! (mut a) (len r))))
+   |                        ^       - `r` is used here, after the change
+   |                        |
+   |                        `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:45:24
+   |
+44 |   (local r (fn () (len a)))
+   |                        - `r` borrows `a` here
+45 |   (println (bump! (mut a) (r))))
+   |                        ^   - `r` is used here, after the change
+   |                        |
+   |                        `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:50:24
+   |
+49 |   (local r (vec (ref a)))
+   |                      - `r` borrows `a` here
+50 |   (println (bump! (mut a) (if (> x 0) (len r) 2))))
+   |                        ^ `a` changes here  - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:55:30
+   |
+54 |   (local r (vec (ref a)))
+   |                      - `r` borrows `a` here
+55 |   (println (bump-twice! (mut a) (len a) (len r))))
+   |                              ^               - `r` is used here, after the change
+   |                              |
+   |                              `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:60:27
+   |
+59 |   (local r (vec (ref a)))
+   |                      - `r` borrows `a` here
+60 |   (local size (bump! (mut a) (len r)))
+   |                           ^       - `r` is used here, after the change
+   |                           |
+   |                           `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:67:26
+   |
+65 |   (local r (vec (ref a)))
+   |                      - `r` borrows `a` here
+66 |   (local size 0)
+67 |   (set! size (bump! (mut a) (len r)))
+   |                          ^       - `r` is used here, after the change
+   |                          |
+   |                          `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:73:36
+   |
+72 |   (local r (vec (ref a)))
+   |                      - `r` borrows `a` here
+73 |   (println (if (> x 0) (bump! (mut a) (len r)) 0)))
+   |                                    ^       - `r` is used here, after the change
+   |                                    |
+   |                                    `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:80:28
+   |
+79 |       (local r (vec (ref a)))
+   |                          - `r` borrows `a` here
+80 |       (println (bump! (mut a) (len r)))
+   |                            ^       - `r` is used here, after the change
+   |                            |
+   |                            `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:90:23
+   |
+85 |   (local r (vec (ref a)))
+   |                      - `r` borrows `a` here
+...
+90 |   (println (add! (mut a) (len r))))
+   |                       ^       - `r` is used here, after the change
+   |                       |
+   |                       `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `r` still borrows it
+  --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:95:26
+   |
+94 |   (local r (mut a))
+   |                 - `r` borrows `a` here
+95 |   (println (last-or (mut a) (len r))))
+   |                          ^       - `r` is used here, after the change
+   |                          |
+   |                          `a` changes here
+   |
+   = help: finish using `r` before changing `a`, or copy what you need out of `a` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `r` still borrows it
+   --> check/written_mut_argument_conflicts_with_a_later_argument_that_reads_a_borrow_of_its_place.knv:100:24
+    |
+ 99 |   (local r (mut s))
+    |                 - `r` borrows `s` here
+100 |   (println (fill! (mut s) (len (:items r)))))
+    |                        ^               - `r` is used here, after the change
+    |                        |
+    |                        `s` changes here
+    |
+    = help: finish using `r` before changing `s`, or copy what you need out of `s` first
+    = note: run `knave doc L0518` for an explanation

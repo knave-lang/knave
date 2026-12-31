@@ -885,7 +885,7 @@
         (check-each-function entries function-arguments)
         (if (value-eq rule (quote function-lines))
           (check-each-function entries function-lines)
-          (do))))))
+          entries)))))
 
 (def ignored-prefix "_")
 
@@ -909,7 +909,7 @@
   (fn (table entries check)
     (local remaining (from-next-binder entries))
     (if (empty? remaining)
-      (do)
+      remaining
       (do
         (if (unread? (first remaining))
           (check table (first remaining))

@@ -170,7 +170,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
     fn leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr) -> Type {
         match leaf {
             TypedLeaf::Literal(Literal::Number(_)) => self.number_literal(expr),
-            TypedLeaf::Literal(_) => expr.ty.clone(),
+            TypedLeaf::Literal(_) | TypedLeaf::MacroCode(_) => expr.ty.clone(),
             TypedLeaf::Local(local) => self.local(*local, &expr.ty),
             TypedLeaf::Global(global, _) => OperationTypes::new(self.state.rules).of_definition(
                 *global,

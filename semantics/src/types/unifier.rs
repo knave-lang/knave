@@ -17,7 +17,7 @@ use crate::source::Span;
 pub enum UnifyError {
     Mismatch,
     Infinite,
-    NotNumeric,
+    RefusedByLiteral,
 }
 
 pub struct DeferredEquality {
@@ -307,8 +307,17 @@ impl Unifier {
         if left == right {
             return Ok(());
         }
+        if !self.merge_keeps_literals(left, right) {
+            return Err(UnifyError::Mismatch);
+        }
         self.merge_vars(left, right);
         Ok(())
+    }
+
+    fn merge_keeps_literals(&self, left: TypeVar, right: TypeVar) -> bool {
+        let (left, right) = (&self.vars[left.index()], &self.vars[right.index()]);
+        let has_no_literal = left.literal.is_none() && right.literal.is_none();
+        has_no_literal || LiteralKind::merge(left.literal, right.literal).is_some()
     }
 
     fn unify_functions(
@@ -367,8 +376,8 @@ impl Unifier {
         let state = &self.vars[var.index()];
         match (state.literal, value) {
             (None, _) | (Some(_), Type::Generic(_)) => Ok(()),
-            (Some(literal), Type::Primitive(primitive)) if literal.accepts(*primitive) => Ok(()),
-            (Some(_), _) => Err(UnifyError::NotNumeric),
+            (Some(literal), value) if literal.accepts(value) => Ok(()),
+            (Some(_), _) => Err(UnifyError::RefusedByLiteral),
         }
     }
 }
@@ -399,7 +408,7 @@ impl LinkSources for Unifier {
 
 #[cfg(test)]
 mod tests {
-    use super::Unifier;
+    use super::{LiteralKind, Unifier};
     use crate::core::{BindingId, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::ty::{Bound, Type, TypeVar};
@@ -468,5 +477,22 @@ mod tests {
         assert!(unifier.unify(&first, &second, span).is_ok());
         assert!(unifier.unify(&first, &Type::bool(), span).is_ok());
         assert_eq!(unifier.resolve(&second), Type::bool());
+    }
+
+    #[test]
+    fn an_integer_literal_merges_with_a_float_literal_in_either_order() {
+        for (first, second) in [
+            (LiteralKind::Integer, LiteralKind::Float),
+            (LiteralKind::Float, LiteralKind::Integer),
+        ] {
+            let mut unifier = Unifier::default();
+            let (first, second) = (unifier.fresh_literal(first), unifier.fresh_literal(second));
+            let unified = unifier.unify(&first, &second, MergedBoundsFixture::span());
+            assert!(unified.is_ok(), "two number literals always merge");
+            let Type::Var(merged) = unifier.shallow(&first) else {
+                panic!("a merged literal is a variable");
+            };
+            assert_eq!(unifier.literal_kind(merged), Some(LiteralKind::Float));
+        }
     }
 }

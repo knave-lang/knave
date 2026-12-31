@@ -13,7 +13,6 @@ main() {
     "run list --workflow CI --event push --commit "*) recorded "$RUNS/ci/$8.json" ;;
     "run list"*) refuse "$@" ;;
     *"/pulls --jq"*) answer <(recorded "$PULLS/$(parent_name "$2").json") "$@" ;;
-    "issue create"*) record "$@" && echo "https://github.com/$GITHUB_REPOSITORY/issues/$CREATED_ISSUE_NUMBER" ;;
     *) record "$@" ;;
   esac
 }

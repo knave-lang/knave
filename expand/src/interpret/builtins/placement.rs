@@ -13,7 +13,6 @@ impl<'a> PlacementOperations<'a> {
     }
 
     pub fn pinned_at(&self) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let place = self.arguments.form(0)?.span();
         let pinned = Span::new(place.source().pinned(), place.range());
         Ok(Value::Form(self.arguments.form(1)?.located_at(pinned)))
@@ -23,7 +22,6 @@ impl<'a> PlacementOperations<'a> {
         &self,
         callbacks: Option<&mut dyn ExpansionCallbacks>,
     ) -> Result<Value, Diagnostic> {
-        self.arguments.expect_count(2)?;
         let place = self.arguments.form(0)?.span();
         let form = self.arguments.form(1)?.located_at(place);
         if let Some(callbacks) = callbacks {
@@ -85,6 +83,25 @@ mod tests {
                 _ => panic!("located returns a form"),
             }
         }
+    }
+
+    #[test]
+    fn a_pinned_form_keeps_its_kind_and_takes_the_pinned_place() {
+        let moved = BuiltinFixture::symbol("moved");
+        let place = Value::Form(Form::new(
+            FormKind::Symbol(Symbol::new("here")),
+            PlacementFixture::place(),
+        ));
+        let arguments = BuiltinFixture::arguments(&[place, moved], 10);
+        let Ok(Value::Form(form)) = PlacementOperations::new(&arguments).pinned_at() else {
+            panic!("pinned-at returns a form");
+        };
+        let place = PlacementFixture::place();
+        assert_eq!(form.to_string(), "moved");
+        assert_eq!(
+            form.span(),
+            Span::new(place.source().pinned(), place.range())
+        );
     }
 
     #[test]

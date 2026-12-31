@@ -3,6 +3,7 @@ mod call_arguments;
 mod closure_type;
 mod pending_checks;
 mod pending_mode_check;
+mod typed_leaf;
 
 use std::rc::Rc;
 
@@ -20,10 +21,10 @@ pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
-use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
+use super::{Declarations, StructuralUses, arm_coverage::ArmCoverage};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
-    ModuleId, ModulePath, ReferenceKind, RustTemplate,
+    ModuleId, ModulePath, ReferenceKind,
 };
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
@@ -33,6 +34,7 @@ pub use call_arguments::CallArguments;
 pub use closure_type::ClosureType;
 pub use pending_checks::PendingChecks;
 pub use pending_mode_check::PendingModeCheck;
+pub use typed_leaf::TypedLeaf;
 
 #[derive(Clone, Debug)]
 pub struct TypedExpr {
@@ -105,14 +107,6 @@ pub enum TypedExprKind {
     Assoc(Box<TypedExpr>, Box<AccessPath<TypedExpr>>, Box<TypedExpr>),
     Assign(Box<TypedAssignment>),
     TraitObject(Box<TypedExpr>, BindingId),
-}
-
-#[derive(Clone, Debug)]
-pub enum TypedLeaf {
-    Literal(Literal),
-    Local(BindingId),
-    Global(BindingId, Option<ImplSelection>),
-    Rust(Rc<RustTemplate>),
 }
 
 #[derive(Clone, Debug)]

@@ -99,7 +99,7 @@ impl<'a> CertainTypes<'a> {
         match leaf {
             TypedLeaf::Local(local) => self.beside_local(*local) == LiteralContext::Known,
             TypedLeaf::Literal(Literal::Number(_)) => RustFallback::gives_the_type_of(value),
-            TypedLeaf::Literal(_) => true,
+            TypedLeaf::Literal(_) | TypedLeaf::MacroCode(_) => true,
             TypedLeaf::Global(global, _) => self.has_a_concrete_type(*global),
             TypedLeaf::Rust(template) => !Self::is_generic(template),
         }

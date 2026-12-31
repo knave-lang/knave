@@ -3,6 +3,7 @@ use crate::types::TypeVar;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::collection_kind::CollectionKind;
 use crate::types::ty::Type;
+use crate::types::unifier::LiteralKind;
 
 pub(in crate::types) struct CopiedItems<'a> {
     expected_item: &'a Type,
@@ -75,7 +76,7 @@ impl<'a> CopiedItems<'a> {
         match context.shallow(ty) {
             Type::Var(var) => context
                 .literal_kind(var)
-                .map_or(Type::Var(var), |kind| Type::Primitive(kind.default_type())),
+                .map_or(Type::Var(var), LiteralKind::default_type),
             Type::Named(binding, arguments) => {
                 let defaulted = arguments
                     .iter()
@@ -121,8 +122,8 @@ impl<'a> CopiedItems<'a> {
             return Some(other);
         };
         match other {
-            Type::Var(_) => Some(Type::Primitive(kind.default_type())),
-            Type::Primitive(primitive) if kind.accepts(primitive) => Some(other),
+            Type::Var(_) => Some(kind.default_type()),
+            _ if kind.accepts(&other) => Some(other),
             _ => None,
         }
     }

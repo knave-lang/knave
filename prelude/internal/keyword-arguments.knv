@@ -2,8 +2,7 @@
 (use prelude/internal/definition-forms whole-pairs?)
 
 (use prelude/internal/syntax definition-code definition-name
-                             definition-noun
-                             definition-spelling)
+                             definition-noun spelled-key)
 
 (use code closest-name concat drop empty? fail field-keyword
           first keyword-field keyword-name keyword? list
@@ -17,14 +16,13 @@
   (fn (key owner names given-keys)
     (local noun (definition-noun owner))
     (local name (definition-name owner))
-    (local spelling (definition-spelling owner))
     (local code (definition-code owner))
     (local closest
       (closest-name (keyword-field key)
                     (names-without-argument names given-keys)))
     (local message
       (string "`" name "` has no " noun " `"
-              (symbol-name (spelling (keyword-field key)))
+              (symbol-name (spelled-key owner (keyword-field key)))
               "`"))
     (fail message
       key
@@ -32,7 +30,9 @@
         (if (empty? names)
           (string "`" name "` has no " noun "s")
           (string "the " noun "s of `" name "` are "
-                  (joined-names (map-list names spelling) "")))
+                  (joined-names (map-list names
+                                  (fn (name) (spelled-key owner name)))
+                                "")))
         (string "a " noun " with a similar name exists"))
       (if (empty? closest)
         (template (:code (unquote code)))

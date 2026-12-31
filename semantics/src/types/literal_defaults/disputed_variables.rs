@@ -41,6 +41,7 @@ impl<'a> DisputedVariables<'a> {
         let path = match self.unifier.literal_kind(var)? {
             LiteralKind::Integer => NumberTrait::PATH,
             LiteralKind::Float => FloatingTrait::PATH,
+            LiteralKind::Text | LiteralKind::Boolean => return None,
         };
         let declared = self.traits.with_paths(&[path]);
         declared.first().copied().map(Bound::plain)

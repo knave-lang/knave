@@ -24,10 +24,19 @@ pub struct ExpandedSource {
 
 impl ExpandedSource {
     const MODULE: &str = "fixture";
+    const GENERATED_SOURCE: &str = "<fixture>";
 
     pub fn expand(text: &str) -> Self {
+        Self::expand_named(Self::MODULE, text)
+    }
+
+    pub fn expand_generated(text: &str) -> Self {
+        Self::expand_named(Self::GENERATED_SOURCE, text)
+    }
+
+    fn expand_named(source_name: &str, text: &str) -> Self {
         let mut sources = SourceMap::default();
-        let entry = sources.add(Self::MODULE, text);
+        let entry = sources.add(source_name, text);
         let module_sources = ModuleSources::new(PathBuf::from("."), PathBuf::from("."));
         let program = Expander::new(&mut sources, module_sources, &MacroInterpreter)
             .expand(ModulePath::new(Self::MODULE), entry)

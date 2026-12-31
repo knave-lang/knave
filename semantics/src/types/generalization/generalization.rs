@@ -42,11 +42,9 @@ impl<'a> Generalization<'a> {
     }
 
     pub(in crate::types) fn default_literal(&mut self, var: TypeVar, literal: LiteralKind) {
-        let defaulted = self.unifier.unify(
-            &Type::Var(var),
-            &Type::Primitive(literal.default_type()),
-            self.span,
-        );
+        let defaulted = self
+            .unifier
+            .unify(&Type::Var(var), &literal.default_type(), self.span);
         debug_assert!(
             defaulted.is_ok(),
             "a literal variable accepts its default type"

@@ -42,6 +42,13 @@ impl EmitProblems {
         }
     }
 
+    pub fn inline_clauses(span: Span) -> Diagnostic {
+        Self::bad_template(
+            "a template with clauses needs a `def`, whose calls give the type that chooses a clause",
+            span,
+        )
+    }
+
     pub fn bad_template(problem: &str, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::BAD_TEMPLATE,

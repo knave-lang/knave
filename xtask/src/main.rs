@@ -6,15 +6,13 @@ mod base_revision;
 mod bench;
 mod cargo;
 mod census;
-mod changed_function;
 mod changed_functions;
 mod changed_lines;
 mod checks;
 mod complexity;
+mod complexity_limit;
 mod coverage;
 mod crap;
-mod crap_forecast;
-mod crap_forecast_task;
 mod design;
 mod emitted_lints;
 mod failure;
@@ -32,7 +30,6 @@ mod limit_approvals;
 mod limit_constants;
 mod limit_guard;
 mod loosened_limit;
-mod outlook;
 mod parsed_source;
 mod prepush;
 mod production_lines;
@@ -56,7 +53,6 @@ mod test_code;
 mod test_line_counter;
 mod test_lines;
 mod test_modules;
-mod test_selection;
 mod test_shard;
 mod test_shards_task;
 mod test_sources;
@@ -72,12 +68,11 @@ use clap::{Args, Parser, Subcommand};
 use agree::AgreeTask;
 use base_revision::BaseRevision;
 use bench::BenchTask;
-use crap_forecast_task::CrapForecastTask;
 use design::DesignRules;
 use failure::TaskFailure;
 use footprint::FootprintTask;
 use gate::QualityGate;
-use instrumented_tests::InstrumentedTests;
+use instrumented_tests::CoverageShardsTask;
 use language_rules::LanguageRulesCensus;
 use prepush::PrepushTask;
 use production_lines::ProductionLineCensus;
@@ -85,7 +80,6 @@ use ratchet_gate::RatchetGate;
 use release::{NextReleaseTask, ReleaseNotesTask, SetVersionTask};
 use scaling::ScalingTask;
 use test_lines::TestLineCensus;
-use test_shard::TestShard;
 use test_shards_task::TestShardsTask;
 
 #[derive(Parser)]
@@ -118,13 +112,9 @@ enum Task {
     )]
     DesignRules(RatchetTask),
     #[command(
-        about = "Before a push, run CI's cheap gates where they judge the changes since the branch forked: the layout of every checked source, file sizes, design rules and quality limits"
+        about = "Before a push, run CI's cheap gates where they judge the changes since the branch forked: the layout of every checked source, file sizes, design rules, quality limits and the complexity of each changed function"
     )]
     Prepush(PrepushTask),
-    #[command(
-        about = "Run the tests that reach the functions changed since the branch forked under coverage, and forecast CI's CRAP gate on them. The `CRAP forecast` workflow runs it"
-    )]
-    CrapForecast(CrapForecastTask),
     #[command(
         subcommand,
         about = "Measure the compiler's front end under callgrind, or compare two measurements"
@@ -167,8 +157,8 @@ struct CoverageTask {
 
 #[derive(Subcommand)]
 enum CoveragePart {
-    #[command(about = "Run one shard of the tests with coverage and write its report")]
-    Shard { shard: TestShard },
+    #[command(about = "Run shards of the tests with coverage and write a report for each")]
+    Shards(CoverageShardsTask),
     #[command(
         about = "Check the floor, the CRAP limit and the badge against the shards' reports, and refuse a loosened quality limit without its `Limit-Raised:` trailer"
     )]
@@ -206,16 +196,10 @@ impl CoverageTask {
         let gate = QualityGate::new(workspace_root);
         match self.part {
             None => gate.run(&self.base.fork_point(workspace_root)?),
-            Some(CoveragePart::Shard { shard }) => Self::run_shard(workspace_root, shard),
+            Some(CoveragePart::Shards(shards)) => shards.run(workspace_root),
             Some(CoveragePart::Gate(base)) => gate.run_on_shards(&base.fork_point(workspace_root)?),
             Some(CoveragePart::EmittedLints) => gate.run_emitted_lints(),
         }
-    }
-
-    fn run_shard(workspace_root: &Path, shard: TestShard) -> Result<ExitCode, TaskFailure> {
-        let timings = InstrumentedTests::new(workspace_root).run_shard(shard)?;
-        print!("{timings}");
-        Ok(ExitCode::SUCCESS)
     }
 }
 
@@ -236,7 +220,6 @@ impl Task {
                 .check_design_rules(workspace_root)
                 .unwrap_or_else(|failure| failure.report()),
             Task::Prepush(prepush) => prepush.run(workspace_root),
-            Task::CrapForecast(forecast) => forecast.run(workspace_root),
             Task::Bench(task) => task.run(workspace_root),
             Task::Scaling(scaling) => scaling.run(workspace_root),
             Task::Footprint(footprint) => footprint.run(workspace_root),
@@ -257,7 +240,6 @@ mod tests {
 
     use super::{BaseRevision, CoveragePart, CoverageTask, Task, Tasks};
     use crate::temporary_repository::TemporaryRepository;
-    use crate::test_shard::TestShard;
 
     struct CommandLine;
 
@@ -338,22 +320,6 @@ mod tests {
     }
 
     #[test]
-    fn crap_forecast_takes_a_base_and_repeated_extra_runs() {
-        let command_line = [
-            "xtask",
-            "crap-forecast",
-            "--base",
-            "HEAD^1",
-            "--also",
-            "--test cli fmt",
-            "--also",
-            "--lib",
-        ];
-        let parsed = Tasks::try_parse_from(command_line).expect("the command line parses");
-        assert!(matches!(parsed.task, Task::CrapForecast(_)));
-    }
-
-    #[test]
     fn coverage_alone_runs_everything() {
         assert!(CommandLine::coverage_part(&[]).is_none());
     }
@@ -375,13 +341,16 @@ mod tests {
     }
 
     #[test]
-    fn coverage_shard_names_its_shard() {
+    fn coverage_shards_takes_several_shards() {
         assert!(matches!(
-            CommandLine::coverage_part(&["shard", "rest"]),
-            Some(CoveragePart::Shard {
-                shard: TestShard::Rest
-            })
+            CommandLine::coverage_part(&["shards", "expand", "emit"]),
+            Some(CoveragePart::Shards(_))
         ));
+    }
+
+    #[test]
+    fn coverage_shards_refuses_to_run_no_shard() {
+        assert!(Tasks::try_parse_from(["xtask", "coverage", "shards"]).is_err());
     }
 
     #[test]

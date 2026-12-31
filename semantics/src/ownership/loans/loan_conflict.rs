@@ -61,6 +61,9 @@ impl<'b> LoanConflict<'b> {
                 LoanHolder::Value(value) => {
                     NamedHolder::Value(bindings.get(value).name().to_string())
                 }
+                LoanHolder::EarlierPass(value) => {
+                    NamedHolder::EarlierPass(bindings.get(value).name().to_string())
+                }
                 LoanHolder::Call => NamedHolder::Call,
                 LoanHolder::Result => NamedHolder::Result,
             },

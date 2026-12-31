@@ -7,6 +7,7 @@ use super::text_meet::TextMeet;
 use super::ty::Type;
 use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
+use crate::core::PrimitiveType;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
@@ -41,7 +42,9 @@ impl<'a> Unification<'a> {
         found: &Type,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        if self.coerces(expectation.expected, found, span) {
+        if *found == Type::Primitive(PrimitiveType::Never)
+            || self.coerces(expectation.expected, found, span)
+        {
             return Ok(());
         }
         let unified = (self.unifier).unify_erasing_text(expectation.expected, found, span);
@@ -91,11 +94,9 @@ impl<'a> Unification<'a> {
 
     fn describe_in(&self, display: TypeDisplay<'_>, described: &Type) -> String {
         match described {
-            Type::Var(var) => match self.unifier.literal_kind(*var) {
-                Some(LiteralKind::Integer) => "an integer".to_string(),
-                Some(LiteralKind::Float) => "a float".to_string(),
-                None => "`_`".to_string(),
-            },
+            Type::Var(var) => (self.unifier.literal_kind(*var))
+                .map_or("`_`", LiteralKind::described)
+                .to_string(),
             other => format!("`{}`", display.show(other)),
         }
     }

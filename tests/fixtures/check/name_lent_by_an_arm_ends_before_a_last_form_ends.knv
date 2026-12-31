@@ -68,6 +68,14 @@
        (q (println q))))
    1))
 
+(defn in-a-branch-of-the-last-if (n)
+  (if (> n 1)
+    (do
+      (match (match (str "tt")
+               (y (shown (as-str y))))
+        (q (println q))))
+    (println "e")))
+
 (defn into-a-vector ()
   (local seen (vec "a"))
   (push! seen
@@ -94,5 +102,6 @@
   (in-a-local-block)
   (in-a-closure)
   (in-the-body-of-a-called-literal)
+  (in-a-branch-of-the-last-if 2)
   (into-a-vector)
   (into-the-next-turn))

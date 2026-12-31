@@ -125,6 +125,37 @@
       (println (match (str "last turn")
                  (y (shown (as-str y))))))))
 
+(defn as-the-only-form-of-a-closure ()
+  (local show
+    (fn ()
+      (match (match (str "only form")
+               (y (shown (as-str y))))
+        (q (println q)))))
+  (show))
+
+(defn before-a-result ()
+  (match (match (str "before a result")
+           (y (shown (as-str y))))
+    (q (println q)))
+  "result")
+
+(defn matched-in-a-turn ()
+  (loop (j 0)
+    (when (< j 1)
+      (match (match (str "matched turn")
+               (y (shown (as-str y))))
+        (q (println q)))
+      (recur (+ j 1)))))
+
+(defn matched-in-the-last-turn ()
+  (loop (j 0)
+    (if (< j 1)
+      (recur (+ j 1))
+      (do
+        (match (match (str "matched last")
+                 (y (shown (as-str y))))
+          (q (println q)))))))
+
 (defn main ()
   (in-a-first-value-of-a-loop)
   (in-a-local-from-a-loop)
@@ -137,4 +168,8 @@
   (in-an-argument)
   (before-a-statement)
   (in-a-turn)
-  (in-the-last-turn))
+  (in-the-last-turn)
+  (as-the-only-form-of-a-closure)
+  (println (before-a-result))
+  (matched-in-a-turn)
+  (matched-in-the-last-turn))

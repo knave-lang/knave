@@ -1,6 +1,6 @@
 use knave::language::Language;
 
-use crate::support::lints_fixture::LintsFixture;
+use crate::support::lints::lints_fixture::LintsFixture;
 use crate::support::programs::UNUSED_BINDING;
 use crate::support::sandbox::Sandbox;
 
@@ -30,6 +30,34 @@ fn lint_fails_on_a_denied_lint_and_prints_it_as_an_error() {
     let (code, stderr) = LintsFixture::lint(Some("deny"));
     assert_eq!(code, Some(1), "{stderr}");
     assert!(stderr.contains("error[L0801]"), "{stderr}");
+}
+
+#[test]
+fn lint_fails_on_an_unreachable_arm_with_no_level() {
+    let (code, stderr) = LintsFixture::lint_of_an_unreachable_arm(None);
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(stderr.contains("warning[L0803]"), "{stderr}");
+}
+
+#[test]
+fn lint_passes_on_a_warned_unreachable_arm_and_prints_it() {
+    let (code, stderr) = LintsFixture::lint_of_an_unreachable_arm(Some("warn"));
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(stderr.contains("warning[L0803]"), "{stderr}");
+}
+
+#[test]
+fn lint_passes_on_an_allowed_unreachable_arm_and_prints_nothing() {
+    let (code, stderr) = LintsFixture::lint_of_an_unreachable_arm(Some("allow"));
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(!stderr.contains("L0803"), "{stderr}");
+}
+
+#[test]
+fn lint_fails_on_a_denied_unreachable_arm_and_prints_it_as_an_error() {
+    let (code, stderr) = LintsFixture::lint_of_an_unreachable_arm(Some("deny"));
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(stderr.contains("error[L0803]"), "{stderr}");
 }
 
 #[test]

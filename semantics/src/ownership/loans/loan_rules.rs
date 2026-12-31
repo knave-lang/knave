@@ -1,18 +1,15 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
 use super::call_rules::drop_rules::DropRules;
 use super::kept_reads::KeptReads;
-use super::type_memo::TypeMemo;
+use super::locals::OwnedTypes;
 use super::value_detail::ValueDetail;
 use crate::ownership::call_ties::CallTies;
-use crate::ownership::instantiated_copies::InstantiatedCopies;
-use crate::types::Type;
 
 pub struct LoanRules<'p> {
     ties: Box<dyn CallTies + 'p>,
     kept: KeptReads<'p>,
     values: Box<dyn ValueDetail + 'p>,
-    copy: InstantiatedCopies<'p>,
-    moved: TypeMemo,
+    owned: OwnedTypes<'p>,
     borrow_holding: BorrowHoldingTypes<'p>,
     drops: DropRules<'p>,
 }
@@ -28,15 +25,14 @@ impl<'p> LoanRules<'p> {
             ties: Box::new(ties),
             kept,
             values: Box::new(values),
-            copy: InstantiatedCopies::new(program),
-            moved: TypeMemo::default(),
+            owned: OwnedTypes::new(program),
             borrow_holding: BorrowHoldingTypes::new(program),
             drops: DropRules::new(program),
         }
     }
 
-    pub fn moves(&self, ty: &Type) -> bool {
-        self.moved.answer(ty, |ty| !self.copy.is_copy(ty))
+    pub fn owned_types(&self) -> &OwnedTypes<'p> {
+        &self.owned
     }
 
     pub fn drops(&self) -> &DropRules<'p> {

@@ -1,6 +1,6 @@
 use super::fragment::Code;
 use super::function_types::FunctionTypes;
-use super::template::type_names::TypeNames;
+use super::template::TypeNames;
 use crate::types::Type;
 
 #[derive(Clone, Default)]
@@ -70,7 +70,7 @@ mod tests {
     use super::TypeArguments;
     use crate::core::{BindingArena, PrimitiveType};
     use crate::emit::fragment::Code;
-    use crate::emit::template::type_names::TypeNames;
+    use crate::emit::template::TypeNames;
     use crate::types::{Type, TypeDisplay};
 
     struct TargetLookup;

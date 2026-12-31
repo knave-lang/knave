@@ -1,0 +1,29 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put! (place next) (set! place next))
+
+(defn fill! (tin other)
+  (let (fill (fn (item) (put! (:item tin) item)))
+    (fill (:item other))))
+
+(defn fill-twice! (tin other)
+  (let (fill (fn (item) (put! (:item tin) item)))
+    (fill (:item other))
+    (fill (:item other))))
+
+(defn fill-from-a-local! (tin other)
+  (let (item (:item other)
+        fill (fn (next) (put! (:item tin) next)))
+    (fill item)))
+
+(defn main ()
+  (let (tin (->tin 1))
+    (fill! tin (->tin 2))
+    (prn tin))
+  (let (tin (->tin 1))
+    (fill-twice! tin (->tin 2))
+    (prn tin))
+  (let (tin (->tin 1))
+    (fill-from-a-local! tin (->tin 2))
+    (prn tin)))

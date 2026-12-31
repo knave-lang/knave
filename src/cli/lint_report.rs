@@ -34,10 +34,6 @@ impl<'a> LintReport<'a> {
         }
     }
 
-    pub fn denied(&self, diagnostics: &Diagnostics) -> Option<Diagnostics> {
-        LeveledDiagnostics::new(diagnostics, self.lint_levels).denied()
-    }
-
     pub fn level_of(&self, code: &DiagnosticCode) -> Option<LintLevel> {
         self.lint_levels.level_of(code)
     }
@@ -107,14 +103,6 @@ mod tests {
             LintReportFixture::leveling(&[(DiagnosticCode::UNUSED_BINDING, LintLevel::Warn)]);
         let status = fixture.report().print(&fixture.unused_binding());
         assert_eq!(status, ExitStatus::Success);
-    }
-
-    #[test]
-    fn hands_back_a_denied_lint() {
-        let fixture =
-            LintReportFixture::leveling(&[(DiagnosticCode::UNUSED_BINDING, LintLevel::Deny)]);
-        let denied = fixture.report().denied(&fixture.unused_binding());
-        assert_eq!(denied.map(|denied| denied.len()), Some(1));
     }
 
     #[test]

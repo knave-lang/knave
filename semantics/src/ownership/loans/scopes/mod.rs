@@ -7,6 +7,7 @@ pub mod new_scope;
 pub mod open_scope;
 pub mod owner_notes;
 pub mod owner_placement;
+pub mod recorded_scopes;
 pub mod scope_ending;
 pub mod scope_form;
 pub mod scope_notes;

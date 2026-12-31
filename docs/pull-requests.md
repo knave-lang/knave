@@ -4,7 +4,7 @@
 
 1. If the branch has no pull request, open one with `gh pr create --draft`.
 2. You MAY push to a draft pull request at any time.
-3. When the working commands pass and the CRAP forecast passes, run `gh pr ready`.
+3. When the working commands and `cargo xtask prepush` pass, run `gh pr ready`.
 4. Run `gh pr checks --watch --interval 60`.
 5. When the head is otherwise ready to merge, test the mutants, as the section "When to test the mutants" says.
 
@@ -27,6 +27,15 @@
 - No push put the commit on `main` as its head, such as a commit of a pull request's branch.
 - The commit is a release commit such as `Release v0.8.22`, on which CI skips every job. To retry a release whose crates never reached crates.io, name the commit that it released.
 - The commit holds nothing that the last version on crates.io lacks. Either no commit follows that version, or the files differ from it only in the version number, as in a `Merge v0.8.22 into main` commit with nothing unreleased beneath it.
+
+**Before the Release workflow commits, tags or publishes anything, it asks crates.io for each crate that `CRATES` names.** `CRATES` is in `.github/workflows/release.yml`. If crates.io knows no version of a crate, or gives no clear answer, the workflow stops. The check cannot see whether a crate has a trusted publisher.
+
+**If a pull request adds a crate to `CRATES`, the project owner takes these steps before the next release:**
+
+1. Publish an empty version 0.0.1 of the crate to crates.io by hand.
+2. On crates.io, add a trusted publisher to the crate: the repository `knave-lang/knave`, the workflow `release.yml` and the environment `crates-io`.
+
+**NEVER start a release between the merge of that pull request and the end of these steps.** Without the trusted publisher, the release pushes its tag and publishes its GitHub release. The release then fails to publish the crate.
 
 **A second release waits until the first one ends, crates included.**
 
@@ -85,9 +94,17 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 **To run the scaling tests before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask scaling`.** `cargo xtask scaling` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler.
 
+**The `footprint` job prints how much CPU, memory and disk the sessions of `knave` take, and does not fail on a target yet.** The job runs on each push to `main` except a release commit, and never on a pull request or in a merge group. It builds the compilers with `cargo xtask bench measure`, then runs `cargo xtask footprint`. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. A row that misses its target shows `missed`. The command rounds each amount up to one decimal, so a near miss never shows the same number as its target. The job fails only when a build or a measurement fails, such as when a command that it measures exits nonzero. The rmap item rm-3985 makes the job fail on a missed target.
+
+**For the CPU of `check` and `test`, the command compares only with the 0.25 s of the target, and not with today's path.** Today's path costs about 1.1 s on GitHub's runner, so a cycle that meets the 0.25 s also costs less than today's path.
+
+**To measure the footprint before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask footprint`.** `cargo xtask footprint` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler. NEVER compare a local CPU time with one from CI: the two machines differ in speed.
+
 **To read a program's counters, such as its `allocator.allocations`, read the job's comment on a ready pull request.** Before the pull request is ready, run `cargo xtask bench measure --save <file>` on Linux and read the program's line in `<file>`. Compare a local count only with another local count, and CI's only with CI's: the two environments give different counts for one tree.
 
-**The `File sizes` and `Design rules` steps compare each subject over a limit with its count at the merge base.** The merge base is the merge base of the pull request and its base branch. A subject over a limit fails in each of these cases:
+**On a pull request, the `File sizes` and `Design rules` steps measure GitHub's test merge commit, which merges the pull request into its base branch.** The limits of the base branch therefore apply, even if the pull request is behind it. For these two steps, the merge base is the first parent of that commit: the commit of the base branch that GitHub merged. For the `Check coverage` step, the merge base is the commit of the base branch that the run's event names, which can be older.
+
+**The `File sizes` and `Design rules` steps compare each subject over a limit with its count at the merge base.** A subject over a limit fails in each of these cases:
 
 - its count rose since the merge base
 - it was within the limit at the merge base
@@ -122,7 +139,17 @@ A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets e
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
 
-**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli/`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
+**`cargo xtask prepush` can pass on a branch that is behind `main` while the `File sizes` or `Design rules` step fails.** `cargo xtask prepush` measures the branch with the limits of the branch, and CI measures the merge with `main`. If that happens, run these steps:
+
+1. Run `git fetch origin`, then merge `origin/main` into the branch.
+2. Run `cargo xtask prepush` again and do what its message says for each item it names.
+3. Push.
+
+**CI does not measure a pull request again when `main` moves after the run.** Nothing runs the two steps again before a merge, so two pull requests that each pass can break a limit together on `main`.
+
+**`cargo xtask prepush` can pass on a changed function that the `Check coverage` step refuses.** `cargo xtask prepush` compares a changed function's complexity alone with `MAXIMUM_CRAP`. The `Check coverage` step also counts the lines that no test covers. If the step names a function whose complexity is within the limit, test its uncovered lines or split it.
+
+**Each `coverage (<shards>)` job runs `cargo xtask coverage shards <shards>` and ends after 25 minutes.** The job names its shards, such as `expand emit stages`. It builds the tests once and runs every shard it names, even after one fails. The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli/`. Each job's log shows each shard's result under the shard's name when that shard ends. A passed shard shows its build time and the time of each test binary. A failed shard shows its test output. `cargo xtask coverage shards --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
 **If CI fails, run these steps:**
 
@@ -174,12 +201,13 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 **These jobs run on `main` in both cases:**
 
 - `front-end instruction history`
+- `footprint`
 - `test build cache`
 - `lint` and `coverage (rest)`, which save the build caches
 
 **On a repeat, `lint` and `coverage (rest)` skip their check steps when their build cache is already saved.** Both jobs still show `success`. Otherwise, they run every step and save the cache.
 
-**The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.** A pull request run measures them on the head and not on the merged tree.
+**The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.**
 
 ## macOS checks
 
@@ -191,7 +219,7 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 
 **The workflow runs these jobs on macOS:**
 
-- Each `cargo (macos-latest, <shards>)` job runs `cargo xtask test-shards <shards>` and ends after 25 minutes. The command runs the tests that `cargo xtask coverage shard <shard>` runs for each shard, without coverage. The four jobs together run every unit test and every integration test of the workspace. No shard runs a documentation test of a Rust crate.
+- Each `cargo (macos-latest, <shards>)` job runs `cargo xtask test-shards <shards>` and ends after 25 minutes. The command runs the tests that `cargo xtask coverage shards <shards>` runs, without coverage. The four jobs together run every unit test and every integration test of the workspace. No shard runs a documentation test of a Rust crate.
 - The `flake (macos-latest)` job runs `nix flake check` and ends after 30 minutes.
 
 **If a new shard fits in an existing `cargo` job within 15 minutes, add the shard to that job and not to a new one.** GitHub can cancel a job that waits 15 minutes or more for a Mac, so each job added makes an incomplete run more likely.
@@ -310,64 +338,17 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 ## Agent job slots
 
-**The `Heavy tests`, `CRAP forecast` and `Pull request mutants` workflows together run at most 10 jobs at once.** GitHub runs at most 20 jobs at once for the account. These three workflows leave the other 10 to every other workflow, such as `CI` and `Release`. Every job of the three workflows counts, and each mutant shard is one job.
+**The `Heavy tests` and `Pull request mutants` workflows together run at most 10 jobs at once.** GitHub runs at most 20 jobs at once for the account. These two workflows leave the other 10 to every other workflow, such as `CI` and `Release`. Every job of the two workflows counts, and each mutant shard is one job.
 
 **A run can wait for the cap.** GitHub shows its waiting job as `pending`. The run starts by itself when its slot frees. NEVER cancel a waiting run or dispatch it again because it waits.
 
-**The cap is 10 concurrency groups, `agent-job-slot-0` to `agent-job-slot-9`, that the three workflows share.** Each group runs one job at a time. The last digit of the run number picks the group of a job. The shards of one mutants run take consecutive groups. A job waits for its own group, even when another group is free.
+**The cap is 10 concurrency groups, `agent-job-slot-0` to `agent-job-slot-9`, that the two workflows share.** Each group runs one job at a time. The last digit of the run number picks the group of a job. The shards of one mutants run take consecutive groups. A job waits for its own group, even when another group is free.
 
 **At most 100 jobs can wait in one group.** GitHub cancels a job that joins a full group. If GitHub cancels a run that no newer run replaced, dispatch the run again once. If GitHub cancels that run too, report the branch to the project owner.
 
 **A run follows the workflow file of the branch it runs on.** If the branch's workflow file names no `agent-job-slot` group, merge `origin/main` before you dispatch.
 
-**The tests in `xtask/src/agent_job_slots.rs` fail when a job of the three workflows breaks the cap.**
-
-## CRAP forecast
-
-**The CRAP forecast predicts which of the branch's changed functions fail CI's CRAP gate.** The `CRAP forecast` workflow runs the forecast on GitHub's runners. NEVER run the forecast locally.
-
-**Dispatch the workflow at these times:**
-
-- once before `gh pr ready`
-- after each push that holds a commit that adds or changes a function
-- after each push that answers a verdict that named a function
-
-**NEVER dispatch the workflow on any other push.**
-
-**The workflow forecasts the head of the branch on GitHub, so push before you dispatch.** A newer run on the same branch cancels the older run.
-
-**To get the forecast, follow these steps:**
-
-1. Dispatch the workflow on the branch:
-
-   ```sh
-   gh workflow run crap-forecast.yml --ref "$(git branch --show-current)"
-   ```
-
-   If a test outside the forecast's selection covers a changed function, add `-f also='<cargo test arguments>'`, such as `-f also='--test stages emit_fixtures'`. For several sets of arguments, put one set per line, such as `-f also="$(printf '%s\n' '--test stages emit_fixtures' '--lib emit::')"`.
-
-2. Read the run's ID from the end of the run URL that `gh workflow run` prints.
-3. Run `gh run watch <run id> --interval 60 --exit-status` as a background shell command. The command exits when the run ends. It exits nonzero when the forecast fails or stops, and steps 4 to 6 still apply.
-4. Download the forecast with `gh run download <run id> --name crap-forecast --dir target/scratch/crap-forecast-<run id>`.
-5. Read `verdict.txt` in that directory. If `verdict.txt` is missing, the forecast stopped before its verdict. `output.txt` beside it names the commit the forecast judged and each test run it ran, then holds the forecast's output. The run's summary page shows both files.
-6. If the verdict names a function, do what its line says.
-
-**Make no other GitHub call until `gh run watch` exits:** the watch spends the budget of one call a minute.
-
-**If `gh workflow run` fails with an HTTP 404 or 422 naming the workflow, merge `origin/main`, push, and dispatch again.**
-
-**If `gh workflow run` prints no run URL, find the run's ID with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`.** If the command prints nothing, rerun it after 60 seconds, at most six times. If the sixth run prints nothing, report the branch to the project owner.
-
-**If `gh run watch` reports the run cancelled, a newer run on the branch replaced it.** Find the newer run with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`, then watch it from step 3. If the newest run is the cancelled run, follow the Agent job slots section.
-
-**If the forecast stopped before its verdict, read why at the end of `output.txt`.** If `output.txt` does not say why, read the failure with `gh run view <run id> --log-failed`. The forecast stops in each of these cases:
-
-- A selected test failed, or the coverage tool failed.
-- The forecast ran longer than its 40-minute limit.
-
-**If the download finds no `crap-forecast` artifact, read the failure with `gh run view <run id> --log-failed`.**
-
-**If the workflow refused the default branch, dispatch it on the pull request's head branch.**
+**The tests in `xtask/src/agent_job_slots.rs` fail when a job of the two workflows breaks the cap.**
 
 ## Heavy tests
 
@@ -385,8 +366,8 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 | --- | --- |
 | `filter=check_fixtures` | `coverage (check)` |
 | `filter=run_fixtures` | `coverage (run)` |
-| `filter=emit_fixtures` | `coverage (emit)` |
-| `filter=each_explanation_` | `coverage (stages)` |
+| `filter=emit_fixtures` | `coverage (expand emit stages)` |
+| `filter=each_explanation_` | `coverage (expand emit stages)` |
 | `target=cli` | `coverage (rest)` |
 | any other filter, or none | each `coverage` job that runs a test that the filter selects |
 
@@ -463,7 +444,6 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 - The pull request is ready and does not conflict with its base branch.
 - Every CI check passes.
-- The last CRAP forecast that this file requires passes.
 - Every finding of each finished review is fixed or answered. If no review has finished, this condition holds.
 - You know of no other edit to push.
 
@@ -486,7 +466,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **Before you dispatch that manifest, wait until the head is otherwise ready to merge.**
 
-**A merge of `origin/main` or a rebase changes a mutant only where you resolve a conflict in the mutant's function or its tests.** Treat that resolution as a fix. The `Nightly mutants` workflow tests the mutants of the merged code.
+**A merge of `origin/main` or a rebase changes a mutant only where you resolve a conflict in the mutant's function or its tests.** Treat that resolution as a fix.
 
 **If you push a fix while a mutants run is unfinished, leave the run going.** Its verdicts hold for every mutant that the fix does not change.
 
@@ -551,31 +531,3 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 | `unviable` | The code does not compile with the mutant | Rewrite the mutant so that it compiles |
 | `invalid` | A test set fails without the mutant, or `cargo test` refused it without a compile error | Fix the test set and dispatch the mutant again |
 | `unapplied` | The entry cannot become a change to its file | Fix the entry as its verdict says and dispatch it again |
-
-## Nightly mutants backfill
-
-**The `Nightly mutants` workflow tests the mutants of one range of `main` per run.** A scheduled run starts at the last tested commit that the `Nightly mutants` issue records. It moves that record when every shard finishes. If a shard does not finish, the run still writes its findings. It lists that shard's untested mutants as not finished. If a scheduled run's range is over the shard budget, the run tests only the oldest commits that fit. It then moves the record to the last of them, and the next run tests the rest. If the range's first commit alone is over the budget, the plan fails and names that commit.
-
-**A backfill slice is a run with an explicit range.** It leaves the `Nightly mutants` issue alone. It adds one comment to the `Mutants backfill` issue, with these parts:
-
-- its range
-- its verdict counts
-- each mutant that no test caught
-
-**To test a slice, dispatch the workflow on `main` with the slice's first and last commits:**
-
-```sh
-gh workflow run mutation.yml --ref main -f base=<commit before the slice> -f head=<last commit of the slice>
-```
-
-**To check a plan without testing it, add `-f plan_only=true` to the dispatch.** The run plans the range and its shards, then stops. Without a base, it plans the nightly range up to the head of the ref.
-
-**Dispatch one slice at a time, and dispatch the next after the run ends.** The workflow runs one range at a time, and a newer pending run replaces an older pending one. The scheduled run at 03:00 UTC waits in the same queue. Whichever of a pending slice and the night's run joins the queue later cancels the other.
-
-**Size each slice as about one day of commits on `main`.** A larger slice can hold more mutants than the shards finish.
-
-**The `Nightly mutants` issue lists each day that a scheduled run skipped.** Each item gives the command that tests its day as a slice. Check a day's box once its slice has run.
-
-**If the planner refuses a slice as over budget, split the slice in two at a middle commit.** Dispatch each half as its own slice. A refused slice of one commit cannot be split, so it stays untested.
-
-**If a slice's comment says some shards did not finish, dispatch the slice again.** Then check every box of the earlier comment of that slice: the rerun's comment supersedes it.

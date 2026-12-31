@@ -6,7 +6,7 @@ The loans of no value show a borrow that one of these takes:
 
 - a call whose result ties a parameter through a type variable alone, as that of `(type snd (where (a b) (fn ((pair a b)) b)))` does
 - a call of a trait method, of a function held by a local or of a closure that returns what it captures
-- a call that stores one argument in another, such as `(push! v (second p))`, and a `set!` of a place
+- a call that stores one argument in another, such as `(push! v (second p))`, and a `set!` that does not replace a whole local
 - a closure that changes a place it captures, when that place can hold a borrow
 - a call that passes a borrow to such a closure, or beside one, as `(add (second p))` does for `(local add (fn (item) (push! v item)))`
 

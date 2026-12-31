@@ -1,0 +1,96 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-second-copy
+  (rust "{{ let first = {0}; let second = {0}; drop(first); let value = second(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-clone
+  (rust "{{ let value = {0}.clone()(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(deftype (marked-thunk (result yielded))
+  (rust "impl Fn() -> {0}"))
+
+(def run-clone-marked
+  (rust "{{ let value = {0}.clone()(); move || value }}"
+    (where (a)
+      (fn ((fn () a)) (marked-thunk a)))))
+
+(def run-inside
+  (rust "move || {0}()"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-both-copies
+  (rust "{{ let w = {0}; let x = w; let value = w() + x(); move || value }}"
+    (fn ((fn () int)) (thunk int))))
+
+(def run-copy-closure
+  (rust "{{ fn both<F: Fn() -> i64 + Copy>(f: F) -> i64 {{ f() + f() }} let value = both({0}); move || value }}"
+    (fn ((fn () int)) (thunk int))))
+
+(def force-marked
+  (rust "{0}()"
+    (where (a) (fn ((marked-thunk a)) a))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defn copied-in-place (word)
+  (let (name (str word))
+    (run-second-copy (fn () (len name)))))
+
+(defn copied-after-another-form (word)
+  (let (name (str word))
+    (run-second-copy (do (println "made") (fn () (len name))))))
+
+(defn copied-from-a-local (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (run-second-copy size)))
+
+(defn cloned-in-place (word)
+  (let (value (->noisy :name (str word)))
+    (run-clone (fn () (len (:name value))))))
+
+(defn cloned-from-a-local (word)
+  (let (value (->noisy :name (str word))
+        size (fn () (len (:name value))))
+    (run-clone size)))
+
+(defn cloned-and-called-later (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-clone-marked size))
+    (println (size))
+    held))
+
+(defn written-inside-a-moving-closure (word)
+  (let (name (str word))
+    (run-inside (fn () (len name)))))
+
+(defn copied-by-the-text (word)
+  (let (name (str word))
+    (run-both-copies (fn () (len name)))))
+
+(defn needs-a-copy-closure (word)
+  (let (name (str word))
+    (run-copy-closure (fn () (len name)))))
+
+(defn main ()
+  (println (force (copied-in-place "abc")))
+  (println (force (copied-after-another-form "abc")))
+  (println (force (copied-from-a-local "abc")))
+  (println (force (cloned-in-place "abc")))
+  (println (force (cloned-from-a-local "abc")))
+  (println (force-marked (cloned-and-called-later "abc")))
+  (println (force (written-inside-a-moving-closure "abc")))
+  (println (force (copied-by-the-text "abc")))
+  (println (force (needs-a-copy-closure "abc"))))

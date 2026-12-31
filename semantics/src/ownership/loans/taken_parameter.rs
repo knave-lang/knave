@@ -10,6 +10,7 @@ pub struct TakenParameter<'t> {
 struct DeclaredParameter<'t> {
     site: &'t CallSite<'t>,
     position: usize,
+    is_coerced: bool,
     rules: &'t LoanRules<'t>,
 }
 
@@ -20,13 +21,29 @@ impl<'t> TakenParameter<'t> {
             declared: Some(DeclaredParameter {
                 site,
                 position,
+                is_coerced: false,
                 rules,
             }),
         }
     }
 
+    pub fn taking_coerced(mut self, coerced: &[usize]) -> Self {
+        if let Some(declared) = &mut self.declared {
+            declared.is_coerced = coerced.contains(&declared.position);
+        }
+        self
+    }
+
+    pub fn takes_a_coerced_argument(&self) -> bool {
+        (self.declared.as_ref()).is_some_and(|declared| declared.is_coerced)
+    }
+
     pub fn ty(&self) -> Option<&'t Type> {
         self.ty
+    }
+
+    pub fn lends_a_written_mut_at_the_call(&self) -> bool {
+        (self.declared.as_ref()).is_some_and(DeclaredParameter::lends_a_written_mut_at_the_call)
     }
 
     pub fn references_hidden(&self, passed: usize) -> usize {
@@ -49,6 +66,10 @@ impl<'t> From<&'t TypedBinder> for TakenParameter<'t> {
 }
 
 impl DeclaredParameter<'_> {
+    fn lends_a_written_mut_at_the_call(&self) -> bool {
+        (self.rules.ties()).lends_a_written_mut_at_the_call(self.site.callee(), self.position)
+    }
+
     fn references(&self) -> usize {
         (self.rules.ties()).references_declared(self.site.callee(), self.position)
     }
@@ -107,5 +128,83 @@ mod tests {
         let parameter = TakenParameter::from(source.binder("owned"));
         assert_eq!(parameter.references_hidden(1), 1);
         assert_eq!(parameter.references_hidden(0), 0);
+    }
+
+    struct WrittenMutArgument;
+
+    impl WrittenMutArgument {
+        const PROGRAM: &str = r#"
+(deftrait mixer
+  (mix! (fn ((mut self) (mut (vec int)) int) int))
+  (seen! (fn ((mut (vec int)) self) int)))
+(defstruct sack :items (vec int))
+(impl mixer sack
+  (mix! (self numbers added) (push! numbers added) added)
+  (seen! (numbers self) (push! numbers 1) (len (:items self))))
+(defn keep! (numbers added) (push! numbers added) added)
+(def push-one! (rust "{0}.push({1})" (fn ((mut (vec int)) int) unit)))
+(def both (rust "({0}, {1})" (where (a b) (fn (a b) (pair a b)))))
+(defn main ()
+  (local v (vec 1))
+  (local s (->sack :items (vec 1)))
+  (local function (keep! (mut v) 1))
+  (local method (mix! (mut s) (mut v) 1))
+  (local without-a-receiver (seen! (mut v) (->sack :items (vec 1))))
+  (local mut-template (push-one! (mut v) 1))
+  (local held-by-a-template (both (mut v) 1))
+  (local inline-template ((rust "{0}.push({1})" (fn ((mut (vec int)) int) unit)) (mut v) 1))
+  (println function method without-a-receiver (second held-by-a-template)))
+"#;
+
+        fn is_lent_at_the_call(call: &str, position: usize) -> bool {
+            let source = LambdaSource::new(Self::PROGRAM);
+            let rules = LoanSource::rules(source.program());
+            let site = PassedCall::of(source.bound(call)).map(CallSite::new);
+            let site = site.expect("the value is a call");
+            TakenParameter::of_call(&site, position, &rules).lends_a_written_mut_at_the_call()
+        }
+    }
+
+    #[test]
+    fn a_function_lends_a_written_mut_at_the_call() {
+        assert!(WrittenMutArgument::is_lent_at_the_call("function", 0));
+    }
+
+    #[test]
+    fn only_the_receiver_of_a_trait_method_is_lent_at_the_call() {
+        assert!(WrittenMutArgument::is_lent_at_the_call("method", 0));
+        assert!(!WrittenMutArgument::is_lent_at_the_call("method", 1));
+        assert!(!WrittenMutArgument::is_lent_at_the_call(
+            "without-a-receiver",
+            0
+        ));
+    }
+
+    #[test]
+    fn a_template_lends_a_written_mut_at_the_call_only_to_a_mut_parameter() {
+        assert!(WrittenMutArgument::is_lent_at_the_call("mut-template", 0));
+        assert!(!WrittenMutArgument::is_lent_at_the_call(
+            "held-by-a-template",
+            0
+        ));
+    }
+
+    #[test]
+    fn a_template_written_in_the_call_lends_by_the_type_it_is_called_at() {
+        assert!(WrittenMutArgument::is_lent_at_the_call(
+            "inline-template",
+            0
+        ));
+        assert!(!WrittenMutArgument::is_lent_at_the_call(
+            "inline-template",
+            1
+        ));
+    }
+
+    #[test]
+    fn a_binder_takes_a_written_mut_where_it_is_written() {
+        let source = LambdaSource::new(WrittenMutArgument::PROGRAM);
+        let parameter = TakenParameter::from(source.binder("v"));
+        assert!(!parameter.lends_a_written_mut_at_the_call());
     }
 }

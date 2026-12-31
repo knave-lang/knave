@@ -8,7 +8,6 @@ use crate::core::BindingId;
 pub struct LoanTable {
     lent: Vec<Loan>,
     captured: Vec<Loan>,
-    temporaries: usize,
 }
 
 impl LoanTable {
@@ -21,12 +20,6 @@ impl LoanTable {
     pub fn record_captured(&mut self, lending: Lending, point: PointId) -> LoanId {
         let loan = LoanId::Captured(self.captured.len());
         self.captured.push(Loan::new(lending, point));
-        loan
-    }
-
-    pub fn record_temporary(&mut self) -> LoanId {
-        let loan = LoanId::Temporary(self.temporaries);
-        self.temporaries += 1;
         loan
     }
 

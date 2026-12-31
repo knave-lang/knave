@@ -1,7 +1,6 @@
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
-use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
@@ -36,10 +35,6 @@ impl<'l> Lender<'l> {
         Holdings::from((slot, self.loans.record_captured(lending, self.point)))
     }
 
-    pub fn lend_temporary(&mut self) -> LoanId {
-        self.loans.record_temporary()
-    }
-
     pub fn write(&mut self, write: ValueWrite) {
         self.graph.write(self.point, write);
     }
@@ -53,7 +48,11 @@ impl<'l> Lender<'l> {
         self.graph
             .receive(point, passed.loans().map(|(_, loan)| loan));
         for value in passed.known().values() {
-            (self.graph).using(point, ValueUse::passed_on(value.binding(), span));
+            self.use_value(ValueUse::received(value, span));
         }
+    }
+
+    pub fn use_value(&mut self, used: ValueUse) {
+        self.graph.using(self.point, used);
     }
 }

@@ -1,0 +1,61 @@
+(defn tidy (s) (trim s))
+
+(defn mapped (v)
+  (collect (map v
+             (fn (n) (tidy (as-str (str " a" n)))))))
+
+(defn of-each-item (n)
+  (collect (map (vec (str n)) (fn (x) (as-str x)))))
+
+(defn of-each-item-by-a-bound-closure (n)
+  (let (read (fn ((y (ref string))) (as-str y)))
+    (collect (map (vec (str n)) (fn (x) (read x))))))
+
+(defn of-a-captured-name (s)
+  (let (label (as-str (str s "t")))
+    (collect (map (vec 0 1) (fn (_) label)))))
+
+(defn of-copied-items ((s (ref str)))
+  (the (vec (ref str))
+       (collect (copied (vec (as-str (str s "q")) s)))))
+
+(defn of-the-items-of-a-bound-iterator ((s (ref str)))
+  (let (items (copied (vec (as-str (str s "q")) s)))
+    (the (vec (ref str)) (collect items))))
+
+(defn of-the-items-of-a-block ((s (ref str)))
+  (the (vec (ref str))
+       (collect (do
+                  (println s)
+                  (copied (vec (as-str (str s "q")) s))))))
+
+(defn of-a-payload (n)
+  (map-some (some (as-str (str " a" n)))
+            tidy))
+
+(defn of-a-chained-payload (n)
+  (then-some (some (as-str (str " a" n)))
+    (fn (s) (some (tidy s)))))
+
+(defn of-the-start (n)
+  (reduce (vec 1 2) (as-str (str " a" n))
+    (fn (acc x) (tidy acc))))
+
+(defn of-a-reduced-item (n)
+  (reduce (vec (as-str (str " a" n))) ""
+    (fn (acc x) (tidy x))))
+
+(defn main ()
+  (println (len (the (vec (ref str)) (mapped (vec 1 2)))))
+  (println (len (the (vec (ref str)) (of-each-item "a"))))
+  (println (len (the (vec (ref str))
+                     (of-each-item-by-a-bound-closure "a"))))
+  (println (len (the (vec (ref str))
+                     (of-a-captured-name "a"))))
+  (println (len (of-copied-items "a")))
+  (println (len (of-the-items-of-a-bound-iterator "a")))
+  (println (len (of-the-items-of-a-block "a")))
+  (println (unwrap (of-a-payload 1)))
+  (println (unwrap (of-a-chained-payload 1)))
+  (println (of-the-start 1))
+  (println (of-a-reduced-item 1)))

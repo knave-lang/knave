@@ -71,7 +71,7 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
         read: &TypedExpr,
         (owner, label): (&TypedExpr, &FieldLabel),
     ) -> PlaceHoldings {
-        if owned.is_empty() {
+        if owned.root().is_empty() {
             return owned;
         }
         let fields = self.walk.rules().values().fields();

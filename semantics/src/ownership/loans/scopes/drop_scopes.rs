@@ -11,7 +11,6 @@ use crate::ownership::loans::arm_exit::ArmExit;
 use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::loan_id::LoanId;
 use crate::ownership::loans::point_id::PointId;
-use crate::ownership::loans::walked::Walked;
 use crate::types::{TypedArm, TypedBinder, TypedExpr, TypedMatch};
 
 pub enum LeftValue<'v> {
@@ -35,6 +34,7 @@ pub struct DropScopes<'w> {
     open: Vec<OpenScope<'w>>,
     notes: ScopeNotes,
     kept: FxHashSet<BindingId>,
+    held: usize,
     left: LeftScopes<'w>,
 }
 
@@ -50,6 +50,7 @@ impl Default for DropScopes<'_> {
             open: vec![OpenScope::default()],
             notes: ScopeNotes::default(),
             kept: FxHashSet::default(),
+            held: 0,
             left: LeftScopes {
                 endings: Vec::new(),
                 arms: Vec::new(),
@@ -99,7 +100,9 @@ impl<'w> DropScopes<'w> {
         self.open[home].dropped.locals.push(local);
     }
 
-    pub fn hold(&mut self, value: &'w TypedExpr, loan: LoanId) {
+    pub fn hold(&mut self, value: &'w TypedExpr) -> LoanId {
+        let loan = LoanId::Temporary(self.held);
+        self.held += 1;
         let home = (self.notes.home_of(value)).unwrap_or(LastingHome {
             scope: OpenScope::innermost(&self.open).homes.temporaries,
             storage: TemporaryStorage::Unnamed,
@@ -110,9 +113,10 @@ impl<'w> DropScopes<'w> {
         };
         let held = HeldTemporary { temporary, loan };
         self.open[home.scope].dropped.temporaries.push(held);
+        loan
     }
 
-    pub fn leave(&mut self, left: &Walked, value: LeftValue<'w>) {
+    pub fn leave(&mut self, (end, held): (PointId, &Holdings), value: LeftValue<'w>) {
         let Some(scope) = self.open.pop() else {
             return;
         };
@@ -120,7 +124,7 @@ impl<'w> DropScopes<'w> {
             return;
         }
         let carried = if self.uses(&value) {
-            left.held.clone()
+            held.clone()
         } else {
             Holdings::default()
         };
@@ -129,7 +133,7 @@ impl<'w> DropScopes<'w> {
         {
             (self.left.arms).push(ArmExit::new(arm, matched, carried.clone()));
         }
-        self.end(left.end, scope.dropped, carried);
+        self.end(end, scope.dropped, carried);
     }
 
     fn uses(&self, value: &LeftValue<'_>) -> bool {
@@ -143,7 +147,7 @@ impl<'w> DropScopes<'w> {
         }
     }
 
-    pub fn end_open(&mut self, ended: EndedScopes, left: &Walked) {
+    pub fn end_open(&mut self, ended: EndedScopes, (end, held): (PointId, &Holdings)) {
         let outermost = match ended {
             EndedScopes::InTurn => self.first_in_turn(),
             EndedScopes::Every => 0,
@@ -151,7 +155,7 @@ impl<'w> DropScopes<'w> {
         let dropped = (self.open[outermost..].iter())
             .map(|scope| scope.dropped.clone())
             .fold(DroppedStorage::default(), DroppedStorage::merged);
-        self.end(left.end, dropped, left.held.clone());
+        self.end(end, dropped, held.clone());
     }
 
     fn first_in_turn(&self) -> usize {

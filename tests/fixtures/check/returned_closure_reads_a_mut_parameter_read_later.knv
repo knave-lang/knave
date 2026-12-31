@@ -1,0 +1,8 @@
+(defn sizing! ((years (mut (vec int))))
+  (let (size (fn () (len years)))
+    (println (len years))
+    size))
+
+(defn main ()
+  (let (years (vec 1998 2004))
+    (println ((sizing! (mut years))))))

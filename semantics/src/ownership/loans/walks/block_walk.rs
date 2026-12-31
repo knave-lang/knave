@@ -20,7 +20,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         let form = ScopeForm::of_block(block, self.walk.rules());
         self.scopes().enter(form);
         let walked = self.items(block, at);
-        self.scopes().leave(&walked, block.tail().into());
+        self.scopes().leave(walked.exit(), block.tail().into());
         walked
     }
 
@@ -44,7 +44,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
     pub fn unlifted(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
         self.scopes().enter(ScopeForm::Unlifted);
         let walked = self.walk.expr(value, at);
-        self.scopes().leave(&walked, LeftValue::Of(value));
+        self.scopes().leave(walked.exit(), LeftValue::Of(value));
         walked
     }
 
@@ -73,7 +73,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         self.scopes().note(ScopeNote::Discarded(value));
         self.scopes().enter(ScopeForm::Statement);
         let walked = self.walk.expr(value, at);
-        self.scopes().leave(&walked, LeftValue::Unused);
+        self.scopes().leave(walked.exit(), LeftValue::Unused);
         walked
     }
 
@@ -85,9 +85,9 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         let read = self.walk.expr(value, at);
         let moved = self.walk.moved_after(read, value);
         let held = BoundLocal::new(binder, value).holding(moved.held, self.walk.rules());
-        self.walk.builder().define(moved.end, binder, &held);
+        self.walk.builder().define(moved.end, binder.into(), &held);
         let bound = Walked::at(moved.end);
-        self.scopes().leave(&bound, LeftValue::Unused);
+        self.scopes().leave(bound.exit(), LeftValue::Unused);
         self.scopes().declare(binder);
         bound
     }

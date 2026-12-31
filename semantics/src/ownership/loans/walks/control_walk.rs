@@ -20,11 +20,11 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
             TypedControl::Block(block) => self.walk.block(block, at),
             TypedControl::If(condition, then, otherwise) => {
                 let decided = self.alone(condition, at);
-                let branches = vec![
+                let branches = [
                     self.alone(then, decided.end),
                     self.alone(otherwise, decided.end),
                 ];
-                self.walk.joined(branches)
+                Walked::joined(branches, self.walk.builder())
             }
             TypedControl::Match(matched) => MatchWalk::new(self.walk).walk(matched, at),
         }
@@ -33,7 +33,7 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
     fn alone(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
         self.scopes().enter(ScopeForm::Operand);
         let walked = self.walk.expr(value, at);
-        self.scopes().leave(&walked, LeftValue::Of(value));
+        self.scopes().leave(walked.exit(), LeftValue::Of(value));
         walked
     }
 

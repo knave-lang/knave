@@ -14,19 +14,19 @@ impl<'b, 'w> OutlivedValues<'b, 'w> {
     }
 
     pub fn arm_binders(&self) -> &'b [OutlivedBinder<'w>] {
-        &self.record.outlived
+        &self.record.scopes.outlived_binders
     }
 
     pub fn loans(&self) -> Vec<OutlivedLoan<'b>> {
         let outlived = self.outlived_loans();
-        (self.record.endings.iter())
+        (self.record.scopes.endings.iter())
             .flat_map(|ending| outlived.at(ending))
             .collect()
     }
 
     pub fn drop_a_lender(&self) -> bool {
         let outlived = self.outlived_loans();
-        (self.record.endings.iter()).any(|ending| outlived.end_a_lender_at(ending))
+        (self.record.scopes.endings.iter()).any(|ending| outlived.end_a_lender_at(ending))
     }
 
     fn outlived_loans(&self) -> OutlivedLoans<'b> {

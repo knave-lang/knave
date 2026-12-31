@@ -2,9 +2,11 @@
 
 ## Rules and levels
 
+**Only `knave lint` reports lints: every other command says only whether the program is valid, and prints no `L08xx` lint and fails on none, at any level.**
+
 **`knave lint [path]` checks a program as `knave check` does, then runs the lint rules over each definition and each module of the program's own modules and prints their warnings** ([RFC 0069](../../rfcs/0069-lint.md)).
 
-It prints the warnings of `knave check` first.
+It prints the warnings that the check finds first, `unreachable-arm` and `missing-bang` among them.
 
 In a project, `knave lint` with no path, or with `.` at the project root, lints every `.knv` file of the project, each in the program it belongs to:
 
@@ -16,26 +18,28 @@ In a project, `knave lint` with no path, or with `.` at the project root, lints 
 
 It skips hidden folders, nested projects and the build folder, as `knave doc --write` does.
 
-`knave lint <directory>`, relative to the current folder from anywhere in the project, lints the same programs and prints only the warnings of files under the directory, and `knave lint <file>` in a project lints them and prints only that file's warnings, whether the file is the entry, a test, a task or another module.
+`knave lint <directory>`, relative to the current folder from anywhere in the project, lints the same programs and prints only the lints of files under the directory, and `knave lint <file>` in a project lints them and prints only that file's lints, whether the file is the entry, a test, a task or another module.
+
+The path limits no error of those programs. A warning that is no lint, such as `L0217`, of a file outside the path still prints when a task loads the file or when a program that loads it has an error.
 
 A warning on a module that several programs reach prints once, and only when every program that reaches the module reports it, so a definition that the test program leaves unused but the entry uses stays silent.
 
-A program with an error prints its errors and runs no rule, the other programs are still linted, and `knave lint` exits as `knave check` does, so an error anywhere in the project fails a lint of any file or directory of it.
+A program with an error prints its errors and the lints that its check finds in the files that `knave lint` was asked for, and runs no rule. In each case the other programs are still linted, and `knave lint` exits as `knave check` does, so an error anywhere in the project fails a lint of any file or directory of it.
 
 While any program fails, `needless-type` tries no declaration and `needless-derive` tries no form, because only every program together can show one needless, and `exported-for-tests` reports nothing, because the failed program can hold a reader.
 
-It exits 1 when it prints a lint, a warning with an `L08xx` code, whether `knave check` or a rule reports it, and 0 when it prints none ([RFC 0073](../../rfcs/0073-lint-exit-and-lints-section.md)).
+It exits 1 when it prints a lint, a warning with an `L08xx` code, whether the check, a macro or a rule finds it, and 0 when it prints none ([RFC 0073](../../rfcs/0073-lint-exit-and-lints-section.md)).
 
 A warning that is no lint, such as `L0217`, leaves the exit code at 0.
 
-The project file's `lints` section sets each lint's level, and the level holds in every command that prints the lint:
+The project file's `lints` section sets each lint's level:
 
-| Level | Prints | `knave lint` exit | `check`, `build`, `run`, `test` exit |
-| --- | --- | --- | --- |
-| none written | yes | 1 | 0 |
-| `warn` | yes | 0 | 0 |
-| `allow` | no | 0 | 0 |
-| `deny` | yes, as an error | 1 | 1 |
+| Level | `knave lint` prints the lint | `knave lint` exit |
+| --- | --- | --- |
+| none written | yes | 1 |
+| `warn` | yes | 0 |
+| `allow` | no | 0 |
+| `deny` | yes, as an error | 1 |
 
 A lint with no written level takes its default level, and a lint with no default behaves as the "none written" row.
 
@@ -62,6 +66,8 @@ The rules are knave code in `prelude/lint`, which `prelude.knv` never imports an
 A file of a project's own `prelude/` directory never replaces `prelude/lint`.
 
 `knave check` and `knave build` run no rule of `prelude/lint`.
+
+No rule runs on a module that Knave generates, such as the runner that loads every file of `tests/` or `tasks/`, because nobody can edit it.
 
 A rule reads each definition read back as kernel forms, with each symbol that names a binding referring to the binding that expansion resolved, and a kernel form's head referring to none.
 
@@ -100,8 +106,8 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 | Code | Name | Warning |
 |---|---|---|
 | `L0801` | `unused-binding` | A `local` or `let` binding that nothing reads, labeled at the binder. |
-| `L0803` | `unreachable-arm` | A `match` arm that an earlier arm covers. `knave check` and `knave build` print it too. |
-| `L0804` | `missing-bang` | A function that changes an argument but whose name does not end with `!`. `knave check` and `knave build` print it too. |
+| `L0803` | `unreachable-arm` | A `match` arm that an earlier arm covers. |
+| `L0804` | `missing-bang` | A function that changes an argument but whose name does not end with `!`. |
 | `L0805` | `rule-skipped` | A rule that passes its step limit on a definition or a module stops there, and the definition or module gets one `L0805` that names every rule it skipped. |
 | `L0806` | `unused-parameter` | A parameter of a `fn` that nothing in its body reads, labeled at the parameter. |
 | `L0807` | `unreachable-definition` | A private top-level definition that nothing reachable reads, labeled at its name. |
@@ -192,7 +198,7 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 
 `L0809`: Only `knave lint` runs those checks: `knave check`, `knave build` and `knave run` run none.
 
-`L0810`: Every command that checks the program prints it, `knave test` included, and at `allow` and `warn` the test still runs.
+`L0810`: `knave test` runs such a test when its program loads the test's file, at every level.
 
 `L0810`: Its help moves the test into `tests/` and tests the module through the functions it exports; in `tasks/` it moves the code the test tests into a module under the source root and tests that module from `tests/`.
 

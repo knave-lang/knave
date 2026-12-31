@@ -1,7 +1,6 @@
-use crate::ownership::loans::body_builder::BodyBuilder;
+use super::drop_scopes::DropScopes;
 use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::loan_place::LoanPlace;
-use crate::ownership::loans::point_id::PointId;
 use crate::types::owners::TemporaryValue;
 use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 
@@ -29,10 +28,8 @@ impl<'w> LentTemporary<'w> {
         }
     }
 
-    pub fn lend(&self, builder: &mut BodyBuilder<'w>, point: PointId) -> Holdings {
-        let loan = builder.lender(point).lend_temporary();
-        builder.scopes().hold(self.value, loan);
-        Holdings::from(loan)
+    pub fn lend(&self, scopes: &mut DropScopes<'w>) -> Holdings {
+        Holdings::from(scopes.hold(self.value))
     }
 
     fn owns_along(borrowed: &TypedExpr) -> bool {

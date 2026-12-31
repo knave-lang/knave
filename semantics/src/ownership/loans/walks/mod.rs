@@ -1,3 +1,6 @@
+mod assignment_walk;
+
+pub use assignment_walk::AssignmentWalk;
 pub mod block_walk;
 pub mod body_form;
 pub mod borrow_walk;

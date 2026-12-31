@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_inside_a_template_lasts_through_a_trait_call.knv
+---
+ABC
+5
+ada
+6
+ABC
+10
+ada
+10
+ABC
+8
+ada
+8

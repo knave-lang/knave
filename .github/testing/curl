@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly UNREACHABLE_HOST=6
+
+main() {
+  case "$*" in
+    *" --output /dev/null --write-out %{http_code} "*" $CRATES_IO_API/"*) answer "$CRATES_IO_ANSWERS/$(basename "${!#}")" ;;
+    *) refuse "$@" ;;
+  esac
+}
+
+answer() {
+  if [[ -f $1 ]]; then
+    printf '%s' "$(< "$1")"
+  else
+    printf '000'
+    exit "$UNREACHABLE_HOST"
+  fi
+}
+
+refuse() {
+  echo "the stub refuses: curl $*" >&2
+  exit 1
+}
+
+main "$@"

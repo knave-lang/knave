@@ -1,0 +1,9 @@
+(defn main ()
+  (local values (vec))
+  (loop (n 0)
+    (when (< n 200000)
+      (push! values n)
+      (recur (+ n 1))))
+  (println (reduce (iter values) 0
+             (fn (total value)
+               (+ total (deref value))))))

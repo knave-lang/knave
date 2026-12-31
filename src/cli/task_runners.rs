@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use super::exit_status::ExitStatus;
 use super::form_block::FormBlock;
+use super::project_program::ProgramRefusal;
 use super::task_catalog::{EnteredProgram, TaskCatalog};
 use super::task_name::TaskName;
 use super::task_target::TaskTarget;
@@ -27,7 +28,8 @@ impl<'c> TaskRunners<'c> {
     ) -> Result<PathBuf, ExitStatus> {
         let signatures = self
             .catalog
-            .signatures(terminal, std::slice::from_ref(task.name()))?;
+            .signatures(terminal, std::slice::from_ref(task.name()))
+            .map_err(|refusal| Self::report_refusal(terminal, refusal))?;
         let runner = Self::runner(task.name(), &signatures[0]);
         let entered = self.catalog.entered_program(terminal, &runner)?;
         let checked = terminal.checking().check(&entered.program)?;
@@ -41,6 +43,7 @@ impl<'c> TaskRunners<'c> {
     pub fn check(&self, terminal: &mut Terminal) -> Result<Diagnostics, ExitStatus> {
         let checked = self
             .program(terminal)
+            .map_err(|refusal| Self::report_refusal(terminal, refusal))
             .and_then(|entered| terminal.checking().check_keeping_warnings(&entered.program));
         self.catalog
             .exports()
@@ -48,7 +51,7 @@ impl<'c> TaskRunners<'c> {
             .map(|checked| checked.warnings)
     }
 
-    pub fn program(&self, terminal: &mut Terminal) -> Result<EnteredProgram, ExitStatus> {
+    pub fn program(&self, terminal: &mut Terminal) -> Result<EnteredProgram, ProgramRefusal> {
         let names = self.catalog.names(terminal)?;
         let signatures = self.catalog.signatures(terminal, &names)?;
         let runners: Vec<String> = names
@@ -57,7 +60,11 @@ impl<'c> TaskRunners<'c> {
             .map(|(name, signature)| Self::runner(name, signature))
             .collect();
         let block = FormBlock::of(&runners);
-        self.catalog.entered_program(terminal, &block.text)
+        Ok(self.catalog.entered_program(terminal, &block.text)?)
+    }
+
+    fn report_refusal(terminal: &Terminal, refusal: ProgramRefusal) -> ExitStatus {
+        refusal.reported_by(|refusal| terminal.source_report().report(&refusal))
     }
 
     fn runner(name: &TaskName, signature: &str) -> String {

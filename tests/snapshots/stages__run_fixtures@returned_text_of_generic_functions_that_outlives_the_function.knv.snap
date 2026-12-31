@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_text_of_generic_functions_that_outlives_the_function.knv
+---
+1
+a2
+b
+a3
+1
+c
+b
+c
+ a
+d
+e
+f-g
+Leaf
+Leaf
+kept
+kept in a pair

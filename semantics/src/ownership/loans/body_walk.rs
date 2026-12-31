@@ -3,7 +3,6 @@ use rustc_hash::FxHashSet;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::built_value_walk::BuiltValueWalk;
-use super::call_rules::argument_stores::{ArgumentStore, ArgumentStores};
 use super::call_rules::coerced_results::CoercedResults;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
@@ -18,10 +17,13 @@ use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::lost_borrows::LostBorrows;
 use super::outlived_borrows::OutlivedBorrows;
+use super::passing::WrittenBorrow;
 use super::point_id::PointId;
 use super::scopes::drop_scopes::DropScopes;
 use super::scopes::owner_placement::OwnerPlacement;
+use super::value_use::ValueUse;
 use super::walked::Walked;
+use super::walks::AssignmentWalk;
 use super::walks::block_walk::BlockWalk;
 use super::walks::borrow_walk::BorrowWalk;
 use super::walks::control_walk::ControlWalk;
@@ -105,7 +107,8 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn returning(self, returned: Holdings) -> FinishedBody<'w> {
-        FinishedBody::from(self.builder).returning(returned, self.closures)
+        FinishedBody::from((self.builder, self.rules.owned_types()))
+            .returning(returned, self.closures)
     }
 
     fn links_to_an_item(&self, site: &CallSite<'w>, position: usize, item: &Type) -> SlotLinks {
@@ -120,8 +123,12 @@ impl<'w> BodyWalk<'w> {
 
     fn end_of(&mut self, expr: &'w TypedExpr, at: PointId) -> PointId {
         let call = PassedCall::of(expr);
+        if let (TypedExprKind::Assign(assignment), Some(call)) = (&expr.kind, call) {
+            let coerced = self.coerce(call);
+            return AssignmentWalk::new(self, assignment, coerced).walk(at);
+        }
         match call.filter(|call| CallSite::new(*call).repeated_lambda().is_none()) {
-            Some(call) => self.calling(expr, call).end(at),
+            Some(call) => self.calling(call).end(at),
             None => self.expr_holding(expr, at).end,
         }
     }
@@ -130,7 +137,9 @@ impl<'w> BodyWalk<'w> {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => self.value(expr, at),
             TypedExprKind::Borrow(kind, inner) => {
-                BorrowWalk::new(self).borrowed((*kind, &expr.ty), inner, at)
+                let fields = self.rules.values().fields();
+                let borrow = WrittenBorrow::new((*kind, &expr.ty), inner, fields);
+                BorrowWalk::new(self).borrowed(&borrow, at)
             }
             TypedExprKind::Deref(reference) => BorrowWalk::new(self).dereferenced(reference, at),
             TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
@@ -146,7 +155,7 @@ impl<'w> BodyWalk<'w> {
 
     fn computed(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
-            _ if let Some(call) = PassedCall::of(expr) => self.call(expr, call, at),
+            _ if let Some(call) = PassedCall::of(expr) => self.call(call, at),
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
             TypedExprKind::Control(control) => ControlWalk::new(self).walk(control, at),
             _ => BuiltValueWalk::new(self).walk(expr, at),
@@ -156,8 +165,11 @@ impl<'w> BodyWalk<'w> {
     fn value(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                let point = self.builder.read(at, *binding, expr.span);
-                Walked::holding(point, HeldValue::of(*binding).into())
+                let value = HeldValue::of(*binding);
+                let point = self.builder.join(&[at]);
+                let read = ValueUse::read(value, expr.span);
+                self.builder.lender(point).use_value(read);
+                Walked::holding(point, value.into())
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));
@@ -167,15 +179,15 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    fn call(&mut self, expr: &'w TypedExpr, call: PassedCall<'w>, at: PointId) -> Walked {
+    fn call(&mut self, call: PassedCall<'w>, at: PointId) -> Walked {
         match CallSite::new(call).repeated_lambda() {
             Some(lambda) => LoopWalk::new(self).repeated(lambda, call.arguments, at),
-            None => self.calling(expr, call).walk(at),
+            None => self.calling(call).walk(at),
         }
     }
 
-    fn calling(&mut self, expr: &'w TypedExpr, call: PassedCall<'w>) -> CallWalk<'_, 'w> {
-        let stores = self.stores_of(expr, call);
+    fn calling(&mut self, call: PassedCall<'w>) -> CallWalk<'_, 'w> {
+        let stores = self.rules.drops().stores_of(call);
         let next_turn = (self.next_turn.as_ref()).and_then(|next| next.values_from(call.arguments));
         let coerced = self.coerce(call);
         CallWalk::new(self, CallSite::new(call))
@@ -190,15 +202,6 @@ impl<'w> BodyWalk<'w> {
             self.coerced.add(argument);
         }
         (coerced.iter()).map(|argument| argument.position).collect()
-    }
-
-    fn stores_of(&self, expr: &TypedExpr, call: PassedCall<'_>) -> Vec<ArgumentStore> {
-        match &expr.kind {
-            TypedExprKind::Assign(assignment) => {
-                (ArgumentStores::of_assignment(assignment).into_iter()).collect()
-            }
-            _ => self.rules.drops().stores_of(call),
-        }
     }
 }
 

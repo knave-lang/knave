@@ -3,7 +3,7 @@ use crate::core::{BindingId, RustTemplate};
 use crate::ownership::loan_slots::{Slot, SlotMove, SlotStep};
 use crate::ownership::loans::holdings::Holdings;
 use crate::ownership::loans::passed_holdings::PassedHoldings;
-use crate::ownership::loans::value_write::WriteExtent;
+use crate::ownership::loans::value_write::{ValueWrite, WriteExtent};
 use crate::types::{
     ArgumentChange, DefinitionTable, GenericId, ParameterRole, PassedCall, Type, TypedAssignment,
     TypedDefinition, TypedLambda, TypedProgram, WholeWrite,
@@ -34,7 +34,15 @@ struct StoredValue {
 }
 
 impl ArgumentStore {
-    pub fn held_of(&self, value: &PassedHoldings) -> Holdings {
+    pub fn write_of(&self, value: &PassedHoldings) -> ValueWrite {
+        ValueWrite {
+            binding: self.target,
+            held: self.held_of(value),
+            extent: self.extent,
+        }
+    }
+
+    fn held_of(&self, value: &PassedHoldings) -> Holdings {
         let received = value.received().into_owned();
         if self.part == SlotMove::STAY {
             received

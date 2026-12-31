@@ -56,7 +56,7 @@ impl<'r> CallArguments<'r> {
     fn moved_before<'e>(&self, call: PassedCall<'e>) -> Vec<&'e TypedArgument> {
         let mutable = &self.program.ownership.lambdas.mutable_bindings;
         let conflicts = ConflictingArguments::of(call);
-        let Some(last) = conflicts.last(mutable) else {
+        let Some(last) = conflicts.last(|local| mutable.contains(&local)) else {
             return Vec::new();
         };
         if TraitMethodCallee::method(self.program, call.callee).is_some() {

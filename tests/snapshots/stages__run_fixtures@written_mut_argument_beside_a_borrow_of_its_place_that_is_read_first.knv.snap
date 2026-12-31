@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/written_mut_argument_beside_a_borrow_of_its_place_that_is_read_first.knv
+---
+2
+2
+3
+2
+22

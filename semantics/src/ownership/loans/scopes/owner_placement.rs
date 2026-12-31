@@ -22,7 +22,7 @@ impl<'c, 'w> OwnerPlacement<'c, 'w> {
         self.scopes().enter(ScopeForm::BlockOfArguments);
         self.note_owners_of(set_aside);
         let walked = self.noted(expr, at);
-        self.scopes().leave(&walked, LeftValue::Of(expr));
+        self.scopes().leave(walked.exit(), LeftValue::Of(expr));
         walked
     }
 

@@ -1,7 +1,7 @@
-use super::argument_role::ArgumentRole;
 use super::fragment::{Code, Precedence};
 use super::item_kind::ItemKind;
 use super::plan::EmitPlan;
+use super::template::ArgumentRole;
 use super::trait_paths::TraitPaths;
 use super::type_parameters::TypeParameters;
 use crate::core::{BindingId, ModuleId};

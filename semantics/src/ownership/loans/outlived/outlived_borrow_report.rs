@@ -12,10 +12,10 @@ use crate::ownership::loans::loan_problems::LoanProblem;
 use crate::ownership::loans::loan_rules::LoanRules;
 use crate::ownership::loans::scopes::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use crate::ownership::promoted_constants::PromotedConstants;
-use crate::ownership::returned::{ComputedValues, ReturnedTemporaries};
+use crate::ownership::returned::{ComputedValues, ReturnedTemporaries, RunningDefinitions};
 use crate::types::{
-    DeclaredTypes, TypedBinder, TypedControl, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedProgram, TypedStructExpr,
+    DeclaredTypes, DefinitionTable, TypedBinder, TypedControl, TypedDefinition, TypedExpr,
+    TypedExprKind, TypedProgram, TypedStructExpr,
 };
 
 pub struct OutlivedBorrowReport<'b> {
@@ -38,10 +38,12 @@ impl<'b> OutlivedBorrowReport<'b> {
     }
 
     pub fn problems(&self, facts: &BodyFacts<'_>, labeled: &LabeledSpans) -> Vec<LoanProblem> {
-        let returned = ReturnedTemporaries::of(self.program).temporaries_of(self.definition);
+        let definitions = DefinitionTable::of(self.program);
+        let returned =
+            ReturnedTemporaries::of(self.program, &definitions).given_out_by(self.definition);
         let reported = ReportedResult::of(self.definition, facts, labeled);
         (facts.outlived().loans().iter())
-            .filter(|outlived| !outlived.lent.is_among(&returned))
+            .filter(|outlived| !outlived.lent.is_built_from_any(&returned))
             .filter_map(|outlived| self.borrow(outlived))
             .filter(|borrow| !labeled.cover_any(&[borrow.borrowed, borrow.dropped.span()]))
             .filter(|borrow| !reported.holds(borrow))
@@ -101,9 +103,14 @@ impl<'b> OutlivedBorrowReport<'b> {
             TypedExprKind::Struct(TypedStructExpr::New(..)) | TypedExprKind::Variant(..)
         );
         is_made_of_parts
-            && !self.rules.moves(&value.ty)
-            && !ComputedValues::new(self.program).include(value)
+            && !self.rules.owned_types().move_when_read(&value.ty)
+            && !self.is_computed(value)
             && !Self::has_a_branching_part(value)
+    }
+
+    fn is_computed(&self, value: &TypedExpr) -> bool {
+        let definitions = DefinitionTable::of(self.program);
+        ComputedValues::new(self.program, RunningDefinitions::new(&definitions)).include(value)
     }
 
     fn has_a_branching_part(value: &TypedExpr) -> bool {

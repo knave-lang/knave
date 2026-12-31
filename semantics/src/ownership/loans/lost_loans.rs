@@ -30,6 +30,10 @@ impl<'b> LostLoans<'b> {
         }
     }
 
+    pub fn lenders(&self) -> &LostLenders {
+        self.lenders
+    }
+
     pub fn held_by(&self, binding: BindingId) -> Vec<LoanId> {
         self.among(&Holdings::from(HeldValue::of(binding)))
     }
@@ -48,7 +52,8 @@ impl<'b> LostLoans<'b> {
     }
 
     fn among(&self, held: &Holdings) -> Vec<LoanId> {
-        (self.record.regions.of_holdings(held).into_iter())
+        (self.record.regions_without_replacements().of_holdings(held))
+            .into_iter()
             .filter(|loan| self.is_lost(*loan))
             .map(|loan| self.partners.of(loan))
             .collect()

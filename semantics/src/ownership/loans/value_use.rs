@@ -1,37 +1,33 @@
+use super::held_value::HeldValue;
+use super::locals::UseKind;
 use crate::core::BindingId;
 use crate::source::Span;
 
 #[derive(Clone, Copy)]
 pub struct ValueUse {
-    pub binding: BindingId,
+    pub value: HeldValue,
     pub span: Span,
-    form: UseForm,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum UseForm {
-    Named,
-    PassedOn,
+    pub kind: UseKind,
 }
 
 impl ValueUse {
-    pub fn named(binding: BindingId, span: Span) -> Self {
+    pub fn read(value: HeldValue, span: Span) -> Self {
         Self {
-            binding,
+            value,
             span,
-            form: UseForm::Named,
+            kind: UseKind::Read,
+        }
+    }
+
+    pub fn received(value: HeldValue, span: Span) -> Self {
+        Self {
+            value,
+            span,
+            kind: UseKind::Received,
         }
     }
 
     pub fn names(&self, binding: BindingId) -> bool {
-        self.binding == binding && self.form == UseForm::Named
-    }
-
-    pub fn passed_on(binding: BindingId, span: Span) -> Self {
-        Self {
-            binding,
-            span,
-            form: UseForm::PassedOn,
-        }
+        self.value.binding() == binding && self.kind == UseKind::Read
     }
 }

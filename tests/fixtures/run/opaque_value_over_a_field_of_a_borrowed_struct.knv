@@ -1,0 +1,36 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct car
+  :make string
+  :year int)
+
+(defn copy-of-the-field-read-first! ((c (mut car)))
+  (let (year (:year c))
+    (println year)
+    (keep (fn () (:year c)))))
+
+(defn beside-a-borrow-of-another-field! ((c (mut car)))
+  (let (year (ref (:year c))
+        size (keep (fn () (len (:make c)))))
+    (println year)
+    size))
+
+(defn beside-a-borrow-of-the-same-field ((c (ref car)))
+  (let (make (ref (:make c))
+        size (keep (fn () (len (:make c)))))
+    (println make)
+    size))
+
+(defn main ()
+  (let (car (->car :make (str "mk") :year 1998))
+    (println (force (copy-of-the-field-read-first! (mut car))))
+    (println (force (beside-a-borrow-of-another-field! (mut car))))
+    (println (force (beside-a-borrow-of-the-same-field (ref car))))))

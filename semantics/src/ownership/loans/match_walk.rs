@@ -32,14 +32,15 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
             .iter()
             .map(|arm| self.arm(arm, matched, &value))
             .collect();
-        self.walk.joined(arms)
+        Walked::joined(arms, self.walk.builder())
     }
 
     fn arm(&mut self, arm: &'w TypedArm, matched: &'w TypedMatch, value: &Walked) -> Walked {
         self.enter_arm(arm);
         let bound = self.bound(arm, &matched.value, value);
         let walked = BlockWalk::new(self.walk).statement_or_items(&arm.body, bound);
-        self.scopes().leave(&walked, LeftValue::OfArm(arm, matched));
+        self.scopes()
+            .leave(walked.exit(), LeftValue::OfArm(arm, matched));
         walked
     }
 
@@ -60,9 +61,11 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
         self.scopes().enter(ScopeForm::Binding);
         let value = self.unlifted(&matched.value, at);
         let bound = self.bound(arm, &matched.value, &value);
-        self.scopes().leave(&Walked::at(bound), LeftValue::Unused);
+        self.scopes()
+            .leave((bound, &Holdings::default()), LeftValue::Unused);
         let walked = BlockWalk::new(self.walk).items(&arm.body, bound);
-        self.scopes().leave(&walked, LeftValue::OfArm(arm, matched));
+        self.scopes()
+            .leave(walked.exit(), LeftValue::OfArm(arm, matched));
         walked
     }
 
@@ -94,7 +97,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
         if held.is_empty() || !self.binds_a_borrow(pattern) {
             let nothing = Holdings::default();
             for binder in pattern.binders() {
-                self.walk.builder().define(at, binder, &nothing);
+                self.walk.builder().define(at, binder.into(), &nothing);
             }
             return;
         }
@@ -107,7 +110,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
             } else {
                 Holdings::default()
             };
-            self.walk.builder().define(at, binder, &bound);
+            self.walk.builder().define(at, binder.into(), &bound);
         }
     }
 
@@ -121,7 +124,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
     }
 
     fn takes_a_value(&self, arm: &TypedArm) -> bool {
-        let rules = self.walk.rules();
-        (arm.pattern.binders().into_iter()).any(|binder| rules.moves(&binder.ty))
+        let owned = self.walk.rules().owned_types();
+        (arm.pattern.binders().into_iter()).any(|binder| owned.move_when_read(&binder.ty))
     }
 }

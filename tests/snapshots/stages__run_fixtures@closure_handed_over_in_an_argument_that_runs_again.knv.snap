@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_handed_over_in_an_argument_that_runs_again.knv
+---
+made
+3
+3
+3
+3
+3
+3
+6
+made
+made
+6
+6

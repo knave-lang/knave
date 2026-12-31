@@ -63,6 +63,14 @@ impl CallTies for UndividedTies<'_> {
         self.ties.references_declared(callee, position)
     }
 
+    fn lends_a_written_mut_at_the_call(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.ties.lends_a_written_mut_at_the_call(callee, position)
+    }
+
+    fn emitted_order(&self, call: PassedCall<'_>) -> Vec<usize> {
+        self.ties.emitted_order(call)
+    }
+
     fn gives_a_lent_place(&self, value: &TypedExpr) -> bool {
         TemplatePlaces::new(&self.definitions).are_lent_by(value)
     }

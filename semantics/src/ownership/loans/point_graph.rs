@@ -5,8 +5,8 @@ use rustc_hash::FxHashSet;
 use super::indexed_points::IndexedPoints;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
+use super::value_use::ValueUse;
 use crate::core::BindingId;
-use crate::source::Span;
 
 pub struct PointGraph {
     facts: IndexedPoints,
@@ -22,18 +22,6 @@ impl PointGraph {
             let point = PointId::new(index);
             (point, self.facts(point))
         })
-    }
-
-    pub fn first_use_after(&self, start: PointId, binding: BindingId) -> Option<Span> {
-        self.first_after(
-            start,
-            |facts| {
-                (facts.used().iter())
-                    .find(|used| used.binding == binding)
-                    .map(|used| used.span)
-            },
-            |_| false,
-        )
     }
 
     pub fn first_after<T>(
@@ -63,8 +51,12 @@ impl PointGraph {
         self.facts.defined.at(point).contains(&binding)
     }
 
-    pub fn used_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
-        self.facts.used.at(point).iter().map(|used| used.binding)
+    pub fn defined_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
+        self.facts.defined.at(point).iter().copied()
+    }
+
+    pub fn uses(&self, point: PointId) -> &[ValueUse] {
+        self.facts.used.at(point)
     }
 
     pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {

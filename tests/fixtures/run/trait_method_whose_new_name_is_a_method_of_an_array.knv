@@ -1,0 +1,14 @@
+(deftype trio (rust "[i64; 3]"))
+
+(def new-trio (rust "[1, 2, 3]" (fn () trio)))
+
+(deftrait each
+  (mut! (fn ((mut self)) unit)))
+
+(impl each trio
+  (mut! (l) (println "ran")))
+
+(defn main ()
+  (local l (new-trio))
+  (mut! l)
+  (println "done"))

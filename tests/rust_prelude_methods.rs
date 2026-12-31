@@ -14,12 +14,10 @@ impl InstalledRust {
     const PRELUDE: &str = "#[doc(inline)]\npub use std::prelude::rust_2024::*;\n";
     const PRIMITIVE_PAGES: &str =
         "#![feature(rustc_attrs, rustdoc_internals)]\n#![allow(internal_features)]\n";
-    const MODULES: &str = "\
-        any array ascii borrow boxed cell char collections env error ffi fmt fs hash io \
-        iter net num ops option path pin process ptr rc result slice str string sync \
-        task thread time vec";
+    const LIBRARY: &str = "#[doc(inline)]\npub use std::*;\n";
     const PRIMITIVES: &str = "\
-        bool char f32 f64 i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize";
+        array bool char f16 f32 f64 f128 fn i8 i16 i32 i64 i128 isize never pointer \
+        reference slice str tuple u8 u16 u32 u64 u128 unit usize";
     const TRAIT_PAGE_PREFIX: &str = "trait.";
     const PAGE_SUFFIX: &str = ".html";
 
@@ -28,13 +26,13 @@ impl InstalledRust {
     }
 
     fn library() -> Self {
-        let modules = (Self::MODULES.split_whitespace())
-            .map(|module| format!("#[doc(inline)]\npub use std::{module};\n"));
-        let primitives = (Self::PRIMITIVES.split_whitespace()).map(|primitive| {
-            format!("#[rustc_doc_primitive = \"{primitive}\"]\nmod {primitive}_methods {{}}\n")
-        });
-        let reexports: String = modules.chain(primitives).collect();
-        Self::documented("library", &format!("{}{reexports}", Self::PRIMITIVE_PAGES))
+        let primitives: String = (Self::PRIMITIVES.split_whitespace())
+            .map(|primitive| {
+                format!("#[rustc_doc_primitive = \"{primitive}\"]\nmod {primitive}_methods {{}}\n")
+            })
+            .collect();
+        let source = format!("{}{}{primitives}", Self::PRIMITIVE_PAGES, Self::LIBRARY);
+        Self::documented("library", &source)
     }
 
     fn documented(name: &str, source: &str) -> Self {
@@ -205,6 +203,7 @@ fn each_method_of_several_words_that_rust_has_begins_with_a_listed_word() {
         .filter(|method| !RustMethodWords::begin(method.trim_start_matches('_')))
         .collect();
     assert!(methods.contains("push_str") && methods.contains("wrapping_add"));
+    assert!(methods.contains("dangling_ptr") && methods.contains("each_mut"));
     assert!(
         missing.is_empty(),
         "`RustMethodWords` misses the first word of {missing:?}"

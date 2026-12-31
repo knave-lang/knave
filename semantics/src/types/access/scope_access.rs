@@ -1,16 +1,13 @@
 use super::DeferralAccess;
 use crate::core::{BindingId, Pattern};
 use crate::diagnostic::Diagnostic;
-use crate::types::body_scope::BodyScope;
+use crate::types::body::{BodyScope, FunctionFrame, InferredSpan, InferredSpanHolder, RecurTarget};
 use crate::types::forms::{
     FunctionCopying, FunctionFrames, LocalScope, LocalTypes, PatternLowering, RecurTargets,
     TryTargets, VariantArms,
 };
-use crate::types::function_frame::FunctionFrame;
-use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::passing::PassingBorrows;
 use crate::types::patterns::{PatternTyping, VariantArmReference};
-use crate::types::recur_target::RecurTarget;
 use crate::types::signatures::WrittenExtent;
 use crate::types::try_target::TryTarget;
 use crate::types::ty::Type;

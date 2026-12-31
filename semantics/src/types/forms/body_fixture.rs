@@ -12,8 +12,8 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::body::Expectation;
 use crate::types::bounds::BoundOrigins;
-use crate::types::expectation::Expectation;
 use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;

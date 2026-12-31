@@ -6,8 +6,8 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::body::Expectation;
 use crate::types::declarations::Declarations;
-use crate::types::expectation::Expectation;
 use crate::types::fields::{FieldRead, FieldVisibility};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{

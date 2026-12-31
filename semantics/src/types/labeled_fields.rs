@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
+use super::body::Expectation;
 use super::signatures::WrittenParts;
 use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::{Diagnostic, SimilarName};
 use crate::source::Span;
-use crate::types::expectation::Expectation;
 use crate::types::fields::FieldOrder;
 use crate::types::forms::{Bindings, ExpectedChildTyping};
 use crate::types::problems::TypeProblems;

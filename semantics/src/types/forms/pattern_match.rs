@@ -8,9 +8,8 @@ use super::{
 use crate::core::{Arm, BindingId, Expr, ModulePath, Pattern, PatternKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::{Expectation, ResultSpan};
 use crate::types::patterns::CaseProblems;
-use crate::types::result_span::ResultSpan;
 use crate::types::ty::Type;
 use crate::types::typed::{
     TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,

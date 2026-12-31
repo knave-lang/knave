@@ -1,0 +1,23 @@
+mod body_scope;
+mod deferrals;
+mod expectation;
+mod expected_call;
+mod function_frame;
+mod function_shape;
+mod inferred_span;
+mod locals;
+mod recur_target;
+mod result_span;
+mod returned_call;
+
+pub(super) use body_scope::BodyScope;
+pub(super) use deferrals::{DeferredDecisions, ReopenedPositions};
+pub(super) use expectation::{Expectation, ExpectedOrigin};
+pub(super) use expected_call::ExpectedCall;
+pub(super) use function_frame::FunctionFrame;
+pub(super) use function_shape::FunctionShape;
+pub(super) use inferred_span::{InferredSpan, InferredSpanHolder};
+pub(super) use locals::Locals;
+pub(super) use recur_target::RecurTarget;
+pub(super) use result_span::ResultSpan;
+pub(super) use returned_call::ReturnedCall;

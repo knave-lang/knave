@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::{BindingId, Expr, FieldLabel, VariantInfo};
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::patterns::VariantSite;
 
 pub(in crate::types) trait VariantSites {

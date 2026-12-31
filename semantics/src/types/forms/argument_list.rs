@@ -4,8 +4,8 @@ use super::passed_argument::PassedArgument;
 use super::{ArgumentListTyping, ArgumentTyping};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
+use crate::types::body::ExpectedCall;
 use crate::types::collections::ArgumentSite;
-use crate::types::expected_call::ExpectedCall;
 use crate::types::passing::{SharedArguments, SharedVariables};
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
@@ -152,7 +152,7 @@ impl<'l, 'a> ArgumentValues<'l, 'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::expected_call::ExpectedCall;
+    use crate::types::body::ExpectedCall;
     use crate::types::forms::ArgumentTyping;
     use crate::types::forms::argument_list_fixture::ArgumentListFixture;
     use crate::types::ty::Type;

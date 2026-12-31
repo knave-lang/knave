@@ -7,18 +7,17 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::body::{
+    Expectation, ExpectedOrigin, FunctionFrame, InferredSpan, InferredSpanHolder, RecurTarget,
+};
 use crate::types::bounds::BoundOrigins;
-use crate::types::expectation::{Expectation, ExpectedOrigin};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     AnnotationLowering, ChildTyping, ClosureResultViewing, CopyDemands, ExpectedChildTyping,
     ExpectedFunction, ExpressionForm, FunctionFrames, LocalScope, Obligations, ShallowResolution,
     TypeFitting, Unknowns,
 };
-use crate::types::function_frame::FunctionFrame;
-use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::problems::MismatchContext;
-use crate::types::recur_target::RecurTarget;
 use crate::types::signatures::WrittenExtent;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{

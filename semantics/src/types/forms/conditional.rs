@@ -3,9 +3,8 @@ use super::{ChildTyping, ExpressionForm, MacroOriginLookups, TypeFitting};
 use crate::core::PrimitiveType;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::{Expectation, ResultSpan};
 use crate::types::problems::MismatchContext;
-use crate::types::result_span::ResultSpan;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedControl, TypedExpr, TypedExprKind};
 
@@ -80,10 +79,11 @@ mod tests {
     use crate::core::{Expr, ExprKind, Leaf, Literal, PrimitiveType};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
-    use crate::types::expectation::Expectation;
-    use crate::types::forms::IfOperands;
+    use crate::types::body::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{ChildTyping, ExpressionForm, MacroOriginLookups, TypeFitting};
+    use crate::types::forms::{
+        ChildTyping, ExpressionForm, IfOperands, MacroOriginLookups, TypeFitting,
+    };
     use crate::types::problems::MismatchContext;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};

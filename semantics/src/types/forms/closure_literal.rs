@@ -9,12 +9,10 @@ use crate::core::{Binder, Lambda};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::access::FormContext;
-use crate::types::expectation::Expectation;
-use crate::types::function_frame::FunctionFrame;
-use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
-use crate::types::recur_target::RecurTarget;
-use crate::types::result_span::ResultSpan;
-use crate::types::returned_call::ReturnedCall;
+use crate::types::body::{
+    Expectation, FunctionFrame, InferredSpan, InferredSpanHolder, RecurTarget, ResultSpan,
+    ReturnedCall,
+};
 use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
@@ -248,7 +246,7 @@ impl<C: FormContext> ClosureArguments for C {
 mod tests {
     use crate::core::PrimitiveType;
     use crate::typed_fixtures::TypedSource;
-    use crate::types::expectation::ExpectedOrigin;
+    use crate::types::body::ExpectedOrigin;
     use crate::types::forms::closure_fixture::ClosureFixture;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::signatures::WrittenExtent;

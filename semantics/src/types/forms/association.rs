@@ -4,7 +4,7 @@ use super::{AssociationTyping, ExpressionForm};
 use crate::core::KeyedPath;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::typed::{TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct Association<'e> {
@@ -65,8 +65,8 @@ mod tests {
     use crate::core::{Expr, ExprKind, KeyedPath, Leaf, Literal, PathStep};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
+    use crate::types::body::Expectation;
     use crate::types::collections::Collection;
-    use crate::types::expectation::Expectation;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{

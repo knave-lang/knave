@@ -78,8 +78,8 @@ impl<C: FunctionFrames + StringViewRules + TextViewing> BorrowedStringViews for 
 mod tests {
     use super::StringViewCalls;
     use crate::diagnostic::Diagnostic;
+    use crate::types::body::FunctionFrame;
     use crate::types::forms::{FunctionFrames, StringViewRules, TextViewing};
-    use crate::types::function_frame::FunctionFrame;
     use crate::types::passing::PassingFixture;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedBlock, TypedBodyItem, TypedExpr};

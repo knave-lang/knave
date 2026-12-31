@@ -5,7 +5,7 @@ use super::{
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::problems::TypeProblems;
 use crate::types::try_source::TrySource;
 use crate::types::try_target::TryTarget;

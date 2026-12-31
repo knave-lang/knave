@@ -2,7 +2,7 @@ use super::{ExpressionForm, VariableTyping};
 use crate::core::{BindingId, BindingKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::patterns::VariantArmReference;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;

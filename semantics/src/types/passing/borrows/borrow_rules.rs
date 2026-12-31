@@ -1,7 +1,7 @@
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::body::Expectation;
 use crate::types::bounds::BoundFit;
-use crate::types::expectation::Expectation;
 use crate::types::passing::{PassingFacts, PassingTables};
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::Borrow;

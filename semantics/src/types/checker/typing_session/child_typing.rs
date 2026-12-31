@@ -1,9 +1,9 @@
 use super::TypingSession;
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
+use crate::types::body::InferredSpan;
 use crate::types::form_selection::FormSelection;
 use crate::types::forms::ChildTyping;
-use crate::types::inferred_span::InferredSpan;
 use crate::types::typed::TypedExpr;
 
 impl ChildTyping for TypingSession<'_> {

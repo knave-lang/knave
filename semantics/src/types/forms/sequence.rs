@@ -2,7 +2,7 @@ use super::{Body, BodyTyping, ExpressionForm};
 use crate::core::Block;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::typed::{TypedControl, TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct Sequence<'e> {

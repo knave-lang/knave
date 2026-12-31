@@ -2,7 +2,7 @@ use super::{Bindings, ExpectedChildTyping, ExpressionForm, ShallowResolution, Va
 use crate::core::{BindingId, Expr, ExprKind, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::fields::FieldOrder;
 use crate::types::patterns::VariantSite;
 use crate::types::problems::TypeProblems;
@@ -133,7 +133,7 @@ mod tests {
         WritingModule,
     };
     use crate::diagnostic::{Diagnostic, DiagnosticCode};
-    use crate::types::expectation::Expectation;
+    use crate::types::body::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
         Bindings, ExpectedChildTyping, ExpressionForm, ShallowResolution, VariantSites,

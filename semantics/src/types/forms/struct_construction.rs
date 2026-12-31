@@ -3,7 +3,7 @@ use super::{ExpressionForm, StructConstructionTyping};
 use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
 

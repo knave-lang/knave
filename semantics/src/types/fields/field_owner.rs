@@ -1,7 +1,7 @@
 use super::field_owner_problems::FieldOwnerProblems;
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::forms::FieldOwnerTyping;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;

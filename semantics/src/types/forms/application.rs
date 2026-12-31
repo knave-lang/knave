@@ -5,10 +5,8 @@ use super::{
 use crate::core::{BindingId, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
-use crate::types::expected_call::ExpectedCall;
+use crate::types::body::{Expectation, ExpectedCall, FunctionShape};
 use crate::types::facts::BuiltinFunctions;
-use crate::types::function_shape::FunctionShape;
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{CallArguments, TypedExpr, TypedExprKind};
@@ -173,14 +171,12 @@ mod tests {
     use crate::core::{BindingId, Expr, Literal};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
-    use crate::types::expectation::Expectation;
-    use crate::types::expected_call::ExpectedCall;
+    use crate::types::body::{Expectation, ExpectedCall, FunctionShape};
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
         ArgumentTyping, BoxCoercion, CalleeFunctions, ChildTyping, ExpressionForm, FunctionCopying,
         TypeCoercions, TypeFitting, UnknownResolution,
     };
-    use crate::types::function_shape::FunctionShape;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
 

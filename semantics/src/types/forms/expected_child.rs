@@ -1,7 +1,7 @@
 use super::{ExpectedBorrows, ExpectedChildTyping, FunctionCopying, TypeFitting};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) struct ExpectedChild<'e> {
@@ -35,7 +35,7 @@ mod tests {
     use crate::core::{Expr, Literal};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
-    use crate::types::expectation::Expectation;
+    use crate::types::body::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{ExpectedBorrows, ExpectedChildTyping, FunctionCopying, TypeFitting};
     use crate::types::problems::{MismatchContext, TypeProblems};

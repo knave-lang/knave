@@ -1,6 +1,6 @@
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
-use crate::types::expected_call::ExpectedCall;
+use crate::types::body::ExpectedCall;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
 

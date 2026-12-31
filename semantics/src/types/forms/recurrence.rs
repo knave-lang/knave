@@ -2,8 +2,7 @@ use super::{ArgumentTyping, ExpressionForm, RecurTargets};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
-use crate::types::expected_call::ExpectedCall;
+use crate::types::body::{Expectation, ExpectedCall};
 use crate::types::typed::{TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct Recurrence<'e> {
@@ -39,10 +38,9 @@ mod tests {
     use super::Recurrence;
     use crate::core::{Expr, Literal, PrimitiveType};
     use crate::diagnostic::Diagnostic;
-    use crate::types::expected_call::ExpectedCall;
+    use crate::types::body::{ExpectedCall, RecurTarget};
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{ArgumentTyping, ExpressionForm, RecurTargets};
-    use crate::types::recur_target::RecurTarget;
     use crate::types::signatures::WrittenExtent;
     use crate::types::ty::Type;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr};

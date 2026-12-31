@@ -1,16 +1,16 @@
 use crate::source::Span;
 
 #[derive(Clone, Copy, Default)]
-pub(super) struct InferredSpan {
+pub(in crate::types) struct InferredSpan {
     innermost: Option<Span>,
 }
 
-pub(super) trait InferredSpanHolder {
+pub(in crate::types) trait InferredSpanHolder {
     fn inferred_span_mut(&mut self) -> &mut InferredSpan;
 }
 
 impl InferredSpan {
-    pub(super) fn around<C: InferredSpanHolder, T>(
+    pub(in crate::types) fn around<C: InferredSpanHolder, T>(
         context: &mut C,
         span: Span,
         infer: impl FnOnce(&mut C) -> T,
@@ -24,7 +24,7 @@ impl InferredSpan {
         inferred
     }
 
-    pub(super) fn innermost(self) -> Option<Span> {
+    pub(in crate::types) fn innermost(self) -> Option<Span> {
         self.innermost
     }
 }

@@ -1,6 +1,5 @@
 use super::passing_tables::PassingTables;
-use crate::types::deferred_decisions::DeferredDecisions;
-use crate::types::locals::Locals;
+use crate::types::body::{DeferredDecisions, Locals};
 use crate::types::unification::Unifier;
 
 pub(in crate::types) struct PassingBorrows<'a> {

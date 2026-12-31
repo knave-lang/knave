@@ -2,7 +2,7 @@ use super::{ChildTyping, ExpressionForm, PlaceReads};
 use crate::core::{Expr, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::passing::MutBorrowProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind};

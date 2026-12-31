@@ -2,7 +2,7 @@ use super::{ExpressionForm, LiteralUnknowns};
 use crate::core::Literal;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::literals::LiteralKind;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};

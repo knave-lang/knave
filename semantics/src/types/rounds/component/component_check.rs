@@ -5,8 +5,8 @@ use crate::diagnostic::Diagnostic;
 use crate::types::access::{
     DeferralAccess, FactAccess, FormContext, ReportAccess, SchemeAccess, SubstitutionAccess,
 };
+use crate::types::body::Expectation;
 use crate::types::declarations::{CollectionReports, DeclarationLowerings};
-use crate::types::expectation::Expectation;
 use crate::types::forms::{ExpectedChildTyping, UnknownResolution};
 use crate::types::obligations::{ObligationDischarge, ObligationPass, ObligationScheduler};
 use crate::types::passing::DecidedBorrows;

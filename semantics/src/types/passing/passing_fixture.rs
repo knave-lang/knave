@@ -7,18 +7,16 @@ use crate::core::{
     TypeExprKind,
 };
 use crate::source::{SourceId, Span};
+use crate::types::body::{DeferredDecisions, Locals, ReopenedPositions};
 use crate::types::declarations::DeclarationsFixture;
-use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::facts::CollectedFacts;
 use crate::types::literals::LiteralKind;
-use crate::types::locals::Locals;
 use crate::types::passing::{
     ArgumentPassing, BorrowRules, CalleeBorrows, CopyRequirement, GroupDepths, PendingBorrow,
     ReferenceDepth, SharedCall, SharedGroup, SharedMemberPassing, SharedVariableGroup,
     ViewArgumentBorrows, WrittenArgument,
 };
 use crate::types::patterns::{PatternTyping, VariantCandidates};
-use crate::types::reopened_positions::ReopenedPositions;
 use crate::types::templates::TemplateBorrows;
 use crate::types::try_conversion::TryConversion;
 use crate::types::ty::{Bound, Type};

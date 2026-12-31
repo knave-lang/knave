@@ -1,18 +1,18 @@
 use super::deferred_decisions::DeferredDecisions;
-use super::passing::PassingTables;
 use super::reopened_position::ReopenedPosition;
-use super::ty::Type;
-use super::unification::Unifier;
 use crate::source::Span;
+use crate::types::passing::PassingTables;
+use crate::types::ty::Type;
+use crate::types::unification::Unifier;
 
-pub(super) struct ReopenedPositions<'a> {
+pub(in crate::types) struct ReopenedPositions<'a> {
     tables: PassingTables<'a>,
     unifier: &'a mut Unifier,
     deferred: &'a mut DeferredDecisions,
 }
 
 impl<'a> ReopenedPositions<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         tables: PassingTables<'a>,
         unifier: &'a mut Unifier,
         deferred: &'a mut DeferredDecisions,
@@ -24,7 +24,7 @@ impl<'a> ReopenedPositions<'a> {
         }
     }
 
-    pub(super) fn reopen_borrowed_copies(&mut self, pinned: Type, span: Span) -> Type {
+    pub(in crate::types) fn reopen_borrowed_copies(&mut self, pinned: Type, span: Span) -> Type {
         let Type::Function(kind, parameters, result) = pinned else {
             return pinned;
         };
@@ -36,7 +36,7 @@ impl<'a> ReopenedPositions<'a> {
         Type::Function(kind, parameters, Box::new(result))
     }
 
-    pub(super) fn close(&mut self) {
+    pub(in crate::types) fn close(&mut self) {
         for reopened in std::mem::take(&mut self.deferred.reopened_positions) {
             if let Some(pinned) = self.pinned_part_left_open(&reopened) {
                 let closed = self

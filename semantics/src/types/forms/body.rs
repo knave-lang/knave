@@ -2,7 +2,7 @@ use super::BodyTyping;
 use super::local_binding::LocalBinding;
 use crate::core::{Block, BodyItem, Expr};
 use crate::diagnostic::Diagnostic;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedBlock, TypedBodyItem, TypedExpr};
 
@@ -80,7 +80,7 @@ impl<'e> Body<'e> {
 #[cfg(test)]
 mod tests {
     use super::Body;
-    use crate::types::expectation::Expectation;
+    use crate::types::body::Expectation;
     use crate::types::forms::body_fixture::BodyFixture;
     use crate::types::ty::Type;
 

@@ -4,7 +4,7 @@ use super::{Bindings, ExpectedChildTyping, ExpressionForm, VariantSites};
 use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::labeled_fields::LabeledFields;
 use crate::types::patterns::VariantSite;
 use crate::types::problems::TypeProblems;
@@ -83,7 +83,7 @@ mod tests {
         VariantInfo, WritingModule,
     };
     use crate::diagnostic::Diagnostic;
-    use crate::types::expectation::Expectation;
+    use crate::types::body::Expectation;
     use crate::types::fields::FieldOrder;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{Bindings, ExpectedChildTyping, ExpressionForm, VariantSites};

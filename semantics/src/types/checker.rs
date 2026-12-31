@@ -11,14 +11,13 @@ use rustc_hash::FxHashMap;
 
 use super::TypedDefinition;
 use super::access::DeferralAccess;
-use super::body_scope::BodyScope;
+use super::body::{BodyScope, DeferredDecisions};
 use super::bounds::{ChooserBounds, ImplBounds};
 use super::collections::UnsettledCollections;
 use super::declarations::{
     DeclarationCollection, Declarations, DeclaredTraits, GenericDeclarations, GenericRegistry,
     TraitDeclarationCollector, TypeDeclarationCollector,
 };
-use super::deferred_decisions::DeferredDecisions;
 use super::facts::{CollectedFacts, DefinitionFacts, GroupRecording, Reports, TypingRecords};
 use super::field_copies::CopyCheck;
 use super::fields::StructFieldTraits;

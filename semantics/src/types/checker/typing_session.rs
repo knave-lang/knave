@@ -13,9 +13,8 @@ mod scope_access;
 mod substitution_access;
 
 use crate::core::BindingArena;
-use crate::types::body_scope::BodyScope;
+use crate::types::body::{BodyScope, DeferredDecisions};
 use crate::types::declarations::{Declarations, GenericRegistry};
-use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::facts::{CollectedFacts, Reports, TypingRecords};
 use crate::types::schemes::SchemeEnvironment;
 use crate::types::unification::Unifier;
@@ -42,8 +41,8 @@ mod tests {
     };
     use crate::source::{SourceId, Span};
     use crate::types::DroppedInlineSchemes;
+    use crate::types::body::Expectation;
     use crate::types::checker::TypeChecker;
-    use crate::types::expectation::Expectation;
     use crate::types::forms::{
         ExpectedChildTyping, ExpressionForm, PlaceReads, TypeCoercions, VariableReference,
     };

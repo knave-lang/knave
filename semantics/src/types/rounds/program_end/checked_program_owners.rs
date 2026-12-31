@@ -1,7 +1,7 @@
 use crate::core::BindingArena;
+use crate::types::body::DeferredDecisions;
 use crate::types::bounds::ImpliedBounds;
 use crate::types::declarations::{Declarations, GenericRegistry};
-use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::facts::{CollectedFacts, Reports, TypingRecords};
 
 pub(in crate::types) struct CheckedProgramOwners {

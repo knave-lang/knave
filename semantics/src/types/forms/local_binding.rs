@@ -1,7 +1,7 @@
 use super::{AnnotationLowering, ChildTyping, CopyDemands, ExpectedChildTyping, LocalScope};
 use crate::core::{Binder, Expr};
 use crate::diagnostic::Diagnostic;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::problems::MismatchContext;
 use crate::types::signatures::WrittenExtent;
 use crate::types::typed::{TypedBinder, TypedBodyItem};

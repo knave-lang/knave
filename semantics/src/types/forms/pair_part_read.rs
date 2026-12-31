@@ -48,15 +48,14 @@ mod tests {
     use super::PairPartRead;
     use crate::core::{Expr, Literal, PairPosition};
     use crate::diagnostic::Diagnostic;
+    use crate::types::body::{ExpectedCall, FunctionShape};
     use crate::types::collections::{CollectionAssumption, PairPart, PositionalRead};
-    use crate::types::expected_call::ExpectedCall;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
         ArgumentTyping, CalleeFunctions, ChildTyping, CollectionAssumptions, PairParts,
         UnknownResolution,
     };
-    use crate::types::function_shape::FunctionShape;
     use crate::types::ty::Type;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
 

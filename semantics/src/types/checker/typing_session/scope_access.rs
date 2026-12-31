@@ -1,6 +1,6 @@
 use super::TypingSession;
 use crate::types::access::ScopeAccess;
-use crate::types::body_scope::BodyScope;
+use crate::types::body::BodyScope;
 
 impl ScopeAccess for TypingSession<'_> {
     fn scope(&self) -> &BodyScope {

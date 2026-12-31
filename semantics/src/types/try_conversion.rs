@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
+use super::body::DeferredDecisions;
 use super::declarations::VariantPayload;
-use super::deferred_decisions::DeferredDecisions;
 use super::passing::PassingTables;
 use super::problems::TypeProblems;
 use super::try_source::TrySource;

@@ -1,10 +1,9 @@
 use super::TypingSession;
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
-use crate::types::expectation::Expectation;
+use crate::types::body::{Expectation, InferredSpan};
 use crate::types::form_selection::FormSelection;
 use crate::types::forms::{ExpectedChild, ExpectedChildTyping};
-use crate::types::inferred_span::InferredSpan;
 use crate::types::typed::TypedExpr;
 
 impl ExpectedChildTyping for TypingSession<'_> {

@@ -1,5 +1,5 @@
 use crate::diagnostic::Diagnostic;
-use crate::types::function_shape::FunctionShape;
+use crate::types::body::FunctionShape;
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) trait CalleeFunctions {

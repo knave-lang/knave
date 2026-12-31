@@ -1,11 +1,11 @@
 use crate::source::Span;
 
-use super::typed::{TypedBlock, TypedControl, TypedExpr, TypedExprKind};
+use crate::types::typed::{TypedBlock, TypedControl, TypedExpr, TypedExprKind};
 
-pub(super) struct ResultSpan;
+pub(in crate::types) struct ResultSpan;
 
 impl ResultSpan {
-    pub(super) fn of(expr: &TypedExpr) -> Span {
+    pub(in crate::types) fn of(expr: &TypedExpr) -> Span {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 Self::of_block(block).unwrap_or(expr.span)
@@ -14,7 +14,7 @@ impl ResultSpan {
         }
     }
 
-    pub(super) fn of_block(block: &TypedBlock) -> Option<Span> {
+    pub(in crate::types) fn of_block(block: &TypedBlock) -> Option<Span> {
         block.tail().map(Self::of)
     }
 }

@@ -2,7 +2,7 @@ use super::{ExpressionForm, FieldAccessTyping};
 use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::fields::{FieldOwner, FieldReadExpr};
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;

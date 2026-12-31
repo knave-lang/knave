@@ -4,13 +4,12 @@ use super::DeclarationAccess;
 use crate::core::{BindingId, ClosureKind, Expr, FieldLabel, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::{Expectation, FunctionShape};
 use crate::types::forms::{
     CalleeFunctions, LiteralChecks, LiteralKinds, LiteralUnknowns, OpenUnknowns, ParameterSharing,
     ReferenceLayers, ShallowResolution, TypeCoercions, TypeDisplays, TypeFitting, TypeUnification,
     UnificationTrials, UnknownResolution, Unknowns, VariantOwners, VariantSites,
 };
-use crate::types::function_shape::FunctionShape;
 use crate::types::literals::LiteralKind;
 use crate::types::passing::SharedVariables;
 use crate::types::patterns::{VariantCandidates, VariantSite};

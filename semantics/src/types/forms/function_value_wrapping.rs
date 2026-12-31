@@ -6,7 +6,7 @@ use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::access::FormContext;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::passing::ParameterSlot;
 use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;
@@ -155,8 +155,8 @@ mod tests {
     use crate::core::{BindingArena, BindingId, ClosureKind, Literal};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
+    use crate::types::body::Expectation;
     use crate::types::closures::{FunctionValueWrapper, PreparedFunctionValue};
-    use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
         BoxedTypes, FunctionValueWrappers, LiteralDefaultNotes, LocalScope, ReferenceLayers,

@@ -2,8 +2,8 @@ use super::{BindingAccess, DeclarationAccess, FactAccess, RecordAccess, Substitu
 use crate::core::{AutoborrowedReceiver, ParsedTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::body::{DeferredDecisions, ReopenedPositions};
 use crate::types::collections::{ArgumentSite, OpenCollections, OpenWrite};
-use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::fields::{FieldBounds, OpenFieldReads};
 use crate::types::forms::{
     ArgumentPassings, DeferredCallChecks, DeferredKeyBorrows, FieldReadSources, OpenWrites,
@@ -11,7 +11,6 @@ use crate::types::forms::{
 };
 use crate::types::key_borrow::KeyBorrow;
 use crate::types::passing::{ArgumentPassing, ParameterCallRequest, PassingBorrows};
-use crate::types::reopened_positions::ReopenedPositions;
 use crate::types::templates::TemplateTies;
 use crate::types::try_conversion::TryConversion;
 use crate::types::try_source::TrySource;

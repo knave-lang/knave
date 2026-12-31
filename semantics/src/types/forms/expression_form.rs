@@ -1,5 +1,5 @@
 use crate::diagnostic::Diagnostic;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) trait ExpressionForm<C> {

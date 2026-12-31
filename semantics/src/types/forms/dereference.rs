@@ -5,8 +5,8 @@ use super::{
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::body::Expectation;
 use crate::types::bounds::{BoundOrigin, BoundOrigins};
-use crate::types::expectation::Expectation;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind};
 
@@ -63,8 +63,8 @@ mod tests {
     use crate::core::{Expr, Literal, PrimitiveType};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
+    use crate::types::body::Expectation;
     use crate::types::bounds::BoundOrigins;
-    use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
         ChildTyping, ExpressionForm, FunctionCopying, Obligations, TypeFitting, UnknownResolution,

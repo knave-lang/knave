@@ -7,11 +7,10 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::body::{Expectation, Locals};
 use crate::types::declarations::{DeclaredPartTypes, VariantPayload, VariantPayloads};
-use crate::types::expectation::Expectation;
 use crate::types::forms::{LiteralUnknowns, LiteralValue};
 use crate::types::literals::LiteralKind;
-use crate::types::locals::Locals;
 use crate::types::passing::PassingTables;
 use crate::types::patterns::{VariantArmReference, VariantCandidates, VariantTarget};
 use crate::types::signatures::WrittenExtent;
@@ -412,7 +411,7 @@ mod tests {
     };
     use crate::diagnostic::Diagnostic;
     use crate::reader::{Number, NumberValue};
-    use crate::types::locals::Locals;
+    use crate::types::body::Locals;
     use crate::types::passing::PassingFixture;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedPattern, TypedPatternKind};

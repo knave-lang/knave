@@ -4,7 +4,7 @@ use super::{ExpressionForm, SchemeInstantiation, TemplateSchemes};
 use crate::core::RustTemplate;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(in crate::types) struct InlineRust<'e> {

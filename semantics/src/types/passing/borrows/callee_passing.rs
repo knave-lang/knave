@@ -1,7 +1,7 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 use crate::types::access::FormContext;
+use crate::types::body::Expectation;
 use crate::types::collections::{ArgumentSite, AssumedCollectionProblems};
-use crate::types::expectation::Expectation;
 use crate::types::forms::{
     ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts, CalleePassings,
     DeferredCallChecks, LiteralDefaultNotes, PastedTypes, ShallowResolution, TypeFitting,

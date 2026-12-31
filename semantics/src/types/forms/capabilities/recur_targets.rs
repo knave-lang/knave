@@ -1,4 +1,4 @@
-use crate::types::recur_target::RecurTarget;
+use crate::types::body::RecurTarget;
 
 pub(in crate::types) trait RecurTargets {
     fn recur_target(&self) -> RecurTarget;

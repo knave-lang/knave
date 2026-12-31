@@ -6,7 +6,7 @@ use super::written_receiver::WrittenReceiver;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::RustType;
-use crate::types::deferred_decisions::DeferredDecisions;
+use crate::types::body::DeferredDecisions;
 use crate::types::passing::{PassedTypes, PassingFacts, PassingTables};
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{Borrow, PlaceTypes, TypedExpr};

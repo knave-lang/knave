@@ -9,8 +9,8 @@ use crate::core::{Expr, Lambda, Literal};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TraitTable;
+use crate::types::body::Expectation;
 use crate::types::collections::ArgumentSite;
-use crate::types::expectation::Expectation;
 use crate::types::passing::{
     SharedGroup, SharedMemberPassing, SharedVariableGroup, SharedVariables,
 };

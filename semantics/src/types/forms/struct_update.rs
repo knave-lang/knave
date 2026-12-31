@@ -4,7 +4,7 @@ use super::{ExpressionForm, StructUpdateTyping};
 use crate::core::{Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::problems::{BorrowedStruct, PathProblems};
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedStructExpr};

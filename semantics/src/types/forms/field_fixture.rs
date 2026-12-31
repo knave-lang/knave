@@ -6,8 +6,8 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::typed_fixtures::TypedProgramFixture;
+use crate::types::body::Expectation;
 use crate::types::declarations::Declarations;
-use crate::types::expectation::Expectation;
 use crate::types::fields::{
     FieldBounds, FieldRead, FieldVisibility, OpenFieldReads, OpenReadFacts, ReadKind,
 };

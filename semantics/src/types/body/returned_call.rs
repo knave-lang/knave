@@ -1,12 +1,12 @@
 use crate::core::{BodyItem, Control, Expr, ExprKind, Lambda, Leaf};
 
-pub(super) struct ReturnedCall {
+pub(in crate::types) struct ReturnedCall {
     arguments: *const [Expr],
     parameter_positions: Vec<usize>,
 }
 
 impl ReturnedCall {
-    pub(super) fn of(lambda: &Lambda) -> Option<Self> {
+    pub(in crate::types) fn of(lambda: &Lambda) -> Option<Self> {
         let arguments = Self::returned_arguments(lambda.body.items.last()?)?;
         let parameter_positions = (arguments.iter().enumerate())
             .filter(|(_, argument)| Self::is_parameter(lambda, argument))
@@ -18,7 +18,7 @@ impl ReturnedCall {
         })
     }
 
-    pub(super) fn parameter_positions(&self, arguments: &[Expr]) -> &[usize] {
+    pub(in crate::types) fn parameter_positions(&self, arguments: &[Expr]) -> &[usize] {
         if std::ptr::eq(self.arguments, arguments) {
             &self.parameter_positions
         } else {

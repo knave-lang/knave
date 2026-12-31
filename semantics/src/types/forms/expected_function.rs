@@ -1,4 +1,4 @@
-use crate::types::expectation::ExpectedOrigin;
+use crate::types::body::ExpectedOrigin;
 use crate::types::problems::MismatchContext;
 use crate::types::signatures::WrittenExtent;
 use crate::types::ty::Type;

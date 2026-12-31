@@ -2,7 +2,7 @@ use super::StructUpdateTyping;
 use crate::core::{BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::expectation::Expectation;
+use crate::types::body::Expectation;
 use crate::types::fields::FieldOwnerProblems;
 use crate::types::problems::BorrowedStruct;
 use crate::types::ty::Type;

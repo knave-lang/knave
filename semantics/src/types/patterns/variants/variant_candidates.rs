@@ -5,8 +5,8 @@ use super::variant_target::VariantTarget;
 use crate::core::{BindingId, BindingKind, QualifiedName, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::body::Expectation;
 use crate::types::declarations::{DeclaredPartTypes, VariantPayloads};
-use crate::types::expectation::Expectation;
 use crate::types::passing::PassingTables;
 use crate::types::patterns::ShortPattern;
 use crate::types::signatures::WrittenParts;
@@ -165,7 +165,7 @@ impl<'a> VariantCandidates<'a> {
 mod tests {
     use crate::core::{BindingId, PatternArguments, VariantInfo};
     use crate::diagnostic::FinishedMessage;
-    use crate::types::expectation::Expectation;
+    use crate::types::body::Expectation;
     use crate::types::passing::PassingFixture;
     use crate::types::patterns::ShortPattern;
     use crate::types::ty::Type;

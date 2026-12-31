@@ -1,10 +1,9 @@
 use super::TypingSession;
 use crate::types::access::DeferralAccess;
+use crate::types::body::{DeferredDecisions, ReopenedPositions};
 use crate::types::collections::OpenCollections;
-use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::fields::OpenFieldReads;
 use crate::types::passing::{ArgumentPassing, PassingBorrows, PassingTables};
-use crate::types::reopened_positions::ReopenedPositions;
 use crate::types::try_conversion::TryConversion;
 
 impl DeferralAccess for TypingSession<'_> {

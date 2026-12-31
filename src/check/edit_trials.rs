@@ -367,6 +367,19 @@ mod tests {
     }
 
     #[test]
+    fn a_further_edit_that_leaves_its_own_error_beside_the_given_one_is_not_given() {
+        let trials = Fixture::of_two_parameters()
+            .leaving([Fixture::READ, Fixture::OTHER], [Fixture::SECOND]);
+        assert_eq!(
+            trials.advice(),
+            Fixture::helps([
+                (Fixture::FIRST, Fixture::READ),
+                (Fixture::SECOND, Fixture::OWN)
+            ])
+        );
+    }
+
+    #[test]
     fn a_further_edit_that_brings_back_an_error_not_yet_tried_is_not_given() {
         let read = [(Fixture::READ, Fixture::ONCE)];
         let trials = Fixture::of([

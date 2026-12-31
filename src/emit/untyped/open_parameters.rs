@@ -9,6 +9,7 @@ use super::rust_type_rules::RustTypeRules;
 use super::untyped_values::UntypedValues;
 use crate::emit::generic_callees::GenericCallees;
 use crate::emit::place::Place;
+use crate::types::stated_types::LocalSources;
 use crate::types::{GenericId, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(in crate::emit) struct OpenParameters<'a> {
@@ -18,14 +19,14 @@ pub(in crate::emit) struct OpenParameters<'a> {
 
 impl<'a> OpenParameters<'a> {
     pub(in crate::emit) fn in_function(
-        function: &'a TypedExpr,
+        sources: &'a LocalSources<'_>,
         callees: &'a GenericCallees<'a>,
         suffixes: &'a LiteralSuffixes,
     ) -> Self {
         Self {
             functions: callees.open_functions(),
             untyped: UntypedValues::new(RustTypeRules::new(
-                function,
+                sources,
                 (callees.program(), callees.plan()),
                 suffixes,
             )),

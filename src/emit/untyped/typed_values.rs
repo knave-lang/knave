@@ -1,37 +1,61 @@
-use super::literal_suffixes::LiteralSuffixes;
+use super::literal_context::LiteralContext;
 use super::rust_type_rules::RustTypeRules;
-use crate::emit::generic_callees::GenericCallees;
-use crate::types::stated_types::StatedTypes;
-use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::stated_types::StatedValues;
+use crate::types::{TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub(in crate::emit) struct TypedValues<'a> {
     parameters: &'a [TypedBinder],
-    stated: StatedTypes<RustTypeRules<'a>>,
+    stated: StatedValues<'a, RustTypeRules<'a>>,
 }
 
 impl<'a> TypedValues<'a> {
-    pub(in crate::emit) fn beside_literals(
-        definition: &'a TypedExpr,
-        callees: &GenericCallees<'a>,
-        suffixes: &'a LiteralSuffixes,
+    pub(in crate::emit) fn in_function(
+        function: &'a TypedExpr,
+        rules: &'a RustTypeRules<'a>,
     ) -> Self {
-        let parameters = match &definition.kind {
+        let parameters = match &function.kind {
             TypedExprKind::Fn(function) => function.params.as_slice(),
             _ => &[],
         };
-        let rules = RustTypeRules::new(definition, (callees.program(), callees.plan()), suffixes)
-            .with_closures_left_open();
         Self {
             parameters,
-            stated: StatedTypes::new(rules),
+            stated: StatedValues::in_function(rules, function.span),
         }
     }
 
-    pub(super) fn include_the_function(&self, value: &TypedExpr) -> bool {
-        self.stated.include_every_part_of(value)
+    pub(in crate::emit) fn enter_closure(&self, closure: &TypedLambda) {
+        self.stated.enter_closure(closure);
     }
 
-    pub(super) fn include_the_parameter(&self, value: &TypedExpr) -> bool {
+    pub(super) fn include(&self, value: &TypedExpr) -> bool {
+        self.include_the_parameter(value) || self.stated.include(value)
+    }
+
+    pub(in crate::emit) fn include_each_argument(
+        &self,
+        callee: &TypedExpr,
+        arguments: &[TypedArgument],
+    ) -> bool {
+        self.stated.include_each_argument(callee, arguments)
+    }
+
+    pub(in crate::emit) fn beside(&self, value: &TypedExpr) -> LiteralContext {
+        if self.include(value) {
+            LiteralContext::Known
+        } else {
+            LiteralContext::Presumed
+        }
+    }
+
+    pub(in crate::emit) fn beside_parameter(&self, parameter: &TypedBinder) -> LiteralContext {
+        if self.stated.include_parameter(parameter.binding) {
+            LiteralContext::Known
+        } else {
+            LiteralContext::Presumed
+        }
+    }
+
+    fn include_the_parameter(&self, value: &TypedExpr) -> bool {
         let TypedExprKind::Leaf(TypedLeaf::Local(local)) = &value.kind else {
             return false;
         };

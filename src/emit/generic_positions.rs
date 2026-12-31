@@ -8,15 +8,14 @@ type Generics = Vec<usize>;
 pub(super) struct GenericPositions {
     parameters: Vec<Generics>,
     result: Generics,
-    traits_link_generics: bool,
+    bare: Vec<Option<usize>>,
 }
 
 pub(super) trait GivenArguments {
     fn count(&self) -> usize;
     fn read_a_context(&self, position: usize) -> bool;
     fn certainty(&self, position: usize) -> Certainty;
-    fn is_a_typed_function(&self, position: usize) -> bool;
-    fn is_a_parameter(&self, position: usize) -> bool;
+    fn is_typed(&self, position: usize) -> bool;
 }
 
 impl GenericPositions {
@@ -27,19 +26,34 @@ impl GenericPositions {
         let mentioned = |ty: &Type| Self::indexes(generics, |generic| ty.mentions(generic.id));
         let bounds = (generics.iter())
             .map(|generic| (generic.bounds.iter()).filter_map(|bound| bound.argument.as_ref()));
-        Some(Self::linked((parameters, result), bounds, mentioned))
+        let bare = parameters.iter().map(|ty| Self::bare_in(generics, ty));
+        Some(Self {
+            bare: bare.collect(),
+            ..Self::linked((parameters, result), bounds, mentioned)
+        })
     }
 
     pub(super) fn of_fields<'t>(
         generics: &[GenericParam],
         fields: impl Iterator<Item = &'t Type>,
     ) -> Self {
+        let (parameters, bare) = fields
+            .map(|ty| {
+                let mentioned = Self::indexes(generics, |generic| ty.mentions(generic.id));
+                (mentioned, Self::bare_in(generics, ty))
+            })
+            .unzip();
         Self {
-            parameters: fields
-                .map(|ty| Self::indexes(generics, |generic| ty.mentions(generic.id)))
-                .collect(),
+            parameters,
             result: (0..generics.len()).collect(),
-            traits_link_generics: false,
+            bare,
+        }
+    }
+
+    fn bare_in(generics: &[GenericParam], ty: &Type) -> Option<usize> {
+        match ty {
+            Type::Generic(id) => generics.iter().position(|generic| generic.id == *id),
+            _ => None,
         }
     }
 
@@ -59,7 +73,16 @@ impl GenericPositions {
         };
         let bounds = (binders.iter())
             .map(|binder| (binder.bounds.iter()).filter_map(|bound| bound.argument.as_ref()));
-        let positions = Self::linked((written, result), bounds, mentioned);
+        let bare = (written.iter()).map(|written| match written.kind() {
+            TypeExprKind::Named(variable, arguments) if arguments.is_empty() => binders
+                .iter()
+                .position(|binder| binder.variable == *variable),
+            _ => None,
+        });
+        let positions = Self {
+            bare: bare.collect(),
+            ..Self::linked((written, result), bounds, mentioned)
+        };
         Some(positions.with_types_left_out(binders.len(), (written, result)))
     }
 
@@ -111,7 +134,7 @@ impl GenericPositions {
         Self {
             parameters: parameters.iter().map(with_links).collect(),
             result: with_links(result),
-            traits_link_generics: links.iter().any(|link| !link.is_empty()),
+            bare: Vec::new(),
         }
     }
 
@@ -170,27 +193,37 @@ impl GenericPositions {
         position: usize,
         arguments: &impl GivenArguments,
     ) -> LiteralContext {
-        if self.is_beside_a_parameter(generic, arguments) {
-            return LiteralContext::Known;
-        }
         let is_the_anchor = self.anchor(generic, arguments) == Some(position);
         let is_a_literal = arguments.certainty(position) == Certainty::Literal;
-        if !is_the_anchor || is_a_literal && self.is_beside_a_typed_function(generic, arguments) {
-            LiteralContext::Presumed
-        } else {
+        if is_the_anchor && !is_a_literal {
             LiteralContext::Unknown
+        } else if self.is_beside_a_value_of_the_type(generic, position, arguments) {
+            LiteralContext::Known
+        } else if is_the_anchor && !self.is_beside_a_typed_value(generic, position, arguments) {
+            LiteralContext::Unknown
+        } else {
+            LiteralContext::Presumed
         }
     }
 
-    fn is_beside_a_parameter(&self, generic: usize, arguments: &impl GivenArguments) -> bool {
-        !self.traits_link_generics
-            && (self.holding(generic, arguments)).any(|position| arguments.is_a_parameter(position))
+    fn is_beside_a_typed_value(
+        &self,
+        generic: usize,
+        position: usize,
+        arguments: &impl GivenArguments,
+    ) -> bool {
+        (self.holding(generic, arguments))
+            .any(|other| other != position && arguments.is_typed(other))
     }
 
-    fn is_beside_a_typed_function(&self, generic: usize, arguments: &impl GivenArguments) -> bool {
-        self.holding(generic, arguments).any(|position| {
-            arguments.certainty(position) == Certainty::Unfixed
-                && arguments.is_a_typed_function(position)
+    fn is_beside_a_value_of_the_type(
+        &self,
+        generic: usize,
+        position: usize,
+        arguments: &impl GivenArguments,
+    ) -> bool {
+        (self.bare.iter().take(arguments.count()).enumerate()).any(|(other, bare)| {
+            other != position && *bare == Some(generic) && arguments.is_typed(other)
         })
     }
 

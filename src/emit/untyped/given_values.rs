@@ -37,12 +37,7 @@ impl<V: PassedValues + ?Sized> GivenArguments for GivenValues<'_, '_, V> {
         self.anchor.certainty(self.values.value(position))
     }
 
-    fn is_a_typed_function(&self, position: usize) -> bool {
-        self.typed.include_the_function(self.values.value(position))
-    }
-
-    fn is_a_parameter(&self, position: usize) -> bool {
-        self.typed
-            .include_the_parameter(self.values.value(position))
+    fn is_typed(&self, position: usize) -> bool {
+        self.typed.include(self.values.value(position))
     }
 }

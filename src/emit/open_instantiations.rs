@@ -5,7 +5,7 @@ use super::open_instantiation::OpenInstantiation;
 use super::type_argument_search::TypeArgumentSearch;
 use super::untyped::{FixedTypeArguments, LiteralSuffixes};
 use crate::source::Span;
-use crate::types::TypedExpr;
+use crate::types::stated_types::LocalSources;
 
 #[derive(Default)]
 pub(super) struct OpenInstantiations {
@@ -14,14 +14,14 @@ pub(super) struct OpenInstantiations {
 
 impl OpenInstantiations {
     pub(super) fn of(
-        value: &TypedExpr,
+        sources: &LocalSources,
         callees: &GenericCallees,
         suffixes: &LiteralSuffixes,
     ) -> Self {
         if callees.open_functions().is_empty() {
             return Self::default();
         }
-        let search = TypeArgumentSearch::in_function(value, callees, suffixes);
+        let search = TypeArgumentSearch::in_function(sources, callees, suffixes);
         Self {
             functions: search.open_functions(),
         }

@@ -38,6 +38,14 @@ impl<'p> TypeLinks<'p> {
         self.links.push(link);
     }
 
+    pub(in crate::types::stated_types) fn set_aside(&mut self) -> Vec<TypeLink> {
+        std::mem::take(&mut self.links)
+    }
+
+    pub(in crate::types::stated_types) fn restore(&mut self, links: Vec<TypeLink>) {
+        self.links = links;
+    }
+
     pub(in crate::types::stated_types) fn follow(&mut self, holes: &mut TypeHoles) {
         let mut settled_some = true;
         while std::mem::take(&mut settled_some) {

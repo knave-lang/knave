@@ -1,6 +1,8 @@
 mod construction_reading;
 mod control_reading;
 mod literal_holes;
+mod operation_reading;
+mod value_questions;
 mod value_reader;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -8,6 +10,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use self::construction_reading::ConstructionReading;
 use self::control_reading::ControlReading;
 use self::literal_holes::LiteralHoles;
+use self::operation_reading::OperationReading;
+pub(super) use self::value_questions::ValueQuestions;
 use self::value_reader::{ReadingState, ValueReader};
 use super::constructed_types::ConstructedTypes;
 use super::holes::{OpenTypes, TypeArgumentHoles, TypeHoles, TypeLinks};
@@ -18,13 +22,12 @@ use super::stating_rules::StatingRules;
 use crate::core::{BindingId, ClosureKind, Literal};
 use crate::source::Span;
 use crate::types::ty::{GenericId, Type};
-use crate::types::typed::{
-    TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-};
+use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub(super) struct TypeReading<'r, R> {
     state: ReadingState<'r, R>,
     literals: LiteralHoles,
+    remembered: Option<FxHashMap<*const TypedExpr, Type>>,
 }
 
 impl<'r, R: StatingRules + 'r> ValueReader<'r> for TypeReading<'r, R> {
@@ -40,8 +43,7 @@ impl<'r, R: StatingRules + 'r> ValueReader<'r> for TypeReading<'r, R> {
                 let stated = self.state.rules.stated_parameter_types(closure);
                 self.closure(closure, stated)
             }
-            TypedExprKind::Call(callee, arguments) => self.call(callee, arguments),
-            TypedExprKind::Control(control) => ControlReading::new(self).read(expr, control),
+            TypedExprKind::Call(..) | TypedExprKind::Control(_) => self.remembered(expr),
             TypedExprKind::Struct(structure) => {
                 ConstructionReading::new(self).structure(structure, &expr.ty)
             }
@@ -53,7 +55,7 @@ impl<'r, R: StatingRules + 'r> ValueReader<'r> for TypeReading<'r, R> {
             | TypedExprKind::Variant(..)
             | TypedExprKind::Assoc(..)
             | TypedExprKind::Assign(_)
-            | TypedExprKind::TraitObject(..) => self.operation(expr),
+            | TypedExprKind::TraitObject(..) => OperationReading::new(self).read(expr),
         }
     }
 
@@ -77,6 +79,7 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
                 rounds: Vec::new(),
             },
             literals: LiteralHoles::default(),
+            remembered: None,
         }
     }
 
@@ -91,12 +94,6 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
         self.meet(&parameter, &value);
         self.state.open.links.follow(&mut self.state.open.holes);
         self.state.open.holes.is_filled(&number)
-    }
-
-    pub(super) fn states_every_part_of(mut self, value: &TypedExpr) -> bool {
-        let read = self.read(value);
-        self.state.open.links.follow(&mut self.state.open.holes);
-        self.state.open.holes.is_filled(&read)
     }
 
     pub(super) fn literals_left_open(mut self, definition: &TypedExpr) -> Vec<Span> {
@@ -127,53 +124,6 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
             .extend(names.zip(parameters.iter().cloned()));
         let given = ControlReading::new(self).looped_block(&function.body, parameters.clone());
         self.meet(result, &given);
-    }
-
-    fn operation(&mut self, expr: &TypedExpr) -> Type {
-        match &expr.kind {
-            TypedExprKind::Recur(arguments) => self.next_round(arguments),
-            TypedExprKind::Try { value, .. } => self.carried_by(value),
-            TypedExprKind::Borrow(_, value) | TypedExprKind::Deref(value) => self.read(value),
-            TypedExprKind::Variant(..)
-            | TypedExprKind::Assoc(..)
-            | TypedExprKind::Assign(_)
-            | TypedExprKind::TraitObject(..) => self.construction(expr),
-            TypedExprKind::Infer(_)
-            | TypedExprKind::Leaf(_)
-            | TypedExprKind::Fn(_)
-            | TypedExprKind::Call(..)
-            | TypedExprKind::Control(_)
-            | TypedExprKind::Struct(_) => expr.ty.clone(),
-        }
-    }
-
-    fn construction(&mut self, expr: &TypedExpr) -> Type {
-        match &expr.kind {
-            TypedExprKind::Variant(variant, payloads, order) => {
-                ConstructionReading::new(self).variant(*variant, &order.in_field_order(payloads))
-            }
-            TypedExprKind::Assoc(owner, path, value) => {
-                let path = path.map_keys(|key| key);
-                ConstructionReading::new(self).changed(owner, &path, value)
-            }
-            TypedExprKind::Assign(assignment) => {
-                self.assignment(assignment);
-                expr.ty.clone()
-            }
-            TypedExprKind::TraitObject(value, _) => {
-                self.read(value);
-                expr.ty.clone()
-            }
-            _ => expr.ty.clone(),
-        }
-    }
-
-    fn assignment(&mut self, assignment: &TypedAssignment) {
-        let path = assignment
-            .path
-            .map_keys(|key| &assignment.arguments[*key].value);
-        let (place, value) = (&assignment.place().value, &assignment.value().value);
-        ConstructionReading::new(self).changed(place, &path, value);
     }
 
     fn leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr) -> Type {
@@ -240,12 +190,37 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
         types
     }
 
+    fn remembered(&mut self, expr: &TypedExpr) -> Type {
+        let address = std::ptr::from_ref(expr);
+        let remembered = (self.remembered.as_ref()).and_then(|values| values.get(&address));
+        if let Some(read) = remembered {
+            return read.clone();
+        }
+        let read = self.composed(expr);
+        if let Some(values) = &mut self.remembered {
+            values.insert(address, read.clone());
+        }
+        read
+    }
+
+    fn composed(&mut self, expr: &TypedExpr) -> Type {
+        match &expr.kind {
+            TypedExprKind::Call(callee, arguments) => self.call(callee, arguments),
+            TypedExprKind::Control(control) => ControlReading::new(self).read(expr, control),
+            _ => expr.ty.clone(),
+        }
+    }
+
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) -> Type {
         let callee = self.callee(callee);
         let passed = self.read_each(arguments);
+        self.returned(&callee, passed)
+    }
+
+    fn returned(&mut self, callee: &Type, passed: Vec<Type>) -> Type {
         let result = self.state.open.holes.hole();
         let called = Type::Function(ClosureKind::Fn, passed, Box::new(result.clone()));
-        self.meet(&callee, &called);
+        self.meet(callee, &called);
         result
     }
 
@@ -263,24 +238,5 @@ impl<'r, R: StatingRules> TypeReading<'r, R> {
         (arguments.iter())
             .map(|argument| self.read(&argument.value))
             .collect()
-    }
-
-    fn next_round(&mut self, arguments: &[TypedArgument]) -> Type {
-        let next = self.read_each(arguments);
-        let parameters = self.state.rounds.last().cloned().unwrap_or_default();
-        for (parameter, value) in parameters.iter().zip(&next) {
-            self.meet(parameter, value);
-        }
-        self.state.open.holes.hole()
-    }
-
-    fn carried_by(&mut self, value: &TypedExpr) -> Type {
-        let carrier = self.state.open.holes.opened(&value.ty);
-        let read = self.read(value);
-        self.meet(&carrier, &read);
-        (carrier.parts().first()).map_or_else(
-            || self.state.open.holes.hole(),
-            |carried| (*carried).clone(),
-        )
     }
 }

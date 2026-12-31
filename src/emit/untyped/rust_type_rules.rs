@@ -5,24 +5,24 @@ use crate::emit::bound_literal::BoundLiteral;
 use crate::emit::let_binder::LetBinder;
 use crate::emit::plan::EmitPlan;
 use crate::emit::type_context::TypeContext;
-use crate::types::stated_types::{LocalSource, LocalSources, StatingRules};
+use crate::types::stated_types::{LocalSource, LocalSources, StatingRules, UntypedSources};
 use crate::types::{
     ClosureAnnotations, GenericId, Type, TypedBinder, TypedDefinition, TypedExpr, TypedLambda,
     TypedProgram,
 };
 
-pub(super) struct RustTypeRules<'a> {
+pub(in crate::emit) struct RustTypeRules<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     suffixes: &'a LiteralSuffixes,
     type_arguments: FixedTypeArguments,
-    sources: LocalSources<'a>,
+    sources: &'a dyn UntypedSources,
     closures_state_their_types: bool,
 }
 
 impl<'a> RustTypeRules<'a> {
-    pub(super) fn new(
-        function: &'a TypedExpr,
+    pub(in crate::emit) fn new(
+        sources: &'a LocalSources<'_>,
         (program, plan): (&'a TypedProgram, &'a EmitPlan<'a>),
         suffixes: &'a LiteralSuffixes,
     ) -> Self {
@@ -31,12 +31,12 @@ impl<'a> RustTypeRules<'a> {
             plan,
             suffixes,
             type_arguments: FixedTypeArguments::default(),
-            sources: LocalSources::in_function(function),
+            sources,
             closures_state_their_types: true,
         }
     }
 
-    pub(super) fn with_closures_left_open(self) -> Self {
+    pub(in crate::emit) fn with_closures_left_open(self) -> Self {
         Self {
             closures_state_their_types: false,
             ..self
@@ -94,7 +94,7 @@ impl StatingRules for RustTypeRules<'_> {
     }
 
     fn untyped_source(&self, local: BindingId) -> Option<LocalSource<'_>> {
-        self.sources.source(local, |binder, value| {
+        self.sources.source(local, &|binder, value| {
             self.let_states_its_type(binder, value)
         })
     }

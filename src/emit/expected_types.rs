@@ -8,6 +8,7 @@ use super::type_context::TypeContext;
 use super::untyped::{BareLiterals, LiteralSuffixes};
 use crate::core::RustTemplate;
 use crate::source::Span;
+use crate::types::stated_types::LocalSources;
 use crate::types::{TypedExpr, TypedProgram};
 
 #[derive(Default)]
@@ -27,11 +28,12 @@ impl<'a> ExpectedTypes<'a> {
     where
         'c: 'a,
     {
-        let chosen = OpenLiterals::of(program, callees, item);
-        let open_instantiations = OpenInstantiations::of(item, callees, &chosen.suffixes);
+        let sources = LocalSources::in_function(item);
+        let chosen = OpenLiterals::of(program, callees, &sources);
+        let open_instantiations = OpenInstantiations::of(&sources, callees, &chosen.suffixes);
         let misread = if chosen.presume_a_type {
             let type_arguments = open_instantiations.written_type_arguments();
-            BareLiterals::in_function(item, callees, (&chosen.suffixes, type_arguments))
+            BareLiterals::in_function(&sources, callees, (&chosen.suffixes, type_arguments))
                 .that_rust_would_misread()
         } else {
             Vec::new()

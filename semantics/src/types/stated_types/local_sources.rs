@@ -3,8 +3,11 @@ use std::cell::OnceCell;
 use rustc_hash::FxHashMap;
 
 use super::local_source::LocalSource;
+use super::untyped_sources::{LetRule, UntypedSources};
 use crate::core::BindingId;
-use crate::types::typed::{TypedBinder, TypedControl, TypedExpr, TypedExprKind};
+use crate::types::typed::{
+    TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
+};
 
 pub struct LocalSources<'v> {
     function: &'v TypedExpr,
@@ -19,39 +22,70 @@ impl<'v> LocalSources<'v> {
         }
     }
 
-    pub fn source(
+    pub fn function(&self) -> &'v TypedExpr {
+        self.function
+    }
+
+    fn collected(
+        &self,
+        let_states_its_type: &LetRule<'_>,
+    ) -> FxHashMap<BindingId, LocalSource<'v>> {
+        let mut search = SourceSearch {
+            let_states_its_type,
+            sources: FxHashMap::default(),
+        };
+        search.expr(self.function);
+        search.sources
+    }
+}
+
+impl UntypedSources for LocalSources<'_> {
+    fn source(
         &self,
         local: BindingId,
-        let_states_its_type: impl Fn(&TypedBinder, &TypedExpr) -> bool,
-    ) -> Option<LocalSource<'v>> {
+        let_states_its_type: &LetRule<'_>,
+    ) -> Option<LocalSource<'_>> {
         (self.sources)
             .get_or_init(|| self.collected(let_states_its_type))
             .get(&local)
             .copied()
     }
+}
 
-    fn collected(
-        &self,
-        let_states_its_type: impl Fn(&TypedBinder, &TypedExpr) -> bool,
-    ) -> FxHashMap<BindingId, LocalSource<'v>> {
-        let untyped_lets = (self.function.let_bindings())
-            .filter(|(binder, value)| !let_states_its_type(binder, value))
-            .map(|(binder, value)| (binder.binding, LocalSource::Value(value)));
-        let mut sources: FxHashMap<BindingId, LocalSource<'v>> = untyped_lets.collect();
-        Self::add_matched_names(self.function, &mut sources);
-        sources
+struct SourceSearch<'v, 'r> {
+    let_states_its_type: &'r LetRule<'r>,
+    sources: FxHashMap<BindingId, LocalSource<'v>>,
+}
+
+impl<'v> SourceSearch<'v, '_> {
+    fn expr(&mut self, expr: &'v TypedExpr) {
+        match &expr.kind {
+            TypedExprKind::Leaf(_) => {}
+            TypedExprKind::Fn(lambda) => self.block(&lambda.body),
+            TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
+            TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
+            _ => (expr.children().into_iter()).for_each(|child| self.expr(child)),
+        }
     }
 
-    fn add_matched_names(expr: &'v TypedExpr, sources: &mut FxHashMap<BindingId, LocalSource<'v>>) {
-        if let TypedExprKind::Control(TypedControl::Match(matched)) = &expr.kind {
-            for arm in &matched.arms {
-                let source = LocalSource::Matched(&matched.value, &arm.pattern);
-                let names = arm.pattern.binders().into_iter();
-                sources.extend(names.map(|name| (name.binding, source)));
+    fn block(&mut self, block: &'v TypedBlock) {
+        for item in &block.items {
+            if let TypedBodyItem::Let(binder, value) = item
+                && !(self.let_states_its_type)(binder, value)
+            {
+                (self.sources).insert(binder.binding, LocalSource::Value(value));
             }
+            self.expr(item.expr());
         }
-        for child in expr.children() {
-            Self::add_matched_names(child, sources);
+    }
+
+    fn matched(&mut self, matched: &'v TypedMatch) {
+        self.expr(&matched.value);
+        for arm in &matched.arms {
+            let source = LocalSource::Matched(&matched.value, &arm.pattern);
+            let names = arm.pattern.binders().into_iter();
+            (self.sources).extend(names.map(|name| (name.binding, source)));
+            self.block(&arm.body);
         }
     }
 }

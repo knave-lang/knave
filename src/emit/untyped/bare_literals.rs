@@ -4,7 +4,7 @@ use super::rust_type_rules::RustTypeRules;
 use crate::emit::generic_callees::GenericCallees;
 use crate::source::Span;
 use crate::types::TypedExpr;
-use crate::types::stated_types::StatedTypes;
+use crate::types::stated_types::{LocalSources, StatedTypes};
 
 pub(in crate::emit) struct BareLiterals<'a> {
     function: &'a TypedExpr,
@@ -13,14 +13,14 @@ pub(in crate::emit) struct BareLiterals<'a> {
 
 impl<'a> BareLiterals<'a> {
     pub(in crate::emit) fn in_function(
-        function: &'a TypedExpr,
+        sources: &'a LocalSources<'_>,
         callees: &GenericCallees<'a>,
         (suffixes, type_arguments): (&'a LiteralSuffixes, FixedTypeArguments),
     ) -> Self {
-        let rules = RustTypeRules::new(function, (callees.program(), callees.plan()), suffixes)
+        let rules = RustTypeRules::new(sources, (callees.program(), callees.plan()), suffixes)
             .with_type_arguments(type_arguments);
         Self {
-            function,
+            function: sources.function(),
             rules: StatedTypes::new(rules),
         }
     }

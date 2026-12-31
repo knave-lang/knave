@@ -57,6 +57,16 @@ impl<'p> TypeHoles<'p> {
     }
 
     pub(in crate::types::stated_types) fn meet(&mut self, left: &Type, right: &Type) {
+        match (left, right) {
+            (Type::Primitive(_), Type::Primitive(_)) => {}
+            (Type::Function(..), Type::Function(..)) => {
+                self.meet_each(&left.parts(), &right.parts());
+            }
+            _ => self.meet_beneath_pointers(left, right),
+        }
+    }
+
+    fn meet_beneath_pointers(&mut self, left: &Type, right: &Type) {
         let left = self.beneath_pointers(left);
         let right = self.beneath_pointers(right);
         match (&left, &right) {

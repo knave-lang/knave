@@ -124,6 +124,8 @@ The emitted Rust holds no cast in each of these cases:
 - Rust reads a closure that is itself an argument of a call after the other arguments, so `(->crew (fn () 1) (vec seven eight))` holds no cast either.
 - The function that Rust reads first is a stored function, or a branch of an `if` or a `match`: `(->duo chosen seven)`, `(->crew chosen (vec seven eight))` and `(->duo (if flag eight seven) seven)`. Such a function has the `fn` type already.
 
+A `rust` template of your own counts as a `vec` here only if it is a `vec![...]` of its arguments. `Vec::from([{0}, {1}])` keeps a cast that rustc does not need.
+
 ### A function read from a field
 
 A function that is read from a field is a reference to the function.

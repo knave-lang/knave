@@ -25,4 +25,4 @@ The suggested edits together can fix other errors. Such an error is not reported
 
 A `(mut xs)` passed to a parameter that is owned only because the body passes it on to such an `x` is an `L0506` with the same help, and only when no `L0501` gives that help.
 
-rustc is not part of the check. It can still refuse the edited program where a `def` holds a function that borrows its parameter (rm-e38b), or where a branch chooses the function value (rm-afab).
+rustc is not part of the check. It can still refuse the edited program where a `def` holds a function that borrows its parameter (rm-e38b), where a branch chooses the function value (rm-afab), or where a recursion swaps two function parameters (rm-31bf).
